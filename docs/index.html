@@ -3053,9 +3053,10 @@ function renderUploadAudit(a) {
       : sev === 'warning' ? '<span class="tag zombie">NEEDS JOINT CROSS-CHECK</span>'
       : '<span class="tag champion">VERIFIED SAFE</span>';
     return '<div class="alert ' + cls + '"><div style="margin-bottom:4px;">' + tag + '</div>' +
-      '<div style="font-size:12.2px;color:var(--text-dim);">' + esc(c.finding) + '</div></div>';
-  }).join('') || '<div class="empty-state">No cross-check findings.</div>';
+      '<div style="font-size:12.2px;color:var(--text-dim);">' + esc(c.detail || c.finding || '') + '</div></div>';
+  }).join('') || '<div class="empty-state">No cross-check collisions detected against active Champions.</div>';
 
+  const st = a.receipt_stats || a;
   out.innerHTML =
     '<div class="card" style="border-color:' + (a.valid ? 'rgba(25,230,160,0.45)' : 'rgba(255,77,109,0.45)') + ';">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
@@ -3065,16 +3066,16 @@ function renderUploadAudit(a) {
         ((a.privacy_findings || []).length ? '<span class="tag zombie">' + (a.privacy_findings || []).length + ' PRIVACY FINDINGS</span>' : '<span class="tag win">PRIVACY CLEAN</span>') +
       '</div>' +
       '<div class="stat-strip">' +
-        '<div class="stat"><div class="k">Candidate Accuracy</div><div class="v">' + fmtPct2(a.candidate_acc) + '</div></div>' +
-        '<div class="stat"><div class="k">Paired Delta</div><div class="v">' + fmtDeltaRaw(a.delta_pp) + '</div></div>' +
-        '<div class="stat"><div class="k">McNemar p</div><div class="v">' + fmtP(a.mcnemar_p) + '</div></div>' +
-        '<div class="stat"><div class="k">Paired Items</div><div class="v">' + fmtInt(a.n_items) + '</div></div>' +
+        '<div class="stat"><div class="k">Candidate Accuracy</div><div class="v">' + fmtPct2(st.candidate_acc) + '</div></div>' +
+        '<div class="stat"><div class="k">Paired Delta</div><div class="v">' + fmtDeltaRaw(st.delta_pp) + '</div></div>' +
+        '<div class="stat"><div class="k">McNemar p</div><div class="v">' + fmtP(st.mcnemar_p) + '</div></div>' +
+        '<div class="stat"><div class="k">Paired Items</div><div class="v">' + fmtInt(st.n_items) + '</div></div>' +
       '</div>' +
       '<div class="kv"><span class="k">strategy_sha256</span><span class="v">' + esc(a.strategy_sha256) + '</span></div>' +
       '<div class="kv"><span class="k">strategy_slot</span><span class="v">' + esc(a.strategy_slot) + '</span></div>' +
-      '<div class="kv"><span class="k">Discordant pairs</span><span class="v">+' + fmtInt(a.n01_improved) + ' / -' + fmtInt(a.n10_regressed) + '</span></div>' +
-      '<div class="kv"><span class="k">Wilson 95% CI</span><span class="v">[' + fmtPct2(a.wilson_95_low) + ', ' + fmtPct2(a.wilson_95_high) + ']</span></div>' +
-      '<div class="kv"><span class="k">Token multiplier</span><span class="v">' + fmtTok(a.tok_ratio) + '</span></div>' +
+      '<div class="kv"><span class="k">Discordant pairs</span><span class="v">+' + fmtInt(st.n01_improved) + ' / -' + fmtInt(st.n10_regressed) + '</span></div>' +
+      '<div class="kv"><span class="k">Wilson 95% CI</span><span class="v">[' + fmtPct2(st.wilson_95_low) + ', ' + fmtPct2(st.wilson_95_high) + ']</span></div>' +
+      '<div class="kv"><span class="k">Token multiplier</span><span class="v">' + fmtTok(st.tok_ratio) + '</span></div>' +
       (list(a.errors, 'blocker') ? '<div class="section-lbl" style="color:var(--crimson);">Blocking Errors</div>' + list(a.errors, 'blocker') : '') +
       (list(a.warnings, 'warning') ? '<div class="section-lbl">Warnings</div>' + list(a.warnings, 'warning') : '') +
       '<div class="section-lbl">Privacy Scan</div>' +
