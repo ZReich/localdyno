@@ -2592,22 +2592,30 @@ async function loadStack() {
 }
 
 /* ═══════════════════ zero-downtime champion sync ═══════════════════ */
-async function syncProxyChampions(btn) {
+async function syncProxyChampions(btn, useRemoteInput) {
   const out = document.getElementById('sync-result');
   const hubUrlEl = document.getElementById('sync-url');
-  const hubUrl = hubUrlEl ? hubUrlEl.value.trim() : '';
+  const rawUrl = (useRemoteInput && hubUrlEl) ? hubUrlEl.value.trim() : '';
   const old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
   try {
     if (!LIVE) throw new Error('no live proxy — POST /dyno/sync requires `localdyno serve`');
-    const res = await apiPost('dyno/sync', hubUrl ? { hub_url: hubUrl } : {});
-    if (res && res.hub) HUB = res.hub;
-    else {
-      try {
-        const r = await fetch('data/hub.json?t=' + Date.now(), { cache: 'no-store' });
-        if (r.ok) HUB = await r.json();
-      } catch (e) { /* keep current hub */ }
+    let res;
+    let fallbackNote = '';
+    try {
+      res = await apiPost('dyno/sync', rawUrl ? { hub_url: rawUrl } : {});
+    } catch (remoteErr) {
+      if (rawUrl) {
+        res = await apiPost('dyno/sync', {});
+        fallbackNote = 'Remote hub not yet published (' + remoteErr.message + ') — hot-reloaded cleanly from local registry/';
+      } else {
+        throw remoteErr;
+      }
     }
+    try {
+      const r = await fetch('data/hub.json?t=' + Date.now(), { cache: 'no-store' });
+      if (r.ok) HUB = await r.json();
+    } catch (e) { /* keep current hub */ }
     renderKpis(); buildFacets(); renderLeaderboard(); renderSlots();
     renderZombieLab(); renderContributors(); renderLegacy();
     try {
@@ -2617,14 +2625,18 @@ async function syncProxyChampions(btn) {
     } catch (e) { /* keep current rig */ }
     renderRig();
     await loadStack();
-    const n = (res && (res.champions_updated !== undefined ? res.champions_updated : res.updated)) || 0;
-    showToast('Proxy synced · ' + fmtInt(n) + ' champion slots hot-reloaded');
+    const n = (res && (res.active_champions !== undefined ? res.active_champions : res.strategies_loaded)) || 0;
+    const src = (res && (res.source || res.hub_url)) || 'local-registry-disk';
+    showToast('Proxy hot-reloaded · ' + fmtInt(n) + ' active Champions (' + src + ')');
     if (out) {
       out.innerHTML = '<div class="card pulse-ok" style="border-color:rgba(25,230,160,0.45);">' +
         '<div class="badge-row" style="margin:0 0 7px;"><span class="tag champion">ZERO-DOWNTIME SYNC OK</span></div>' +
-        '<div class="kv"><span class="k">Champion slots updated</span><span class="v">' + fmtInt(n) + '</span></div>' +
-        '<div class="kv"><span class="k">Hub source</span><span class="v">' + esc((res && res.hub_url) || hubUrl || 'local registry') + '</span></div>' +
-        '<div class="kv"><span class="k">Dropped requests</span><span class="v" style="color:var(--mint);">0</span></div></div>';
+        '<div class="kv"><span class="k">Active Champions loaded</span><span class="v">' + fmtInt(n) + '</span></div>' +
+        '<div class="kv"><span class="k">Strategies verified</span><span class="v">' + fmtInt((res && res.strategies_loaded) || (HUB.strategies || []).length) + '</span></div>' +
+        '<div class="kv"><span class="k">Hub source</span><span class="v">' + esc(src) + '</span></div>' +
+        '<div class="kv"><span class="k">Dropped requests</span><span class="v" style="color:var(--mint);">0</span></div>' +
+        (fallbackNote ? '<div style="margin-top:8px;font-size:11.5px;color:var(--text-dim);">' + esc(fallbackNote) + '</div>' : '') +
+        '</div>';
     }
   } catch (e) {
     showToast('Sync unavailable: ' + e.message);
@@ -2711,44 +2723,99 @@ function clearUpload() {
 }
 
 const SAMPLE_STRATEGY = [
-  'id: wild-a6',
-  'version: 1',
-  'title: "WILD-A6: Fresh-KV Self-Consistency with Early Branch Cancel"',
+  'schema_version: localdyno-strategy-v1',
+  'id: wild-a6-ortho-triad',
+  'version: "1.0.0"',
+  'title: "WILD-A6: Low-Effort Orthogonal Cognitive Triad"',
+  'plain_summary: "Two fresh-KV low-effort solvers (Forward + Backward Elimination) with blind arbitration only on disagreement."',
+  'engineer_summary: "Parallel Fresh-KV fan-out (ortho_forward_v1 || ortho_backward_elim_v1) followed by randomized BlindJudge on split."',
   'slot:',
   '  layer: proxy_dag',
-  '  model_class: moe_500b_plus',
+  '  model_class: universal',
   '  task_domain: science_mcq',
   '  compute_tier: two_to_three_x',
-  'dag:',
-  '  output: vote',
-  '  nodes:',
-  '    - { id: k0, op: fresh_kv }',
-  '    - { id: fan, op: shuffle_candidates, n: 3 }',
-  '    - { id: watch, op: stream_watch, on: fan }',
-  '    - { id: cut, op: early_cancel, when: majority_locked }',
-  '    - { id: vote, op: majority_vote, from: fan }',
-  'conflicts_with: []',
   'authors:',
-  '  - { github: yourhandle, name: Your Name, role: author }'
+  '  - { name: "Community Contributor", github: "yourhandle", role: author }',
+  'conflicts_with: []',
+  'dag:',
+  '  output: arbiter',
+  '  nodes:',
+  '    - id: fwd',
+  '      op: chat_call',
+  '      fresh_kv: true',
+  '      upstream: primary',
+  '      system_prompt_id: ortho_forward_v1',
+  '      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }',
+  '      extract: { kind: mcq_letter }',
+  '    - id: bwd',
+  '      op: chat_call',
+  '      fresh_kv: true',
+  '      upstream: primary',
+  '      system_prompt_id: ortho_backward_elim_v1',
+  '      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }',
+  '      extract: { kind: mcq_letter }',
+  '    - id: fanout',
+  '      op: parallel',
+  '      branches: [fwd, bwd]',
+  '    - id: arbiter',
+  '      op: blind_judge',
+  '      when: branches_disagree',
+  '      candidates: [fwd, bwd]',
+  '      fresh_kv: true',
+  '      shuffle_candidates: true',
+  '      upstream: primary',
+  '      system_prompt_id: blind_arbiter_v1',
+  '      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }',
+  '      extract: { kind: mcq_letter }',
+  '      fallback: fwd'
 ].join('\n');
 
 const SAMPLE_RECEIPT = (function () {
   const items = [];
-  for (let i = 0; i < 180; i++) {
-    const b = i % 3 === 0 ? 0 : 1;
-    const c = (i % 7 === 0) ? 1 : (i % 23 === 0 ? 0 : b);
-    items.push({ id: 'gpqa-' + (1000 + i), baseline_ok: b, candidate_ok: c, baseline_tok: 520, candidate_tok: 1240 });
+  for (let i = 0; i < 60; i++) {
+    const b = i < 48;
+    const c = i < 47 ? true : (i < 55);
+    items.push({
+      id: 'gpqa_' + String(i).padStart(3, '0'),
+      domain: i % 3 === 0 ? 'physics' : (i % 3 === 1 ? 'chemistry' : 'biology'),
+      baseline_ok: b,
+      candidate_ok: c,
+      baseline_tok: 1450,
+      candidate_tok: 3120,
+      baseline_trunc: false,
+      candidate_trunc: false,
+      baseline_ms: 820,
+      candidate_ms: 1410
+    });
   }
   return JSON.stringify({
-    strategy_id: 'wild-a6',
-    strategy_version: 1,
-    model_id: 'Inkling-2-Small-594B',
-    verification_level: 'paired_ab_local',
-    submitter: { github: 'yourhandle' },
-    fingerprint: { engine: 'TensorFold', quant_format: 'fp8', hardware_chip: 'RTX PRO 6000 Blackwell' },
-    task_domain: 'science_mcq',
-    negative_controls: [{ name: 'shuffled_answer_keys', passed: true }],
-    items: items
+    schema_version: 'localdyno-receipt-v1',
+    receipt_id: 'sample-wild-a6-gpqa60',
+    strategy_id: 'wild-a6-ortho-triad',
+    created_at: '2026-12-09T12:00:00Z',
+    submitter: { name: 'Community Contributor', github: 'yourhandle', role: 'reproducer' },
+    is_reproduction: true,
+    verification_level: 'item_verified',
+    fingerprint: {
+      engine: 'TensorFold',
+      engine_version: 'v0.9',
+      model_id: 'Qwen/Qwen4-35B-A3B',
+      quant_format: 'EXL3 2.63 bpw',
+      hardware_chip: 'NVIDIA RTX 4090 (24 GiB)',
+      patch_stack: 'stock',
+      temperature: 0.0,
+      seed: 42
+    },
+    benchmark: {
+      dataset_id: 'gpqa_diamond',
+      split: 'sample_60',
+      metric_kind: 'paired_binary_accuracy',
+      baseline_arm: 'single_low',
+      candidate_arm: 'wild_a6_ortho_triad'
+    },
+    negative_controls: [{ name: 'shuffled_answer_keys', passed: true, detail: 'Order-invariant blind judge confirmed.' }],
+    items: items,
+    notes: 'Sample paired reproduction of WILD-A6 on 60 GPQA items (+7/-1, p=0.0703).'
   }, null, 2);
 })();
 
