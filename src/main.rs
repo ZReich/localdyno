@@ -3,7 +3,7 @@ use clap::{Parser, Subcommand};
 use localdyno::lab::{run_reproduce, run_zombie_sweep, LabConfig};
 use localdyno::mock_server::start_mock_openai_server;
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
-use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyMetrics, ProxyState};
+use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyState};
 use localdyno::registry::{validate_and_load, write_hub_index};
 use localdyno::schema::{ComputeTier, TaskDomain};
 use std::fs;
@@ -308,26 +308,45 @@ async fn main() -> Result<()> {
                 }
                 return Err(anyhow!("registry validation failed"));
             }
+            let (resolved_upstream, resolved_model, resolved_secondary, resolved_sec_model) =
+                if upstream.eq_ignore_ascii_case("mock") {
+                    let mock_addr = start_mock_openai_server(
+                        model.as_deref().unwrap_or("Inkling-2-Small-594B-Mock"),
+                    )
+                    .await?;
+                    let mock_url = format!("http://{mock_addr}/v1");
+                    let sec_url = secondary.or_else(|| Some(mock_url.clone()));
+                    let sec_mod = secondary_model.or_else(|| Some("Qwen4-35B-A3B-Mock".into()));
+                    println!("LocalDyno zero-GPU mock upstream active at {mock_url}");
+                    (
+                        mock_url,
+                        Some(model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into())),
+                        sec_url,
+                        sec_mod,
+                    )
+                } else {
+                    (upstream, model, secondary, secondary_model)
+                };
+
             let client = UpstreamClient::new(
                 UpstreamEndpoint {
-                    base_url: upstream,
-                    model,
+                    base_url: resolved_upstream,
+                    model: resolved_model,
                     api_key: api_key.clone(),
                 },
-                secondary.map(|u| UpstreamEndpoint {
+                resolved_secondary.map(|u| UpstreamEndpoint {
                     base_url: u,
-                    model: secondary_model,
+                    model: resolved_sec_model,
                     api_key,
                 }),
             )?;
             let tier = parse_tier(&default_tier).unwrap_or(ComputeTier::TwoToThreeX);
-            let state = ProxyState {
-                registry: Arc::new(loaded),
-                upstream: Arc::new(client),
+            let state = ProxyState::new(
+                Arc::new(loaded),
+                Arc::new(client),
                 default_strategy,
-                default_tier: tier,
-                metrics: Arc::new(ProxyMetrics::default()),
-            };
+                tier,
+            );
             let addr: SocketAddr = bind.parse()?;
             serve_proxy(addr, state).await?;
         }
@@ -500,13 +519,12 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
             api_key: None,
         }),
     )?;
-    let proxy_state = ProxyState {
-        registry: Arc::new(loaded.clone()),
-        upstream: Arc::new(upstream),
-        default_strategy: None,
-        default_tier: ComputeTier::TwoToThreeX,
-        metrics: Arc::new(ProxyMetrics::default()),
-    };
+    let proxy_state = ProxyState::new(
+        Arc::new(loaded.clone()),
+        Arc::new(upstream),
+        None,
+        ComputeTier::TwoToThreeX,
+    );
     let app = build_router(proxy_state);
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let proxy_addr = listener.local_addr()?;
@@ -541,6 +559,32 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         .await?;
     if hub_live["meta"]["active_champions"].as_u64().unwrap_or(0) == 0 {
         return Err(anyhow!("embedded GET /data/hub.json returned 0 champions"));
+    }
+    let rig_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/rig"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if rig_live["live_proxy"] != true || rig_live["pairings"].as_array().map(|a| a.len()).unwrap_or(0) < 5 {
+        return Err(anyhow!("GET /dyno/rig returned unexpected payload: {rig_live}"));
+    }
+    let test_fire = http
+        .post(format!("http://{proxy_addr}/dyno/test"))
+        .json(&serde_json::json!({ "domain": "olympiad_math" }))
+        .send()
+        .await?;
+    if !test_fire.status().is_success() {
+        return Err(anyhow!("POST /dyno/test failed: {}", test_fire.status()));
+    }
+    let events_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/events"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if events_live["events"].as_array().map(|a| a.len()).unwrap_or(0) == 0 {
+        return Err(anyhow!("GET /dyno/events expected recorded event after /dyno/test"));
     }
 
     // 3b. Verify O(1) Champion routing on Science MCQ (WILD-A6)

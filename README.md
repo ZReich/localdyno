@@ -53,7 +53,8 @@ localdyno serve \
 ```
 
 * **OpenAI-Compatible Endpoints:** `POST /v1/chat/completions` (both JSON & SSE `stream: true`), `GET /v1/models`
-* **Built-in Live Hub UI & Telemetry:** Open `http://127.0.0.1:8080/` in your browser for the interactive Leaderboard, Pareto Chart, and DAG Inspector (`GET /dyno/slots`, `GET /dyno/status`, `GET /health`).
+* **Auto-Detected Hardware & Live Pairing Cockpit:** Open `http://127.0.0.1:8080/` in your browser! `localdyno serve` automatically detects local GPUs (`nvidia-smi` / host fallback), probes your upstream `/v1/models` to classify engine & `model_class` (`moe_500b_plus`, `moe_30b_a3b`, `dense_7b_32b`, `dual_rig_heterogeneous`), pairs each domain to its `O(1)` Champion DAG, lets you hot-swap overrides live (`POST /dyno/override`), fire live test prompts (`POST /dyno/test`), and watch real-time DAG node execution (`GET /dyno/events`, `GET /dyno/rig`, `GET /dyno/slots`).
+* **Zero-GPU Live Demo Mode:** Run `localdyno serve --upstream mock --bind 127.0.0.1:8080` to test live routing, `WILD-I2` escalation, and the Cockpit UI with zero GPU required.
 * **Per-Request Routing Controls:**
   * Automatic `O(1)` domain routing or explicit `X-Dyno-Domain: science_mcq|olympiad_math|hard_coding|tool_calling|anti_sycophancy`
   * Explicit strategy selection via `X-Dyno-Strategy: wild-a6-ortho-triad` or virtual model alias `model@wild-i2-think-router`

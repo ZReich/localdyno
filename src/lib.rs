@@ -6,5 +6,6 @@ pub mod openai;
 pub mod privacy;
 pub mod proxy;
 pub mod registry;
+pub mod rig;
 pub mod schema;
 pub mod stats;

@@ -3,267 +3,507 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LocalDyno — Community-Verified Local AI Strategy Hub &amp; Smart Proxy</title>
-<meta name="description" content="Open-source community-verified local AI strategy leaderboard, O(1) King-of-the-Hill smart inference proxy, honest kills ledger, and Kill+Kill Zombie-Synergy Auto-Lab." />
+<title>LocalDyno — Local AI Strategy Hub, O(1) Smart Proxy &amp; Live Rig Cockpit</title>
+<meta name="description" content="Community-verified local AI strategy leaderboard, O(1) King-of-the-Hill smart inference proxy, live rig telemetry cockpit, honest kills ledger, and Kill+Kill Zombie-Synergy Auto-Lab." />
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
   :root {
-    --bg: #090c10;
-    --bg-elev: #0f131a;
-    --bg-card: #141a24;
-    --bg-subtle: #1b2330;
-    --border: #243042;
-    --border-hi: #384760;
-    --text: #eef2f8;
-    --text-dim: #9aa7bc;
-    --text-muted: #6c7a90;
-    --win: #2dd49a;
-    --win-bg: #0c261d;
-    --kill: #e06c75;
-    --kill-bg: #2c1418;
-    --zombie: #f5b841;
-    --zombie-bg: #2b210d;
-    --split: #5cc8ff;
-    --split-bg: #0e2330;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    /* Obsidian carbon ground */
+    --ink:        #060608;
+    --ink-2:      #0a0b0e;
+    --card-hi:    #14171f;
+    --card-lo:    #0d0f14;
+    --sunk:       #08090c;
+    --rail:       #171a22;
+    --line:       rgba(255,255,255,0.075);
+    --line-hi:    rgba(255,255,255,0.14);
+    --spec:       rgba(255,255,255,0.09);
+
+    --text:       #f2f4f8;
+    --text-dim:   #a2abbb;
+    --text-mute:  #6a7284;
+
+    /* Molten tachometer ignition */
+    --flame:      #ff5e2b;
+    --flame-2:    #ff922b;
+    --flame-tint: rgba(255,94,43,0.12);
+    --flame-aura: rgba(255,94,43,0.35);
+
+    /* Champion / verified win */
+    --mint:       #19e6a0;
+    --mint-tint:  rgba(25,230,160,0.10);
+    --mint-deep:  #06231a;
+
+    /* Zombie synergy */
+    --gold:       #f6c445;
+    --gold-tint:  rgba(246,196,69,0.11);
+    --gold-deep:  #2a1f06;
+
+    /* Honest kill */
+    --crimson:    #ff4d6d;
+    --crimson-tint: rgba(255,77,109,0.10);
+    --crimson-deep: #2a0b14;
+
+    /* Domain split */
+    --cyan:       #38bdf8;
+    --cyan-tint:  rgba(56,189,248,0.10);
+    --cyan-deep:  #06212e;
+
+    --display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
+
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0; background: var(--bg); color: var(--text);
-    font-family: var(--sans); line-height: 1.5; -webkit-font-smoothing: antialiased;
+    margin: 0; padding: 0;
+    background: var(--ink); color: var(--text);
+    font-family: var(--sans); line-height: 1.5;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
-  a { color: #cbd8ec; text-decoration: none; border-bottom: 1px solid var(--border-hi); }
-  a:hover { color: #fff; border-bottom-color: #fff; }
-  code, pre { font-family: var(--mono); }
-  code { font-size: 0.86em; background: var(--bg-subtle); padding: 2px 6px; border-radius: 4px; color: #dbe6f7; }
-  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  body { overflow-x: hidden; }
 
-  .wrap { max-width: 1360px; margin: 0 auto; padding: 22px 20px 80px; }
+  /* Fixed ambient light + telemetry grid, GPU-safe, non-interactive */
+  .ambient, .grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .ambient {
+    background:
+      radial-gradient(900px 540px at 14% -8%, rgba(255,94,43,0.13), transparent 62%),
+      radial-gradient(760px 480px at 92% 2%, rgba(56,189,248,0.07), transparent 60%),
+      radial-gradient(1100px 700px at 50% 108%, rgba(25,230,160,0.055), transparent 64%),
+      linear-gradient(180deg, #0a0b0e 0%, #060608 58%, #050507 100%);
+  }
+  .grain {
+    opacity: 0.5;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1px),
+      radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 26px 26px, 26px 26px;
+    background-position: 0 0, 13px 13px;
+    mask-image: radial-gradient(1200px 800px at 50% 12%, #000 0%, transparent 78%);
+    -webkit-mask-image: radial-gradient(1200px 800px at 50% 12%, #000 0%, transparent 78%);
+  }
 
-  /* Header */
+  .wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 24px 22px 96px; }
+
+  a { color: #dbe3f1; text-decoration: none; border-bottom: 1px solid var(--line-hi); }
+  a:hover { color: #fff; border-bottom-color: var(--flame); }
+  code, pre, .num { font-family: var(--mono); }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  code {
+    font-size: 0.86em; background: rgba(255,255,255,0.045);
+    border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; color: #e4ebf7;
+  }
+  h1, h2, h3, .display { font-family: var(--display); letter-spacing: -0.025em; }
+
+  /* ───────── machined card surface ───────── */
+  .card, .panel-card {
+    position: relative;
+    background: linear-gradient(180deg, var(--card-hi) 0%, var(--card-lo) 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.035) inset,
+      0 0 0 1px rgba(0,0,0,0.6),
+      0 24px 50px -30px rgba(0,0,0,0.95);
+    transition: border-color .35s var(--ease), transform .35s var(--ease), box-shadow .35s var(--ease);
+  }
+  .card::after {
+    content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--spec) 22%, rgba(255,255,255,0.16) 50%, var(--spec) 78%, transparent);
+    pointer-events: none;
+  }
+  .card.hoverable:hover {
+    border-color: rgba(255,255,255,0.13);
+    transform: translateY(-1px);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 0 0 1px rgba(0,0,0,0.6), 0 30px 60px -30px rgba(0,0,0,0.95);
+  }
+  .card.hoverable:hover::after {
+    background: linear-gradient(90deg, transparent, var(--flame-aura) 30%, rgba(255,146,43,0.75) 50%, var(--flame-aura) 70%, transparent);
+  }
+  .card { padding: 16px 18px; }
+  .card h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; }
+  .card p { margin: 0 0 10px; font-size: 13px; color: var(--text-dim); }
+
+  /* ───────── header ───────── */
   header {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-    gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 18px; padding-bottom: 18px; margin-bottom: 18px;
+    border-bottom: 1px solid var(--line);
   }
-  .brand h1 {
-    margin: 0 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.025em;
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  .brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .mark {
+    width: 40px; height: 40px; border-radius: 11px; flex: none;
+    background: radial-gradient(circle at 32% 28%, #ff9d4d, #ff5e2b 48%, #8f2a0d 100%);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.14) inset, 0 0 22px -4px var(--flame-aura);
+    display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 700; font-size: 17px; color: #1a0803;
   }
-  .brand .sub { color: var(--text-dim); font-size: 13.5px; max-width: 74ch; }
-  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .brand h1 { margin: 0; font-size: 29px; font-weight: 700; line-height: 1.05; }
+  .brand h1 .dim { color: var(--text-mute); font-weight: 500; }
+  .brand .sub { color: var(--text-dim); font-size: 13.5px; max-width: 76ch; margin-top: 7px; }
+  .header-actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+
+  /* live badge */
+  .conn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px 6px 10px; border-radius: 999px;
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    border: 1px solid var(--line-hi); background: rgba(255,255,255,0.03); color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .conn.live { border-color: rgba(25,230,160,0.5); background: var(--mint-tint); color: var(--mint); }
+  .conn.static { border-color: rgba(255,146,43,0.42); background: var(--flame-tint); color: var(--flame-2); }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--text-mute); flex: none; }
+  .conn.live .led { background: var(--mint); animation: beacon 1.5s var(--ease) infinite; }
+  .conn.static .led { background: var(--flame-2); animation: beacon 2.6s var(--ease) infinite; }
+  @keyframes beacon {
+    0%   { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+    70%  { box-shadow: 0 0 0 7px rgba(0,0,0,0); opacity: .55; }
+    100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); opacity: 1; }
+  }
 
   .btn {
-    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-    border-radius: 6px; font-size: 12.5px; font-weight: 600;
-    border: 1px solid var(--border-hi); background: var(--bg-card); color: var(--text);
-    cursor: pointer; transition: border-color .15s, background .15s;
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+    border-radius: 9px; font-size: 12.5px; font-weight: 600; font-family: var(--sans);
+    border: 1px solid var(--line-hi); background: linear-gradient(180deg, #16191f, #0e1014);
+    color: var(--text); cursor: pointer;
+    transition: all .3s var(--ease);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset;
   }
-  .btn:hover { background: var(--bg-subtle); border-color: #7c93b5; }
-  .btn.win-btn { border-color: rgba(45,212,154,.55); color: var(--win); background: var(--win-bg); }
-  .btn.zombie-btn { border-color: rgba(245,184,65,.55); color: var(--zombie); background: var(--zombie-bg); }
+  .btn:hover { border-color: rgba(255,255,255,0.26); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn.ignite {
+    border-color: rgba(255,94,43,0.55); color: #1b0803;
+    background: linear-gradient(180deg, var(--flame-2), var(--flame));
+    box-shadow: 0 0 20px -6px var(--flame-aura), 0 1px 0 rgba(255,255,255,0.3) inset;
+  }
+  .btn.ignite:hover { box-shadow: 0 0 28px -4px rgba(255,94,43,0.6), 0 1px 0 rgba(255,255,255,0.35) inset; }
+  .btn.mint { border-color: rgba(25,230,160,0.45); color: var(--mint); background: var(--mint-tint); }
+  .btn.gold { border-color: rgba(246,196,69,0.45); color: var(--gold); background: var(--gold-tint); }
+  .btn.sm { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
 
   .mode-switch {
-    display: inline-flex; gap: 2px; padding: 2px;
-    border-radius: 6px; border: 1px solid var(--border-hi); background: var(--bg-elev);
+    display: inline-flex; gap: 3px; padding: 3px; border-radius: 10px;
+    border: 1px solid var(--line-hi); background: var(--sunk);
+    box-shadow: 0 2px 10px -6px #000 inset;
   }
   .mode-btn {
-    padding: 5px 10px; border-radius: 4px; border: none; background: transparent;
-    color: var(--text-dim); font-size: 12px; font-weight: 600; cursor: pointer;
+    padding: 5px 11px; border-radius: 7px; border: none; background: transparent;
+    color: var(--text-mute); font-size: 11.5px; font-weight: 700; cursor: pointer;
+    font-family: var(--sans); transition: all .3s var(--ease);
   }
-  .mode-btn.active { background: var(--text); color: var(--bg); }
+  .mode-btn:hover { color: var(--text); }
+  .mode-btn.active {
+    background: linear-gradient(180deg, var(--flame-2), var(--flame)); color: #1b0803;
+    box-shadow: 0 0 16px -6px var(--flame-aura);
+  }
 
-  /* KPI Strip */
-  .kpi-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-    gap: 10px; margin-bottom: 18px;
+  /* ───────── KPI telemetry strip ───────── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; margin-bottom: 20px; }
+  @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  @media (max-width: 640px)  { .kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .kpi { padding: 13px 15px 14px; overflow: hidden; }
+  .kpi .lbl {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.11em;
+    color: var(--text-mute); font-weight: 700;
   }
-  .kpi {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
-    padding: 12px 14px;
-  }
-  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 600; }
-  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 2px; font-family: var(--mono); }
-  .kpi .sub { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
-  .kpi.win .val { color: var(--win); }
-  .kpi.kill .val { color: var(--kill); }
-  .kpi.zombie .val { color: var(--zombie); }
-  .kpi.split .val { color: var(--split); }
+  .kpi .val { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 27px; font-weight: 700; line-height: 1.15; margin-top: 4px; }
+  .kpi .sub { font-size: 11px; color: var(--text-dim); margin-top: 3px; line-height: 1.35; }
+  .kpi.mint .val   { color: var(--mint);    text-shadow: 0 0 22px rgba(25,230,160,0.3); }
+  .kpi.crimson .val{ color: var(--crimson); text-shadow: 0 0 22px rgba(255,77,109,0.28); }
+  .kpi.gold .val   { color: var(--gold);    text-shadow: 0 0 22px rgba(246,196,69,0.3); }
+  .kpi.cyan .val   { color: var(--cyan);    text-shadow: 0 0 22px rgba(56,189,248,0.28); }
+  .kpi.flame .val  { color: var(--flame-2); text-shadow: 0 0 22px var(--flame-aura); }
 
-  /* Tabs */
+  /* ───────── tabs ───────── */
   .nav-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    padding: 10px 0 12px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; z-index: 20; background: rgba(9,12,16,.96); backdrop-filter: blur(8px);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 11px 0 12px; margin-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 30;
+    background: linear-gradient(180deg, rgba(6,6,8,0.97) 70%, rgba(6,6,8,0.82));
+    backdrop-filter: blur(14px) saturate(130%);
   }
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tab {
-    padding: 7px 13px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
-    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-dim);
-    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 13px; border-radius: 9px; font-size: 12.8px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.025); color: var(--text-dim);
+    display: inline-flex; align-items: center; gap: 7px; font-family: var(--sans);
+    transition: all .3s var(--ease);
   }
-  .tab:hover { color: var(--text); border-color: var(--border-hi); }
-  .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .tab .cnt { font-family: var(--mono); font-size: 11px; opacity: 0.8; }
-  .panel { display: none; }
+  .tab:hover { color: var(--text); border-color: var(--line-hi); }
+  .tab.active {
+    color: #1b0803; border-color: rgba(255,94,43,0.6);
+    background: linear-gradient(180deg, var(--flame-2), var(--flame));
+    box-shadow: 0 0 22px -8px var(--flame-aura);
+  }
+  .tab .cnt { font-family: var(--mono); font-size: 10.5px; font-weight: 700; opacity: .75; }
+  .tab.active .cnt { opacity: .85; }
+  .panel { display: none; animation: fadein .35s var(--ease); }
   .panel.active { display: block; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
-  /* Badges */
+  /* ───────── tags ───────── */
   .tag {
-    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
-    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.025em;
-    border: 1px solid var(--border-hi); background: var(--bg-elev); color: var(--text-dim);
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px;
+    font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    border: 1px solid var(--line-hi); background: rgba(255,255,255,0.03); color: var(--text-dim);
     white-space: nowrap; text-transform: uppercase;
   }
-  .tag.champion { border-color: var(--win); background: var(--win-bg); color: var(--win); }
-  .tag.win { border-color: rgba(45,212,154,.45); background: var(--win-bg); color: var(--win); }
-  .tag.kill { border-color: rgba(224,108,117,.45); background: var(--kill-bg); color: var(--kill); }
-  .tag.zombie { border-color: rgba(245,184,65,.55); background: var(--zombie-bg); color: var(--zombie); }
-  .tag.split { border-color: rgba(92,200,255,.5); background: var(--split-bg); color: var(--split); }
+  .tag.champion { border-color: rgba(25,230,160,0.62); background: var(--mint-deep); color: var(--mint); box-shadow: 0 0 14px -6px rgba(25,230,160,.8); }
+  .tag.win     { border-color: rgba(25,230,160,0.4);  background: var(--mint-deep);    color: var(--mint); }
+  .tag.kill    { border-color: rgba(255,77,109,0.42); background: var(--crimson-deep); color: var(--crimson); }
+  .tag.zombie  { border-color: rgba(246,196,69,0.55); background: var(--gold-deep);    color: var(--gold); box-shadow: 0 0 14px -6px rgba(246,196,69,.75); }
+  .tag.split   { border-color: rgba(56,189,248,0.45); background: var(--cyan-deep);    color: var(--cyan); }
+  .tag.flame   { border-color: rgba(255,146,43,0.5);  background: var(--flame-tint);   color: var(--flame-2); }
 
-  /* Filters */
+  /* ───────── filters ───────── */
   .filters {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 8px; margin-bottom: 16px; background: var(--bg-card); border: 1px solid var(--border);
-    padding: 12px; border-radius: 8px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+    gap: 9px; margin-bottom: 16px; padding: 13px;
+    background: linear-gradient(180deg, var(--card-hi), var(--card-lo));
+    border: 1px solid var(--line); border-radius: 13px;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset;
   }
   .filter-group label {
-    display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;
-    color: var(--text-muted); margin-bottom: 4px; font-weight: 600;
+    display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--text-mute); margin-bottom: 5px; font-weight: 700;
   }
-  .filter-group select, .filter-group input {
-    width: 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border-hi);
-    background: var(--bg-elev); color: var(--text); font-size: 12.5px; font-family: var(--sans);
+  .filter-group select, .filter-group input, select.pick {
+    width: 100%; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line-hi);
+    background: var(--sunk); color: var(--text); font-size: 12.5px; font-family: var(--sans);
+    transition: border-color .3s var(--ease); appearance: none;
+  }
+  .filter-group select:focus, .filter-group input:focus, select.pick:focus {
+    outline: none; border-color: var(--flame); box-shadow: 0 0 0 3px var(--flame-tint);
+  }
+  select.pick { padding: 5px 8px; font-size: 11.8px; font-family: var(--mono); min-width: 150px; }
+
+  /* ───────── section heads ───────── */
+  .sec-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    flex-wrap: wrap; gap: 10px; margin: 22px 0 10px;
+  }
+  .sec-head h2 { margin: 0; font-size: 16.5px; font-weight: 700; }
+  .sec-head .hint { font-size: 12.3px; color: var(--text-mute); }
+  .section-lbl {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.11em; color: var(--text-mute);
+    margin: 18px 0 7px; font-weight: 700;
   }
 
-  /* Pareto Chart Card */
-  .chart-card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
-    padding: 14px 16px; margin-bottom: 18px;
+  /* ───────── pipeline strip ───────── */
+  .pipeline {
+    display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 0;
+    padding: 16px 18px; margin-bottom: 14px;
   }
-  .chart-head {
-    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
-    gap: 10px; margin-bottom: 10px;
+  @media (max-width: 1080px) { .pipeline { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; } .pipeline .pstage::after { display: none; } }
+  .pstage { position: relative; padding: 0 20px 0 0; min-width: 0; }
+  .pstage::after {
+    content: '›'; position: absolute; right: 4px; top: 50%; transform: translateY(-58%);
+    font-family: var(--mono); font-size: 22px; color: var(--flame); opacity: .55;
   }
-  .chart-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-dim); }
-  .legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  .pareto-wrap { position: relative; }
-  .pareto-svg { width: 100%; height: 310px; display: block; background: var(--bg-elev); border-radius: 6px; border: 1px solid var(--border); }
-  .pareto-tip {
-    position: absolute; pointer-events: none; z-index: 30; display: none;
-    background: rgba(9,12,16,.96); border: 1px solid var(--border-hi); border-radius: 6px;
-    padding: 8px 10px; font-size: 12px; color: var(--text); max-width: 300px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  .pipeline .pstage:last-child::after { display: none; }
+  .pstage .pk {
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--flame-2); font-weight: 700;
   }
-  .domain-pill {
-    display: inline-block; white-space: nowrap; margin: 3px 4px 0 0;
-    font-family: var(--mono); font-size: 11px; background: var(--bg-subtle);
-    padding: 2px 6px; border-radius: 4px; color: #dbe6f7; border: 1px solid var(--border);
-  }
-  .cmd-wrap { position: relative; }
-  pre.cmd {
-    background: #070a0e; border: 1px solid var(--border); border-radius: 6px;
-    padding: 12px; overflow-x: auto; font-size: 12px; color: #dbe7fa; line-height: 1.5;
-    margin: 8px 0 0; white-space: pre-wrap; word-break: break-word;
-  }
-  .toast {
-    position: fixed; bottom: 20px; right: 20px; z-index: 90;
-    background: var(--win-bg); border: 1px solid var(--win); color: var(--win);
-    padding: 8px 14px; border-radius: 6px; font-family: var(--mono); font-size: 12px;
-    font-weight: 700; opacity: 0; transform: translateY(8px); transition: all .18s;
-    pointer-events: none;
-  }
-  .toast.show { opacity: 1; transform: translateY(0); }
+  .pstage .pt { font-size: 13.5px; font-weight: 700; margin-top: 3px; font-family: var(--display); }
+  .pstage .pd { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; line-height: 1.4; word-break: break-word; }
 
-  /* Tables */
+  /* ───────── rig grids ───────── */
+  .rig-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+  @media (max-width: 1080px) { .rig-grid { grid-template-columns: repeat(1, minmax(0,1fr)); } }
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kv { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.055); font-size: 12.3px; }
+  .kv:last-child { border-bottom: none; }
+  .kv .k { color: var(--text-mute); white-space: nowrap; }
+  .kv .v { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; word-break: break-all; }
+  .gpu-row {
+    display: flex; justify-content: space-between; gap: 10px; align-items: center;
+    padding: 8px 10px; margin-bottom: 7px; border-radius: 9px;
+    background: var(--sunk); border: 1px solid var(--line);
+  }
+  .gpu-row .gname { font-size: 12.3px; font-weight: 600; min-width: 0; word-break: break-word; }
+  .gpu-row .gmeta { font-family: var(--mono); font-size: 11px; color: var(--text-mute); }
+  .vram { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; color: var(--flame-2); white-space: nowrap; }
+  .meter { height: 4px; border-radius: 3px; background: rgba(255,255,255,0.07); overflow: hidden; margin-top: 7px; }
+  .meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--flame), var(--flame-2)); }
+
+  /* ───────── tables ───────── */
   .table-wrap {
-    overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card);
+    overflow-x: auto; border: 1px solid var(--line); border-radius: 13px;
+    background: linear-gradient(180deg, var(--card-hi), var(--card-lo));
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 24px 50px -34px #000;
   }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th {
-    text-align: left; padding: 10px 12px; font-size: 11px; text-transform: uppercase;
-    letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);
-    background: var(--bg-elev); white-space: nowrap;
+    text-align: left; padding: 10px 13px; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.09em; color: var(--text-mute); font-weight: 700;
+    border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.022); white-space: nowrap;
   }
-  td {
-    padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top;
-  }
+  td { padding: 11px 13px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: top; }
   tr:last-child td { border-bottom: none; }
-  tbody tr.clickable { cursor: pointer; transition: background .12s; }
-  tbody tr.clickable:hover { background: var(--bg-subtle); }
-  .strat-title { font-weight: 700; color: var(--text); margin-bottom: 3px; }
-  .strat-desc { font-size: 12.2px; color: var(--text-dim); max-width: 58ch; }
-  .badge-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-  .pos { color: var(--win); font-weight: 700; }
-  .neg { color: var(--kill); font-weight: 700; }
-  .neu { color: var(--text-dim); }
+  tbody tr.clickable { cursor: pointer; transition: background .25s var(--ease); }
+  tbody tr.clickable:hover { background: rgba(255,146,43,0.045); }
+  .strat-title { font-weight: 700; font-family: var(--display); font-size: 13.8px; margin-bottom: 3px; }
+  .strat-desc { font-size: 12.2px; color: var(--text-dim); max-width: 56ch; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .pos { color: var(--mint); font-weight: 700; }
+  .neg { color: var(--crimson); font-weight: 700; }
+  .neu { color: var(--text-mute); }
+  .nowrap { white-space: nowrap; }
 
-  /* Builder / Code Boxes */
-  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 18px; }
-  .card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+  /* ───────── pareto chart ───────── */
+  .chart-card { padding: 15px 17px 10px; margin-bottom: 18px; }
+  .legend { display: flex; gap: 15px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-dim); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .pareto-wrap { position: relative; }
+  .pareto-svg {
+    width: 100%; height: 330px; display: block; border-radius: 10px;
+    background: radial-gradient(700px 320px at 72% 8%, rgba(255,94,43,0.045), transparent 70%), var(--sunk);
+    border: 1px solid var(--line);
   }
-  .card h3 { margin: 0 0 8px; font-size: 15px; }
-  .card p { margin: 0 0 10px; font-size: 13px; color: var(--text-dim); }
+  .pareto-tip {
+    position: absolute; pointer-events: none; z-index: 40; display: none;
+    background: rgba(10,11,14,0.93); border: 1px solid var(--line-hi); border-radius: 11px;
+    padding: 10px 12px; font-size: 12px; color: var(--text); max-width: 310px;
+    box-shadow: 0 24px 60px -24px #000, 0 1px 0 rgba(255,255,255,0.08) inset;
+    backdrop-filter: blur(12px) saturate(140%);
+  }
+  .domain-pill {
+    display: inline-block; white-space: nowrap; margin: 3px 4px 0 0;
+    font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 10.8px;
+    background: rgba(255,255,255,0.045); padding: 2px 7px; border-radius: 5px;
+    color: #e2e9f6; border: 1px solid var(--line);
+  }
 
-  /* Drawer Modal */
+  /* ───────── code ───────── */
+  pre.cmd {
+    background: #05060a; border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 13px; font-size: 11.9px; color: #e3ecfb; line-height: 1.6;
+    margin: 9px 0 0; white-space: pre-wrap; word-break: break-word; overflow-x: auto;
+    box-shadow: 0 2px 14px -8px #000 inset;
+  }
+  pre.cmd .flag { color: var(--flame-2); }
+
+  .toast {
+    position: fixed; bottom: 22px; right: 22px; z-index: 95;
+    background: rgba(10,11,14,0.95); border: 1px solid rgba(25,230,160,0.55); color: var(--mint);
+    padding: 9px 15px; border-radius: 10px; font-family: var(--mono); font-size: 12px; font-weight: 700;
+    opacity: 0; transform: translateY(10px); transition: all .3s var(--ease); pointer-events: none;
+    box-shadow: 0 20px 50px -20px #000;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  /* ───────── drawer ───────── */
   .drawer-backdrop {
-    position: fixed; inset: 0; background: rgba(4,6,9,.72); z-index: 50;
-    display: none; justify-content: flex-end;
+    position: fixed; inset: 0; z-index: 60; display: none; justify-content: flex-end;
+    background: rgba(3,4,6,0.62); backdrop-filter: blur(5px);
   }
   .drawer-backdrop.open { display: flex; }
   .drawer {
-    width: min(680px, 100vw); height: 100dvh; overflow-y: auto;
-    background: var(--bg-elev); border-left: 1px solid var(--border-hi);
-    padding: 22px 24px 48px;
+    width: min(720px, 100vw); height: 100dvh; overflow-y: auto;
+    background: linear-gradient(180deg, #11131a, #0a0b0e 60%);
+    border-left: 1px solid var(--line-hi);
+    padding: 24px 26px 60px;
+    animation: slideover .4s var(--ease);
+    box-shadow: -40px 0 80px -30px #000;
   }
+  @keyframes slideover { from { transform: translateX(44px); opacity: .4; } to { transform: none; opacity: 1; } }
   .drawer-top {
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
-    padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+    padding-bottom: 15px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
   }
-  .drawer h2 { margin: 0; font-size: 19px; }
+  .drawer h2 { margin: 0; font-size: 20px; line-height: 1.25; }
+
+  /* DAG */
   .dag-flow {
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 12px;
-    margin: 10px 0 14px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch;
+    background: var(--sunk); border: 1px solid var(--line); border-radius: 11px;
+    padding: 13px; margin: 10px 0 6px;
   }
   .dag-node {
-    background: var(--bg-subtle); border: 1px solid var(--border-hi); border-radius: 5px;
-    padding: 6px 10px; font-family: var(--mono); font-size: 11.5px;
+    background: linear-gradient(180deg, #16191f, #0e1014); border: 1px solid var(--line-hi);
+    border-radius: 9px; padding: 7px 11px; font-family: var(--mono); font-size: 11.3px; min-width: 0;
   }
-  .dag-node .op { color: var(--win); font-weight: 700; display: block; font-size: 10px; text-transform: uppercase; }
-  .dag-arrow { color: var(--text-muted); font-family: var(--mono); font-weight: 700; }
-  .section-lbl {
-    font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);
-    margin: 16px 0 6px; font-weight: 700;
+  .dag-node .op { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--flame-2); font-weight: 700; }
+  .dag-node .nid { color: var(--text); word-break: break-all; }
+  .dag-node.hot { border-color: rgba(246,196,69,0.55); box-shadow: 0 0 20px -8px rgba(246,196,69,.9); }
+  .dag-node.hot .op { color: var(--gold); }
+  .dag-arrow { align-self: center; color: var(--flame); font-family: var(--mono); font-weight: 700; opacity: .6; }
+
+  /* chips */
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 6px;
+    font-family: var(--mono); font-size: 10.6px; background: rgba(255,255,255,0.045);
+    border: 1px solid var(--line); color: #e3ebf8; white-space: nowrap;
   }
-  .empty-state {
-    text-align: center; padding: 36px 16px; color: var(--text-dim); font-size: 13.5px;
+  .chip.sep { border: none; background: none; color: var(--flame); padding: 0 1px; }
+
+  /* events feed */
+  .ev {
+    border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-bottom: 9px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.022), rgba(255,255,255,0.004));
+    animation: evin .45s var(--ease);
   }
+  @keyframes evin { from { opacity: 0; transform: translateY(-7px) scale(.995); } to { opacity: 1; transform: none; } }
+  .ev-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
+  .ev-prev { font-size: 11.9px; color: var(--text-dim); margin-top: 7px; line-height: 1.45; word-break: break-word; }
+  .ev-prev b { color: var(--text-mute); font-weight: 700; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; }
+  .pulse-ok { animation: pulseok .9s var(--ease); }
+  @keyframes pulseok { 0% { box-shadow: 0 0 0 0 rgba(25,230,160,.55); } 100% { box-shadow: 0 0 0 16px rgba(25,230,160,0); } }
+
+  .stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; margin-bottom: 12px; }
+  @media (max-width: 720px) { .stat-strip { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .stat { padding: 9px 11px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); }
+  .stat .k { font-size: 9.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-mute); font-weight: 700; }
+  .stat .v { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+  .empty-state { text-align: center; padding: 34px 16px; color: var(--text-dim); font-size: 13.2px; }
+  .notice {
+    border: 1px solid rgba(255,146,43,0.32); background: var(--flame-tint); border-radius: 11px;
+    padding: 11px 13px; font-size: 12.4px; color: #ffd9c2; margin-bottom: 13px;
+  }
+  .scrollbox { max-height: 520px; overflow-y: auto; padding-right: 4px; }
+  .scrollbox::-webkit-scrollbar { width: 9px; }
+  .scrollbox::-webkit-scrollbar-thumb { background: #22262f; border-radius: 9px; }
 </style>
 </head>
 <body>
+<div class="ambient"></div>
+<div class="grain"></div>
+
 <div class="wrap">
   <header>
     <div class="brand">
-      <h1>
-        LocalDyno
-        <span class="tag champion">v0.1 OPEN-SOURCE HUB</span>
+      <div class="brand-row">
+        <div class="mark">LD</div>
+        <div>
+          <h1>LocalDyno <span class="dim">/ dyno cockpit</span></h1>
+        </div>
+        <span class="tag flame">v0.2 OPEN SOURCE</span>
         <span class="tag">O(1) SMART PROXY</span>
-      </h1>
+        <span class="conn static" id="conn-badge"><i class="led"></i><span id="conn-text">PROBING LOCAL RIG…</span></span>
+      </div>
       <div class="sub">
-        Community-verified local AI strategy hub, honest kills archive, <strong>Kill + Kill Zombie-Synergy</strong> Auto-Lab,
-        and drop-in OpenAI-compatible Rust proxy for TensorFold, vLLM, SGLang, llama.cpp, and ExLlamaV3.
+        Community-verified local AI strategy hub, live rig telemetry cockpit, honest-kills archive,
+        <strong>Kill + Kill Zombie-Synergy</strong> Auto-Lab, and a drop-in OpenAI-compatible Rust proxy for
+        TensorFold, vLLM, SGLang, llama.cpp &amp; ExLlamaV3.
       </div>
     </div>
     <div class="header-actions">
       <div class="mode-switch" role="group" aria-label="Explanation depth">
-        <button class="mode-btn active" id="mode-plain" onclick="setMode('plain')">Plain English</button>
-        <button class="mode-btn" id="mode-eng" onclick="setMode('eng')">Engineer Mode</button>
+        <button class="mode-btn active" id="mode-plain" type="button" onclick="setMode('plain')">Plain English</button>
+        <button class="mode-btn" id="mode-eng" type="button" onclick="setMode('eng')">Engineer Mode</button>
       </div>
-      <button class="btn win-btn" onclick="copyQuickServe()">Copy `localdyno serve`</button>
-      <button class="btn zombie-btn" onclick="switchTab('zombie')">Hunt Zombie Synergies</button>
+      <button class="btn ignite" type="button" onclick="copyQuickServe()">Copy `localdyno serve`</button>
+      <button class="btn gold" type="button" onclick="switchTab('zombie')">Hunt Zombie Synergies</button>
     </div>
   </header>
 
@@ -271,73 +511,93 @@
 
   <nav class="nav-bar">
     <div class="tabs">
-      <button class="tab active" data-tab="leaderboard" onclick="switchTab('leaderboard')">
+      <button class="tab active" type="button" data-tab="rig" onclick="switchTab('rig')">
+        Live Rig &amp; Proxy <span class="cnt" id="cnt-rig">—</span>
+      </button>
+      <button class="tab" type="button" data-tab="leaderboard" onclick="switchTab('leaderboard')">
         Strategy Leaderboard <span class="cnt" id="cnt-strategies">0</span>
       </button>
-      <button class="tab" data-tab="slots" onclick="switchTab('slots')">
+      <button class="tab" type="button" data-tab="slots" onclick="switchTab('slots')">
         O(1) Slot Matrix <span class="cnt" id="cnt-slots">0</span>
       </button>
-      <button class="tab" data-tab="zombie" onclick="switchTab('zombie')">
+      <button class="tab" type="button" data-tab="zombie" onclick="switchTab('zombie')">
         Zombie-Synergy Lab <span class="cnt" id="cnt-zombie">0</span>
       </button>
-      <button class="tab" data-tab="contributors" onclick="switchTab('contributors')">
+      <button class="tab" type="button" data-tab="contributors" onclick="switchTab('contributors')">
         Contributor Hall of Fame <span class="cnt" id="cnt-contributors">0</span>
       </button>
-      <button class="tab" data-tab="legacy" onclick="switchTab('legacy')">
-        Silicon Ledger (local-ai-lab) <span class="cnt" id="cnt-legacy">0</span>
+      <button class="tab" type="button" data-tab="legacy" onclick="switchTab('legacy')">
+        Silicon Ledger <span class="cnt" id="cnt-legacy">0</span>
       </button>
     </div>
-    <div style="font-size:12px;color:var(--text-muted);" id="meta-stamp">Loading hub.json...</div>
+    <div class="num" style="font-size:11.5px;color:var(--text-mute);" id="meta-stamp">loading data/hub.json…</div>
   </nav>
 
-  <!-- TAB 1: STRATEGY LEADERBOARD -->
-  <section id="panel-leaderboard" class="panel active">
+  <!-- ══════════ TAB 1: LIVE RIG & PROXY ══════════ -->
+  <section id="panel-rig" class="panel active">
+    <div class="card pipeline" id="pipeline"></div>
+
+    <div id="sim-controls"></div>
+
+    <div class="sec-head">
+      <h2>Detected Hardware &amp; Upstream Telemetry</h2>
+      <span class="hint" id="rig-source-hint"></span>
+    </div>
+    <div class="rig-grid" id="rig-cards"></div>
+
+    <div class="sec-head">
+      <h2>Domain → Champion Auto-Pairing Matrix</h2>
+      <span class="hint">O(1) slot lookup per request · override any domain live · verified-on-your-model indicator</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Task Domain</th>
+            <th>Auto-Matched Champion</th>
+            <th>Match Reason</th>
+            <th>Expected</th>
+            <th>Verification</th>
+            <th>Live Override</th>
+            <th>Dyno Pull</th>
+          </tr>
+        </thead>
+        <tbody id="pairings-body"></tbody>
+      </table>
+    </div>
+    <div id="test-result" style="margin-top:12px;"></div>
+
+    <div class="sec-head">
+      <h2>Real-Time Proxy Traffic &amp; DAG Trace Feed</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="hint" id="ev-poll-hint"></span>
+        <button class="btn sm" type="button" onclick="loadEvents(true)">Refresh</button>
+      </div>
+    </div>
+    <div class="stat-strip" id="ev-stats"></div>
+    <div class="card" style="padding:13px;">
+      <div class="scrollbox" id="ev-feed"></div>
+    </div>
+  </section>
+
+  <!-- ══════════ TAB 2: STRATEGY LEADERBOARD ══════════ -->
+  <section id="panel-leaderboard" class="panel">
     <div class="filters">
       <div class="filter-group">
         <label for="f-layer">Axis 1: Layer</label>
-        <select id="f-layer" onchange="renderLeaderboard()">
-          <option value="all">All Layers</option>
-          <option value="proxy_dag">proxy_dag (Live Executable)</option>
-          <option value="whitebox_hooks">whitebox_hooks</option>
-          <option value="quant_recipe">quant_recipe</option>
-          <option value="engine_kernel">engine_kernel</option>
-        </select>
+        <select id="f-layer" onchange="renderLeaderboard()"><option value="all">All Layers</option></select>
       </div>
       <div class="filter-group">
         <label for="f-model">Axis 2: Model Class</label>
-        <select id="f-model" onchange="renderLeaderboard()">
-          <option value="all">All Model Classes</option>
-          <option value="universal">universal</option>
-          <option value="moe_500b_plus">moe_500b_plus</option>
-          <option value="moe_30b_a3b">moe_30b_a3b</option>
-          <option value="dual_rig_heterogeneous">dual_rig_heterogeneous</option>
-          <option value="dense_7b_32b">dense_7b_32b</option>
-        </select>
+        <select id="f-model" onchange="renderLeaderboard()"><option value="all">All Model Classes</option></select>
       </div>
       <div class="filter-group">
         <label for="f-domain">Axis 3: Task Domain</label>
-        <select id="f-domain" onchange="renderLeaderboard()">
-          <option value="all">All Domains</option>
-          <option value="science_mcq">science_mcq</option>
-          <option value="olympiad_math">olympiad_math</option>
-          <option value="hard_coding">hard_coding</option>
-          <option value="tool_calling">tool_calling</option>
-          <option value="anti_sycophancy">anti_sycophancy</option>
-          <option value="premise_safety">premise_safety</option>
-          <option value="long_context">long_context</option>
-          <option value="general">general</option>
-        </select>
+        <select id="f-domain" onchange="renderLeaderboard()"><option value="all">All Domains</option></select>
       </div>
       <div class="filter-group">
         <label for="f-tier">Axis 4: Compute Tier</label>
-        <select id="f-tier" onchange="renderLeaderboard()">
-          <option value="all">All Tiers</option>
-          <option value="zero_extra_flops">zero_extra_flops</option>
-          <option value="single_low">single_low</option>
-          <option value="two_to_three_x">two_to_three_x</option>
-          <option value="multi_call_heavy">multi_call_heavy</option>
-          <option value="dual_rig">dual_rig</option>
-        </select>
+        <select id="f-tier" onchange="renderLeaderboard()"><option value="all">All Tiers</option></select>
       </div>
       <div class="filter-group">
         <label for="f-verdict">Verdict / Status</label>
@@ -348,12 +608,13 @@
           <option value="domain_split">Domain Splits</option>
           <option value="kills">Honest Kills + Control Rejects</option>
           <option value="zombie">Zombie Synergies</option>
+          <option value="proxy">Proxy-Executable DAGs</option>
         </select>
       </div>
       <div class="filter-group">
         <label for="f-sort">Sort Order</label>
         <select id="f-sort" onchange="renderLeaderboard()">
-          <option value="default">Champions &amp; Best Accuracy</option>
+          <option value="default">Champions &amp; Accuracy</option>
           <option value="delta">Largest Gain (+pp)</option>
           <option value="samples">Largest Paired N</option>
           <option value="cost">Lowest Token Cost</option>
@@ -361,23 +622,25 @@
       </div>
       <div class="filter-group">
         <label for="f-search">Search</label>
-        <input id="f-search" type="search" placeholder="WILD-A6, Fresh-KV, detox..." oninput="renderLeaderboard()" />
+        <input id="f-search" type="search" placeholder="WILD-A6, fresh-kv, detox…" oninput="renderLeaderboard()" />
       </div>
     </div>
 
-    <div class="chart-card">
-      <div class="chart-head">
-        <h2>Accuracy vs. Token Multiplier Pareto Frontier <span style="font-weight:400;color:var(--text-dim);font-size:12.5px;">(hover for dyno sheet · click to inspect DAG &amp; receipts)</span></h2>
+    <div class="card chart-card">
+      <div class="sec-head" style="margin:0 0 10px;">
+        <h2>Accuracy vs. Token Multiplier — Pareto Frontier
+          <span style="font-weight:400;color:var(--text-mute);font-size:12.3px;">hover for dyno sheet · click for DAG &amp; receipts</span>
+        </h2>
         <div class="legend">
-          <span><i class="dot" style="background:var(--win);box-shadow:0 0 0 2px #fff;"></i> Active Champion</span>
-          <span><i class="dot" style="background:var(--win);"></i> Verified Win</span>
-          <span><i class="dot" style="background:var(--zombie);"></i> Zombie Synergy</span>
-          <span><i class="dot" style="background:var(--split);"></i> Domain Split</span>
-          <span><i class="dot" style="background:var(--kill);"></i> Honest Kill / Rejected</span>
+          <span><i class="dot" style="background:var(--mint);box-shadow:0 0 0 2px #fff;"></i> Champion</span>
+          <span><i class="dot" style="background:var(--mint);"></i> Verified Win</span>
+          <span><i class="dot" style="background:var(--gold);"></i> Zombie Synergy</span>
+          <span><i class="dot" style="background:var(--cyan);"></i> Domain Split</span>
+          <span><i class="dot" style="background:var(--crimson);"></i> Honest Kill</span>
         </div>
       </div>
       <div class="pareto-wrap">
-        <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 960 310" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 980 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pareto frontier of accuracy versus token cost"></svg>
         <div id="pareto-tip" class="pareto-tip"></div>
       </div>
     </div>
@@ -399,14 +662,14 @@
     </div>
   </section>
 
-  <!-- TAB 2: O(1) SLOT MATRIX -->
+  <!-- ══════════ TAB 3: O(1) SLOT MATRIX ══════════ -->
   <section id="panel-slots" class="panel">
     <div class="card" style="margin-bottom:14px;">
       <h3>King-of-the-Hill O(1) Runtime Dispatch Table</h3>
-      <p>
-        Scales to 1,000+ community experiments at zero latency bloat: the live <code>localdyno serve</code> proxy loads
-        <strong>only ONE Pareto Champion per 4-axis slot</strong> into a flat hash map. Challengers must beat the incumbent
-        on machine-verified paired receipts without failing negative controls or cap-rate guards.
+      <p style="margin:0;">
+        Scales to 1,000+ community experiments at zero latency bloat: <code>localdyno serve</code> loads
+        <strong>exactly ONE Pareto Champion per 4-axis slot</strong> into a flat hash map. Challengers must beat the
+        incumbent on machine-verified paired receipts without failing negative controls or cap-rate guards.
       </p>
     </div>
     <div class="table-wrap">
@@ -418,6 +681,7 @@
             <th>Accuracy</th>
             <th>Paired Gain</th>
             <th>Tok Cost</th>
+            <th>Pareto Frontier</th>
             <th>Slot Depth</th>
           </tr>
         </thead>
@@ -426,29 +690,24 @@
     </div>
   </section>
 
-  <!-- TAB 3: ZOMBIE-SYNERGY LAB -->
+  <!-- ══════════ TAB 4: ZOMBIE-SYNERGY LAB ══════════ -->
   <section id="panel-zombie" class="panel">
     <div class="two-col">
       <div class="card">
         <h3>Run the Kill-Combinator on Your Local Model</h3>
         <p>
-          Plug any OpenAI-compatible local server (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3) into
-          <code>localdyno lab</code> to reproduce Champions or systematically combine previously <strong>KILLED</strong> ideas
-          using our 2-stage pilot futility funnel + collision blacklist.
+          Plug any OpenAI-compatible local server into <code>localdyno lab</code> to reproduce Champions or
+          systematically recombine previously <strong>KILLED</strong> ideas through the 2-stage pilot futility funnel
+          + collision blacklist.
         </p>
-        <div class="filters" style="margin:0;padding:10px;background:var(--bg-elev);">
+        <div class="filters" style="margin:0 0 4px;padding:11px;">
           <div class="filter-group">
             <label for="z-url">Your Endpoint</label>
             <input id="z-url" value="http://127.0.0.1:8890/v1" oninput="updateZombieCmd()" />
           </div>
           <div class="filter-group">
             <label for="z-dom">Target Domain</label>
-            <select id="z-dom" onchange="updateZombieCmd()">
-              <option value="science_mcq">science_mcq</option>
-              <option value="olympiad_math">olympiad_math</option>
-              <option value="anti_sycophancy">anti_sycophancy</option>
-              <option value="tool_calling">tool_calling</option>
-            </select>
+            <select id="z-dom" onchange="updateZombieCmd()"></select>
           </div>
           <div class="filter-group">
             <label for="z-gh">GitHub Handle</label>
@@ -457,22 +716,23 @@
         </div>
         <pre class="cmd" id="zombie-cmd"></pre>
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn zombie-btn" onclick="copyText(document.getElementById('zombie-cmd').textContent)">Copy Zombie-Sweep Command</button>
-          <button class="btn" onclick="copyReproCmd()">Copy Reproduce-Champions Command</button>
+          <button class="btn gold" type="button" onclick="copyFrom('zombie-cmd','Copied zombie-sweep command')">Copy Zombie-Sweep</button>
+          <button class="btn" type="button" onclick="copyFrom('repro-cmd','Copied reproduce command')">Copy Reproduce-Champions</button>
         </div>
+        <pre class="cmd" id="repro-cmd"></pre>
       </div>
 
       <div class="card">
         <h3>Known Anti-Synergy Collision Blacklist</h3>
         <p>
-          Two winners don't always stack! LocalDyno tracks verified negative collisions in <code>conflicts_with</code>
-          so the Auto-Lab skips dead stacks automatically.
+          Two winners don't always stack. LocalDyno records verified negative collisions in
+          <code>conflicts_with</code> so the Auto-Lab skips dead stacks automatically — deduplicated bidirectionally.
         </p>
-        <div id="collisions-list"></div>
+        <div id="collisions-list" class="scrollbox"></div>
       </div>
     </div>
 
-    <h3 style="margin:18px 0 8px;font-size:15px;">Verified Zombie Synergies &amp; Kill-Fuel Pool</h3>
+    <div class="sec-head"><h2>Verified Zombie Synergies &amp; Kill-Fuel Pool</h2></div>
     <div class="table-wrap">
       <table>
         <thead>
@@ -489,29 +749,24 @@
     </div>
   </section>
 
-  <!-- TAB 4: CONTRIBUTOR HALL OF FAME -->
+  <!-- ══════════ TAB 5: CONTRIBUTOR HALL OF FAME ══════════ -->
   <section id="panel-contributors" class="panel">
     <div class="card" style="margin-bottom:14px;">
-      <h3>Full Community Attribution &amp; Honest Science Credit</h3>
-      <p>
-        LocalDyno gives visible front-page credit for every role: <strong>Active Champions (+100)</strong>,
+      <h3>Full Community Attribution &amp; Honest-Science Credit</h3>
+      <p style="margin:0;">
+        Visible front-page credit for every role: <strong>Active Champions (+100)</strong>,
         <strong>Zombie-Synergy Discoveries (+60)</strong>, <strong>Verified Wins (+40)</strong>,
-        <strong>Independent Reproductions (+35)</strong>, and <strong>Honest Kills (+25)</strong> that save everyone weeks of dead ends.
+        <strong>Independent Reproductions (+35)</strong>, and <strong>Honest Kills (+25)</strong> that save everyone
+        weeks of dead ends.
       </p>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Rank</th>
-            <th>Contributor</th>
-            <th>Champions</th>
-            <th>Verified Wins</th>
-            <th>Zombie Synergies</th>
-            <th>Reproductions</th>
-            <th>Honest Kills</th>
-            <th>Paired Items</th>
-            <th>Credit Score</th>
+            <th>Rank</th><th>Contributor</th><th>Champions</th><th>Verified Wins</th>
+            <th>Zombie Synergies</th><th>Reproductions</th><th>Honest Kills</th>
+            <th>Strategies</th><th>Paired Items</th><th>Credit</th>
           </tr>
         </thead>
         <tbody id="contributors-body"></tbody>
@@ -519,124 +774,734 @@
     </div>
   </section>
 
-  <!-- TAB 5: LEGACY LOCAL-AI-LAB SILICON LEDGER -->
+  <!-- ══════════ TAB 6: SILICON LEDGER ══════════ -->
   <section id="panel-legacy" class="panel">
     <div class="filters">
       <div class="filter-group">
         <label for="l-layer">Layer</label>
-        <select id="l-layer" onchange="renderLegacy()">
-          <option value="all">All Layers</option>
-          <option value="engine_kernel">engine_kernel</option>
-          <option value="quant_recipe">quant_recipe</option>
-          <option value="whitebox_hooks">whitebox_hooks</option>
-          <option value="proxy_dag">proxy_dag</option>
-        </select>
+        <select id="l-layer" onchange="renderLegacy()"><option value="all">All Layers</option></select>
       </div>
       <div class="filter-group">
         <label for="l-cat">Outcome</label>
-        <select id="l-cat" onchange="renderLegacy()">
-          <option value="all">All (203)</option>
-          <option value="live_win">Live Shipped</option>
-          <option value="win">Proven Win</option>
-          <option value="kill">Honest Kill</option>
-          <option value="next">Ready Prototype</option>
-        </select>
+        <select id="l-cat" onchange="renderLegacy()"><option value="all">All Outcomes</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="l-wave">Wave</label>
+        <select id="l-wave" onchange="renderLegacy()"><option value="all">All Waves</option></select>
       </div>
       <div class="filter-group">
         <label for="l-search">Search Silicon Ledger</label>
-        <input id="l-search" type="search" placeholder="DIFF-MIRROR, EXP-165, PolarRoPE..." oninput="renderLegacy()" />
+        <input id="l-search" type="search" placeholder="DIFF-MIRROR, EXP-165, PolarRoPE…" oninput="renderLegacy()" />
       </div>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Layer / Wave</th>
-            <th>Experiment</th>
-            <th>Status</th>
-            <th>Silicon Result</th>
-            <th>Transfers To</th>
+            <th>ID</th><th>Layer / Wave</th><th>Experiment</th><th>Status</th>
+            <th>Silicon Result</th><th>Transfers To</th>
           </tr>
         </thead>
         <tbody id="legacy-body"></tbody>
       </table>
     </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="legacy-count"></div>
   </section>
 </div>
 
-<!-- STRATEGY INSPECTOR DRAWER -->
 <div class="drawer-backdrop" id="drawer-backdrop" onclick="if(event.target===this)closeDrawer()">
-  <div class="drawer" id="drawer-content"></div>
+  <div class="drawer" id="drawer-content" role="dialog" aria-label="Strategy inspector"></div>
 </div>
-<div class="toast" id="toast">Copied to clipboard</div>
+<div class="toast" id="toast">Copied</div>
 
 <script>
-let HUB = null;
-let MODE = localStorage.getItem('localdyno_mode') || 'plain';
+'use strict';
 
+/* ═══════════════════ state ═══════════════════ */
+let HUB = null;
+let RIG = null;                 // live RigSnapshot or locally computed sim snapshot
+let LIVE = false;               // true only when /dyno/rig answered
+let API = '';                   // working prefix for /dyno/* ('' => relative 'dyno/..', '/' => absolute)
+let MODE = localStorage.getItem('localdyno_mode') || 'plain';
+let ACTIVE_TAB = 'rig';
+let SIM_KEY = localStorage.getItem('localdyno_sim') || 'dual_6000_594b';
+let evTimer = null;
+let EV_SEEN = new Set();
+
+/* ═══════════════════ util ═══════════════════ */
 function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
+function num(v) { return (v === null || v === undefined) ? 0 : v; }
+function fmtInt(v) { return (v === null || v === undefined) ? '—' : Number(v).toLocaleString(); }
+function fmtPct(v) { return (v === null || v === undefined) ? '—' : (v * 100).toFixed(1) + '%'; }
+function fmtPct2(v) { return (v === null || v === undefined) ? '—' : (v * 100).toFixed(2) + '%'; }
+function fmtTok(v) { return (v === null || v === undefined) ? '—' : Number(v).toFixed(2) + '×'; }
+function fmtDeltaRaw(v) {
+  if (v === null || v === undefined) return '—';
+  return (v >= 0 ? '+' : '') + Number(v).toFixed(2) + ' pp';
+}
+function fmtDelta(v) {
+  if (v === null || v === undefined) return '<span class="neu">—</span>';
+  const cls = v > 0.2 ? 'pos' : (v < -0.2 ? 'neg' : 'neu');
+  return '<span class="num ' + cls + '">' + (v >= 0 ? '+' : '') + Number(v).toFixed(2) + ' pp</span>';
+}
+function fmtP(p) {
+  if (p === null || p === undefined) return '—';
+  return p < 0.0001 ? '<0.0001' : Number(p).toFixed(4);
+}
+function pretty(s) {
+  return String(s || '').split('_').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+}
+function uniq(arr) { return Array.from(new Set(arr.filter(v => v !== null && v !== undefined && v !== ''))); }
+
+const DOMAIN_LABELS = {
+  science_mcq: 'Science & MCQ (GPQA)',
+  olympiad_math: 'Olympiad Math (AIME)',
+  hard_coding: 'Hard Coding (LiveCodeBench)',
+  tool_calling: 'Tool Calling / Agentic',
+  anti_sycophancy: 'Anti-Sycophancy',
+  premise_safety: 'False-Premise Safety',
+  long_context: 'Long Context Recall',
+  general: 'General / Mixed'
+};
+function domLabel(d) { return DOMAIN_LABELS[d] || pretty(d); }
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg || 'Copied';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1700);
+}
+function copyText(txt, label) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).catch(() => {});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  showToast(label || 'Copied');
+}
+function copyFrom(id, label) {
+  const el = document.getElementById(id);
+  if (el) copyText(el.textContent, label);
+}
+function copyQuickServe() { copyText(serveCommand(), 'Copied `localdyno serve`'); }
 
 function setMode(m) {
   MODE = m;
   localStorage.setItem('localdyno_mode', m);
   document.getElementById('mode-plain').classList.toggle('active', m === 'plain');
   document.getElementById('mode-eng').classList.toggle('active', m === 'eng');
-  if (HUB) renderLeaderboard();
+  if (HUB) { renderLeaderboard(); renderZombieLab(); renderRig(); }
 }
+function summaryOf(s) { return MODE === 'plain' ? s.plain_summary : s.engineer_summary; }
 
 function switchTab(name) {
+  ACTIVE_TAB = name;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  if (name === 'rig') { startPoll(); } else { stopPoll(); }
 }
 
-let toastTimer = null;
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+/* ═══════════════════ transport ═══════════════════ */
+async function apiGet(path) {
+  const prefixes = API ? [API] : ['', '/'];
+  let lastErr = null;
+  for (const pre of prefixes) {
+    try {
+      const r = await fetch(pre + path, { cache: 'no-store' });
+      if (!r.ok) { lastErr = new Error('HTTP ' + r.status); continue; }
+      const j = await r.json();
+      API = pre;
+      return j;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('unreachable');
+}
+async function apiPost(path, body) {
+  const r = await fetch((API || '') + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
 }
 
-function copyText(txt, label) {
-  navigator.clipboard?.writeText(txt).catch(() => {});
-  showToast(label || 'Copied to clipboard');
+/* ═══════════════════ KPI + facets ═══════════════════ */
+function renderKpis() {
+  const m = HUB.meta || {};
+  document.getElementById('cnt-strategies').textContent = fmtInt(m.total_strategies);
+  document.getElementById('cnt-slots').textContent = fmtInt(m.total_slots);
+  document.getElementById('cnt-zombie').textContent = fmtInt(m.zombie_synergies);
+  document.getElementById('cnt-contributors').textContent = (HUB.contributors || []).length;
+  document.getElementById('cnt-legacy').textContent = fmtInt(m.legacy_catalog_count);
+  document.getElementById('meta-stamp').textContent =
+    'hub.json · ' + fmtInt(m.total_strategies) + ' strategies · ' + fmtInt(m.total_receipts) +
+    ' receipts · ' + fmtInt(m.total_paired_items) + ' paired items';
+
+  document.getElementById('kpi-grid').innerHTML = [
+    kpi('mint', 'Active Champions', m.active_champions, 'across ' + fmtInt(m.total_slots) + ' 4-axis O(1) slots'),
+    kpi('mint', 'Verified Wins', m.verified_wins, fmtInt(m.proxy_executable_strategies) + ' live proxy DAGs'),
+    kpi('crimson', 'Honest Kills', m.honest_kills, 'incl. negative-control catches'),
+    kpi('gold', 'Zombie Synergies', m.zombie_synergies, 'Kill + Kill = Verified Win'),
+    kpi('cyan', 'Domain Splits', m.domain_splits, 'honest cross-domain tradeoffs'),
+    kpi('flame', 'Paired Items', m.total_paired_items, fmtInt(m.total_receipts) + ' receipts · ' + fmtInt(m.legacy_catalog_count) + ' archived')
+  ].join('');
+}
+function kpi(cls, label, val, sub) {
+  return '<div class="card hoverable kpi ' + cls + '">' +
+    '<div class="lbl">' + esc(label) + '</div>' +
+    '<div class="val">' + fmtInt(val) + '</div>' +
+    '<div class="sub">' + esc(sub) + '</div></div>';
 }
 
-function copyQuickServe() {
-  copyText('localdyno serve --upstream http://127.0.0.1:8890/v1 --bind 127.0.0.1:8080', 'Copied `localdyno serve` command');
+function fillSelect(id, values, labeler) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  const keep = sel.options.length ? sel.options[0].outerHTML : '';
+  sel.innerHTML = keep + values.map(v =>
+    '<option value="' + esc(v) + '">' + esc(labeler ? labeler(v) : v) + '</option>').join('');
+}
+function buildFacets() {
+  const S = HUB.strategies || [];
+  fillSelect('f-layer', uniq(S.map(s => s.slot.layer)).sort());
+  fillSelect('f-model', uniq(S.map(s => s.slot.model_class)).sort());
+  fillSelect('f-domain', uniq(S.map(s => s.slot.task_domain)).sort());
+  fillSelect('f-tier', uniq(S.map(s => s.slot.compute_tier)).sort());
+
+  const L = HUB.legacy_catalog || [];
+  fillSelect('l-layer', uniq(L.map(r => r.layer)).sort());
+  fillSelect('l-cat', uniq(L.map(r => r.cat)).sort(), pretty);
+  fillSelect('l-wave', uniq(L.map(r => r.wave)).sort());
+
+  const zdom = document.getElementById('z-dom');
+  zdom.innerHTML = allDomains().map(d =>
+    '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('');
+}
+function allDomains() {
+  const fromSlots = (HUB.slots || []).map(s => s.slot.task_domain);
+  const fromStrats = (HUB.strategies || []).map(s => s.slot.task_domain);
+  const order = Object.keys(DOMAIN_LABELS);
+  const all = uniq(fromSlots.concat(fromStrats));
+  all.sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  return all;
 }
 
-function shortCode(s) {
-  const head = (s.title || s.id).split(':')[0].trim();
-  if (/^(WILD|EXP)-[A-Z0-9]+/i.test(head)) return head.replace(/\s+Full.*$/i, '');
-  if (s.id === 'sys-prompt-anti-sycophancy-kill') return 'SYS-PROMPT';
-  return s.id.toUpperCase().slice(0, 12);
+/* ═══════════════════ rig: simulator profiles ═══════════════════ */
+const SIM_PROFILES = {
+  dual_6000_594b: {
+    key: 'dual_6000_594b',
+    label: '2× RTX PRO 6000 Blackwell + 594B Inkling-2',
+    os: 'windows', arch: 'x86_64', cpu_cores: 32,
+    gpus: [
+      { index: 0, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' },
+      { index: 1, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' }
+    ],
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'TensorFold', active_model: 'Inkling-2-Small-594B', inferred_model_class: 'moe_500b_plus' },
+    secondary: null,
+    effective_model_class: 'moe_500b_plus',
+    tier: 'two_to_three_x'
+  },
+  dgx_spark_35b: {
+    key: 'dgx_spark_35b',
+    label: 'DGX Spark + 35B Qwen4-A3B',
+    os: 'linux', arch: 'aarch64', cpu_cores: 20,
+    gpus: [{ index: 0, name: 'NVIDIA GB10 Grace-Blackwell (DGX Spark)', vram_gb: 128.0, compute_cap: '12.1', driver_version: '580.x' }],
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'vLLM', active_model: 'Qwen4-35B-A3B', inferred_model_class: 'moe_30b_a3b' },
+    secondary: null,
+    effective_model_class: 'moe_30b_a3b',
+    tier: 'two_to_three_x'
+  },
+  dual_rig_hetero: {
+    key: 'dual_rig_hetero',
+    label: 'Dual-Rig 594B + 35B (heterogeneous)',
+    os: 'windows', arch: 'x86_64', cpu_cores: 32,
+    gpus: [
+      { index: 0, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' },
+      { index: 1, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' }
+    ],
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'TensorFold', active_model: 'Inkling-2-Small-594B', inferred_model_class: 'moe_500b_plus' },
+    secondary: { base_url: 'http://127.0.0.1:8895/v1', engine_guess: 'TensorFold', active_model: 'Qwen4-35B-A3B', inferred_model_class: 'moe_30b_a3b' },
+    effective_model_class: 'dual_rig_heterogeneous',
+    tier: 'dual_rig'
+  },
+  rtx4090_dense: {
+    key: 'rtx4090_dense',
+    label: 'RTX 4090 + 14B–32B Dense',
+    os: 'linux', arch: 'x86_64', cpu_cores: 16,
+    gpus: [{ index: 0, name: 'NVIDIA GeForce RTX 4090', vram_gb: 24.0, compute_cap: '8.9', driver_version: '560.x' }],
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'ExLlamaV3', active_model: 'Qwen3-32B-exl3-4.0bpw', inferred_model_class: 'dense_7b_32b' },
+    secondary: null,
+    effective_model_class: 'dense_7b_32b',
+    tier: 'single_low'
+  }
+};
+
+function simProfile() { return SIM_PROFILES[SIM_KEY] || SIM_PROFILES.dual_6000_594b; }
+
+/* champion selection mirrors proxy O(1) slot lookup, from hub.json only */
+function pickStrategiesFor(domain, modelClass, tier) {
+  const cands = (HUB.strategies || []).filter(s =>
+    s.slot.layer === 'proxy_dag' &&
+    s.executable_in_proxy &&
+    s.slot.task_domain === domain &&
+    (s.slot.model_class === modelClass || s.slot.model_class === 'universal'));
+  const rank = s => {
+    let r = 0;
+    if (s.slot.model_class === modelClass) r -= 8;
+    if (s.slot.compute_tier === tier) r -= 4;
+    if (s.is_champion) r -= 2;
+    if (s.verdict === 'verified_win') r -= 1;
+    return r;
+  };
+  cands.sort((a, b) => rank(a) - rank(b) || num(b.best_acc) - num(a.best_acc) || num(b.best_delta_pp) - num(a.best_delta_pp));
+  return cands;
+}
+function matchReasonFor(s, modelClass, tier) {
+  if (!s) return 'no_champion_passthrough';
+  if (s.slot.model_class === modelClass && s.slot.compute_tier === tier) return 'exact_slot_champion';
+  if (s.slot.model_class === modelClass) return 'model_class_champion';
+  if (s.is_champion) return 'universal_champion';
+  return 'universal_fallback';
+}
+function verifiedOnModel(s, modelName) {
+  if (!s || !modelName) return false;
+  const tested = s.models_tested || [];
+  const want = String(modelName).toLowerCase();
+  return tested.some(m => {
+    const t = String(m).toLowerCase();
+    return t === want || t.indexOf(want) >= 0 || want.indexOf(t) >= 0;
+  });
 }
 
-function updateZombieCmd() {
-  const url = document.getElementById('z-url').value.trim() || 'http://127.0.0.1:8890/v1';
-  const dom = document.getElementById('z-dom').value;
-  const gh = document.getElementById('z-gh').value.trim() || 'yourhandle';
-  document.getElementById('zombie-cmd').textContent =
-`localdyno lab zombie-sweep \\
-  --endpoint ${url} \\
-  --domain ${dom} \\
-  --submitter-github ${gh} \\
-  --out-dir local_runs/zombies`;
+function buildSimSnapshot() {
+  const p = simProfile();
+  const cls = p.effective_model_class;
+  const tier = p.tier;
+  const totalVram = p.gpus.reduce((a, g) => a + num(g.vram_gb), 0);
+  const pairings = allDomains().map(d => {
+    const cands = pickStrategiesFor(d, cls, tier);
+    const pinned = SIM_OVERRIDES[d];
+    let chosen = cands[0] || null;
+    let reason = matchReasonFor(chosen, cls, tier);
+    if (pinned && pinned !== 'auto') {
+      if (pinned === 'passthrough') { chosen = null; reason = 'pinned_passthrough'; }
+      else {
+        const forced = (HUB.strategies || []).find(s => s.id === pinned);
+        if (forced) { chosen = forced; reason = 'pinned_override'; }
+      }
+    }
+    const slot = chosen ? chosen.slot_id : ['proxy_dag', cls, d, tier].join('::');
+    return {
+      domain: d,
+      domain_label: domLabel(d),
+      active_strategy_id: chosen ? chosen.id : null,
+      active_strategy_title: chosen ? chosen.title : 'passthrough (no verified champion)',
+      match_reason: reason,
+      slot_id: slot,
+      expected_acc: chosen ? chosen.best_acc : null,
+      expected_delta_pp: chosen ? chosen.best_delta_pp : null,
+      expected_tok_ratio: chosen ? chosen.best_tok_ratio : null,
+      verified_on_active_model: verifiedOnModel(chosen, p.primary.active_model),
+      pinned_override: (pinned && pinned !== 'auto') ? pinned : null,
+      available_strategies: cands.map(s => ({ id: s.id, title: s.title, is_champion: !!s.is_champion, verdict: s.verdict }))
+    };
+  });
+  return {
+    live_proxy: false,
+    simulated: true,
+    default_tier: tier,
+    hardware: {
+      os: p.os, arch: p.arch, cpu_cores: p.cpu_cores,
+      gpu_count: p.gpus.length, total_vram_gb: totalVram,
+      gpus: p.gpus, detection_source: 'simulated_profile'
+    },
+    primary: Object.assign({ role: 'primary', connected: true, available_models: [p.primary.active_model], error: null }, p.primary),
+    secondary: p.secondary
+      ? Object.assign({ role: 'secondary', connected: true, available_models: [p.secondary.active_model], error: null }, p.secondary)
+      : { role: 'secondary', base_url: null, connected: false, engine_guess: null, active_model: null, available_models: [], inferred_model_class: null, error: 'not configured' },
+    effective_model_class: p.effective_model_class,
+    dual_rig_active: !!p.secondary,
+    pairings: pairings
+  };
+}
+let SIM_OVERRIDES = {};
+
+/* ═══════════════════ rig rendering ═══════════════════ */
+function serveCommand() {
+  const p = RIG && RIG.primary && RIG.primary.base_url ? RIG.primary.base_url : 'http://127.0.0.1:8890/v1';
+  const s = RIG && RIG.secondary && RIG.secondary.base_url ? RIG.secondary.base_url : null;
+  let cmd = 'localdyno serve --upstream ' + p;
+  if (s && RIG && RIG.dual_rig_active) cmd += ' --secondary-upstream ' + s;
+  cmd += ' --bind 127.0.0.1:8080';
+  return cmd;
 }
 
-function copyReproCmd() {
-  const url = document.getElementById('z-url').value.trim() || 'http://127.0.0.1:8890/v1';
-  const gh = document.getElementById('z-gh').value.trim() || 'yourhandle';
-  copyText(`localdyno lab reproduce --endpoint ${url} --submitter-github ${gh} --out-dir registry/receipts`);
+function renderConnBadge() {
+  const b = document.getElementById('conn-badge');
+  const t = document.getElementById('conn-text');
+  b.classList.toggle('live', LIVE);
+  b.classList.toggle('static', !LIVE);
+  t.textContent = LIVE ? 'LIVE PROXY CONNECTED' : 'STATIC HUB MODE';
+  document.getElementById('cnt-rig').textContent = LIVE ? 'LIVE' : 'SIM';
+  document.getElementById('ev-poll-hint').textContent = LIVE
+    ? 'auto-polling /dyno/events every 3s while this tab is active'
+    : 'live trace feed requires `localdyno serve` (static hub shows the wire contract)';
 }
 
-function verdictBadge(s) {
+function renderPipeline() {
+  const hw = (RIG && RIG.hardware) || {};
+  const gpuTxt = hw.gpu_count
+    ? hw.gpu_count + '× GPU · ' + Number(num(hw.total_vram_gb)).toFixed(0) + ' GB VRAM'
+    : (hw.cpu_cores ? hw.cpu_cores + ' CPU cores (host fallback)' : 'detecting…');
+  const champs = RIG ? (RIG.pairings || []).filter(p => p.active_strategy_id).length : 0;
+  const stages = [
+    ['01 · client', 'Your App', 'Claude Code · Cursor · OpenCode · curl → <code>127.0.0.1:8080/v1</code>'],
+    ['02 · router', 'LocalDyno Proxy', 'OpenAI-compatible Rust shim · zero-copy stream passthrough'],
+    ['03 · detect', 'Hardware &amp; Model Class', esc(gpuTxt) + ' → <code>' + esc((RIG && RIG.effective_model_class) || 'unknown') + '</code>'],
+    ['04 · dispatch', 'O(1) Champion DAG', champs + ' domain slots armed · flat hash lookup, no scan'],
+    ['05 · silicon', 'Your GPU(s)', esc(((RIG && RIG.primary && RIG.primary.engine_guess) || 'upstream engine')) + ' · ' + esc(((RIG && RIG.primary && RIG.primary.active_model) || 'no model'))]
+  ];
+  document.getElementById('pipeline').innerHTML = stages.map(s =>
+    '<div class="pstage"><div class="pk">' + s[0] + '</div><div class="pt">' + s[1] + '</div><div class="pd">' + s[2] + '</div></div>'
+  ).join('');
+}
+
+function renderSimControls() {
+  const box = document.getElementById('sim-controls');
+  if (LIVE) {
+    box.innerHTML =
+      '<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;">' +
+        '<div><h3 style="margin:0 0 4px;">Live rig attached via <code>/dyno/rig</code></h3>' +
+        '<p style="margin:0;">Overrides and dyno pulls below execute against the running proxy immediately. ' +
+        'Default tier <code>' + esc(RIG.default_tier) + '</code> · detection source <code>' + esc((RIG.hardware || {}).detection_source) + '</code>.</p></div>' +
+        '<button class="btn mint" type="button" onclick="refreshRig()">Re-probe Rig</button>' +
+      '</div>';
+    return;
+  }
+  const opts = Object.keys(SIM_PROFILES).map(k =>
+    '<option value="' + esc(k) + '"' + (k === SIM_KEY ? ' selected' : '') + '>' + esc(SIM_PROFILES[k].label) + '</option>').join('');
+  box.innerHTML =
+    '<div class="card" style="margin-bottom:14px;">' +
+      '<div class="notice"><strong>Static hub mode.</strong> <code>GET /dyno/rig</code> is unavailable on GitHub Pages, ' +
+      'so the pairing matrix below is computed locally from <code>data/hub.json</code> for a simulated rig. ' +
+      'Run <code>localdyno serve</code> to get real telemetry, live overrides and DAG traces.</div>' +
+      '<h3>Simulate Your Local Rig</h3>' +
+      '<div class="filters" style="margin:0 0 4px;padding:11px;">' +
+        '<div class="filter-group"><label for="sim-sel">Rig Profile</label>' +
+          '<select id="sim-sel" onchange="setSim(this.value)">' + opts + '</select></div>' +
+        '<div class="filter-group"><label>Effective Model Class</label>' +
+          '<input readonly value="' + esc(simProfile().effective_model_class) + '" /></div>' +
+        '<div class="filter-group"><label>Default Compute Tier</label>' +
+          '<input readonly value="' + esc(simProfile().tier) + '" /></div>' +
+      '</div>' +
+      '<div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span>Copy-paste launch command for this rig</span>' +
+        '<button class="btn sm ignite" type="button" onclick="copyFrom(\'sim-cmd\',\'Copied serve command\')">Copy</button>' +
+      '</div>' +
+      '<pre class="cmd" id="sim-cmd">' + esc(serveCommand()) + '</pre>' +
+    '</div>';
+}
+function setSim(k) {
+  SIM_KEY = k;
+  localStorage.setItem('localdyno_sim', k);
+  SIM_OVERRIDES = {};
+  RIG = buildSimSnapshot();
+  renderRig();
+}
+
+function upstreamCard(u, role) {
+  const connected = !!(u && u.connected);
+  const dual = role === 'secondary' && RIG && RIG.dual_rig_active;
+  const title = role === 'primary' ? 'Primary Upstream' : 'Secondary Rig';
+  return '<div class="card hoverable">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px;">' +
+      '<h3 style="margin:0;">' + title + '</h3>' +
+      '<span class="conn ' + (connected ? 'live' : 'static') + '" style="font-size:9.5px;padding:4px 10px 4px 8px;">' +
+        '<i class="led"></i>' + (connected ? 'CONNECTED' : 'OFFLINE') + '</span>' +
+    '</div>' +
+    (dual ? '<div class="badge-row" style="margin:-4px 0 9px;"><span class="tag flame">DUAL-RIG ACTIVE</span></div>' : '') +
+    '<div class="kv"><span class="k">Base URL</span><span class="v">' + esc((u && u.base_url) || '—') + '</span></div>' +
+    '<div class="kv"><span class="k">Engine guess</span><span class="v">' + esc((u && u.engine_guess) || '—') + '</span></div>' +
+    '<div class="kv"><span class="k">Active model</span><span class="v">' + esc((u && u.active_model) || '—') + '</span></div>' +
+    '<div class="kv"><span class="k">Model class</span><span class="v" style="color:var(--flame-2);">' + esc((u && u.inferred_model_class) || '—') + '</span></div>' +
+    '<div class="kv"><span class="k">Models served</span><span class="v">' + esc(((u && u.available_models) || []).join(', ') || '—') + '</span></div>' +
+    (u && u.error ? '<div class="kv"><span class="k">Error</span><span class="v" style="color:var(--crimson);">' + esc(u.error) + '</span></div>' : '') +
+  '</div>';
+}
+
+function renderRigCards() {
+  const hw = (RIG && RIG.hardware) || {};
+  const gpus = hw.gpus || [];
+  const maxV = gpus.reduce((a, g) => Math.max(a, num(g.vram_gb)), 1);
+  const gpuHtml = gpus.length
+    ? gpus.map(g =>
+        '<div class="gpu-row"><div style="min-width:0;">' +
+          '<div class="gname">' + esc(g.name) + '</div>' +
+          '<div class="gmeta">cuda:' + esc(g.index) + ' · cc ' + esc(g.compute_cap) + ' · driver ' + esc(g.driver_version) + '</div>' +
+          '<div class="meter"><i style="width:' + Math.max(6, (num(g.vram_gb) / maxV) * 100).toFixed(1) + '%"></i></div>' +
+        '</div><div class="vram">' + Number(num(g.vram_gb)).toFixed(0) + ' GB</div></div>').join('')
+    : '<div class="gpu-row"><div><div class="gname">No GPU detected — CPU host fallback</div>' +
+      '<div class="gmeta">' + esc(hw.cpu_cores || '?') + ' cores · ' + esc(hw.os || '?') + '/' + esc(hw.arch || '?') + '</div></div>' +
+      '<div class="vram">CPU</div></div>';
+
+  document.getElementById('rig-source-hint').textContent =
+    (LIVE ? 'live · ' : 'simulated · ') + 'detection source: ' + ((hw.detection_source) || 'n/a');
+
+  document.getElementById('rig-cards').innerHTML =
+    '<div class="card hoverable">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;">' +
+        '<h3 style="margin:0;">Detected Hardware</h3>' +
+        '<span class="tag">' + esc(hw.os || '?') + ' / ' + esc(hw.arch || '?') + '</span></div>' +
+      gpuHtml +
+      '<div class="kv"><span class="k">Total VRAM</span><span class="v" style="color:var(--flame-2);">' + Number(num(hw.total_vram_gb)).toFixed(1) + ' GB</span></div>' +
+      '<div class="kv"><span class="k">CPU cores</span><span class="v">' + esc(hw.cpu_cores || '—') + '</span></div>' +
+      '<div class="kv"><span class="k">Effective class</span><span class="v">' + esc((RIG && RIG.effective_model_class) || '—') + '</span></div>' +
+      '<div class="kv"><span class="k">Default tier</span><span class="v">' + esc((RIG && RIG.default_tier) || '—') + '</span></div>' +
+    '</div>' +
+    upstreamCard(RIG && RIG.primary, 'primary') +
+    upstreamCard(RIG && RIG.secondary, 'secondary');
+}
+
+function reasonTag(reason) {
+  const r = String(reason || '');
+  let cls = 'tag';
+  if (r.indexOf('pinned') === 0) cls = 'tag flame';
+  else if (r.indexOf('exact') === 0 || r.indexOf('model_class') === 0) cls = 'tag champion';
+  else if (r.indexOf('universal') === 0) cls = 'tag win';
+  else if (r.indexOf('passthrough') >= 0 || r.indexOf('no_champion') >= 0) cls = 'tag kill';
+  return '<span class="' + cls + '">' + esc(r.replace(/_/g, ' ')) + '</span>';
+}
+
+function renderPairings() {
+  const body = document.getElementById('pairings-body');
+  const pairings = (RIG && RIG.pairings) || [];
+  if (!pairings.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty-state">No domain pairings available.</td></tr>';
+    return;
+  }
+  body.innerHTML = pairings.map((p, i) => {
+    const avail = p.available_strategies || [];
+    const cur = p.pinned_override ? p.pinned_override : 'auto';
+    const opts = ['<option value="auto"' + (cur === 'auto' ? ' selected' : '') + '>auto · O(1) champion</option>']
+      .concat(avail.map(a => '<option value="' + esc(a.id) + '"' + (cur === a.id ? ' selected' : '') + '>' +
+        esc((a.is_champion ? '★ ' : '') + a.id) + '</option>'))
+      .concat(['<option value="passthrough"' + (cur === 'passthrough' ? ' selected' : '') + '>passthrough (raw model)</option>'])
+      .join('');
+    const verified = p.active_strategy_id
+      ? (p.verified_on_active_model
+          ? '<span class="tag champion">VERIFIED ON YOUR MODEL</span>'
+          : '<span class="tag flame">UNVERIFIED HERE</span><div style="margin-top:6px;">' +
+            '<button class="btn sm" type="button" onclick="copyRepro(\'' + esc(p.active_strategy_id) + '\')">Copy Reproduce</button></div>')
+      : '<span class="neu" style="font-size:12px;">n/a</span>';
+    const stratCell = p.active_strategy_id
+      ? '<div class="strat-title" style="font-size:13px;">' + esc(p.active_strategy_title) + '</div>' +
+        '<div class="num" style="font-size:11px;color:var(--text-mute);">' + esc(p.active_strategy_id) + '</div>' +
+        '<div class="num" style="font-size:10.5px;color:var(--text-mute);">' + esc(p.slot_id) + '</div>'
+      : '<div class="neu">passthrough — no verified champion for this slot</div>' +
+        '<div class="num" style="font-size:10.5px;color:var(--text-mute);">' + esc(p.slot_id) + '</div>';
+    return '<tr>' +
+      '<td><div style="font-weight:700;">' + esc(p.domain_label || domLabel(p.domain)) + '</div>' +
+        '<div class="num" style="font-size:11px;color:var(--text-mute);">' + esc(p.domain) + '</div></td>' +
+      '<td>' + stratCell + '</td>' +
+      '<td>' + reasonTag(p.match_reason) + '</td>' +
+      '<td class="num nowrap">' +
+        '<div style="font-weight:700;">' + fmtPct2(p.expected_acc) + '</div>' +
+        '<div style="font-size:11px;">' + fmtDelta(p.expected_delta_pp) + '</div>' +
+        '<div style="font-size:11px;color:var(--text-mute);">' + fmtTok(p.expected_tok_ratio) + ' tok</div></td>' +
+      '<td>' + verified + '</td>' +
+      '<td><select class="pick" onchange="onOverride(' + i + ', this.value)">' + opts + '</select></td>' +
+      '<td><button class="btn sm ignite" type="button" onclick="fireTest(' + i + ', this)">Fire Live Test</button>' +
+        (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" onclick="openDrawer(\'' + esc(p.active_strategy_id) + '\')">Inspect DAG</button></div>' : '') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+function copyRepro(id) {
+  const url = (RIG && RIG.primary && RIG.primary.base_url) || 'http://127.0.0.1:8890/v1';
+  copyText('localdyno lab reproduce --endpoint ' + url + ' --strategy ' + id + ' --submitter-github yourhandle --out-dir registry/receipts',
+    'Copied reproduce command for ' + id);
+}
+
+async function onOverride(idx, value) {
+  const p = (RIG.pairings || [])[idx];
+  if (!p) return;
+  if (!LIVE) {
+    SIM_OVERRIDES[p.domain] = value;
+    RIG = buildSimSnapshot();
+    renderPairings();
+    showToast('Simulated override: ' + p.domain + ' → ' + value);
+    return;
+  }
+  try {
+    const snap = await apiPost('dyno/override', { domain: p.domain, strategy_id: value });
+    RIG = snap;
+    renderRig();
+    showToast('Proxy override applied: ' + p.domain + ' → ' + value);
+  } catch (e) {
+    showToast('Override failed: ' + e.message);
+  }
+}
+
+async function fireTest(idx, btn) {
+  const p = (RIG.pairings || [])[idx];
+  if (!p) return;
+  const out = document.getElementById('test-result');
+  if (!LIVE) {
+    const cmd = 'curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d \'{"model":"' +
+      ((RIG.primary && RIG.primary.active_model) || 'local') + '","messages":[{"role":"user","content":"<your ' + p.domain + ' prompt>"}]}\'';
+    copyText(cmd, 'Static mode — copied live curl for ' + p.domain);
+    out.innerHTML = '<div class="card"><div class="section-lbl" style="margin-top:0;">Dyno pull requires a live proxy</div>' +
+      '<p style="margin:0 0 6px;">Run <code>' + esc(serveCommand()) + '</code>, then this button POSTs ' +
+      '<code>/dyno/test</code> and streams the real DAG trace back here. Equivalent manual call (copied):</p>' +
+      '<pre class="cmd">' + esc(cmd) + '</pre></div>';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Pulling…';
+  out.innerHTML = '<div class="card"><div class="empty-state">Executing real request through the proxy DAG for <code>' + esc(p.domain) + '</code>…</div></div>';
+  try {
+    const res = await apiPost('dyno/test', { domain: p.domain });
+    const tr = res.localdyno_trace || {};
+    const content = (((res.choices || [])[0] || {}).message || {}).content || '';
+    const usage = res.usage || {};
+    out.innerHTML = '<div class="card pulse-ok" style="border-color:rgba(25,230,160,0.45);">' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px;">' +
+        '<span class="tag champion">DYNO PULL OK</span>' +
+        '<span class="tag">' + esc(p.domain) + '</span>' +
+        (tr.strategy_id ? '<span class="tag flame">' + esc(tr.strategy_id) + '</span>' : '') +
+        (tr.escalated ? '<span class="tag zombie">ESCALATED</span>' : '') +
+        (num(tr.branches_cancelled) > 0 ? '<span class="tag split">' + fmtInt(tr.branches_cancelled) + ' BRANCHES CANCELLED</span>' : '') +
+      '</div>' +
+      (tr.nodes_run ? '<div style="margin-bottom:9px;">' + nodeChain(tr.nodes_run) + '</div>' : '') +
+      '<div class="kv"><span class="k">Match reason</span><span class="v">' + esc(tr.match_reason || '—') + '</span></div>' +
+      '<div class="kv"><span class="k">Total tokens</span><span class="v">' + fmtInt(num(tr.total_tokens) || usage.total_tokens) + '</span></div>' +
+      '<div class="kv"><span class="k">Wall clock</span><span class="v">' + fmtInt(tr.wall_ms) + ' ms</span></div>' +
+      '<div class="kv"><span class="k">Model</span><span class="v">' + esc(res.model || '—') + '</span></div>' +
+      '<div class="ev-prev"><b>ANSWER</b><br>' + esc(String(content).slice(0, 1400)) + '</div>' +
+    '</div>';
+    loadEvents(false);
+  } catch (e) {
+    out.innerHTML = '<div class="card" style="border-color:rgba(255,77,109,0.45);">' +
+      '<div class="badge-row" style="margin:0 0 7px;"><span class="tag kill">DYNO PULL FAILED</span></div>' +
+      '<div style="font-size:12.5px;color:var(--text-dim);">POST <code>/dyno/test</code> → ' + esc(e.message) + '</div></div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Fire Live Test';
+  }
+}
+
+function nodeChain(nodes) {
+  const arr = nodes || [];
+  if (!arr.length) return '<span class="neu" style="font-size:12px;">no nodes</span>';
+  return arr.map((n, i) =>
+    (i ? '<span class="chip sep">›</span>' : '') + '<span class="chip">' + esc(n) + '</span>').join(' ');
+}
+
+function renderEventStats(d) {
+  document.getElementById('ev-stats').innerHTML = [
+    ['Requests Total', fmtInt(d ? d.requests_total : null), ''],
+    ['Strategy Routed', fmtInt(d ? d.strategy_routed : null), 'color:var(--mint);'],
+    ['Escalations', fmtInt(d ? d.escalations_total : null), 'color:var(--gold);'],
+    ['Branches Cancelled', fmtInt(d ? d.cancelled_branches_total : null), 'color:var(--cyan);']
+  ].map(s => '<div class="stat"><div class="k">' + esc(s[0]) + '</div><div class="v" style="' + s[2] + '">' + s[1] + '</div></div>').join('');
+}
+
+function renderEvents(d) {
+  const feed = document.getElementById('ev-feed');
+  const evs = (d && d.events) || [];
+  if (!evs.length) {
+    feed.innerHTML = '<div class="empty-state">' + (LIVE
+      ? 'No routed requests yet. Point Claude Code / Cursor / curl at <code>http://127.0.0.1:8080/v1</code> or hit <strong>Fire Live Test</strong> above.'
+      : 'Live trace feed is served by <code>GET /dyno/events</code> when running <code>localdyno serve</code>. Every routed request reports its domain, matched strategy, DAG nodes, escalations, cancelled branches, tokens and wall-clock ms.') + '</div>';
+    return;
+  }
+  const sorted = evs.slice().sort((a, b) => num(b.seq) - num(a.seq));
+  feed.innerHTML = sorted.map(e => {
+    const fresh = !EV_SEEN.has(e.seq);
+    EV_SEEN.add(e.seq);
+    return '<div class="ev"' + (fresh ? '' : ' style="animation:none;"') + '>' +
+      '<div class="ev-top">' +
+        '<span class="num" style="color:var(--text-mute);font-size:11px;">#' + esc(e.seq) + '</span>' +
+        '<span class="tag flame">' + esc(e.domain) + '</span>' +
+        '<span class="num" style="font-size:11.5px;">' + esc(e.strategy_id || 'passthrough') + '</span>' +
+        reasonTag(e.match_reason) +
+        (e.escalated ? '<span class="tag zombie">ESCALATED</span>' : '') +
+        (num(e.branches_cancelled) > 0 ? '<span class="tag split">' + fmtInt(e.branches_cancelled) + ' CANCELLED</span>' : '') +
+        '<span style="flex:1;"></span>' +
+        '<span class="num" style="font-size:11px;color:var(--text-dim);">' + fmtInt(e.total_tokens) + ' tok · ' + fmtInt(e.wall_ms) + ' ms</span>' +
+        '<span class="num" style="font-size:10.5px;color:var(--text-mute);">' + esc(e.timestamp) + '</span>' +
+      '</div>' +
+      '<div>' + nodeChain(e.nodes_run) + '</div>' +
+      (e.prompt_preview ? '<div class="ev-prev"><b>PROMPT</b> ' + esc(e.prompt_preview) + '</div>' : '') +
+      (e.answer_preview ? '<div class="ev-prev"><b>ANSWER</b> ' + esc(e.answer_preview) + '</div>' : '') +
+    '</div>';
+  }).join('');
+}
+
+async function loadEvents(verbose) {
+  if (!LIVE) {
+    renderEventStats(null);
+    renderEvents(null);
+    if (verbose) showToast('Static hub mode — no live proxy events');
+    return;
+  }
+  try {
+    const d = await apiGet('dyno/events');
+    renderEventStats(d);
+    renderEvents(d);
+    if (verbose) showToast('Trace feed refreshed');
+  } catch (e) {
+    renderEventStats(null);
+    document.getElementById('ev-feed').innerHTML =
+      '<div class="empty-state">GET <code>/dyno/events</code> failed: ' + esc(e.message) + '</div>';
+  }
+}
+function startPoll() {
+  stopPoll();
+  if (!LIVE) return;
+  evTimer = setInterval(() => { if (ACTIVE_TAB === 'rig') loadEvents(false); }, 3000);
+}
+function stopPoll() { if (evTimer) { clearInterval(evTimer); evTimer = null; } }
+
+function renderRig() {
+  if (!RIG) RIG = buildSimSnapshot();
+  renderConnBadge();
+  renderPipeline();
+  renderSimControls();
+  renderRigCards();
+  renderPairings();
+}
+
+async function refreshRig() {
+  try {
+    const snap = await apiGet('dyno/rig');
+    LIVE = !!snap.live_proxy;
+    RIG = snap;
+    showToast('Rig re-probed');
+  } catch (e) {
+    LIVE = false;
+    RIG = buildSimSnapshot();
+    showToast('No live proxy — simulator active');
+  }
+  renderRig();
+  loadEvents(false);
+  startPoll();
+}
+
+/* ═══════════════════ leaderboard ═══════════════════ */
+function verdictBadges(s) {
   const out = [];
   if (s.is_champion) out.push('<span class="tag champion">CHAMPION</span>');
   if (s.is_zombie_synergy) out.push('<span class="tag zombie">ZOMBIE SYNERGY</span>');
@@ -645,39 +1510,21 @@ function verdictBadge(s) {
   if (s.verdict === 'honest_kill') out.push('<span class="tag kill">HONEST KILL</span>');
   if (s.verdict === 'control_rejected') out.push('<span class="tag kill">CONTROL REJECTED</span>');
   if (s.verdict === 'saturated') out.push('<span class="tag">SATURATED</span>');
-  if (s.reproduction_count > 0) out.push(`<span class="tag win">REPRODUCED ${s.reproduction_count}x</span>`);
-  if (s.executable_in_proxy) out.push('<span class="tag">PROXY YAML</span>');
+  if (s.verdict === 'inconclusive') out.push('<span class="tag">INCONCLUSIVE</span>');
+  if (s.on_pareto_frontier && !s.is_champion) out.push('<span class="tag win">PARETO FRONTIER</span>');
+  if (num(s.reproduction_count) > 0) out.push('<span class="tag win">REPRODUCED ' + s.reproduction_count + '×</span>');
+  if (s.executable_in_proxy) out.push('<span class="tag flame">PROXY DAG · ' + fmtInt(s.dag_node_count) + ' NODES</span>');
+  (s.badges || []).forEach(b => out.push('<span class="tag">' + esc(String(b).replace(/_/g, ' ')) + '</span>'));
   return out.join('');
 }
 
-function fmtPct(v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; }
-function fmtDelta(v) {
-  if (v == null) return '<span class="neu">—</span>';
-  const cls = v > 0.2 ? 'pos' : (v < -0.2 ? 'neg' : 'neu');
-  return `<span class="num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)} pp</span>`;
-}
-function fmtP(p) {
-  if (p == null) return '—';
-  return p < 0.0001 ? '<0.0001' : p.toFixed(4);
-}
-
-function renderKpis() {
-  const m = HUB.meta;
-  document.getElementById('cnt-strategies').textContent = m.total_strategies;
-  document.getElementById('cnt-slots').textContent = m.total_slots;
-  document.getElementById('cnt-zombie').textContent = m.zombie_synergies;
-  document.getElementById('cnt-contributors').textContent = HUB.contributors.length;
-  document.getElementById('cnt-legacy').textContent = m.legacy_catalog_count;
-  document.getElementById('meta-stamp').textContent = `hub.json synced · ${m.total_receipts} receipts · ${m.total_paired_items.toLocaleString()} paired items`;
-
-  document.getElementById('kpi-grid').innerHTML = `
-    <div class="kpi win"><div class="lbl">Active Champions</div><div class="val">${m.active_champions}</div><div class="sub">across ${m.total_slots} 4-axis slots (O(1))</div></div>
-    <div class="kpi win"><div class="lbl">Verified Wins</div><div class="val">${m.verified_wins}</div><div class="sub">${m.proxy_executable_strategies} live proxy YAML DAGs</div></div>
-    <div class="kpi kill"><div class="lbl">Honest Kills</div><div class="val">${m.honest_kills}</div><div class="sub">incl. negative-control catches</div></div>
-    <div class="kpi zombie"><div class="lbl">Zombie Synergies</div><div class="val">${m.zombie_synergies}</div><div class="sub">Kill + Kill = Verified Win</div></div>
-    <div class="kpi split"><div class="lbl">Domain Splits</div><div class="val">${m.domain_splits}</div><div class="sub">honest cross-domain tradeoffs</div></div>
-    <div class="kpi"><div class="lbl">Silicon Archive</div><div class="val">${m.legacy_catalog_count}</div><div class="sub">seeded from ZReich/local-ai-lab</div></div>
-  `;
+function shortCode(s) {
+  const head = String(s.title || s.id).split(':')[0].trim();
+  const m = head.match(/^((?:WILD|EXP|ZOMB|SYN)[- ][A-Z0-9]+)/i);
+  if (m) return m[1].replace(/\s/g, '-').toUpperCase();
+  const idm = String(s.id).match(/^((?:wild|exp|zomb)-[a-z0-9]+)/i);
+  if (idm) return idm[1].toUpperCase();
+  return String(s.id).toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 12);
 }
 
 function getFilteredStrategies() {
@@ -689,7 +1536,7 @@ function getFilteredStrategies() {
   const sortBy = document.getElementById('f-sort').value;
   const q = document.getElementById('f-search').value.trim().toLowerCase();
 
-  const filtered = HUB.strategies.filter(s => {
+  const list = (HUB.strategies || []).filter(s => {
     if (layer !== 'all' && s.slot.layer !== layer) return false;
     if (model !== 'all' && s.slot.model_class !== model) return false;
     if (dom !== 'all' && s.slot.task_domain !== dom) return false;
@@ -697,420 +1544,553 @@ function getFilteredStrategies() {
     if (verd === 'champion' && !s.is_champion) return false;
     if (verd === 'verified_win' && s.verdict !== 'verified_win') return false;
     if (verd === 'domain_split' && s.verdict !== 'domain_split') return false;
-    if (verd === 'kills' && !['honest_kill','control_rejected','saturated'].includes(s.verdict)) return false;
+    if (verd === 'kills' && ['honest_kill', 'control_rejected', 'saturated'].indexOf(s.verdict) < 0) return false;
     if (verd === 'zombie' && !s.is_zombie_synergy) return false;
+    if (verd === 'proxy' && !s.executable_in_proxy) return false;
     if (q) {
-      const hay = `${s.id} ${s.title} ${s.plain_summary} ${s.engineer_summary} ${s.tags.join(' ')} ${s.slot_id}`.toLowerCase();
-      if (!hay.includes(q)) return false;
+      const hay = [s.id, s.title, s.plain_summary, s.engineer_summary, (s.tags || []).join(' '),
+        s.slot_id, (s.authors || []).map(a => a.github + ' ' + a.name).join(' '),
+        (s.models_tested || []).join(' ')].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
     }
     return true;
   });
 
-  const vRank = v => ({verified_win:0, domain_split:1, inconclusive:2, saturated:3, honest_kill:4, control_rejected:5}[v] ?? 9);
-  filtered.sort((a, b) => {
-    if (sortBy === 'delta') return (b.best_delta_pp ?? -999) - (a.best_delta_pp ?? -999);
-    if (sortBy === 'samples') return (b.total_items_tested ?? 0) - (a.total_items_tested ?? 0);
-    if (sortBy === 'cost') return (a.best_tok_ratio ?? 99) - (b.best_tok_ratio ?? 99);
-    return (b.is_champion - a.is_champion)
+  const vRank = v => {
+    const r = { verified_win: 0, domain_split: 1, inconclusive: 2, saturated: 3, honest_kill: 4, control_rejected: 5 };
+    return (v in r) ? r[v] : 9;
+  };
+  list.sort((a, b) => {
+    if (sortBy === 'delta') return num(b.best_delta_pp) - num(a.best_delta_pp);
+    if (sortBy === 'samples') return num(b.total_items_tested) - num(a.total_items_tested);
+    if (sortBy === 'cost') return (a.best_tok_ratio === null || a.best_tok_ratio === undefined ? 99 : a.best_tok_ratio)
+      - (b.best_tok_ratio === null || b.best_tok_ratio === undefined ? 99 : b.best_tok_ratio);
+    return ((b.is_champion ? 1 : 0) - (a.is_champion ? 1 : 0))
       || (vRank(a.verdict) - vRank(b.verdict))
-      || ((b.best_acc ?? 0) - (a.best_acc ?? 0))
-      || ((b.total_items_tested ?? 0) - (a.total_items_tested ?? 0));
+      || (num(b.best_acc) - num(a.best_acc))
+      || (num(b.total_items_tested) - num(a.total_items_tested));
   });
-  return filtered;
+  return list;
 }
 
-function showParetoTip(evt, id) {
-  const s = HUB.strategies.find(x => x.id === id);
-  const tip = document.getElementById('pareto-tip');
-  if (!s || !tip) return;
-  const wrap = tip.parentElement.getBoundingClientRect();
-  let x = evt.clientX - wrap.left + 14;
-  let y = evt.clientY - wrap.top - 10;
-  if (x + 290 > wrap.width) x = Math.max(8, x - 310);
-  if (y + 110 > wrap.height) y = Math.max(8, wrap.height - 118);
-  tip.style.left = x + 'px';
-  tip.style.top = y + 'px';
-  tip.innerHTML = `
-    <div style="font-weight:700;margin-bottom:3px;">${esc(s.title)}</div>
-    <div class="num" style="font-size:11.5px;color:var(--text-dim);margin-bottom:4px;">${esc(s.slot_id)}</div>
-    <div class="num" style="font-size:12px;">
-      <strong>${fmtPct(s.best_acc)}</strong> (${s.best_delta_pp>=0?'+':''}${s.best_delta_pp.toFixed(1)} pp, +${s.best_n01}/-${s.best_n10}, p=${fmtP(s.best_mcnemar_p)}) · <strong>${s.best_tok_ratio.toFixed(2)}x</strong> tok
-    </div>
-  `;
-  tip.style.display = 'block';
-}
-
-function hideParetoTip() {
-  const tip = document.getElementById('pareto-tip');
-  if (tip) tip.style.display = 'none';
-}
-
+/* ───── Pareto chart: collision-free labels, Y ticks capped at 100% ───── */
 function renderParetoChart(list) {
   const svg = document.getElementById('pareto-svg');
-  const pts = list.filter(s => s.best_acc != null && s.best_tok_ratio != null);
+  const pts = list.filter(s => s.best_acc !== null && s.best_acc !== undefined &&
+    s.best_tok_ratio !== null && s.best_tok_ratio !== undefined);
   if (!pts.length) {
-    svg.innerHTML = '<text x="480" y="155" fill="#6c7a90" text-anchor="middle" font-size="13">No strategies match current filter</text>';
+    svg.innerHTML = '<text x="490" y="165" fill="#6a7284" text-anchor="middle" font-size="13" font-family="ui-monospace,monospace">No strategies match the current 4-axis filter</text>';
     return;
   }
-  const W = 960, H = 310, padL = 56, padR = 34, padT = 26, padB = 42;
-  const maxX = Math.max(3.0, Math.ceil(Math.max(...pts.map(p => Math.min(5.6, p.best_tok_ratio * 1.08))) * 2) / 2);
-  const rawMinY = Math.min(...pts.map(p => p.best_acc));
-  const minY = rawMinY < 0.45 ? 0.35 : rawMinY < 0.65 ? 0.50 : 0.65;
+  const W = 980, H = 330, padL = 58, padR = 40, padT = 26, padB = 46;
+  const maxTok = Math.max.apply(null, pts.map(p => p.best_tok_ratio));
+  const maxX = Math.max(1.5, Math.ceil((maxTok * 1.1) * 2) / 2);
+  const rawMinY = Math.min.apply(null, pts.map(p => p.best_acc));
+  const minY = rawMinY < 0.30 ? 0.20 : rawMinY < 0.45 ? 0.35 : rawMinY < 0.65 ? 0.50 : 0.65;
   const maxY = 1.00;
 
   const sx = x => padL + (Math.min(x, maxX) / maxX) * (W - padL - padR);
   const sy = y => H - padB - ((Math.max(minY, Math.min(maxY, y)) - minY) / (maxY - minY)) * (H - padT - padB);
 
-  let out = '';
-  const yTicks = minY <= 0.35 ? [0.40, 0.55, 0.70, 0.85, 1.00]
-    : minY <= 0.50 ? [0.50, 0.625, 0.75, 0.875, 1.00]
-    : [0.65, 0.75, 0.85, 0.925, 1.00];
-  for (const yv of yTicks) {
+  let grid = '';
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const yv = minY + (maxY - minY) * (i / steps);
     const yp = sy(yv);
-    out += `<line x1="${padL}" y1="${yp.toFixed(1)}" x2="${W-padR}" y2="${yp.toFixed(1)}" stroke="#202a3a" stroke-dasharray="3,4"/>`;
-    out += `<text x="${padL-8}" y="${(yp+4).toFixed(1)}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="end">${Math.round(yv*100)}%</text>`;
+    const isTop = i === steps;
+    grid += '<line x1="' + padL + '" y1="' + yp.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yp.toFixed(1) +
+      '" stroke="' + (isTop ? '#2a2f3a' : '#1b1f28') + '" stroke-dasharray="3,5"/>';
+    grid += '<text x="' + (padL - 9) + '" y="' + (yp + 4).toFixed(1) + '" fill="#6a7284" font-size="10.5" ' +
+      'font-family="ui-monospace,monospace" text-anchor="end">' + (yv * 100).toFixed(yv === maxY ? 0 : 1) + '%</text>';
   }
-  [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0].filter(v => v <= maxX + 0.01).forEach(xv => {
+  [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0].filter(v => v <= maxX + 0.001).forEach(xv => {
     const xp = sx(xv);
-    out += `<line x1="${xp.toFixed(1)}" y1="${padT}" x2="${xp.toFixed(1)}" y2="${H-padB}" stroke="#1b2433" stroke-dasharray="3,4"/>`;
-    out += `<text x="${xp.toFixed(1)}" y="${H-18}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="middle">${xv.toFixed(1)}x</text>`;
+    grid += '<line x1="' + xp.toFixed(1) + '" y1="' + padT + '" x2="' + xp.toFixed(1) + '" y2="' + (H - padB) +
+      '" stroke="#161a22" stroke-dasharray="3,5"/>';
+    grid += '<text x="' + xp.toFixed(1) + '" y="' + (H - 22) + '" fill="#6a7284" font-size="10.5" ' +
+      'font-family="ui-monospace,monospace" text-anchor="middle">' + xv.toFixed(1) + '×</text>';
   });
-  out += `<text x="${W/2}" y="${H-3}" fill="#9aa7bc" font-size="11" text-anchor="middle">Token / Compute Cost Multiplier vs. Baseline (lower is cheaper &lt;- left, higher accuracy ^ up)</text>`;
+  grid += '<text x="' + (W / 2) + '" y="' + (H - 5) + '" fill="#a2abbb" font-size="11" text-anchor="middle">' +
+    'Token / compute cost multiplier vs. baseline — cheaper &lt;- left · higher accuracy ^ up</text>';
 
-  // Pareto frontier polyline among verified wins
-  const wins = pts.filter(p => p.verdict === 'verified_win').sort((a, b) => a.best_tok_ratio - b.best_tok_ratio);
+  // frontier over verified wins (monotone staircase of best accuracy per rising cost)
+  const wins = pts.filter(p => p.verdict === 'verified_win').slice().sort((a, b) => a.best_tok_ratio - b.best_tok_ratio);
   const frontier = [];
-  let bestSoFar = -1;
-  for (const w of wins) {
-    if (w.best_acc > bestSoFar + 0.001) {
-      frontier.push(w);
-      bestSoFar = w.best_acc;
-    }
-  }
+  let best = -1;
+  wins.forEach(w => { if (w.best_acc > best + 0.0005) { frontier.push(w); best = w.best_acc; } });
   if (frontier.length >= 2) {
-    const d = frontier.map((f, i) => `${i===0?'M':'L'}${sx(f.best_tok_ratio).toFixed(1)},${sy(f.best_acc).toFixed(1)}`).join(' ');
-    out += `<path d="${d}" fill="none" stroke="#2dd49a" stroke-width="1.6" stroke-dasharray="5,4" opacity="0.72"/>`;
+    const d = frontier.map((f, i) => (i ? 'L' : 'M') + sx(f.best_tok_ratio).toFixed(1) + ',' + sy(f.best_acc).toFixed(1)).join(' ');
+    grid += '<path d="' + d + '" fill="none" stroke="#19e6a0" stroke-width="1.7" stroke-dasharray="6,4" opacity="0.72"/>';
   }
 
-  // Record all dot bounding boxes so labels avoid covering dots AND other labels
   const obstacles = pts.map(s => {
     const cx = sx(s.best_tok_ratio), cy = sy(s.best_acc), r = s.is_champion ? 11 : 8;
     return { x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r };
   });
-
   const overlaps = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
 
-  // Place collision-free short labels with subtle leader lines for Champions & Zombie Synergies
-  const labeled = pts
-    .filter(s => s.is_champion || s.is_zombie_synergy)
-    .sort((a, b) => a.best_tok_ratio - b.best_tok_ratio || b.best_acc - a.best_acc);
+  const labeled = pts.filter(s => s.is_champion || s.is_zombie_synergy || s.on_pareto_frontier)
+    .slice().sort((a, b) => a.best_tok_ratio - b.best_tok_ratio || b.best_acc - a.best_acc);
 
   const labelBoxes = [];
   let labelsSvg = '';
-  for (const s of labeled) {
-    const cx = sx(s.best_tok_ratio);
-    const cy = sy(s.best_acc);
+  labeled.forEach(s => {
+    const cx = sx(s.best_tok_ratio), cy = sy(s.best_acc);
     const text = shortCode(s);
-    const bw = text.length * 6.4 + 10;
-    const bh = 16;
-
-    // Candidate offsets around the point (near first, then farther radial slots)
-    const candidates = [
-      [14, -bh/2], [14, -bh - 8], [14, 10],
-      [-bw - 14, -bh/2], [-bw - 14, -bh - 8], [-bw - 14, 10],
-      [-bw/2, -bh - 14], [-bw/2, 14],
-      [26, -bh - 18], [26, 18], [-bw - 26, -bh - 18], [-bw - 26, 18],
-      [42, -bh/2], [-bw - 42, -bh/2], [14, -bh - 28], [14, 28],
-      [-bw - 14, -bh - 28], [-bw - 14, 28], [58, -bh - 16], [58, 16]
+    const bw = text.length * 6.3 + 11, bh = 16;
+    const cands = [
+      [15, -bh / 2], [15, -bh - 9], [15, 11],
+      [-bw - 15, -bh / 2], [-bw - 15, -bh - 9], [-bw - 15, 11],
+      [-bw / 2, -bh - 15], [-bw / 2, 15],
+      [28, -bh - 20], [28, 20], [-bw - 28, -bh - 20], [-bw - 28, 20],
+      [44, -bh / 2], [-bw - 44, -bh / 2],
+      [15, -bh - 30], [15, 30], [-bw - 15, -bh - 30], [-bw - 15, 30],
+      [60, -bh - 18], [60, 18], [-bw - 60, -bh - 18], [-bw - 60, 18],
+      [-bw / 2, -bh - 34], [-bw / 2, 34]
     ];
-
-    let chosen = null;
-    for (const [dx, dy] of candidates) {
-      const x1 = cx + dx;
-      const y1 = cy + dy;
-      const box = { x1, y1, x2: x1 + bw, y2: y1 + bh };
-      if (box.x1 < padL + 2 || box.x2 > W - padR + 20 || box.y1 < 4 || box.y2 > H - padB - 2) continue;
-      const hitLabel = labelBoxes.some(b => overlaps(box, b));
-      const hitDot = obstacles.some(o => overlaps(box, o));
-      if (!hitLabel && !hitDot) { chosen = box; break; }
+    let box = null;
+    for (let i = 0; i < cands.length; i++) {
+      const x1 = cx + cands[i][0], y1 = cy + cands[i][1];
+      const b = { x1: x1, y1: y1, x2: x1 + bw, y2: y1 + bh };
+      if (b.x1 < padL + 2 || b.x2 > W - 4 || b.y1 < 5 || b.y2 > H - padB - 3) continue;
+      if (labelBoxes.some(o => overlaps(b, o))) continue;
+      if (obstacles.some(o => overlaps(b, o))) continue;
+      box = b; break;
     }
-    if (!chosen) {
-      // Fallback: avoid other labels even if close to a dot
-      for (const [dx, dy] of candidates) {
-        const x1 = Math.max(padL + 2, Math.min(W - padR - bw, cx + dx));
-        const y1 = Math.max(4, Math.min(H - padB - bh - 2, cy + dy));
-        const box = { x1, y1, x2: x1 + bw, y2: y1 + bh };
-        if (!labelBoxes.some(b => overlaps(box, b))) { chosen = box; break; }
+    if (!box) {
+      for (let i = 0; i < cands.length; i++) {
+        const x1 = Math.max(padL + 2, Math.min(W - bw - 4, cx + cands[i][0]));
+        const y1 = Math.max(5, Math.min(H - padB - bh - 3, cy + cands[i][1]));
+        const b = { x1: x1, y1: y1, x2: x1 + bw, y2: y1 + bh };
+        if (!labelBoxes.some(o => overlaps(b, o))) { box = b; break; }
       }
     }
-    if (!chosen) continue;
-    labelBoxes.push({ x1: chosen.x1 - 2, y1: chosen.y1 - 2, x2: chosen.x2 + 2, y2: chosen.y2 + 2 });
+    if (!box) return;
+    labelBoxes.push({ x1: box.x1 - 3, y1: box.y1 - 3, x2: box.x2 + 3, y2: box.y2 + 3 });
+    const lx = box.x1 < cx ? box.x2 : box.x1;
+    const ly = (box.y1 + box.y2) / 2;
+    const col = s.is_zombie_synergy ? '#f6c445' : (s.is_champion ? '#19e6a0' : '#7b8699');
+    labelsSvg += '<line x1="' + cx.toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + lx.toFixed(1) + '" y2="' + ly.toFixed(1) +
+      '" stroke="' + col + '" stroke-width="1" opacity="0.5"/>';
+    labelsSvg += '<g style="cursor:pointer" onclick="openDrawer(\'' + esc(s.id) + '\')" ' +
+      'onmousemove="showParetoTip(event,\'' + esc(s.id) + '\')" onmouseleave="hideParetoTip()">' +
+      '<rect x="' + box.x1.toFixed(1) + '" y="' + box.y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh +
+      '" rx="4" fill="#0b0d12" stroke="' + col + '" stroke-width="0.9" opacity="0.95"/>' +
+      '<text x="' + (box.x1 + 5.5).toFixed(1) + '" y="' + (box.y1 + 11.5).toFixed(1) + '" fill="' +
+      (s.is_zombie_synergy ? '#f6c445' : '#eaf0fa') + '" font-size="10" font-weight="700" ' +
+      'font-family="ui-monospace,monospace">' + esc(text) + '</text></g>';
+  });
 
-    const lx = chosen.x1 < cx ? chosen.x2 : chosen.x1;
-    const ly = (chosen.y1 + chosen.y2) / 2;
-    const strokeCol = s.is_zombie_synergy ? '#f5b841' : '#7389ab';
-    labelsSvg += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${strokeCol}" stroke-width="1" opacity="0.65"/>`;
-    labelsSvg += `<g style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')" onmousemove="showParetoTip(event,'${esc(s.id)}')" onmouseleave="hideParetoTip()">`;
-    labelsSvg += `<rect x="${chosen.x1.toFixed(1)}" y="${chosen.y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="3" fill="#0d1219" stroke="${strokeCol}" stroke-width="0.9" opacity="0.94"/>`;
-    labelsSvg += `<text x="${(chosen.x1 + 5).toFixed(1)}" y="${(chosen.y1 + 11.5).toFixed(1)}" fill="${s.is_zombie_synergy ? '#f5b841' : '#e6effc'}" font-size="10" font-weight="600" font-family="ui-monospace,monospace">${esc(text)}</text>`;
-    labelsSvg += `</g>`;
-  }
-
-  // Draw non-champion dots first, then Champions on top so Champions are always clickable
-  const sortedPts = [...pts].sort((a, b) => (a.is_champion ? 1 : 0) - (b.is_champion ? 1 : 0));
-  let dotsSvg = '';
-  for (const s of sortedPts) {
-    const cx = sx(s.best_tok_ratio);
-    const cy = sy(s.best_acc);
-    const color = s.is_zombie_synergy ? '#f5b841'
-      : s.verdict === 'verified_win' ? '#2dd49a'
-      : s.verdict === 'domain_split' ? '#5cc8ff'
-      : '#e06c75';
-    const r = s.is_champion ? 6.5 : 4.8;
+  const ordered = pts.slice().sort((a, b) => (a.is_champion ? 1 : 0) - (b.is_champion ? 1 : 0));
+  let dots = '';
+  ordered.forEach(s => {
+    const cx = sx(s.best_tok_ratio), cy = sy(s.best_acc);
+    const color = s.is_zombie_synergy ? '#f6c445'
+      : s.verdict === 'verified_win' ? '#19e6a0'
+      : s.verdict === 'domain_split' ? '#38bdf8'
+      : (s.verdict === 'honest_kill' || s.verdict === 'control_rejected') ? '#ff4d6d'
+      : '#8a93a5';
+    const r = s.is_champion ? 6.6 : 4.9;
     if (s.is_champion) {
-      dotsSvg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r+3).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.88"/>`;
+      dots += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 3.4).toFixed(1) +
+        '" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.9"/>';
     }
-    dotsSvg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}" style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')" onmousemove="showParetoTip(event,'${esc(s.id)}')" onmouseleave="hideParetoTip()"/>`;
-  }
+    dots += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + color +
+      '" style="cursor:pointer" onclick="openDrawer(\'' + esc(s.id) + '\')" ' +
+      'onmousemove="showParetoTip(event,\'' + esc(s.id) + '\')" onmouseleave="hideParetoTip()"/>';
+  });
 
-  svg.innerHTML = out + dotsSvg + labelsSvg;
+  svg.innerHTML = grid + dots + labelsSvg;
+}
+
+function showParetoTip(evt, id) {
+  const s = (HUB.strategies || []).find(x => x.id === id);
+  const tip = document.getElementById('pareto-tip');
+  if (!s || !tip) return;
+  const box = tip.parentElement.getBoundingClientRect();
+  let x = evt.clientX - box.left + 15;
+  let y = evt.clientY - box.top - 12;
+  if (x + 320 > box.width) x = Math.max(8, x - 345);
+  if (y + 140 > box.height) y = Math.max(8, box.height - 148);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  tip.innerHTML =
+    '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;">' + esc(s.title) + '</div>' +
+    '<div class="num" style="font-size:10.8px;color:var(--text-mute);margin-bottom:6px;">' + esc(s.slot_id) + '</div>' +
+    '<div class="num" style="font-size:12px;line-height:1.7;">' +
+      '<strong style="font-size:14px;">' + fmtPct2(s.best_acc) + '</strong> vs base ' + fmtPct2(s.best_baseline_acc) + '<br>' +
+      fmtDelta(s.best_delta_pp) + ' · +' + fmtInt(s.best_n01) + '/-' + fmtInt(s.best_n10) +
+      ' · p=' + fmtP(s.best_mcnemar_p) + '<br>' +
+      fmtTok(s.best_tok_ratio) + ' tok · n=' + fmtInt(s.total_items_tested) + ' paired · ' +
+      fmtInt(s.receipt_count) + ' receipts</div>' +
+    '<div class="badge-row">' + verdictBadges(s) + '</div>';
+  tip.style.display = 'block';
+}
+function hideParetoTip() {
+  const tip = document.getElementById('pareto-tip');
+  if (tip) tip.style.display = 'none';
 }
 
 function renderLeaderboard() {
   const list = getFilteredStrategies();
   renderParetoChart(list);
-  const tbody = document.getElementById('leaderboard-body');
+  const body = document.getElementById('leaderboard-body');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No strategies match the selected 4-axis filters.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="empty-state">No strategies match the selected 4-axis filters.</td></tr>';
     return;
   }
-  tbody.innerHTML = list.map(s => {
-    const desc = MODE === 'plain' ? s.plain_summary : s.engineer_summary;
-    const authors = s.authors.map(a => '@' + a.github).join(', ');
-    const tokStr = s.best_tok_ratio != null ? `${s.best_tok_ratio.toFixed(2)}x` : '—';
-    const avgTok = s.avg_candidate_tok != null && s.avg_candidate_tok > 10 ? `<div style="font-size:11px;color:var(--text-muted);">${Math.round(s.avg_candidate_tok).toLocaleString()} tok</div>` : '';
-    return `
-      <tr class="clickable" onclick="openDrawer('${esc(s.id)}')">
-        <td>
-          <div class="strat-title">${esc(s.title)}</div>
-          <div class="strat-desc">${esc(desc)}</div>
-          <div class="badge-row">${verdictBadge(s)}</div>
-        </td>
-        <td class="num" style="font-size:11.5px;">
-          <div>${esc(s.slot.layer)}</div>
-          <div style="color:var(--text-dim);">${esc(s.slot.task_domain)}</div>
-          <div style="color:var(--text-muted);">${esc(s.slot.model_class)} · ${esc(s.slot.compute_tier)}</div>
-        </td>
-        <td class="num">
-          <div style="font-weight:700;font-size:14px;">${fmtPct(s.best_acc)}</div>
-          <div style="font-size:11px;color:var(--text-muted);">base ${fmtPct(s.best_baseline_acc)} · n=${s.total_items_tested}</div>
-        </td>
-        <td class="num">
-          <div>${fmtDelta(s.best_delta_pp)}</div>
-          <div style="font-size:11px;color:var(--text-dim);">+${s.best_n01}/-${s.best_n10} · p=${fmtP(s.best_mcnemar_p)}</div>
-        </td>
-        <td class="num">
-          <div>${tokStr}</div>
-          ${avgTok}
-        </td>
-        <td style="font-size:12px;">
-          <div style="font-weight:600;">${esc(authors)}</div>
-          <div style="font-size:11px;color:var(--text-muted);">${s.receipt_count} receipt${s.receipt_count===1?'':'s'}</div>
-        </td>
-      </tr>
-    `;
+  body.innerHTML = list.map(s => {
+    const authors = (s.authors || []).map(a =>
+      '@' + esc(a.github) + (a.role ? '<span style="color:var(--text-mute);"> · ' + esc(a.role) + '</span>' : '')).join('<br>');
+    const avg = (s.avg_candidate_tok !== null && s.avg_candidate_tok !== undefined && s.avg_candidate_tok > 1)
+      ? '<div style="font-size:10.8px;color:var(--text-mute);">' + fmtInt(Math.round(s.avg_candidate_tok)) + ' tok/item</div>' : '';
+    return '<tr class="clickable" onclick="openDrawer(\'' + esc(s.id) + '\')">' +
+      '<td><div class="strat-title">' + esc(s.title) + '</div>' +
+        '<div class="strat-desc">' + esc(summaryOf(s)) + '</div>' +
+        '<div class="badge-row">' + verdictBadges(s) + '</div></td>' +
+      '<td class="num" style="font-size:11.2px;">' +
+        '<div style="color:var(--flame-2);">' + esc(s.slot.layer) + '</div>' +
+        '<div>' + esc(s.slot.task_domain) + '</div>' +
+        '<div style="color:var(--text-mute);">' + esc(s.slot.model_class) + '</div>' +
+        '<div style="color:var(--text-mute);">' + esc(s.slot.compute_tier) + '</div></td>' +
+      '<td class="num nowrap"><div style="font-weight:700;font-size:14.5px;">' + fmtPct2(s.best_acc) + '</div>' +
+        '<div style="font-size:10.8px;color:var(--text-mute);">base ' + fmtPct2(s.best_baseline_acc) + '</div>' +
+        '<div style="font-size:10.8px;color:var(--text-mute);">n=' + fmtInt(s.total_items_tested) + '</div></td>' +
+      '<td class="num nowrap"><div>' + fmtDelta(s.best_delta_pp) + '</div>' +
+        '<div style="font-size:10.8px;color:var(--text-dim);">+' + fmtInt(s.best_n01) + '/-' + fmtInt(s.best_n10) + '</div>' +
+        '<div style="font-size:10.8px;color:var(--text-mute);">p=' + fmtP(s.best_mcnemar_p) + '</div></td>' +
+      '<td class="num nowrap"><div style="font-weight:700;">' + fmtTok(s.best_tok_ratio) + '</div>' + avg + '</td>' +
+      '<td style="font-size:11.5px;"><div class="num">' + authors + '</div>' +
+        '<div style="font-size:10.8px;color:var(--text-mute);margin-top:4px;">' + fmtInt(s.receipt_count) +
+        ' receipt' + (num(s.receipt_count) === 1 ? '' : 's') + ' · v' + esc(s.version) + '</div>' +
+        '<div class="num" style="font-size:10.5px;color:var(--text-mute);">' + esc(String(s.sha256 || '').slice(0, 10)) + '</div></td>' +
+    '</tr>';
   }).join('');
 }
 
+/* ═══════════════════ slots ═══════════════════ */
 function renderSlots() {
-  document.getElementById('slots-body').innerHTML = HUB.slots.map(sl => `
-    <tr class="${sl.champion_id ? 'clickable' : ''}" ${sl.champion_id ? `onclick="openDrawer('${esc(sl.champion_id)}')"` : ''}>
-      <td class="num" style="font-size:12px;">${esc(sl.slot_id)}</td>
-      <td>${sl.champion_id ? `<span class="tag champion">CHAMPION</span> <strong style="margin-left:6px;">${esc(sl.champion_id)}</strong>` : '<span class="neu">Open slot (no verified winner yet)</span>'}</td>
-      <td class="num" style="font-weight:700;">${fmtPct(sl.champion_acc)}</td>
-      <td class="num">${fmtDelta(sl.champion_delta_pp)}</td>
-      <td class="num">${sl.champion_tok_ratio != null ? sl.champion_tok_ratio.toFixed(2) + 'x' : '—'}</td>
-      <td class="num" style="font-size:12px;color:var(--text-dim);white-space:nowrap;">${sl.total_strategies} total · ${sl.verified_wins} win · ${sl.honest_kills} kill</td>
-    </tr>
-  `).join('');
+  document.getElementById('slots-body').innerHTML = (HUB.slots || []).map(sl => {
+    const click = sl.champion_id ? ' class="clickable" onclick="openDrawer(\'' + esc(sl.champion_id) + '\')"' : '';
+    const front = (sl.pareto_frontier_ids || []);
+    return '<tr' + click + '>' +
+      '<td class="num" style="font-size:11.4px;">' + esc(sl.slot_id) + '</td>' +
+      '<td>' + (sl.champion_id
+        ? '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;"><span class="tag champion">CHAMPION</span>' +
+          '<strong style="font-family:var(--display);">' + esc(sl.champion_title || sl.champion_id) + '</strong></div>' +
+          '<div class="num" style="font-size:10.8px;color:var(--text-mute);margin-top:3px;">' + esc(sl.champion_id) + '</div>'
+        : '<span class="neu">Open slot — no verified winner yet</span>') + '</td>' +
+      '<td class="num nowrap" style="font-weight:700;">' + fmtPct2(sl.champion_acc) + '</td>' +
+      '<td class="num nowrap">' + fmtDelta(sl.champion_delta_pp) + '</td>' +
+      '<td class="num nowrap">' + fmtTok(sl.champion_tok_ratio) + '</td>' +
+      '<td class="num" style="font-size:10.8px;color:var(--text-dim);">' +
+        (front.length ? front.map(id => '<span class="domain-pill">' + esc(id) + '</span>').join('') : '—') + '</td>' +
+      '<td class="num nowrap" style="font-size:11.5px;color:var(--text-dim);">' +
+        fmtInt(sl.total_strategies) + ' total · <span class="pos">' + fmtInt(sl.verified_wins) + ' win</span> · ' +
+        '<span class="neg">' + fmtInt(sl.honest_kills) + ' kill</span></td>' +
+    '</tr>';
+  }).join('') || '<tr><td colspan="7" class="empty-state">No slots in hub.json.</td></tr>';
+}
+
+/* ═══════════════════ zombie lab ═══════════════════ */
+function updateZombieCmd() {
+  const url = document.getElementById('z-url').value.trim() || 'http://127.0.0.1:8890/v1';
+  const dom = document.getElementById('z-dom').value || 'science_mcq';
+  const gh = document.getElementById('z-gh').value.trim() || 'yourhandle';
+  document.getElementById('zombie-cmd').textContent =
+    'localdyno lab zombie-sweep \\\n' +
+    '  --endpoint ' + url + ' \\\n' +
+    '  --domain ' + dom + ' \\\n' +
+    '  --submitter-github ' + gh + ' \\\n' +
+    '  --out-dir local_runs/zombies';
+  document.getElementById('repro-cmd').textContent =
+    'localdyno lab reproduce \\\n' +
+    '  --endpoint ' + url + ' \\\n' +
+    '  --submitter-github ' + gh + ' \\\n' +
+    '  --out-dir registry/receipts';
 }
 
 function renderZombieLab() {
   updateZombieCmd();
-  const seenPairs = new Set();
-  const pairCards = [];
-  for (const s of HUB.strategies) {
-    if (s.tags.includes('negative_collision') && s.derived_from.length >= 2) {
-      const key = [...s.derived_from].sort().join('<->');
-      if (!seenPairs.has(key)) {
-        seenPairs.add(key);
-        pairCards.push({ a: s.derived_from[0], b: s.derived_from[1], desc: s.plain_summary, id: s.id });
+  const seen = new Set();
+  const cards = [];
+  const byId = {};
+  (HUB.strategies || []).forEach(s => { byId[s.id] = s; });
+
+  (HUB.strategies || []).forEach(s => {
+    const tags = s.tags || [];
+    if (tags.indexOf('negative_collision') >= 0 && (s.derived_from || []).length >= 2) {
+      const parents = s.derived_from.slice().sort();
+      const key = parents.join('<->');
+      if (!seen.has(key)) {
+        seen.add(key);
+        cards.push({ a: parents[0], b: parents[1], desc: summaryOf(s), id: s.id });
       }
-      continue;
     }
-    for (const c of (s.conflicts_with || [])) {
+    (s.conflicts_with || []).forEach(c => {
       const key = [s.id, c].sort().join('<->');
-      if (seenPairs.has(key)) continue;
-      seenPairs.add(key);
-      pairCards.push({ a: s.id, b: c, desc: s.plain_summary, id: s.id });
-    }
-  }
-  document.getElementById('collisions-list').innerHTML = pairCards.map(p => `
-    <div style="padding:9px 11px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-elev);font-size:12.5px;cursor:pointer;" onclick="openDrawer('${esc(p.id)}')">
-      <div><strong style="color:var(--kill);">${esc(p.a)}</strong> <span style="color:var(--text-muted);font-family:var(--mono);">&lt;-&gt;</span> <strong style="color:var(--kill);">${esc(p.b)}</strong></div>
-      <div style="color:var(--text-dim);margin-top:4px;font-size:12px;">${esc(p.desc)}</div>
-    </div>
-  `).join('');
+      if (seen.has(key)) return;
+      seen.add(key);
+      cards.push({ a: s.id, b: c, desc: summaryOf(s), id: s.id });
+    });
+  });
 
-  const zList = HUB.strategies.filter(s => s.is_zombie_synergy || s.tags.includes('zombie_fuel'));
-  document.getElementById('zombie-body').innerHTML = zList.map(s => `
-    <tr class="clickable" onclick="openDrawer('${esc(s.id)}')">
-      <td><strong>${esc(s.title)}</strong><div class="badge-row">${verdictBadge(s)}</div></td>
-      <td class="num" style="font-size:12px;">${s.is_zombie_synergy ? '<span class="tag zombie">DISCOVERY</span>' : '<span class="tag">KILL FUEL</span>'}</td>
-      <td class="num" style="font-size:12px;">${s.derived_from.length ? esc(s.derived_from.join(' + ')) : esc(s.slot.task_domain)}</td>
-      <td class="num">${fmtPct(s.best_acc)} (${fmtDelta(s.best_delta_pp)})</td>
-      <td style="font-size:12.2px;color:var(--text-dim);">${esc(s.plain_summary)}</td>
-    </tr>
-  `).join('');
+  document.getElementById('collisions-list').innerHTML = cards.length ? cards.map(p =>
+    '<div class="card hoverable" style="padding:10px 12px;margin-bottom:8px;border-radius:11px;cursor:pointer;" ' +
+      'onclick="openDrawer(\'' + esc(p.id) + '\')">' +
+      '<div class="num" style="font-size:12px;">' +
+        '<strong style="color:var(--crimson);">' + esc(p.a) + '</strong> ' +
+        '<span style="color:var(--flame);">&lt;-&gt;</span> ' +
+        '<strong style="color:var(--crimson);">' + esc(p.b) + '</strong></div>' +
+      '<div style="color:var(--text-dim);margin-top:5px;font-size:12px;">' + esc(p.desc) + '</div>' +
+    '</div>').join('') : '<div class="empty-state">No verified collisions recorded yet.</div>';
+
+  const zList = (HUB.strategies || []).filter(s => s.is_zombie_synergy || (s.tags || []).indexOf('zombie_fuel') >= 0);
+  document.getElementById('zombie-body').innerHTML = zList.length ? zList.map(s =>
+    '<tr class="clickable" onclick="openDrawer(\'' + esc(s.id) + '\')">' +
+      '<td><div class="strat-title">' + esc(s.title) + '</div>' +
+        '<div class="num" style="font-size:10.8px;color:var(--text-mute);">' + esc(s.id) + '</div>' +
+        '<div class="badge-row">' + verdictBadges(s) + '</div></td>' +
+      '<td>' + (s.is_zombie_synergy ? '<span class="tag zombie">DISCOVERY</span>' : '<span class="tag kill">KILL FUEL</span>') +
+        (s.combinator ? '<div class="num" style="font-size:10.8px;color:var(--text-mute);margin-top:4px;">' + esc(s.combinator) + '</div>' : '') + '</td>' +
+      '<td class="num" style="font-size:11.5px;">' +
+        ((s.derived_from || []).length
+          ? s.derived_from.map(d => '<span class="domain-pill">' + esc(d) + (byId[d] ? ' (' + esc(byId[d].verdict) + ')' : '') + '</span>').join('')
+          : esc(s.slot.task_domain)) + '</td>' +
+      '<td class="num nowrap">' + fmtPct2(s.best_acc) + ' · ' + fmtDelta(s.best_delta_pp) +
+        '<div style="font-size:10.8px;color:var(--text-mute);">p=' + fmtP(s.best_mcnemar_p) + ' · ' + fmtTok(s.best_tok_ratio) + '</div></td>' +
+      '<td style="font-size:12.2px;color:var(--text-dim);max-width:46ch;">' + esc(summaryOf(s)) + '</td>' +
+    '</tr>').join('') : '<tr><td colspan="5" class="empty-state">No zombie synergies or kill fuel recorded yet.</td></tr>';
 }
 
+/* ═══════════════════ contributors ═══════════════════ */
 function renderContributors() {
-  document.getElementById('contributors-body').innerHTML = HUB.contributors.map((c, idx) => `
-    <tr>
-      <td class="num" style="font-weight:700;">#${idx + 1}</td>
-      <td>
-        <strong>${esc(c.name)}</strong>
-        <span style="color:var(--text-dim);font-family:var(--mono);font-size:12px;margin-left:6px;">@${esc(c.github)}</span>
-        ${c.x_handle ? `<span style="color:var(--text-muted);font-size:11.5px;margin-left:6px;">${esc(c.x_handle)}</span>` : ''}
-      </td>
-      <td class="num pos">${c.champions_held}</td>
-      <td class="num">${c.verified_wins}</td>
-      <td class="num" style="color:var(--zombie);font-weight:700;">${c.zombie_synergies}</td>
-      <td class="num">${c.reproductions}</td>
-      <td class="num" style="color:var(--kill);">${c.honest_kills}</td>
-      <td class="num">${c.total_paired_items.toLocaleString()}</td>
-      <td class="num" style="font-weight:700;">${c.credit_score}</td>
-    </tr>
-  `).join('');
+  const list = (HUB.contributors || []).slice().sort((a, b) => num(b.credit_score) - num(a.credit_score));
+  document.getElementById('contributors-body').innerHTML = list.map((c, i) => {
+    const medal = i === 0 ? 'color:var(--gold);' : i === 1 ? 'color:#cfd6e3;' : i === 2 ? 'color:var(--flame-2);' : '';
+    return '<tr>' +
+      '<td class="num" style="font-weight:700;' + medal + '">#' + (i + 1) + '</td>' +
+      '<td><strong style="font-family:var(--display);">' + esc(c.name) + '</strong>' +
+        '<div class="num" style="font-size:11.5px;color:var(--text-dim);">@' + esc(c.github) +
+        (c.x_handle ? ' · ' + esc(c.x_handle) : '') + '</div></td>' +
+      '<td class="num pos">' + fmtInt(c.champions_held) + '</td>' +
+      '<td class="num">' + fmtInt(c.verified_wins) + '</td>' +
+      '<td class="num" style="color:var(--gold);font-weight:700;">' + fmtInt(c.zombie_synergies) + '</td>' +
+      '<td class="num">' + fmtInt(c.reproductions) + '</td>' +
+      '<td class="num" style="color:var(--crimson);">' + fmtInt(c.honest_kills) + '</td>' +
+      '<td class="num">' + fmtInt(c.strategies_authored) + '</td>' +
+      '<td class="num">' + fmtInt(c.total_paired_items) + '</td>' +
+      '<td class="num" style="font-weight:700;color:var(--flame-2);">' + fmtInt(c.credit_score) + '</td>' +
+    '</tr>';
+  }).join('') || '<tr><td colspan="10" class="empty-state">No contributors yet.</td></tr>';
 }
 
+/* ═══════════════════ silicon ledger ═══════════════════ */
 function renderLegacy() {
   const layer = document.getElementById('l-layer').value;
   const cat = document.getElementById('l-cat').value;
+  const wave = document.getElementById('l-wave').value;
   const q = document.getElementById('l-search').value.trim().toLowerCase();
-  const rows = HUB.legacy_catalog.filter(r => {
+  const all = HUB.legacy_catalog || [];
+  const rows = all.filter(r => {
     if (layer !== 'all' && r.layer !== layer) return false;
     if (cat !== 'all' && r.cat !== cat) return false;
-    if (q && !`${r.id} ${r.name} ${r.result} ${r.status} ${r.wave}`.toLowerCase().includes(q)) return false;
+    if (wave !== 'all' && r.wave !== wave) return false;
+    if (q) {
+      const hay = [r.id, r.name, r.result, r.status, r.wave, r.transfers_to, r.source_repo].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
     return true;
   });
+  document.getElementById('legacy-count').textContent =
+    rows.length + ' of ' + all.length + ' archived experiments shown · seeded from ZReich/local-ai-lab';
   document.getElementById('legacy-body').innerHTML = rows.map(r => {
-    const cls = r.cat === 'live_win' ? 'champion' : r.cat === 'win' ? 'win' : r.cat === 'kill' ? 'kill' : '';
-    return `
-      <tr>
-        <td class="num" style="font-weight:700;white-space:nowrap;">${esc(r.id)}</td>
-        <td class="num" style="font-size:11.5px;color:var(--text-dim);">${esc(r.layer)}<br>${esc(r.wave)}</td>
-        <td style="font-weight:600;">${esc(r.name)}</td>
-        <td><span class="tag ${cls}">${esc(r.status)}</span></td>
-        <td style="font-size:12.2px;color:var(--text-dim);max-width:52ch;">${esc(r.result)}</td>
-        <td style="font-size:12px;color:var(--text-muted);">${esc(r.transfers_to)}</td>
-      </tr>
-    `;
-  }).join('') || '<tr><td colspan="6" class="empty-state">No entries match filter.</td></tr>';
+    const cls = r.cat === 'live_win' ? 'champion' : r.cat === 'win' ? 'win' : r.cat === 'kill' ? 'kill' : r.cat === 'next' ? 'split' : '';
+    return '<tr>' +
+      '<td class="num nowrap" style="font-weight:700;">' + esc(r.id) + '</td>' +
+      '<td class="num" style="font-size:11px;color:var(--text-dim);">' + esc(r.layer) + '<br>' +
+        '<span style="color:var(--text-mute);">' + esc(r.wave) + '</span></td>' +
+      '<td style="font-weight:600;max-width:30ch;">' + esc(r.name) + '</td>' +
+      '<td><span class="tag ' + cls + '">' + esc(r.status) + '</span></td>' +
+      '<td style="font-size:12.1px;color:var(--text-dim);max-width:50ch;">' + esc(r.result) + '</td>' +
+      '<td style="font-size:11.5px;color:var(--text-mute);max-width:22ch;">' + esc(r.transfers_to) + '</td>' +
+    '</tr>';
+  }).join('') || '<tr><td colspan="6" class="empty-state">No archive entries match the filter.</td></tr>';
+}
+
+/* ═══════════════════ inspector drawer ═══════════════════ */
+const HOT_OPS = ['fresh_kv', 'stream_watch', 'early_cancel', 'shuffle_candidates'];
+function isHot(n) {
+  const hay = (String(n.op || '') + ' ' + String(n.id || '')).toLowerCase();
+  return HOT_OPS.some(h => hay.indexOf(h) >= 0);
 }
 
 function openDrawer(id) {
-  const s = HUB.strategies.find(x => x.id === id);
+  const s = (HUB.strategies || []).find(x => x.id === id);
   if (!s) return;
-  const dagHtml = s.manifest.dag ? `
-    <div class="section-lbl">Declarative Proxy DAG (${s.manifest.dag.nodes.length} typed nodes · zero Python/eval)</div>
-    <div class="dag-flow">
-      ${s.manifest.dag.nodes.map((n, i) => `
-        <div class="dag-node"><span class="op">${esc(n.op)}</span>${esc(n.id)}</div>
-        ${i < s.manifest.dag.nodes.length - 1 ? '<span class="dag-arrow">-&gt;</span>' : ''}
-      `).join('')}
-    </div>
-  ` : `<div class="section-lbl">Layer Parameters (${esc(s.slot.layer)})</div><pre class="cmd">${esc(JSON.stringify(s.manifest.layer_params || {}, null, 2))}</pre>`;
 
-  const recHtml = s.receipts.map(r => {
-    const c = r.computed;
-    const doms = c.domain_breakdown && c.domain_breakdown.length > 1
-      ? `<div style="margin-top:6px;font-size:11.5px;color:var(--text-dim);">Per-domain split:<div style="margin-top:2px;">${c.domain_breakdown.map(d => `<span class="domain-pill">${esc(d.domain)}: ${d.delta_pp>=0?'+':''}${d.delta_pp.toFixed(1)}pp (+${d.n01}/-${d.n10}, n=${d.n_items})</span>`).join('')}</div></div>`
+  const dag = s.manifest && s.manifest.dag;
+  let dagHtml;
+  if (dag && dag.nodes && dag.nodes.length) {
+    dagHtml =
+      '<div class="section-lbl">Declarative Proxy DAG — ' + dag.nodes.length +
+        ' typed nodes · output <code>' + esc(dag.output) + '</code> · zero Python/eval</div>' +
+      '<div class="dag-flow">' + dag.nodes.map((n, i) => {
+        const extra = Object.keys(n).filter(k => k !== 'id' && k !== 'op');
+        const meta = extra.length
+          ? '<span style="display:block;color:var(--text-mute);font-size:9.8px;margin-top:3px;">' +
+            esc(extra.map(k => k + '=' + (typeof n[k] === 'object' ? JSON.stringify(n[k]) : n[k])).join(' · ').slice(0, 120)) + '</span>'
+          : '';
+        return '<div class="dag-node' + (isHot(n) ? ' hot' : '') + '">' +
+            '<span class="op">' + esc(n.op) + '</span><span class="nid">' + esc(n.id) + '</span>' + meta + '</div>' +
+          (i < dag.nodes.length - 1 ? '<span class="dag-arrow">›</span>' : '');
+      }).join('') + '</div>' +
+      '<div style="font-size:11.5px;color:var(--text-mute);">Gold nodes are the high-leverage primitives: ' +
+        '<code>fresh_kv</code>, <code>stream_watch</code>, <code>early_cancel</code>, <code>shuffle_candidates</code>.</div>';
+  } else {
+    dagHtml = '<div class="section-lbl">Layer Parameters — ' + esc(s.slot.layer) + ' (not proxy-executable)</div>' +
+      '<pre class="cmd">' + esc(JSON.stringify((s.manifest && s.manifest.layer_params) || {}, null, 2)) + '</pre>';
+  }
+
+  const receipts = (s.receipts || []).map(r => {
+    const c = r.computed || {};
+    const rec = r.receipt || {};
+    const fp = rec.fingerprint || {};
+    const doms = (c.domain_breakdown || []).length
+      ? '<div style="margin-top:7px;font-size:11.2px;color:var(--text-mute);">Per-domain breakdown' +
+        '<div style="margin-top:3px;">' + c.domain_breakdown.map(d =>
+          '<span class="domain-pill">' + esc(d.domain) + ': ' + fmtDeltaRaw(d.delta_pp) +
+          ' (+' + fmtInt(d.n01) + '/-' + fmtInt(d.n10) + ', n=' + fmtInt(d.n_items) + ')</span>').join('') +
+        '</div></div>'
       : '';
-    const ctrls = r.receipt.negative_controls && r.receipt.negative_controls.length
-      ? `<div style="margin-top:6px;font-size:11.5px;">Negative controls: ${r.receipt.negative_controls.map(nc => `<span class="tag ${nc.passed?'win':'kill'}">${nc.passed?'PASS':'FAIL'}: ${esc(nc.name)}</span>`).join(' ')}</div>`
+    const ctrls = (rec.negative_controls || []).length
+      ? '<div style="margin-top:7px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">' +
+        '<span style="font-size:11px;color:var(--text-mute);">Negative controls</span>' +
+        rec.negative_controls.map(nc => '<span class="tag ' + (nc.passed ? 'win' : 'kill') + '">' +
+          (nc.passed ? 'PASS' : 'FAIL') + ': ' + esc(nc.name) + '</span>').join('') + '</div>'
       : '';
-    return `
-      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;">
-          <strong>${esc(r.receipt.fingerprint.model_id)}</strong>
-          <span class="tag">${esc(r.receipt.verification_level)}</span>
-        </div>
-        <div style="font-size:11.5px;color:var(--text-muted);margin:3px 0 6px;">
-          ${esc(r.receipt.fingerprint.engine)} · ${esc(r.receipt.fingerprint.quant_format)} · ${esc(r.receipt.fingerprint.hardware_chip)} · by @${esc(r.receipt.submitter.github)}
-        </div>
-        <div class="num" style="font-size:12.5px;">
-          ${c.baseline_ok}/${c.n_items} (${(c.baseline_acc*100).toFixed(1)}%) -&gt; <strong>${c.candidate_ok}/${c.n_items} (${(c.candidate_acc*100).toFixed(1)}%)</strong>
-          · ${fmtDelta(c.delta_pp)} · +${c.n01_improved}/-${c.n10_regressed} · p=${fmtP(c.mcnemar_p)} · Wilson [${(c.wilson_95_low*100).toFixed(1)}%, ${(c.wilson_95_high*100).toFixed(1)}%] · ${c.tok_ratio.toFixed(2)}x tok
-        </div>
-        ${doms}${ctrls}
-        <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">${esc(r.receipt.notes)}</div>
-      </div>
-    `;
+    const fpBits = [fp.engine, fp.quant_format, fp.hardware_chip].filter(Boolean).map(esc).join(' · ');
+    return '<div class="card" style="margin-bottom:9px;padding:13px;">' +
+      '<div style="display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;align-items:center;">' +
+        '<strong class="num" style="font-size:12.6px;">' + esc(fp.model_id || rec.model_id || 'model') + '</strong>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<span class="tag">' + esc(rec.verification_level || 'unverified') + '</span>' +
+          '<span class="tag ' + (c.verdict === 'verified_win' ? 'win' : (c.verdict === 'domain_split' ? 'split' : 'kill')) + '">' +
+            esc(c.verdict || '—') + '</span></div></div>' +
+      '<div class="num" style="font-size:10.8px;color:var(--text-mute);margin:4px 0 7px;">' +
+        fpBits + (fpBits ? ' · ' : '') + 'by @' + esc((rec.submitter || {}).github || 'anon') +
+        (r.file ? ' · ' + esc(r.file) : '') + '</div>' +
+      '<div class="num" style="font-size:12.2px;line-height:1.75;">' +
+        fmtInt(c.baseline_ok) + '/' + fmtInt(c.n_items) + ' (' + fmtPct2(c.baseline_acc) + ') → ' +
+        '<strong>' + fmtInt(c.candidate_ok) + '/' + fmtInt(c.n_items) + ' (' + fmtPct2(c.candidate_acc) + ')</strong><br>' +
+        fmtDelta(c.delta_pp) + ' · +' + fmtInt(c.n01_improved) + '/-' + fmtInt(c.n10_regressed) +
+        ' · McNemar p=' + fmtP(c.mcnemar_p) + '<br>' +
+        'Wilson 95% [' + fmtPct2(c.wilson_95_low) + ', ' + fmtPct2(c.wilson_95_high) + '] · ' +
+        fmtInt(Math.round(num(c.avg_baseline_tok))) + ' → ' + fmtInt(Math.round(num(c.avg_candidate_tok))) +
+        ' tok (' + fmtTok(c.tok_ratio) + ')</div>' +
+      doms + ctrls +
+      (rec.notes ? '<div style="font-size:12px;color:var(--text-dim);margin-top:7px;">' + esc(rec.notes) + '</div>' : '') +
+    '</div>';
   }).join('');
 
+  const upstream = (RIG && RIG.primary && RIG.primary.base_url) || 'http://127.0.0.1:8890/v1';
   const runCmd = s.executable_in_proxy
-    ? `localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy ${s.id} --submitter-github yourhandle`
-    : `# Non-proxy layer (${s.slot.layer}): inspect layer_params and linked receipt artifact`;
+    ? 'localdyno lab reproduce \\\n  --endpoint ' + upstream + ' \\\n  --strategy ' + s.id +
+      ' \\\n  --domain ' + s.slot.task_domain + ' \\\n  --submitter-github yourhandle \\\n  --out-dir registry/receipts'
+    : '# ' + s.slot.layer + ' layer — not proxy-executable.\n' +
+      '# Inspect manifest.layer_params above and reproduce in the engine/quant harness:\n' +
+      'localdyno lab reproduce --strategy ' + s.id + ' --layer ' + s.slot.layer + ' --submitter-github yourhandle';
 
-  document.getElementById('drawer-content').innerHTML = `
-    <div class="drawer-top">
-      <div>
-        <h2>${esc(s.title)}</h2>
-        <div class="badge-row" style="margin-top:8px;">${verdictBadge(s)}</div>
-      </div>
-      <button class="btn" onclick="closeDrawer()">Close</button>
-    </div>
-    <div class="num" style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
-      Slot: <code>${esc(s.slot_id)}</code> · SHA: <code>${esc(s.sha256.slice(0, 12))}</code>
-    </div>
-    <p style="font-size:13.5px;margin:0 0 8px;">${esc(s.plain_summary)}</p>
-    <p style="font-size:12.5px;color:var(--text-dim);margin:0 0 12px;">${esc(s.engineer_summary)}</p>
-    ${s.conflicts_with.length ? `<div style="margin-bottom:12px;font-size:12px;color:var(--kill);">Conflicts with: <code>${esc(s.conflicts_with.join(', '))}</code></div>` : ''}
-    ${dagHtml}
-    <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;">
-      <span>Reproduce on Your Local Model</span>
-      <button class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="copyText(${JSON.stringify(runCmd)}, 'Copied reproduce command')">Copy</button>
-    </div>
-    <pre class="cmd">${esc(runCmd)}</pre>
-    <div class="section-lbl">Verified Receipts (${s.receipts.length})</div>
-    ${recHtml || '<div class="empty-state">No receipts attached yet.</div>'}
-  `;
+  document.getElementById('drawer-content').innerHTML =
+    '<div class="drawer-top">' +
+      '<div><h2>' + esc(s.title) + '</h2>' +
+        '<div class="badge-row" style="margin-top:9px;">' + verdictBadges(s) + '</div></div>' +
+      '<button class="btn" type="button" onclick="closeDrawer()">Close</button>' +
+    '</div>' +
+    '<div class="num" style="font-size:11.4px;color:var(--text-dim);margin-bottom:12px;line-height:1.8;">' +
+      'id <code>' + esc(s.id) + '</code> · v' + esc(s.version) + '<br>' +
+      'slot <code>' + esc(s.slot_id) + '</code><br>' +
+      'sha256 <code>' + esc(String(s.sha256 || '').slice(0, 24)) + '</code>' +
+    '</div>' +
+    '<p style="font-size:13.6px;margin:0 0 9px;">' + esc(s.plain_summary) + '</p>' +
+    '<p style="font-size:12.6px;color:var(--text-dim);margin:0 0 12px;">' + esc(s.engineer_summary) + '</p>' +
+    '<div class="stat-strip">' +
+      '<div class="stat"><div class="k">Best Accuracy</div><div class="v">' + fmtPct2(s.best_acc) + '</div></div>' +
+      '<div class="stat"><div class="k">Paired Delta</div><div class="v">' + fmtDeltaRaw(s.best_delta_pp) + '</div></div>' +
+      '<div class="stat"><div class="k">Token Cost</div><div class="v">' + fmtTok(s.best_tok_ratio) + '</div></div>' +
+      '<div class="stat"><div class="k">Paired Items</div><div class="v">' + fmtInt(s.total_items_tested) + '</div></div>' +
+    '</div>' +
+    '<div class="section-lbl">Authors &amp; Credit</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+      (s.authors || []).map(a => '<span class="chip">@' + esc(a.github) + ' · ' + esc(a.name) +
+        (a.role ? ' · ' + esc(a.role) : '') + (a.x_handle ? ' · ' + esc(a.x_handle) : '') + '</span>').join('') +
+    '</div>' +
+    (s.models_tested && s.models_tested.length
+      ? '<div class="section-lbl">Models Tested</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        s.models_tested.map(m => '<span class="chip">' + esc(m) + '</span>').join('') + '</div>' : '') +
+    (s.tags && s.tags.length
+      ? '<div class="section-lbl">Tags</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        s.tags.map(t => '<span class="chip">' + esc(t) + '</span>').join('') + '</div>' : '') +
+    (s.derived_from && s.derived_from.length
+      ? '<div class="section-lbl">Lineage' + (s.combinator ? ' · combinator <code>' + esc(s.combinator) + '</code>' : '') + '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        s.derived_from.map(d => '<span class="chip" style="cursor:pointer" onclick="openDrawer(\'' + esc(d) + '\')">' +
+          esc(d) + '</span>').join('') + '</div>' : '') +
+    ((s.conflicts_with || []).length
+      ? '<div class="section-lbl" style="color:var(--crimson);">Anti-Synergy Collisions</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + s.conflicts_with.map(c =>
+          '<span class="tag kill">' + esc(c) + '</span>').join('') + '</div>' : '') +
+    dagHtml +
+    '<div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+      '<span>Reproduce on Your Local Model</span>' +
+      '<button class="btn sm ignite" type="button" onclick="copyFrom(\'drawer-cmd\',\'Copied reproduce command\')">Copy</button>' +
+    '</div>' +
+    '<pre class="cmd" id="drawer-cmd">' + esc(runCmd) + '</pre>' +
+    '<div class="section-lbl">Verified Receipts (' + (s.receipts || []).length + ')</div>' +
+    (receipts || '<div class="empty-state">No receipts attached yet.</div>');
+
   document.getElementById('drawer-backdrop').classList.add('open');
 }
-
-function closeDrawer() {
-  document.getElementById('drawer-backdrop').classList.remove('open');
-}
-
+function closeDrawer() { document.getElementById('drawer-backdrop').classList.remove('open'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 
+/* ═══════════════════ boot ═══════════════════ */
 async function boot() {
   setMode(MODE);
   try {
-    const resp = await fetch('data/hub.json');
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    HUB = await resp.json();
-    renderKpis();
-    renderLeaderboard();
-    renderSlots();
-    renderZombieLab();
-    renderContributors();
-    renderLegacy();
+    const r = await fetch('data/hub.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    HUB = await r.json();
   } catch (err) {
-    document.getElementById('meta-stamp').textContent = 'Run via local HTTP server or GitHub Pages to load data/hub.json';
-    document.getElementById('leaderboard-body').innerHTML = `<tr><td colspan="6" class="empty-state">Could not fetch <code>data/hub.json</code> (${esc(err.message)}). Serve <code>docs/</code> via <code>python -m http.server -d docs 8099</code> or GitHub Pages.</td></tr>`;
+    document.getElementById('meta-stamp').textContent = 'data/hub.json unavailable';
+    document.getElementById('rig-cards').innerHTML =
+      '<div class="card"><div class="empty-state">Could not fetch <code>data/hub.json</code> (' + esc(err.message) +
+      '). Serve over HTTP: <code>python -m http.server -d docs 8099</code> — or run <code>localdyno serve</code>.</div></div>';
+    document.getElementById('leaderboard-body').innerHTML =
+      '<tr><td colspan="6" class="empty-state">Hub data unavailable (' + esc(err.message) + ').</td></tr>';
+    return;
   }
+
+  renderKpis();
+  buildFacets();
+  renderLeaderboard();
+  renderSlots();
+  renderZombieLab();
+  renderContributors();
+  renderLegacy();
+
+  // probe the live rig; fall back to the local simulator on 404 / static Pages
+  try {
+    const snap = await apiGet('dyno/rig');
+    LIVE = !!snap.live_proxy;
+    RIG = snap;
+  } catch (e) {
+    LIVE = false;
+    RIG = buildSimSnapshot();
+  }
+  renderRig();
+  switchTab('rig');
+  loadEvents(false);
 }
 boot();
 </script>
