@@ -555,9 +555,8 @@
           <tr>
             <th>Task Domain</th>
             <th>Auto-Matched Champion</th>
-            <th>Match Reason</th>
             <th>Expected</th>
-            <th>Verification</th>
+            <th>Model Fit</th>
             <th>Live Override</th>
             <th>Dyno Pull</th>
           </tr>
@@ -1306,22 +1305,21 @@ function renderPairings() {
       : '<span class="neu" style="font-size:12px;">n/a</span>';
     const stratCell = p.active_strategy_id
       ? '<div class="strat-title" style="font-size:13px;">' + esc(p.active_strategy_title) + '</div>' +
-        '<div class="num" style="font-size:11px;color:var(--text-mute);">' + esc(p.active_strategy_id) + '</div>' +
-        '<div class="num" style="font-size:10.5px;color:var(--text-mute);">' + esc(p.slot_id) + '</div>'
+        '<div class="badge-row" style="margin-top:4px;">' + reasonTag(p.match_reason) +
+        '<span class="num" style="font-size:10.5px;color:var(--text-mute);align-self:center;">' + esc(p.active_strategy_id) + '</span></div>'
       : '<div class="neu">passthrough — no verified champion for this slot</div>' +
-        '<div class="num" style="font-size:10.5px;color:var(--text-mute);">' + esc(p.slot_id) + '</div>';
+        '<div class="badge-row" style="margin-top:4px;">' + reasonTag(p.match_reason) + '</div>';
     return '<tr>' +
       '<td><div style="font-weight:700;">' + esc(p.domain_label || domLabel(p.domain)) + '</div>' +
         '<div class="num" style="font-size:11px;color:var(--text-mute);">' + esc(p.domain) + '</div></td>' +
       '<td>' + stratCell + '</td>' +
-      '<td>' + reasonTag(p.match_reason) + '</td>' +
       '<td class="num nowrap">' +
         '<div style="font-weight:700;">' + fmtPct2(p.expected_acc) + '</div>' +
         '<div style="font-size:11px;">' + fmtDelta(p.expected_delta_pp) + '</div>' +
         '<div style="font-size:11px;color:var(--text-mute);">' + fmtTok(p.expected_tok_ratio) + ' tok</div></td>' +
       '<td>' + verified + '</td>' +
-      '<td><select class="pick" onchange="onOverride(' + i + ', this.value)">' + opts + '</select></td>' +
-      '<td><button class="btn sm ignite" type="button" onclick="fireTest(' + i + ', this)">Fire Live Test</button>' +
+      '<td><select class="pick" style="max-width:170px;" onchange="onOverride(' + i + ', this.value)">' + opts + '</select></td>' +
+      '<td class="nowrap"><button class="btn sm ignite" type="button" onclick="fireTest(' + i + ', this)">Fire Live Test</button>' +
         (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" onclick="openDrawer(\'' + esc(p.active_strategy_id) + '\')">Inspect DAG</button></div>' : '') +
       '</td>' +
     '</tr>';
@@ -1514,7 +1512,13 @@ function verdictBadges(s) {
   if (s.on_pareto_frontier && !s.is_champion) out.push('<span class="tag win">PARETO FRONTIER</span>');
   if (num(s.reproduction_count) > 0) out.push('<span class="tag win">REPRODUCED ' + s.reproduction_count + '×</span>');
   if (s.executable_in_proxy) out.push('<span class="tag flame">PROXY DAG · ' + fmtInt(s.dag_node_count) + ' NODES</span>');
-  (s.badges || []).forEach(b => out.push('<span class="tag">' + esc(String(b).replace(/_/g, ' ')) + '</span>'));
+  const known = new Set(['submitted', 'champion', 'zombie_synergy', 'verified_win', 'domain_split', 'honest_kill', 'control_rejected', 'saturated', 'inconclusive', 'pareto_frontier']);
+  (s.badges || []).forEach(b => {
+    const raw = String(b).toLowerCase();
+    if (!known.has(raw) && raw.indexOf('reproduced_') !== 0) {
+      out.push('<span class="tag">' + esc(String(b).replace(/_/g, ' ')) + '</span>');
+    }
+  });
   return out.join('');
 }
 

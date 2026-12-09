@@ -310,20 +310,18 @@ async fn main() -> Result<()> {
             }
             let (resolved_upstream, resolved_model, resolved_secondary, resolved_sec_model) =
                 if upstream.eq_ignore_ascii_case("mock") {
-                    let mock_addr = start_mock_openai_server(
-                        model.as_deref().unwrap_or("Inkling-2-Small-594B-Mock"),
-                    )
-                    .await?;
+                    let pri_name = model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
+                    let sec_name = secondary_model.unwrap_or_else(|| "Qwen4-35B-A3B-Mock".into());
+                    let mock_addr = start_mock_openai_server(&pri_name).await?;
                     let mock_url = format!("http://{mock_addr}/v1");
-                    let sec_url = secondary.or_else(|| Some(mock_url.clone()));
-                    let sec_mod = secondary_model.or_else(|| Some("Qwen4-35B-A3B-Mock".into()));
-                    println!("LocalDyno zero-GPU mock upstream active at {mock_url}");
-                    (
-                        mock_url,
-                        Some(model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into())),
-                        sec_url,
-                        sec_mod,
-                    )
+                    let sec_url = if let Some(u) = secondary {
+                        Some(u)
+                    } else {
+                        let sec_addr = start_mock_openai_server(&sec_name).await?;
+                        Some(format!("http://{sec_addr}/v1"))
+                    };
+                    println!("LocalDyno zero-GPU mock upstreams active: primary={mock_url}, secondary={}", sec_url.as_deref().unwrap_or("none"));
+                    (mock_url, Some(pri_name), sec_url, Some(sec_name))
                 } else {
                     (upstream, model, secondary, secondary_model)
                 };

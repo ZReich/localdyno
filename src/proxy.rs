@@ -396,15 +396,20 @@ async fn chat_completions_handler(
         .and_then(parse_domain)
         .or_else(|| infer_domain_heuristic(&req));
 
-    let tier = headers
+    let explicit_tier = headers
         .get("x-dyno-tier")
         .and_then(|v| v.to_str().ok())
-        .and_then(parse_tier)
-        .unwrap_or_else(|| state.default_tier.clone());
+        .and_then(parse_tier);
+    let dual_rig_attached = state.upstream.secondary.is_some();
+    let tier = explicit_tier.clone().unwrap_or_else(|| {
+        if dual_rig_attached && matches!(domain, Some(TaskDomain::OlympiadMath)) {
+            ComputeTier::DualRig
+        } else {
+            state.default_tier.clone()
+        }
+    });
 
-    let model_class = if state.upstream.secondary.is_some()
-        && matches!(tier, ComputeTier::DualRig)
-    {
+    let model_class = if dual_rig_attached && matches!(tier, ComputeTier::DualRig) {
         Some(ModelClass::DualRigHeterogeneous)
     } else {
         None
@@ -466,7 +471,7 @@ async fn chat_completions_handler(
         .iter()
         .rev()
         .find(|m| m.role == "user")
-        .map(|m| m.content_as_str().chars().take(90).collect::<String>())
+        .map(|m| m.content_as_str().chars().take(140).collect::<String>())
         .unwrap_or_default();
     let domain_str = domain
         .as_ref()
