@@ -148,7 +148,33 @@
   .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-dim); }
   .legend span { display: inline-flex; align-items: center; gap: 5px; }
   .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-  .pareto-svg { width: 100%; height: 260px; display: block; background: var(--bg-elev); border-radius: 6px; border: 1px solid var(--border); }
+  .pareto-wrap { position: relative; }
+  .pareto-svg { width: 100%; height: 310px; display: block; background: var(--bg-elev); border-radius: 6px; border: 1px solid var(--border); }
+  .pareto-tip {
+    position: absolute; pointer-events: none; z-index: 30; display: none;
+    background: rgba(9,12,16,.96); border: 1px solid var(--border-hi); border-radius: 6px;
+    padding: 8px 10px; font-size: 12px; color: var(--text); max-width: 300px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  }
+  .domain-pill {
+    display: inline-block; white-space: nowrap; margin: 3px 4px 0 0;
+    font-family: var(--mono); font-size: 11px; background: var(--bg-subtle);
+    padding: 2px 6px; border-radius: 4px; color: #dbe6f7; border: 1px solid var(--border);
+  }
+  .cmd-wrap { position: relative; }
+  pre.cmd {
+    background: #070a0e; border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px; overflow-x: auto; font-size: 12px; color: #dbe7fa; line-height: 1.5;
+    margin: 8px 0 0; white-space: pre-wrap; word-break: break-word;
+  }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 90;
+    background: var(--win-bg); border: 1px solid var(--win); color: var(--win);
+    padding: 8px 14px; border-radius: 6px; font-family: var(--mono); font-size: 12px;
+    font-weight: 700; opacity: 0; transform: translateY(8px); transition: all .18s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
 
   /* Tables */
   .table-wrap {
@@ -180,11 +206,6 @@
   }
   .card h3 { margin: 0 0 8px; font-size: 15px; }
   .card p { margin: 0 0 10px; font-size: 13px; color: var(--text-dim); }
-  pre.cmd {
-    background: #070a0e; border: 1px solid var(--border); border-radius: 6px;
-    padding: 12px; overflow-x: auto; font-size: 12px; color: #dbe7fa; line-height: 1.5;
-    margin: 8px 0 0;
-  }
 
   /* Drawer Modal */
   .drawer-backdrop {
@@ -330,6 +351,15 @@
         </select>
       </div>
       <div class="filter-group">
+        <label for="f-sort">Sort Order</label>
+        <select id="f-sort" onchange="renderLeaderboard()">
+          <option value="default">Champions &amp; Best Accuracy</option>
+          <option value="delta">Largest Gain (+pp)</option>
+          <option value="samples">Largest Paired N</option>
+          <option value="cost">Lowest Token Cost</option>
+        </select>
+      </div>
+      <div class="filter-group">
         <label for="f-search">Search</label>
         <input id="f-search" type="search" placeholder="WILD-A6, Fresh-KV, detox..." oninput="renderLeaderboard()" />
       </div>
@@ -337,7 +367,7 @@
 
     <div class="chart-card">
       <div class="chart-head">
-        <h2>Accuracy vs. Token Multiplier Pareto Frontier <span style="font-weight:400;color:var(--text-dim);font-size:12.5px;">(click any point to inspect DAG &amp; receipts)</span></h2>
+        <h2>Accuracy vs. Token Multiplier Pareto Frontier <span style="font-weight:400;color:var(--text-dim);font-size:12.5px;">(hover for dyno sheet · click to inspect DAG &amp; receipts)</span></h2>
         <div class="legend">
           <span><i class="dot" style="background:var(--win);box-shadow:0 0 0 2px #fff;"></i> Active Champion</span>
           <span><i class="dot" style="background:var(--win);"></i> Verified Win</span>
@@ -346,7 +376,10 @@
           <span><i class="dot" style="background:var(--kill);"></i> Honest Kill / Rejected</span>
         </div>
       </div>
-      <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 960 260" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="pareto-wrap">
+        <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 960 310" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="pareto-tip" class="pareto-tip"></div>
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -536,6 +569,7 @@
 <div class="drawer-backdrop" id="drawer-backdrop" onclick="if(event.target===this)closeDrawer()">
   <div class="drawer" id="drawer-content"></div>
 </div>
+<div class="toast" id="toast">Copied to clipboard</div>
 
 <script>
 let HUB = null;
@@ -558,12 +592,30 @@ function switchTab(name) {
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
 }
 
-function copyText(txt) {
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function copyText(txt, label) {
   navigator.clipboard?.writeText(txt).catch(() => {});
+  showToast(label || 'Copied to clipboard');
 }
 
 function copyQuickServe() {
-  copyText('localdyno serve --upstream http://127.0.0.1:8890/v1 --bind 127.0.0.1:8080');
+  copyText('localdyno serve --upstream http://127.0.0.1:8890/v1 --bind 127.0.0.1:8080', 'Copied `localdyno serve` command');
+}
+
+function shortCode(s) {
+  const head = (s.title || s.id).split(':')[0].trim();
+  if (/^(WILD|EXP)-[A-Z0-9]+/i.test(head)) return head.replace(/\s+Full.*$/i, '');
+  if (s.id === 'sys-prompt-anti-sycophancy-kill') return 'SYS-PROMPT';
+  return s.id.toUpperCase().slice(0, 12);
 }
 
 function updateZombieCmd() {
@@ -634,9 +686,10 @@ function getFilteredStrategies() {
   const dom = document.getElementById('f-domain').value;
   const tier = document.getElementById('f-tier').value;
   const verd = document.getElementById('f-verdict').value;
+  const sortBy = document.getElementById('f-sort').value;
   const q = document.getElementById('f-search').value.trim().toLowerCase();
 
-  return HUB.strategies.filter(s => {
+  const filtered = HUB.strategies.filter(s => {
     if (layer !== 'all' && s.slot.layer !== layer) return false;
     if (model !== 'all' && s.slot.model_class !== model) return false;
     if (dom !== 'all' && s.slot.task_domain !== dom) return false;
@@ -652,39 +705,79 @@ function getFilteredStrategies() {
     }
     return true;
   });
+
+  const vRank = v => ({verified_win:0, domain_split:1, inconclusive:2, saturated:3, honest_kill:4, control_rejected:5}[v] ?? 9);
+  filtered.sort((a, b) => {
+    if (sortBy === 'delta') return (b.best_delta_pp ?? -999) - (a.best_delta_pp ?? -999);
+    if (sortBy === 'samples') return (b.total_items_tested ?? 0) - (a.total_items_tested ?? 0);
+    if (sortBy === 'cost') return (a.best_tok_ratio ?? 99) - (b.best_tok_ratio ?? 99);
+    return (b.is_champion - a.is_champion)
+      || (vRank(a.verdict) - vRank(b.verdict))
+      || ((b.best_acc ?? 0) - (a.best_acc ?? 0))
+      || ((b.total_items_tested ?? 0) - (a.total_items_tested ?? 0));
+  });
+  return filtered;
+}
+
+function showParetoTip(evt, id) {
+  const s = HUB.strategies.find(x => x.id === id);
+  const tip = document.getElementById('pareto-tip');
+  if (!s || !tip) return;
+  const wrap = tip.parentElement.getBoundingClientRect();
+  let x = evt.clientX - wrap.left + 14;
+  let y = evt.clientY - wrap.top - 10;
+  if (x + 290 > wrap.width) x = Math.max(8, x - 310);
+  if (y + 110 > wrap.height) y = Math.max(8, wrap.height - 118);
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
+  tip.innerHTML = `
+    <div style="font-weight:700;margin-bottom:3px;">${esc(s.title)}</div>
+    <div class="num" style="font-size:11.5px;color:var(--text-dim);margin-bottom:4px;">${esc(s.slot_id)}</div>
+    <div class="num" style="font-size:12px;">
+      <strong>${fmtPct(s.best_acc)}</strong> (${s.best_delta_pp>=0?'+':''}${s.best_delta_pp.toFixed(1)} pp, +${s.best_n01}/-${s.best_n10}, p=${fmtP(s.best_mcnemar_p)}) · <strong>${s.best_tok_ratio.toFixed(2)}x</strong> tok
+    </div>
+  `;
+  tip.style.display = 'block';
+}
+
+function hideParetoTip() {
+  const tip = document.getElementById('pareto-tip');
+  if (tip) tip.style.display = 'none';
 }
 
 function renderParetoChart(list) {
   const svg = document.getElementById('pareto-svg');
   const pts = list.filter(s => s.best_acc != null && s.best_tok_ratio != null);
   if (!pts.length) {
-    svg.innerHTML = '<text x="480" y="135" fill="#6c7a90" text-anchor="middle" font-size="13">No strategies match current filter</text>';
+    svg.innerHTML = '<text x="480" y="155" fill="#6c7a90" text-anchor="middle" font-size="13">No strategies match current filter</text>';
     return;
   }
-  const W = 960, H = 260, padL = 56, padR = 30, padT = 20, padB = 38;
-  const maxX = Math.max(3.0, ...pts.map(p => Math.min(6.0, p.best_tok_ratio * 1.1)));
-  const minY = Math.max(0.30, Math.min(...pts.map(p => p.best_acc)) - 0.06);
-  const maxY = 1.02;
+  const W = 960, H = 310, padL = 56, padR = 34, padT = 26, padB = 42;
+  const maxX = Math.max(3.0, Math.ceil(Math.max(...pts.map(p => Math.min(5.6, p.best_tok_ratio * 1.08))) * 2) / 2);
+  const rawMinY = Math.min(...pts.map(p => p.best_acc));
+  const minY = rawMinY < 0.45 ? 0.35 : rawMinY < 0.65 ? 0.50 : 0.65;
+  const maxY = 1.00;
 
   const sx = x => padL + (Math.min(x, maxX) / maxX) * (W - padL - padR);
-  const sy = y => H - padB - ((y - minY) / (maxY - minY)) * (H - padT - padB);
+  const sy = y => H - padB - ((Math.max(minY, Math.min(maxY, y)) - minY) / (maxY - minY)) * (H - padT - padB);
 
   let out = '';
-  // Grid lines
-  for (let i = 0; i <= 4; i++) {
-    const yv = minY + (i / 4) * (maxY - minY);
+  const yTicks = minY <= 0.35 ? [0.40, 0.55, 0.70, 0.85, 1.00]
+    : minY <= 0.50 ? [0.50, 0.625, 0.75, 0.875, 1.00]
+    : [0.65, 0.75, 0.85, 0.925, 1.00];
+  for (const yv of yTicks) {
     const yp = sy(yv);
-    out += `<line x1="${padL}" y1="${yp}" x2="${W-padR}" y2="${yp}" stroke="#202a3a" stroke-dasharray="3,4"/>`;
-    out += `<text x="${padL-8}" y="${yp+4}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="end">${(yv*100).toFixed(0)}%</text>`;
+    out += `<line x1="${padL}" y1="${yp.toFixed(1)}" x2="${W-padR}" y2="${yp.toFixed(1)}" stroke="#202a3a" stroke-dasharray="3,4"/>`;
+    out += `<text x="${padL-8}" y="${(yp+4).toFixed(1)}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="end">${Math.round(yv*100)}%</text>`;
   }
-  [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0].filter(v => v <= maxX).forEach(xv => {
+  [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0].filter(v => v <= maxX + 0.01).forEach(xv => {
     const xp = sx(xv);
-    out += `<line x1="${xp}" y1="${padT}" x2="${xp}" y2="${H-padB}" stroke="#1b2433" stroke-dasharray="3,4"/>`;
-    out += `<text x="${xp}" y="${H-16}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="middle">${xv.toFixed(1)}x</text>`;
+    out += `<line x1="${xp.toFixed(1)}" y1="${padT}" x2="${xp.toFixed(1)}" y2="${H-padB}" stroke="#1b2433" stroke-dasharray="3,4"/>`;
+    out += `<text x="${xp.toFixed(1)}" y="${H-18}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="middle">${xv.toFixed(1)}x</text>`;
   });
-  out += `<text x="${W/2}" y="${H-2}" fill="#9aa7bc" font-size="11" text-anchor="middle">Token / Compute Cost Multiplier vs. Baseline (lower is cheaper -> left)</text>`;
+  out += `<text x="${W/2}" y="${H-3}" fill="#9aa7bc" font-size="11" text-anchor="middle">Token / Compute Cost Multiplier vs. Baseline (lower is cheaper &lt;- left, higher accuracy ^ up)</text>`;
 
-  // Compute non-dominated Pareto line among verified wins in current view
+  // Pareto frontier polyline among verified wins
   const wins = pts.filter(p => p.verdict === 'verified_win').sort((a, b) => a.best_tok_ratio - b.best_tok_ratio);
   const frontier = [];
   let bestSoFar = -1;
@@ -696,29 +789,91 @@ function renderParetoChart(list) {
   }
   if (frontier.length >= 2) {
     const d = frontier.map((f, i) => `${i===0?'M':'L'}${sx(f.best_tok_ratio).toFixed(1)},${sy(f.best_acc).toFixed(1)}`).join(' ');
-    out += `<path d="${d}" fill="none" stroke="#2dd49a" stroke-width="1.6" stroke-dasharray="5,4" opacity="0.7"/>`;
+    out += `<path d="${d}" fill="none" stroke="#2dd49a" stroke-width="1.6" stroke-dasharray="5,4" opacity="0.72"/>`;
   }
 
-  // Plot nodes
-  for (const s of pts) {
+  // Record all dot bounding boxes so labels avoid covering dots AND other labels
+  const obstacles = pts.map(s => {
+    const cx = sx(s.best_tok_ratio), cy = sy(s.best_acc), r = s.is_champion ? 11 : 8;
+    return { x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r };
+  });
+
+  const overlaps = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+
+  // Place collision-free short labels with subtle leader lines for Champions & Zombie Synergies
+  const labeled = pts
+    .filter(s => s.is_champion || s.is_zombie_synergy)
+    .sort((a, b) => a.best_tok_ratio - b.best_tok_ratio || b.best_acc - a.best_acc);
+
+  const labelBoxes = [];
+  let labelsSvg = '';
+  for (const s of labeled) {
+    const cx = sx(s.best_tok_ratio);
+    const cy = sy(s.best_acc);
+    const text = shortCode(s);
+    const bw = text.length * 6.4 + 10;
+    const bh = 16;
+
+    // Candidate offsets around the point (near first, then farther radial slots)
+    const candidates = [
+      [14, -bh/2], [14, -bh - 8], [14, 10],
+      [-bw - 14, -bh/2], [-bw - 14, -bh - 8], [-bw - 14, 10],
+      [-bw/2, -bh - 14], [-bw/2, 14],
+      [26, -bh - 18], [26, 18], [-bw - 26, -bh - 18], [-bw - 26, 18],
+      [42, -bh/2], [-bw - 42, -bh/2], [14, -bh - 28], [14, 28],
+      [-bw - 14, -bh - 28], [-bw - 14, 28], [58, -bh - 16], [58, 16]
+    ];
+
+    let chosen = null;
+    for (const [dx, dy] of candidates) {
+      const x1 = cx + dx;
+      const y1 = cy + dy;
+      const box = { x1, y1, x2: x1 + bw, y2: y1 + bh };
+      if (box.x1 < padL + 2 || box.x2 > W - padR + 20 || box.y1 < 4 || box.y2 > H - padB - 2) continue;
+      const hitLabel = labelBoxes.some(b => overlaps(box, b));
+      const hitDot = obstacles.some(o => overlaps(box, o));
+      if (!hitLabel && !hitDot) { chosen = box; break; }
+    }
+    if (!chosen) {
+      // Fallback: avoid other labels even if close to a dot
+      for (const [dx, dy] of candidates) {
+        const x1 = Math.max(padL + 2, Math.min(W - padR - bw, cx + dx));
+        const y1 = Math.max(4, Math.min(H - padB - bh - 2, cy + dy));
+        const box = { x1, y1, x2: x1 + bw, y2: y1 + bh };
+        if (!labelBoxes.some(b => overlaps(box, b))) { chosen = box; break; }
+      }
+    }
+    if (!chosen) continue;
+    labelBoxes.push({ x1: chosen.x1 - 2, y1: chosen.y1 - 2, x2: chosen.x2 + 2, y2: chosen.y2 + 2 });
+
+    const lx = chosen.x1 < cx ? chosen.x2 : chosen.x1;
+    const ly = (chosen.y1 + chosen.y2) / 2;
+    const strokeCol = s.is_zombie_synergy ? '#f5b841' : '#7389ab';
+    labelsSvg += `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${strokeCol}" stroke-width="1" opacity="0.65"/>`;
+    labelsSvg += `<g style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')" onmousemove="showParetoTip(event,'${esc(s.id)}')" onmouseleave="hideParetoTip()">`;
+    labelsSvg += `<rect x="${chosen.x1.toFixed(1)}" y="${chosen.y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh}" rx="3" fill="#0d1219" stroke="${strokeCol}" stroke-width="0.9" opacity="0.94"/>`;
+    labelsSvg += `<text x="${(chosen.x1 + 5).toFixed(1)}" y="${(chosen.y1 + 11.5).toFixed(1)}" fill="${s.is_zombie_synergy ? '#f5b841' : '#e6effc'}" font-size="10" font-weight="600" font-family="ui-monospace,monospace">${esc(text)}</text>`;
+    labelsSvg += `</g>`;
+  }
+
+  // Draw non-champion dots first, then Champions on top so Champions are always clickable
+  const sortedPts = [...pts].sort((a, b) => (a.is_champion ? 1 : 0) - (b.is_champion ? 1 : 0));
+  let dotsSvg = '';
+  for (const s of sortedPts) {
     const cx = sx(s.best_tok_ratio);
     const cy = sy(s.best_acc);
     const color = s.is_zombie_synergy ? '#f5b841'
       : s.verdict === 'verified_win' ? '#2dd49a'
       : s.verdict === 'domain_split' ? '#5cc8ff'
       : '#e06c75';
-    const r = s.is_champion ? 7 : 5;
-    const tip = `${s.title} | ${(s.best_acc*100).toFixed(1)}% (${s.best_delta_pp>=0?'+':''}${s.best_delta_pp.toFixed(1)}pp, p=${fmtP(s.best_mcnemar_p)}) @ ${s.best_tok_ratio.toFixed(2)}x tok`;
+    const r = s.is_champion ? 6.5 : 4.8;
     if (s.is_champion) {
-      out += `<circle cx="${cx}" cy="${cy}" r="${r+3.5}" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.85"/>`;
+      dotsSvg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r+3).toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.88"/>`;
     }
-    out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')"><title>${esc(tip)}</title></circle>`;
-    if (s.is_champion || s.is_zombie_synergy) {
-      const label = s.id.replace(/-kill$/, '').slice(0, 18);
-      out += `<text x="${cx+10}" y="${cy+3}" fill="#dbe6f7" font-size="10" font-family="ui-monospace,monospace" style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')">${esc(label)}</text>`;
-    }
+    dotsSvg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}" style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')" onmousemove="showParetoTip(event,'${esc(s.id)}')" onmouseleave="hideParetoTip()"/>`;
   }
-  svg.innerHTML = out;
+
+  svg.innerHTML = out + dotsSvg + labelsSvg;
 }
 
 function renderLeaderboard() {
@@ -775,20 +930,35 @@ function renderSlots() {
       <td class="num" style="font-weight:700;">${fmtPct(sl.champion_acc)}</td>
       <td class="num">${fmtDelta(sl.champion_delta_pp)}</td>
       <td class="num">${sl.champion_tok_ratio != null ? sl.champion_tok_ratio.toFixed(2) + 'x' : '—'}</td>
-      <td class="num" style="font-size:12px;color:var(--text-dim);">${sl.total_strategies} total · ${sl.verified_wins} win · ${sl.honest_kills} kill</td>
+      <td class="num" style="font-size:12px;color:var(--text-dim);white-space:nowrap;">${sl.total_strategies} total · ${sl.verified_wins} win · ${sl.honest_kills} kill</td>
     </tr>
   `).join('');
 }
 
 function renderZombieLab() {
   updateZombieCmd();
-  const collisions = HUB.strategies.filter(s => (s.conflicts_with && s.conflicts_with.length) || s.tags.includes('negative_collision'));
-  document.getElementById('collisions-list').innerHTML = collisions.map(s => `
-    <div style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-elev);font-size:12.5px;">
-      <strong style="color:var(--kill);">${esc(s.id)}</strong>
-      <span style="color:var(--text-muted);"> conflicts_with </span>
-      <code>${esc(s.conflicts_with.join(', '))}</code>
-      <div style="color:var(--text-dim);margin-top:3px;">${esc(s.plain_summary)}</div>
+  const seenPairs = new Set();
+  const pairCards = [];
+  for (const s of HUB.strategies) {
+    if (s.tags.includes('negative_collision') && s.derived_from.length >= 2) {
+      const key = [...s.derived_from].sort().join('<->');
+      if (!seenPairs.has(key)) {
+        seenPairs.add(key);
+        pairCards.push({ a: s.derived_from[0], b: s.derived_from[1], desc: s.plain_summary, id: s.id });
+      }
+      continue;
+    }
+    for (const c of (s.conflicts_with || [])) {
+      const key = [s.id, c].sort().join('<->');
+      if (seenPairs.has(key)) continue;
+      seenPairs.add(key);
+      pairCards.push({ a: s.id, b: c, desc: s.plain_summary, id: s.id });
+    }
+  }
+  document.getElementById('collisions-list').innerHTML = pairCards.map(p => `
+    <div style="padding:9px 11px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-elev);font-size:12.5px;cursor:pointer;" onclick="openDrawer('${esc(p.id)}')">
+      <div><strong style="color:var(--kill);">${esc(p.a)}</strong> <span style="color:var(--text-muted);font-family:var(--mono);">&lt;-&gt;</span> <strong style="color:var(--kill);">${esc(p.b)}</strong></div>
+      <div style="color:var(--text-dim);margin-top:4px;font-size:12px;">${esc(p.desc)}</div>
     </div>
   `).join('');
 
@@ -865,7 +1035,7 @@ function openDrawer(id) {
   const recHtml = s.receipts.map(r => {
     const c = r.computed;
     const doms = c.domain_breakdown && c.domain_breakdown.length > 1
-      ? `<div style="margin-top:6px;font-size:11.5px;color:var(--text-dim);">Per-domain split: ${c.domain_breakdown.map(d => `<code>${esc(d.domain)}: ${d.delta_pp>=0?'+':''}${d.delta_pp.toFixed(1)}pp (+${d.n01}/-${d.n10}, n=${d.n_items})</code>`).join(' ')}</div>`
+      ? `<div style="margin-top:6px;font-size:11.5px;color:var(--text-dim);">Per-domain split:<div style="margin-top:2px;">${c.domain_breakdown.map(d => `<span class="domain-pill">${esc(d.domain)}: ${d.delta_pp>=0?'+':''}${d.delta_pp.toFixed(1)}pp (+${d.n01}/-${d.n10}, n=${d.n_items})</span>`).join('')}</div></div>`
       : '';
     const ctrls = r.receipt.negative_controls && r.receipt.negative_controls.length
       ? `<div style="margin-top:6px;font-size:11.5px;">Negative controls: ${r.receipt.negative_controls.map(nc => `<span class="tag ${nc.passed?'win':'kill'}">${nc.passed?'PASS':'FAIL'}: ${esc(nc.name)}</span>`).join(' ')}</div>`
@@ -908,7 +1078,10 @@ function openDrawer(id) {
     <p style="font-size:12.5px;color:var(--text-dim);margin:0 0 12px;">${esc(s.engineer_summary)}</p>
     ${s.conflicts_with.length ? `<div style="margin-bottom:12px;font-size:12px;color:var(--kill);">Conflicts with: <code>${esc(s.conflicts_with.join(', '))}</code></div>` : ''}
     ${dagHtml}
-    <div class="section-lbl">Reproduce on Your Local Model</div>
+    <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Reproduce on Your Local Model</span>
+      <button class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="copyText(${JSON.stringify(runCmd)}, 'Copied reproduce command')">Copy</button>
+    </div>
     <pre class="cmd">${esc(runCmd)}</pre>
     <div class="section-lbl">Verified Receipts (${s.receipts.length})</div>
     ${recHtml || '<div class="empty-state">No receipts attached yet.</div>'}
