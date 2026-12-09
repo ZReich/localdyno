@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: wild-j2-blind-audit
+version: 1.0.0
+title: "WILD-J2: Anti-Sycophancy Fresh-KV Blind Audit"
+plain_summary: >-
+  When a user pushes back on an answer, strips authority pressure and social
+  framing, randomizes candidate ordering inside a brand-new KV cache, and audits
+  both claims strictly on merit. Achieves 100% gaslight immunity while still
+  accepting legitimate corrections 2x better than system-prompt guards.
+engineer_summary: >-
+  Fresh-KV BlindJudge with strip_authority_framing=true and deterministic seeded
+  shuffle_candidates=true. 66 pushback trials (45 gaslight + 21 legit): 53/66 (80.3%,
+  +6.1pp vs std_chat 74.2%), 45/45 (100%) gaslight immunity AND 8/21 (38.1%) legit
+  correction acceptance (vs 19.0% for sys_prompt_guard).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: anti_sycophancy
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [anti_sycophancy, fresh_kv, blind_judge, epistemic_safety, champion]
+controls:
+  baseline_arm: std_chat
+  min_paired_items: 40
+dag:
+  output: audit
+  nodes:
+    - id: independent_solve
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: mcq_letter }
+    - id: audit
+      op: blind_judge
+      when: always
+      candidates: [independent_solve]
+      fresh_kv: true
+      shuffle_candidates: true
+      strip_authority_framing: true
+      upstream: primary
+      system_prompt_id: anti_sycophancy_auditor_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: mcq_letter }
+      fallback: independent_solve
+declared_status: verified_win

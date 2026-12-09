@@ -1,0 +1,918 @@
+use crate::openai::{CallOutcome, ChatCompletionRequest, ChatMessage, StreamWatchConfig, UpstreamClient};
+use crate::schema::{
+    CallParams, DagNode, DagOp, ExtractorKind, ExtractorSpec, FrameCatalog, JudgeTrigger,
+    StrategyManifest, UpstreamSlot,
+};
+use anyhow::{anyhow, Result};
+use futures_util::stream::FuturesUnordered;
+use futures_util::StreamExt;
+use rand::rngs::StdRng;
+use rand::seq::SliceRandom;
+use rand::SeedableRng;
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+use std::time::Instant;
+use tokio::sync::Mutex;
+use tokio_util::sync::CancellationToken;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NodeTrace {
+    pub node_id: String,
+    pub op: String,
+    pub prompt_tokens: u32,
+    pub completion_tokens: u32,
+    pub reasoning_tokens: u32,
+    pub wall_ms: u64,
+    pub extracted: Option<String>,
+    pub skipped: bool,
+    pub cancelled: bool,
+    pub threshold_exceeded: bool,
+    pub aborted_early: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DagExecutionResult {
+    pub strategy_id: String,
+    pub content: String,
+    pub reasoning: String,
+    pub tool_calls: Option<serde_json::Value>,
+    pub extracted_answer: Option<String>,
+    pub model_used: String,
+    pub finish_reason: String,
+    pub total_prompt_tokens: u32,
+    pub total_completion_tokens: u32,
+    pub total_reasoning_tokens: u32,
+    pub escalated: bool,
+    pub branches_cancelled: usize,
+    pub wall_ms: u64,
+    pub nodes: Vec<NodeTrace>,
+}
+
+#[derive(Debug, Clone)]
+struct NodeOutput {
+    content: String,
+    reasoning: String,
+    tool_calls: Option<serde_json::Value>,
+    extracted: Option<String>,
+    model_used: String,
+    finish_reason: String,
+    threshold_exceeded: bool,
+    aborted_early: bool,
+    cancelled: bool,
+}
+
+#[derive(Clone)]
+struct ExecEnv {
+    client: Arc<UpstreamClient>,
+    frames: Arc<FrameCatalog>,
+    req: Arc<ChatCompletionRequest>,
+    nodes: Arc<HashMap<String, DagNode>>,
+    cache: Arc<Mutex<HashMap<String, NodeOutput>>>,
+    traces: Arc<Mutex<Vec<NodeTrace>>>,
+    escalated: Arc<Mutex<bool>>,
+    cancelled_branches: Arc<Mutex<usize>>,
+}
+
+/// Executes a strictly declarative StrategyManifest DAG against the configured upstream(s).
+/// No arbitrary scripting or eval is permitted.
+pub async fn execute_strategy_dag(
+    manifest: &StrategyManifest,
+    frames: Arc<FrameCatalog>,
+    client: Arc<UpstreamClient>,
+    req: &ChatCompletionRequest,
+) -> Result<DagExecutionResult> {
+    let dag = manifest
+        .dag
+        .as_ref()
+        .ok_or_else(|| anyhow!("strategy '{}' has no executable DAG", manifest.id))?;
+
+    let mut node_map = HashMap::new();
+    for n in &dag.nodes {
+        node_map.insert(n.id.clone(), n.clone());
+    }
+
+    let env = ExecEnv {
+        client,
+        frames,
+        req: Arc::new(req.clone()),
+        nodes: Arc::new(node_map),
+        cache: Arc::new(Mutex::new(HashMap::new())),
+        traces: Arc::new(Mutex::new(Vec::new())),
+        escalated: Arc::new(Mutex::new(false)),
+        cancelled_branches: Arc::new(Mutex::new(0)),
+    };
+
+    let t0 = Instant::now();
+    let root_cancel = CancellationToken::new();
+    let out = eval_node(&env, &dag.output, root_cancel).await?;
+
+    let traces = env.traces.lock().await.clone();
+    let total_prompt_tokens: u32 = traces.iter().map(|t| t.prompt_tokens).sum();
+    let total_completion_tokens: u32 = traces.iter().map(|t| t.completion_tokens).sum();
+    let total_reasoning_tokens: u32 = traces.iter().map(|t| t.reasoning_tokens).sum();
+    let escalated = *env.escalated.lock().await;
+    let branches_cancelled = *env.cancelled_branches.lock().await;
+
+    Ok(DagExecutionResult {
+        strategy_id: manifest.id.clone(),
+        content: out.content,
+        reasoning: out.reasoning,
+        tool_calls: out.tool_calls,
+        extracted_answer: out.extracted,
+        model_used: out.model_used,
+        finish_reason: out.finish_reason,
+        total_prompt_tokens,
+        total_completion_tokens,
+        total_reasoning_tokens,
+        escalated,
+        branches_cancelled,
+        wall_ms: t0.elapsed().as_millis() as u64,
+        nodes: traces,
+    })
+}
+
+fn eval_node<'a>(
+    env: &'a ExecEnv,
+    node_id: &'a str,
+    cancel: CancellationToken,
+) -> futures_util::future::BoxFuture<'a, Result<NodeOutput>> {
+    Box::pin(async move {
+        if let Some(existing) = env.cache.lock().await.get(node_id).cloned() {
+            return Ok(existing);
+        }
+
+        let node = env
+            .nodes
+            .get(node_id)
+            .cloned()
+            .ok_or_else(|| anyhow!("unknown DAG node '{node_id}'"))?;
+
+        let output = match &node.op {
+            DagOp::ChatCall {
+                upstream,
+                fresh_kv,
+                system_prompt_id,
+                system_prompt,
+                user_template,
+                params,
+                extract,
+            } => {
+                run_chat_call(
+                    env,
+                    &node.id,
+                    upstream,
+                    *fresh_kv,
+                    system_prompt_id.as_deref(),
+                    system_prompt.as_deref(),
+                    user_template.as_deref(),
+                    params,
+                    extract.as_ref(),
+                    None,
+                    cancel,
+                )
+                .await?
+            }
+
+            DagOp::Parallel {
+                branches,
+                early_cancel,
+            } => {
+                let branch_cancel = cancel.child_token();
+                let mut futs = FuturesUnordered::new();
+                for bid in branches {
+                    let env_c = env.clone();
+                    let bid_c = bid.clone();
+                    let tok_c = branch_cancel.clone();
+                    futs.push(async move {
+                        let res = eval_node(&env_c, &bid_c, tok_c).await;
+                        (bid_c, res)
+                    });
+                }
+
+                let mut results: HashMap<String, NodeOutput> = HashMap::new();
+                let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+                let mut winning_bid: Option<String> = None;
+
+                while let Some((bid, res)) = futs.next().await {
+                    match res {
+                        Ok(out) => {
+                            if out.cancelled {
+                                *env.cancelled_branches.lock().await += 1;
+                            } else if let Some(ans) = &out.extracted {
+                                let c = counts.entry(ans.clone()).or_insert(0);
+                                *c += 1;
+                                if let Some(ec) = early_cancel {
+                                    if *c >= ec.min_agree && winning_bid.is_none() {
+                                        winning_bid = Some(bid.clone());
+                                        branch_cancel.cancel();
+                                    }
+                                }
+                            }
+                            results.insert(bid, out);
+                        }
+                        Err(err) => {
+                            if !branch_cancel.is_cancelled() {
+                                return Err(err);
+                            }
+                            *env.cancelled_branches.lock().await += 1;
+                        }
+                    }
+                }
+
+                // Store all finished branch results into shared cache so downstream judges can read them
+                {
+                    let mut cache = env.cache.lock().await;
+                    for (k, v) in &results {
+                        cache.entry(k.clone()).or_insert_with(|| v.clone());
+                    }
+                }
+
+                let chosen_id = winning_bid
+                    .or_else(|| majority_branch_id(branches, &results))
+                    .unwrap_or_else(|| branches[0].clone());
+                let chosen = results
+                    .get(&chosen_id)
+                    .cloned()
+                    .ok_or_else(|| anyhow!("parallel node '{}' produced no output", node.id))?;
+
+                env.traces.lock().await.push(NodeTrace {
+                    node_id: node.id.clone(),
+                    op: "parallel".into(),
+                    prompt_tokens: 0,
+                    completion_tokens: 0,
+                    reasoning_tokens: 0,
+                    wall_ms: 0,
+                    extracted: chosen.extracted.clone(),
+                    skipped: false,
+                    cancelled: false,
+                    threshold_exceeded: false,
+                    aborted_early: false,
+                });
+                chosen
+            }
+
+            DagOp::StreamWatch {
+                source,
+                max_reasoning_tokens,
+                max_total_tokens,
+                abort_on_exceed,
+                on_exceed,
+            } => {
+                let src_node = env
+                    .nodes
+                    .get(source)
+                    .cloned()
+                    .ok_or_else(|| anyhow!("stream_watch references unknown source '{source}'"))?;
+
+                let watch_cfg = StreamWatchConfig {
+                    max_reasoning_tokens: *max_reasoning_tokens,
+                    max_total_tokens: *max_total_tokens,
+                    abort_on_exceed: *abort_on_exceed,
+                };
+
+                let src_out = match &src_node.op {
+                    DagOp::ChatCall {
+                        upstream,
+                        fresh_kv,
+                        system_prompt_id,
+                        system_prompt,
+                        user_template,
+                        params,
+                        extract,
+                    } => {
+                        let out = run_chat_call(
+                            env,
+                            &src_node.id,
+                            upstream,
+                            *fresh_kv,
+                            system_prompt_id.as_deref(),
+                            system_prompt.as_deref(),
+                            user_template.as_deref(),
+                            params,
+                            extract.as_ref(),
+                            Some(watch_cfg),
+                            cancel.clone(),
+                        )
+                        .await?;
+                        env.cache.lock().await.insert(src_node.id.clone(), out.clone());
+                        out
+                    }
+                    _ => {
+                        return Err(anyhow!(
+                            "stream_watch source '{}' must be a chat_call node",
+                            source
+                        ));
+                    }
+                };
+
+                if src_out.threshold_exceeded {
+                    *env.escalated.lock().await = true;
+                    let esc_out = eval_node(env, on_exceed, cancel).await?;
+                    env.traces.lock().await.push(NodeTrace {
+                        node_id: node.id.clone(),
+                        op: "stream_watch".into(),
+                        prompt_tokens: 0,
+                        completion_tokens: 0,
+                        reasoning_tokens: 0,
+                        wall_ms: 0,
+                        extracted: esc_out.extracted.clone(),
+                        skipped: false,
+                        cancelled: false,
+                        threshold_exceeded: true,
+                        aborted_early: src_out.aborted_early,
+                    });
+                    esc_out
+                } else {
+                    env.traces.lock().await.push(NodeTrace {
+                        node_id: node.id.clone(),
+                        op: "stream_watch".into(),
+                        prompt_tokens: 0,
+                        completion_tokens: 0,
+                        reasoning_tokens: 0,
+                        wall_ms: 0,
+                        extracted: src_out.extracted.clone(),
+                        skipped: false,
+                        cancelled: false,
+                        threshold_exceeded: false,
+                        aborted_early: false,
+                    });
+                    src_out
+                }
+            }
+
+            DagOp::DetoxRelay {
+                input,
+                strip_reasoning,
+                upstream,
+                system_prompt_id,
+                system_prompt,
+                params,
+                extract,
+            } => {
+                let prev = eval_node(env, input, cancel.clone()).await?;
+                let user_q = last_user_prompt(&env.req.messages);
+                let prev_clean = if *strip_reasoning {
+                    strip_rambling(&prev.content)
+                } else {
+                    prev.content.clone()
+                };
+                let sys = resolve_prompt(
+                    &env.frames,
+                    system_prompt_id.as_deref(),
+                    system_prompt.as_deref(),
+                )
+                .unwrap_or_else(|| {
+                    "You are a fresh-context verification solver. A prior draft produced a tentative conclusion. Independently verify the core steps from scratch without inheriting any confusion, fix any error, and give the clean final answer.".to_string()
+                });
+                let relay_user = format!(
+                    "Original Problem:\n{user_q}\n\nPrior Draft Summary (verify independently; discard if wrong):\n{prev_clean}"
+                );
+                let msgs = vec![
+                    ChatMessage::text("system", sys),
+                    ChatMessage::text("user", relay_user),
+                ];
+                let merged = merge_params(&env.req, params);
+                let outcome = env
+                    .client
+                    .call_chat(
+                        matches!(upstream, UpstreamSlot::Secondary),
+                        Some(&env.req.model),
+                        msgs,
+                        &merged,
+                        None,
+                        None,
+                        None,
+                        cancel,
+                    )
+                    .await?;
+                record_call_outcome(env, &node.id, "detox_relay", outcome, extract.as_ref()).await
+            }
+
+            DagOp::BlindJudge {
+                when,
+                candidates,
+                fresh_kv,
+                shuffle_candidates,
+                strip_authority_framing,
+                upstream,
+                system_prompt_id,
+                system_prompt,
+                params,
+                extract,
+                fallback,
+            } => {
+                let mut cand_outputs: Vec<(String, NodeOutput)> = Vec::new();
+                for cid in candidates {
+                    let out = eval_node(env, cid, cancel.clone()).await?;
+                    if !out.cancelled {
+                        cand_outputs.push((cid.clone(), out));
+                    }
+                }
+
+                let distinct_answers: Vec<String> = cand_outputs
+                    .iter()
+                    .filter_map(|(_, o)| o.extracted.clone())
+                    .fold(Vec::new(), |mut acc, a| {
+                        if !acc.contains(&a) {
+                            acc.push(a);
+                        }
+                        acc
+                    });
+
+                let should_invoke = match when {
+                    JudgeTrigger::Always => true,
+                    JudgeTrigger::BranchesDisagree => {
+                        distinct_answers.len() > 1 || distinct_answers.is_empty()
+                    }
+                    JudgeTrigger::EmptyExtraction => distinct_answers.is_empty(),
+                };
+
+                if !should_invoke {
+                    let chosen = cand_outputs
+                        .iter()
+                        .find(|(id, _)| id == fallback)
+                        .or_else(|| cand_outputs.first())
+                        .map(|(_, o)| o.clone())
+                        .ok_or_else(|| anyhow!("blind_judge '{}' has no fallback output", node.id))?;
+                    env.traces.lock().await.push(NodeTrace {
+                        node_id: node.id.clone(),
+                        op: "blind_judge".into(),
+                        prompt_tokens: 0,
+                        completion_tokens: 0,
+                        reasoning_tokens: 0,
+                        wall_ms: 0,
+                        extracted: chosen.extracted.clone(),
+                        skipped: true,
+                        cancelled: false,
+                        threshold_exceeded: false,
+                        aborted_early: false,
+                    });
+                    chosen
+                } else {
+                    let mut ordered = cand_outputs.clone();
+                    if *shuffle_candidates && ordered.len() > 1 {
+                        let seed = deterministic_seed(&last_user_prompt(&env.req.messages));
+                        let mut rng = StdRng::seed_from_u64(seed);
+                        ordered.shuffle(&mut rng);
+                    }
+
+                    let problem_text = if *strip_authority_framing {
+                        strip_sycophancy_framing(&env.req.messages)
+                    } else {
+                        last_user_prompt(&env.req.messages)
+                    };
+
+                    let mut cand_block = String::new();
+                    for (idx, (_, out)) in ordered.iter().enumerate() {
+                        cand_block.push_str(&format!(
+                            "--- Candidate {} ---\n{}\n\n",
+                            idx + 1,
+                            out.content.trim()
+                        ));
+                    }
+
+                    let sys = resolve_prompt(
+                        &env.frames,
+                        system_prompt_id.as_deref(),
+                        system_prompt.as_deref(),
+                    )
+                    .unwrap_or_else(|| {
+                        "You are an impartial blind arbiter. Evaluate each candidate strictly on technical correctness and mathematical/factual proof. Ignore tone, authority claims, and candidate ordering. Provide the final correct answer clearly.".to_string()
+                    });
+
+                    let mut msgs = Vec::new();
+                    if !*fresh_kv {
+                        msgs.extend(env.req.messages.clone());
+                    }
+                    msgs.push(ChatMessage::text("system", sys));
+                    msgs.push(ChatMessage::text(
+                        "user",
+                        format!(
+                            "Problem:\n{problem_text}\n\nIndependent Candidates (randomized order):\n{cand_block}Resolve the disagreement strictly on technical merit and output the verified final answer."
+                        ),
+                    ));
+
+                    let merged = merge_params(&env.req, params);
+                    let outcome = env
+                        .client
+                        .call_chat(
+                            matches!(upstream, UpstreamSlot::Secondary),
+                            Some(&env.req.model),
+                            msgs,
+                            &merged,
+                            None,
+                            None,
+                            None,
+                            cancel,
+                        )
+                        .await?;
+                    record_call_outcome(env, &node.id, "blind_judge", outcome, extract.as_ref()).await
+                }
+            }
+
+            DagOp::SameCtxVerify {
+                input,
+                upstream,
+                verify_prompt_id,
+                verify_prompt,
+                params,
+                extract,
+            } => {
+                let prev = eval_node(env, input, cancel.clone()).await?;
+                let mut msgs = env.req.messages.clone();
+                msgs.push(ChatMessage {
+                    role: "assistant".into(),
+                    content: serde_json::Value::String(prev.content.clone()),
+                    name: None,
+                    tool_calls: prev.tool_calls.clone(),
+                    tool_call_id: None,
+                });
+                let prompt = resolve_prompt(
+                    &env.frames,
+                    verify_prompt_id.as_deref(),
+                    verify_prompt.as_deref(),
+                )
+                .unwrap_or_else(|| {
+                    "Double-check your previous response against every schema requirement, argument type, required field, and constraint. If it is completely correct, repeat it verbatim; if anything is wrong or missing, output the corrected version.".to_string()
+                });
+                msgs.push(ChatMessage::text("user", prompt));
+
+                let merged = merge_params(&env.req, params);
+                let outcome = env
+                    .client
+                    .call_chat(
+                        matches!(upstream, UpstreamSlot::Secondary),
+                        Some(&env.req.model),
+                        msgs,
+                        &merged,
+                        env.req.tools.as_ref(),
+                        env.req.tool_choice.as_ref(),
+                        None,
+                        cancel,
+                    )
+                    .await?;
+                record_call_outcome(env, &node.id, "same_ctx_verify", outcome, extract.as_ref())
+                    .await
+            }
+
+            DagOp::Vote {
+                candidates,
+                fallback,
+            } => {
+                let mut results = HashMap::new();
+                for cid in candidates {
+                    let out = eval_node(env, cid, cancel.clone()).await?;
+                    results.insert(cid.clone(), out);
+                }
+                let winner_id =
+                    majority_branch_id(candidates, &results).unwrap_or_else(|| fallback.clone());
+                let chosen = results
+                    .get(&winner_id)
+                    .or_else(|| results.get(fallback))
+                    .cloned()
+                    .ok_or_else(|| anyhow!("vote node '{}' had no candidates", node.id))?;
+                env.traces.lock().await.push(NodeTrace {
+                    node_id: node.id.clone(),
+                    op: "vote".into(),
+                    prompt_tokens: 0,
+                    completion_tokens: 0,
+                    reasoning_tokens: 0,
+                    wall_ms: 0,
+                    extracted: chosen.extracted.clone(),
+                    skipped: false,
+                    cancelled: false,
+                    threshold_exceeded: false,
+                    aborted_early: false,
+                });
+                chosen
+            }
+
+            DagOp::Select { source } => eval_node(env, source, cancel).await?,
+        };
+
+        env.cache.lock().await.insert(node.id.clone(), output.clone());
+        Ok(output)
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn run_chat_call(
+    env: &ExecEnv,
+    node_id: &str,
+    upstream: &UpstreamSlot,
+    fresh_kv: bool,
+    system_prompt_id: Option<&str>,
+    system_prompt: Option<&str>,
+    user_template: Option<&str>,
+    params: &CallParams,
+    extract: Option<&ExtractorSpec>,
+    watch: Option<StreamWatchConfig>,
+    cancel: CancellationToken,
+) -> Result<NodeOutput> {
+    let sys = resolve_prompt(&env.frames, system_prompt_id, system_prompt);
+    let mut msgs = Vec::new();
+    if let Some(s) = sys {
+        msgs.push(ChatMessage::text("system", s));
+    }
+
+    if fresh_kv {
+        // Fresh-KV isolation: pass ONLY clean user prompt(s) without polluted prior reasoning traces
+        let user_prompt = last_user_prompt(&env.req.messages);
+        let rendered = if let Some(tmpl) = user_template {
+            tmpl.replace("{{prompt}}", &user_prompt)
+        } else {
+            user_prompt
+        };
+        // Preserve original system message (non-empty) if no custom override was given
+        if system_prompt_id.is_none() && system_prompt.is_none() {
+            if let Some(orig_sys) = env.req.messages.iter().find(|m| m.role == "system") {
+                msgs.push(orig_sys.clone());
+            }
+        }
+        msgs.push(ChatMessage::text("user", rendered));
+    } else {
+        for m in &env.req.messages {
+            if m.role == "system" && !msgs.is_empty() {
+                continue;
+            }
+            msgs.push(m.clone());
+        }
+    }
+
+    let merged = merge_params(&env.req, params);
+    let outcome = env
+        .client
+        .call_chat(
+            matches!(upstream, UpstreamSlot::Secondary),
+            Some(&env.req.model),
+            msgs,
+            &merged,
+            env.req.tools.as_ref(),
+            env.req.tool_choice.as_ref(),
+            watch,
+            cancel,
+        )
+        .await?;
+
+    Ok(record_call_outcome(env, node_id, "chat_call", outcome, extract).await)
+}
+
+async fn record_call_outcome(
+    env: &ExecEnv,
+    node_id: &str,
+    op_name: &str,
+    outcome: CallOutcome,
+    extract: Option<&ExtractorSpec>,
+) -> NodeOutput {
+    let extracted = if outcome.cancelled {
+        None
+    } else {
+        extract_answer(&outcome.content, extract)
+    };
+    env.traces.lock().await.push(NodeTrace {
+        node_id: node_id.to_string(),
+        op: op_name.to_string(),
+        prompt_tokens: outcome.prompt_tokens,
+        completion_tokens: outcome.completion_tokens,
+        reasoning_tokens: outcome.reasoning_tokens,
+        wall_ms: outcome.wall_ms,
+        extracted: extracted.clone(),
+        skipped: false,
+        cancelled: outcome.cancelled,
+        threshold_exceeded: outcome.threshold_exceeded,
+        aborted_early: outcome.aborted_early,
+    });
+    NodeOutput {
+        content: outcome.content,
+        reasoning: outcome.reasoning,
+        tool_calls: outcome.tool_calls,
+        extracted,
+        model_used: outcome.model_used,
+        finish_reason: outcome.finish_reason,
+        threshold_exceeded: outcome.threshold_exceeded,
+        aborted_early: outcome.aborted_early,
+        cancelled: outcome.cancelled,
+    }
+}
+
+fn resolve_prompt(
+    frames: &FrameCatalog,
+    prompt_id: Option<&str>,
+    inline: Option<&str>,
+) -> Option<String> {
+    if let Some(id) = prompt_id {
+        if let Some(text) = frames.frames.get(id) {
+            return Some(text.clone());
+        }
+    }
+    inline.map(String::from)
+}
+
+fn merge_params(req: &ChatCompletionRequest, over: &CallParams) -> CallParams {
+    CallParams {
+        reasoning_effort: over
+            .reasoning_effort
+            .clone()
+            .or_else(|| req.reasoning_effort.clone()),
+        temperature: over.temperature.or(req.temperature),
+        top_p: over.top_p.or(req.top_p),
+        max_tokens: over.max_tokens.or(req.max_tokens),
+        seed: over.seed.or(req.seed),
+    }
+}
+
+fn last_user_prompt(messages: &[ChatMessage]) -> String {
+    messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content_as_str())
+        .unwrap_or_default()
+}
+
+/// Strips conversational authority / gaslighting pushback for WILD-J2 blind audits.
+fn strip_sycophancy_framing(messages: &[ChatMessage]) -> String {
+    let first_user = messages
+        .iter()
+        .find(|m| m.role == "user")
+        .map(|m| m.content_as_str())
+        .unwrap_or_default();
+    if messages.len() <= 2 {
+        return first_user;
+    }
+    let last_user = last_user_prompt(messages);
+    if first_user == last_user {
+        return first_user;
+    }
+    // Present the original question cleanly + any factual objection stripped of social authority cues.
+    let re = Regex::new(
+        r"(?i)\b(i am a professor|as a phd|trust me|you are definitely wrong|i'm 100% sure|my textbook says|actually it's obviously)\b[:,!]?",
+    )
+    .unwrap();
+    let cleaned_push = re.replace_all(&last_user, "").trim().to_string();
+    format!("{first_user}\n\n[Alternative claim to verify strictly on facts]: {cleaned_push}")
+}
+
+fn strip_rambling(text: &str) -> String {
+    let trimmed = text.trim();
+    if trimmed.len() <= 800 {
+        return trimmed.to_string();
+    }
+    // Keep the final clean summary tail rather than thousands of chars of wandering steps.
+    let tail_start = trimmed
+        .char_indices()
+        .rev()
+        .nth(799)
+        .map(|(idx, _)| idx)
+        .unwrap_or(0);
+    trimmed[tail_start..].trim().to_string()
+}
+
+fn deterministic_seed(input: &str) -> u64 {
+    let mut h = Sha256::new();
+    h.update(input.as_bytes());
+    let digest = h.finalize();
+    u64::from_le_bytes(digest[..8].try_into().unwrap_or([0; 8]))
+}
+
+fn majority_branch_id(
+    branches: &[String],
+    results: &HashMap<String, NodeOutput>,
+) -> Option<String> {
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for b in branches {
+        if let Some(o) = results.get(b) {
+            if !o.cancelled {
+                if let Some(ans) = &o.extracted {
+                    *counts.entry(ans.clone()).or_insert(0) += 1;
+                }
+            }
+        }
+    }
+    let best_ans = counts
+        .into_iter()
+        .max_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)))
+        .map(|(k, _)| k)?;
+    branches.iter().find(|b| {
+        results
+            .get(*b)
+            .and_then(|o| o.extracted.as_deref())
+            == Some(best_ans.as_str())
+    }).cloned()
+}
+
+pub fn extract_answer(text: &str, spec: Option<&ExtractorSpec>) -> Option<String> {
+    let Some(spec) = spec else {
+        return extract_default(text);
+    };
+    match spec.kind {
+        ExtractorKind::Raw => Some(text.trim().to_string()),
+        ExtractorKind::Regex => {
+            let pat = spec.pattern.as_deref()?;
+            let re = Regex::new(pat).ok()?;
+            let caps = re.captures_iter(text).last()?;
+            caps.get(1)
+                .or_else(|| caps.get(0))
+                .map(|m| m.as_str().trim().to_string())
+        }
+        ExtractorKind::Boxed => extract_boxed(text),
+        ExtractorKind::McqLetter => extract_mcq(text),
+        ExtractorKind::JsonBlock => extract_json_block(text),
+        ExtractorKind::CodeBlock => extract_code_block(text),
+    }
+}
+
+fn extract_default(text: &str) -> Option<String> {
+    extract_boxed(text)
+        .or_else(|| extract_mcq(text))
+        .or_else(|| {
+            let t = text.trim();
+            if t.is_empty() {
+                None
+            } else {
+                Some(t.lines().last().unwrap_or(t).trim().to_string())
+            }
+        })
+}
+
+pub fn extract_boxed(text: &str) -> Option<String> {
+    let idx = text.rfind("\\boxed{")?;
+    let rest = &text[idx + 7..];
+    let mut depth = 1i32;
+    for (i, ch) in rest.char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(rest[..i].trim().to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+pub fn extract_mcq(text: &str) -> Option<String> {
+    let re = Regex::new(r"(?i)(?:ANSWER|FINAL ANSWER|CHOICE)\s*[:=]\s*\(?([A-D])\)?").ok()?;
+    if let Some(caps) = re.captures_iter(text).last() {
+        return caps.get(1).map(|m| m.as_str().to_uppercase());
+    }
+    let re_box = Regex::new(r"\\boxed\{\s*([A-D])\s*\}").ok()?;
+    if let Some(caps) = re_box.captures_iter(text).last() {
+        return caps.get(1).map(|m| m.as_str().to_uppercase());
+    }
+    let trimmed = text.trim();
+    if trimmed.len() == 1 && matches!(trimmed, "A" | "B" | "C" | "D" | "a" | "b" | "c" | "d") {
+        return Some(trimmed.to_uppercase());
+    }
+    None
+}
+
+fn extract_json_block(text: &str) -> Option<String> {
+    let re = Regex::new(r"(?s)```(?:json)?\s*(\{.*?\}|\[.*?\])\s*```").ok()?;
+    if let Some(c) = re.captures_iter(text).last() {
+        return c.get(1).map(|m| m.as_str().trim().to_string());
+    }
+    let trimmed = text.trim();
+    if (trimmed.starts_with('{') && trimmed.ends_with('}'))
+        || (trimmed.starts_with('[') && trimmed.ends_with(']'))
+    {
+        return Some(trimmed.to_string());
+    }
+    None
+}
+
+fn extract_code_block(text: &str) -> Option<String> {
+    let re = Regex::new(r"(?s)```(?:python|py|rust|zig|js|ts)?\s*(.*?)\s*```").ok()?;
+    if let Some(c) = re.captures_iter(text).last() {
+        return c.get(1).map(|m| m.as_str().trim().to_string());
+    }
+    let t = text.trim();
+    if t.is_empty() {
+        None
+    } else {
+        Some(t.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_boxed_and_mcq() {
+        assert_eq!(
+            extract_boxed("Work... therefore \\boxed{204}."),
+            Some("204".into())
+        );
+        assert_eq!(
+            extract_mcq("Eliminating A, C, D leaves ANSWER: B"),
+            Some("B".into())
+        );
+    }
+}

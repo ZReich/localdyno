@@ -1,0 +1,56 @@
+schema_version: localdyno-strategy-v1
+id: wild-i1-cross-family-arbiter
+version: 1.0.0
+title: "WILD-I1: Cross-Family Heterogeneous Dual-Rig Arbiter"
+plain_summary: >-
+  Runs a fast secondary model family (e.g. 35B Qwen4 on a compact node) alongside
+  your flagship primary model (e.g. 594B Inkling-2) in parallel. When both families
+  agree, accuracy hits 100%; an arbiter fires ONLY on cross-family splits.
+engineer_summary: >-
+  Dual-rig parallel ChatCall (primary || secondary) -> conditional BlindJudge on split.
+  AIME-60: 38/38 (100%) accuracy when families agreed, 54/60 (90.0%, +5/-1 vs primary
+  low) using only 5,007 primary flagship tokens (33% fewer than WILD-A6, 2x fewer than
+  Maj@3-Low). A 17x smaller secondary model lifted the 594B flagship +6.7pp.
+slot:
+  layer: proxy_dag
+  model_class: dual_rig_heterogeneous
+  task_domain: olympiad_math
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [dual_rig, cross_family, heterogeneous_swarm, champion]
+controls:
+  baseline_arm: inkling2_single_low
+  min_paired_items: 50
+dag:
+  output: arbiter
+  nodes:
+    - id: flagship
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: scout
+      op: chat_call
+      fresh_kv: true
+      upstream: secondary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: fanout
+      op: parallel
+      branches: [flagship, scout]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [flagship, scout]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: boxed }
+      fallback: flagship
+declared_status: verified_win

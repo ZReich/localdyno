@@ -1,0 +1,34 @@
+schema_version: localdyno-strategy-v1
+id: wild-e2-single-dualphase-kill
+version: 1.0.0
+title: "WILD-E2: Single-Call Dual-Phase CoT (Honest Kill)"
+plain_summary: >-
+  Asked one single pass to derive forward and then critique itself inside the same
+  KV cache to save calls. It HURT accuracy (-2.2pp vs plain single-low), proving
+  that separate Fresh-KV contexts are causally required.
+engineer_summary: >-
+  Causal ablation against WILD-A6 on Unseen GPQA-90: 69/90 (76.7%) vs Single-Low
+  71/90 (78.9%, -2.2pp) and WILD-A6 77/90 (85.6%). Shared KV attention locks onto
+  early confirmation bias. Kept in registry as a Zombie-Synergy ingredient!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [honest_kill, causal_ablation, shared_kv_trap, zombie_fuel]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 50
+dag:
+  output: single_dual
+  nodes:
+    - id: single_dual
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: single_dualphase_kill_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+declared_status: kill

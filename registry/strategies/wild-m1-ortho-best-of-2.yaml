@@ -1,0 +1,56 @@
+schema_version: localdyno-strategy-v1
+id: wild-m1-ortho-best-of-2
+version: 1.0.0
+title: "WILD-M1: Fresh-KV Orthogonal Best-of-2 Coding Swarm"
+plain_summary: >-
+  Generates two genuinely different algorithms in isolated KV caches (optimal
+  complexity vs orthogonal edge-case paradigm) and resolves disagreements via a
+  blind code arbiter. Beats both single-shot and same-context self-review on Hard coding.
+engineer_summary: >-
+  Parallel Fresh-KV coding branches (ortho_code_alg_a_v1 || ortho_code_alg_b_v1) ->
+  BlindJudge/test filter. LiveCodeBench (48 items: 24 Med + 24 Hard): 35/48 (72.9%,
+  Hard 16/24 = 66.7%) @ 9.3k tok vs Single 29/48 (60.4%, Hard 13/24) and std_self_review
+  34/48 (70.8%, Hard 14/24 @ 8.9k tok). Outperforms Full CADES at half the tokens.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [coding, fresh_kv, orthogonal_frames, champion]
+controls:
+  baseline_arm: single
+  min_paired_items: 32
+dag:
+  output: arbiter
+  nodes:
+    - id: alg_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: alg_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_b_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: fanout
+      op: parallel
+      branches: [alg_a, alg_b]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [alg_a, alg_b]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: code_block }
+      fallback: alg_a
+declared_status: verified_win

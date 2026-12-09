@@ -1,0 +1,31 @@
+schema_version: localdyno-strategy-v1
+id: wild-b7-gdn-decay-shift
+version: 1.0.0
+title: "WILD-B7: Gated-DeltaNet Memory Decay Shift (A_log - 0.1/-0.2)"
+plain_summary: >-
+  Shifting the Gated-DeltaNet memory decay parameter slightly toward slower
+  forgetting across 30 hybrid linear-attention layers made 3.5K Multi-Needle recall
+  2.3x sharper and lifted GPQA +2pp at 0.00% extra compute.
+engineer_summary: >-
+  Zero-FLOP A_log shift (-0.1 / -0.2) across 30 GDN layers on Qwen4-35B-A3B.
+  A_log - 0.1: 2.3x sharper Needle logp (-0.060 -> -0.026), PPL 3.166 -> 3.141.
+  A_log - 0.2: GPQA 48% -> 50% (+0.064 nats), Needle 15/15. Reverse control (+0.1)
+  crashed GPQA 48% -> 43%. Do not stack blindly with WILD-D1 1.35x shared gain.
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: long_context
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+conflicts_with: [wild-d1-mid-shared-gain]
+tags: [whitebox, zero_flops, gated_deltanet, long_context, champion]
+controls:
+  baseline_arm: stock_a_log
+  require_negative_control: true
+  min_paired_items: 50
+layer_params:
+  target_param: "linear_attn.A_log"
+  delta_shift: -0.2
+  extra_flops_pct: 0.0
+declared_status: verified_win

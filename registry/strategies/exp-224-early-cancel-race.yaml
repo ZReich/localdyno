@@ -1,0 +1,55 @@
+schema_version: localdyno-strategy-v1
+id: exp-224-early-cancel-race
+version: 1.0.0
+title: "EXP-224: C=3 Low-Effort 2-of-3 Early-Cancel Consensus Race"
+plain_summary: >-
+  Launches 3 parallel low-effort streams and immediately cancels the slow third
+  stream over TCP the instant any 2 branches agree. Delivers majority-vote accuracy
+  faster than a single high-effort call.
+engineer_summary: >-
+  Parallel (3 branches) with early_cancel.min_agree=2 via tokio CancellationToken
+  dropping lagging HTTP SSE connections. Live 594B Inkling-2-Small (12 hard math/code
+  problems): 12/12 (100%) with 11/12 early stream cancels; solved hardest problems
+  in 5.36s vs 9.37s for 1x High.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+inspired_by:
+  - { title: "DeepConf: Deep Think with Confidence", author: "Meta FAIR", url: "https://arxiv.org/abs/2508.15260", license: "Academic" }
+tags: [early_cancel, sse_abort, parallel_race, champion]
+controls:
+  baseline_arm: single_high
+  min_paired_items: 12
+dag:
+  output: race
+  nodes:
+    - id: b1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: b2
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: b3
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.4, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: race
+      op: parallel
+      branches: [b1, b2, b3]
+      early_cancel: { min_agree: 2 }
+declared_status: verified_win

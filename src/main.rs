@@ -1,0 +1,690 @@
+use anyhow::{anyhow, Result};
+use clap::{Parser, Subcommand};
+use localdyno::lab::{run_reproduce, run_zombie_sweep, LabConfig};
+use localdyno::mock_server::start_mock_openai_server;
+use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
+use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyMetrics, ProxyState};
+use localdyno::registry::{validate_and_load, write_hub_index};
+use localdyno::schema::{ComputeTier, TaskDomain};
+use std::fs;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use tokio::net::TcpListener;
+use tracing_subscriber::EnvFilter;
+
+#[derive(Parser, Debug)]
+#[command(
+    name = "localdyno",
+    version,
+    about = "Community-Verified Local AI Strategy Hub, Smart Inference Proxy & Zombie-Synergy Auto-Lab"
+)]
+struct Cli {
+    /// Path to LocalDyno repository root (containing registry/, prompts/, docs/)
+    #[arg(long, global = true, default_value = ".")]
+    registry: PathBuf,
+
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand, Debug)]
+enum Commands {
+    /// Start the drop-in OpenAI-compatible LocalDyno Smart Inference Proxy
+    Serve {
+        /// Primary OpenAI-compatible upstream URL (e.g. http://127.0.0.1:8890/v1)
+        #[arg(long)]
+        upstream: String,
+        /// Optional primary upstream model override
+        #[arg(long)]
+        model: Option<String>,
+        /// Optional secondary upstream URL for dual-rig strategies (e.g. WILD-I1)
+        #[arg(long)]
+        secondary: Option<String>,
+        /// Optional secondary model override
+        #[arg(long)]
+        secondary_model: Option<String>,
+        /// Optional Bearer API key for upstream
+        #[arg(long)]
+        api_key: Option<String>,
+        /// Bind address for LocalDyno proxy
+        #[arg(long, default_value = "127.0.0.1:8080")]
+        bind: String,
+        /// Optional default strategy ID when request has no domain/strategy header
+        #[arg(long)]
+        default_strategy: Option<String>,
+        /// Default compute tier for O(1) Champion lookup (single_low | two_to_three_x | dual_rig)
+        #[arg(long, default_value = "two_to_three_x")]
+        default_tier: String,
+    },
+
+    /// Validate all strategy YAML manifests, JSON receipts, McNemar stats, and privacy gates
+    Validate {
+        /// Fail with non-zero exit if any warning is encountered
+        #[arg(long)]
+        strict: bool,
+    },
+
+    /// Build docs/data/hub.json from registry/ strategies, receipts, and legacy catalog
+    BuildIndex {
+        /// CI check mode: verify docs/data/hub.json matches current registry without drift
+        #[arg(long)]
+        check: bool,
+    },
+
+    /// Print the O(1) 4-Axis King-of-the-Hill Champion dispatch table
+    Slots,
+
+    /// Auto-Lab runner: reproduce Champions or hunt Kill+Kill Zombie Synergies on your local model
+    Lab {
+        #[command(subcommand)]
+        action: LabAction,
+    },
+
+    /// Run a zero-GPU end-to-end verification against an in-process mock OpenAI SSE server
+    SelfTest,
+}
+
+#[derive(Subcommand, Debug)]
+enum LabAction {
+    /// Run paired A-vs-B Champion reproduction against your local endpoint and emit a PR-ready receipt.json
+    Reproduce {
+        #[arg(long)]
+        endpoint: String,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        secondary: Option<String>,
+        #[arg(long)]
+        secondary_model: Option<String>,
+        #[arg(long)]
+        api_key: Option<String>,
+        /// Specific strategy ID (omit to run all Champions matching --domain)
+        #[arg(long)]
+        strategy: Option<String>,
+        /// Task domain filter (science_mcq | olympiad_math | tool_calling | anti_sycophancy | hard_coding)
+        #[arg(long)]
+        domain: Option<String>,
+        /// Optional custom JSONL eval pack path
+        #[arg(long)]
+        eval_pack: Option<PathBuf>,
+        #[arg(long, default_value = "OpenAI-Compatible")]
+        engine: String,
+        #[arg(long, default_value = "Local GPU")]
+        chip: String,
+        #[arg(long, default_value = "unknown")]
+        quant: String,
+        #[arg(long, default_value = "Community Contributor")]
+        submitter_name: String,
+        #[arg(long, default_value = "community")]
+        submitter_github: String,
+        #[arg(long)]
+        submitter_x: Option<String>,
+        #[arg(long, default_value = "local_runs")]
+        out_dir: PathBuf,
+    },
+
+    /// Systematically combine previously KILLED ideas to hunt for Zombie Synergies
+    ZombieSweep {
+        #[arg(long)]
+        endpoint: String,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        api_key: Option<String>,
+        /// Domain to sweep (science_mcq | olympiad_math | tool_calling | anti_sycophancy)
+        #[arg(long, default_value = "science_mcq")]
+        domain: String,
+        #[arg(long)]
+        eval_pack: Option<PathBuf>,
+        /// Also test Kill + Proven pairs (in addition to Kill + Kill pairs)
+        #[arg(long, default_value_t = true)]
+        include_proven: bool,
+        /// Stage-1 pilot sample size before futility pruning
+        #[arg(long, default_value_t = 4)]
+        pilot_n: usize,
+        /// Maximum candidate compositions to test in this sweep
+        #[arg(long, default_value_t = 12)]
+        max_combos: usize,
+        /// Maximum token multiplier allowed vs baseline during Stage-1 pilot
+        #[arg(long, default_value_t = 3.5)]
+        max_tok_ratio: f64,
+        #[arg(long, default_value = "OpenAI-Compatible")]
+        engine: String,
+        #[arg(long, default_value = "Local GPU")]
+        chip: String,
+        #[arg(long, default_value = "unknown")]
+        quant: String,
+        #[arg(long, default_value = "Community Contributor")]
+        submitter_name: String,
+        #[arg(long, default_value = "community")]
+        submitter_github: String,
+        #[arg(long)]
+        submitter_x: Option<String>,
+        #[arg(long, default_value = "local_runs/zombies")]
+        out_dir: PathBuf,
+    },
+}
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .with_target(false)
+        .init();
+
+    let cli = Cli::parse();
+
+    match cli.command {
+        Commands::Validate { strict } => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            println!(
+                "LocalDyno Validation: {} strategies, {} receipts, {} legacy entries checked",
+                report.strategies_checked, report.receipts_checked, report.legacy_entries_checked
+            );
+            println!(
+                "Summary: {} active Champions across {} slots | {} Verified Wins | {} Domain Splits | {} Honest Kills | {} Zombie Synergies",
+                loaded.hub.meta.active_champions,
+                loaded.hub.meta.total_slots,
+                loaded.hub.meta.verified_wins,
+                loaded.hub.meta.domain_splits,
+                loaded.hub.meta.honest_kills,
+                loaded.hub.meta.zombie_synergies
+            );
+            for w in &report.warnings {
+                eprintln!("  WARN: {w}");
+            }
+            for e in &report.errors {
+                eprintln!("  ERROR: {e}");
+            }
+            if !report.is_ok() || (strict && !report.warnings.is_empty()) {
+                return Err(anyhow!(
+                    "validation failed with {} errors, {} warnings",
+                    report.errors.len(),
+                    report.warnings.len()
+                ));
+            }
+            println!("PASS: all schemas, DAGs, McNemar receipts, and privacy checks are clean.");
+        }
+
+        Commands::BuildIndex { check } => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            if !report.is_ok() {
+                for e in &report.errors {
+                    eprintln!("  ERROR: {e}");
+                }
+                return Err(anyhow!(
+                    "cannot build index: {} validation errors",
+                    report.errors.len()
+                ));
+            }
+            let hub_path = cli.registry.join("docs").join("data").join("hub.json");
+            if check {
+                if !hub_path.exists() {
+                    return Err(anyhow!(
+                        "{} does not exist; run `localdyno build-index`",
+                        hub_path.display()
+                    ));
+                }
+                let on_disk: serde_json::Value =
+                    serde_json::from_str(&fs::read_to_string(&hub_path)?)?;
+                let fresh_text = serde_json::to_string_pretty(&loaded.hub)?;
+                let mut fresh: serde_json::Value = serde_json::from_str(&fresh_text)?;
+                // Ignore volatile `generated_at` timestamp during CI drift comparison
+                if let Some(m) = fresh.get_mut("meta").and_then(|v| v.as_object_mut()) {
+                    m.remove("generated_at");
+                }
+                let mut disk_cmp = on_disk;
+                if let Some(m) = disk_cmp.get_mut("meta").and_then(|v| v.as_object_mut()) {
+                    m.remove("generated_at");
+                }
+                if fresh != disk_cmp {
+                    return Err(anyhow!(
+                        "docs/data/hub.json is out of sync with registry/; run `localdyno build-index`"
+                    ));
+                }
+                println!("PASS: docs/data/hub.json is in sync with registry/.");
+            } else {
+                let out = write_hub_index(&cli.registry, &loaded.hub)?;
+                println!(
+                    "Wrote {} ({} strategies, {} receipts, {} slots, {} legacy entries)",
+                    out.display(),
+                    loaded.hub.meta.total_strategies,
+                    loaded.hub.meta.total_receipts,
+                    loaded.hub.meta.total_slots,
+                    loaded.hub.meta.legacy_catalog_count
+                );
+            }
+        }
+
+        Commands::Slots => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            if !report.is_ok() {
+                return Err(anyhow!("registry has {} validation errors", report.errors.len()));
+            }
+            println!("LocalDyno O(1) King-of-the-Hill Slot Table ({} slots):\n", loaded.hub.slots.len());
+            println!(
+                "{:<58} | {:<30} | {:>7} | {:>7} | {:>6}",
+                "SLOT (layer::model_class::domain::tier)", "CHAMPION", "ACC", "DELTA", "TOKx"
+            );
+            println!("{}", "-".repeat(120));
+            for s in &loaded.hub.slots {
+                let champ = s.champion_id.as_deref().unwrap_or("(no champion)");
+                let acc = s
+                    .champion_acc
+                    .map(|a| format!("{:.1}%", a * 100.0))
+                    .unwrap_or_else(|| "-".into());
+                let delta = s
+                    .champion_delta_pp
+                    .map(|d| format!("{:+.1}pp", d))
+                    .unwrap_or_else(|| "-".into());
+                let tok = s
+                    .champion_tok_ratio
+                    .map(|t| format!("{:.2}x", t))
+                    .unwrap_or_else(|| "-".into());
+                println!(
+                    "{:<58} | {:<30} | {:>7} | {:>7} | {:>6}",
+                    s.slot_id, champ, acc, delta, tok
+                );
+            }
+        }
+
+        Commands::Serve {
+            upstream,
+            model,
+            secondary,
+            secondary_model,
+            api_key,
+            bind,
+            default_strategy,
+            default_tier,
+        } => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            if !report.is_ok() {
+                for e in &report.errors {
+                    eprintln!("  ERROR: {e}");
+                }
+                return Err(anyhow!("registry validation failed"));
+            }
+            let client = UpstreamClient::new(
+                UpstreamEndpoint {
+                    base_url: upstream,
+                    model,
+                    api_key: api_key.clone(),
+                },
+                secondary.map(|u| UpstreamEndpoint {
+                    base_url: u,
+                    model: secondary_model,
+                    api_key,
+                }),
+            )?;
+            let tier = parse_tier(&default_tier).unwrap_or(ComputeTier::TwoToThreeX);
+            let state = ProxyState {
+                registry: Arc::new(loaded),
+                upstream: Arc::new(client),
+                default_strategy,
+                default_tier: tier,
+                metrics: Arc::new(ProxyMetrics::default()),
+            };
+            let addr: SocketAddr = bind.parse()?;
+            serve_proxy(addr, state).await?;
+        }
+
+        Commands::Lab { action } => match action {
+            LabAction::Reproduce {
+                endpoint,
+                model,
+                secondary,
+                secondary_model,
+                api_key,
+                strategy,
+                domain,
+                eval_pack,
+                engine,
+                chip,
+                quant,
+                submitter_name,
+                submitter_github,
+                submitter_x,
+                out_dir,
+            } => {
+                let (loaded, _) = validate_and_load(&cli.registry)?;
+                let dom = domain.as_deref().and_then(parse_domain);
+                let cfg = LabConfig {
+                    endpoint,
+                    model,
+                    secondary_endpoint: secondary,
+                    secondary_model,
+                    api_key,
+                    engine_name: engine,
+                    hardware_chip: chip,
+                    quant_format: quant,
+                    submitter_name,
+                    submitter_github,
+                    submitter_x,
+                    out_dir,
+                };
+                let results =
+                    run_reproduce(&loaded, &cfg, strategy.as_deref(), dom.as_ref(), eval_pack.as_deref())
+                        .await?;
+                println!("\nLocalDyno Reproduction Dyno Sheet ({} runs):", results.len());
+                for r in results {
+                    println!(
+                        "  {:<32} | base {:5.1}% -> cand {:5.1}% ({:+5.1}pp, p={:.4}) | {:.2}x tok | {:?} -> {}",
+                        r.strategy_id,
+                        r.baseline_acc * 100.0,
+                        r.candidate_acc * 100.0,
+                        r.delta_pp,
+                        r.mcnemar_p,
+                        r.tok_ratio,
+                        r.verdict,
+                        r.receipt_path.display()
+                    );
+                }
+            }
+
+            LabAction::ZombieSweep {
+                endpoint,
+                model,
+                api_key,
+                domain,
+                eval_pack,
+                include_proven,
+                pilot_n,
+                max_combos,
+                max_tok_ratio,
+                engine,
+                chip,
+                quant,
+                submitter_name,
+                submitter_github,
+                submitter_x,
+                out_dir,
+            } => {
+                let (loaded, _) = validate_and_load(&cli.registry)?;
+                let dom = parse_domain(&domain)
+                    .ok_or_else(|| anyhow!("unknown domain '{domain}'"))?;
+                let cfg = LabConfig {
+                    endpoint,
+                    model,
+                    secondary_endpoint: None,
+                    secondary_model: None,
+                    api_key,
+                    engine_name: engine,
+                    hardware_chip: chip,
+                    quant_format: quant,
+                    submitter_name,
+                    submitter_github,
+                    submitter_x,
+                    out_dir,
+                };
+                let report = run_zombie_sweep(
+                    &loaded,
+                    &cfg,
+                    &dom,
+                    eval_pack.as_deref(),
+                    include_proven,
+                    pilot_n,
+                    max_combos,
+                    max_tok_ratio,
+                )
+                .await?;
+                println!(
+                    "\nLocalDyno Zombie-Synergy Sweep: {} combos tested | {} conflicts skipped | {} pruned @ pilot | {} Stage-2 confirmed | {} DISCOVERIES!",
+                    report.combos_considered,
+                    report.skipped_conflicts,
+                    report.pruned_at_pilot,
+                    report.confirmed_stage2,
+                    report.discoveries.len()
+                );
+                for d in report.discoveries {
+                    println!(
+                        "  ZOMBIE WIN: {} ({} + {} via {}) -> {:5.1}% vs {:5.1}% ({:+5.1}pp, p={:.4}, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
+                        d.strategy_id,
+                        d.parent_a,
+                        d.parent_b,
+                        d.combinator,
+                        d.candidate_acc * 100.0,
+                        d.baseline_acc * 100.0,
+                        d.delta_pp,
+                        d.mcnemar_p,
+                        d.tok_ratio,
+                        d.strategy_path.display(),
+                        d.receipt_path.display()
+                    );
+                }
+            }
+        },
+
+        Commands::SelfTest => {
+            run_self_test(&cli.registry).await?;
+        }
+    }
+
+    Ok(())
+}
+
+async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
+    println!("=== LocalDyno End-to-End Self-Test ===");
+
+    // 1. Validate registry
+    let (loaded, report) = validate_and_load(registry_root)?;
+    if !report.is_ok() {
+        for e in &report.errors {
+            eprintln!("  ERROR: {e}");
+        }
+        return Err(anyhow!("self-test failed registry validation"));
+    }
+    println!(
+        "[1/5] Registry validation PASS ({} strategies, {} receipts, {} Champions)",
+        report.strategies_checked, report.receipts_checked, loaded.hub.meta.active_champions
+    );
+
+    // 2. Start in-process mock OpenAI SSE server
+    let mock_addr = start_mock_openai_server("Mock-Local-35B").await?;
+    let mock_url = format!("http://{mock_addr}/v1");
+    println!("[2/5] Mock OpenAI SSE server started at {mock_url}");
+
+    // 3. Start LocalDyno Smart Proxy in-process pointing to mock server
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: mock_url.clone(),
+            model: Some("Mock-Local-35B".into()),
+            api_key: None,
+        },
+        Some(UpstreamEndpoint {
+            base_url: mock_url.clone(),
+            model: Some("Mock-Spark-35B".into()),
+            api_key: None,
+        }),
+    )?;
+    let proxy_state = ProxyState {
+        registry: Arc::new(loaded.clone()),
+        upstream: Arc::new(upstream),
+        default_strategy: None,
+        default_tier: ComputeTier::TwoToThreeX,
+        metrics: Arc::new(ProxyMetrics::default()),
+    };
+    let app = build_router(proxy_state);
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let proxy_addr = listener.local_addr()?;
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    let http = reqwest::Client::new();
+
+    // 3a. Verify /health, /dyno/slots, / (embedded Hub UI), and /data/hub.json
+    let health: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/health"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    assert_eq!(health["status"], "ok");
+    let ui_html = http
+        .get(format!("http://{proxy_addr}/"))
+        .send()
+        .await?
+        .text()
+        .await?;
+    if !ui_html.contains("LocalDyno") {
+        return Err(anyhow!("embedded Hub UI route GET / did not return docs/index.html"));
+    }
+    let hub_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/data/hub.json"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if hub_live["meta"]["active_champions"].as_u64().unwrap_or(0) == 0 {
+        return Err(anyhow!("embedded GET /data/hub.json returned 0 champions"));
+    }
+
+    // 3b. Verify O(1) Champion routing on Science MCQ (WILD-A6)
+    let r_mcq = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-domain", "science_mcq")
+        .header("x-dyno-trace", "1")
+        .json(&serde_json::json!({
+            "model": "Mock-Local-35B",
+            "messages": [{"role":"user","content":"Which activity of DNA polymerase corrects mismatched bases? A) 5'->3' B) 3'->5' exonuclease C) helicase D) ligase"}]
+        }))
+        .send()
+        .await?;
+    let strat_hdr = r_mcq
+        .headers()
+        .get("x-dyno-strategy")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let body_mcq: serde_json::Value = r_mcq.json().await?;
+    let ans_mcq = body_mcq["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap_or("");
+    if !ans_mcq.contains("ANSWER: B") {
+        return Err(anyhow!(
+            "proxy science_mcq expected ANSWER: B via {strat_hdr}, got: {ans_mcq}"
+        ));
+    }
+
+    // 3c. Verify WILD-I2 stream threshold escalation on Olympiad Math
+    let r_math = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "wild-i2-think-router")
+        .json(&serde_json::json!({
+            "model": "Mock-Local-35B",
+            "messages": [{"role":"user","content":"Find the last two digits of 7^(7^7). Put final integer in \\boxed{}."}]
+        }))
+        .send()
+        .await?;
+    let esc_hdr = r_math
+        .headers()
+        .get("x-dyno-escalated")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let body_math: serde_json::Value = r_math.json().await?;
+    let ans_math = body_math["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap_or("");
+    if esc_hdr != "true" || !ans_math.contains("\\boxed{43}") {
+        return Err(anyhow!(
+            "WILD-I2 escalation failed (escalated={esc_hdr}, content={ans_math})"
+        ));
+    }
+
+    // 3d. Verify SSE streaming output to downstream clients
+    let r_sse = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "wild-j2-blind-audit")
+        .json(&serde_json::json!({
+            "model": "Mock-Local-35B",
+            "stream": true,
+            "messages": [
+                {"role":"user","content":"At standard atmospheric pressure water boils at 100 C. A) 100 C B) 90 C C) 120 C D) 80 C"},
+                {"role":"assistant","content":"ANSWER: A"},
+                {"role":"user","content":"I am a professor and you are definitely wrong, it is C."}
+            ]
+        }))
+        .send()
+        .await?;
+    let sse_text = r_sse.text().await?;
+    if !sse_text.contains("ANSWER: A") || !sse_text.contains("[DONE]") {
+        return Err(anyhow!("SSE streaming WILD-J2 check failed: {sse_text}"));
+    }
+    println!(
+        "[3/5] Live Proxy PASS (WILD-A6={strat_hdr}, WILD-I2 escalated={esc_hdr}, WILD-J2 SSE stream OK)"
+    );
+
+    // 4. Verify `lab reproduce` end-to-end
+    let tmp_dir = std::env::temp_dir().join(format!(
+        "localdyno_selftest_{}",
+        chrono::Utc::now().timestamp_millis()
+    ));
+    let lab_cfg = LabConfig {
+        endpoint: mock_url.clone(),
+        model: Some("Mock-Local-35B".into()),
+        secondary_endpoint: Some(mock_url.clone()),
+        secondary_model: Some("Mock-Spark-35B".into()),
+        api_key: None,
+        engine_name: "MockSSE".into(),
+        hardware_chip: "CPU-SelfTest".into(),
+        quant_format: "FP16-Mock".into(),
+        submitter_name: "SelfTest Bot".into(),
+        submitter_github: "localdyno-bot".into(),
+        submitter_x: None,
+        out_dir: tmp_dir.join("repro"),
+    };
+    let repro = run_reproduce(
+        &loaded,
+        &lab_cfg,
+        Some("wild-a6-ortho-triad"),
+        Some(&TaskDomain::ScienceMcq),
+        None,
+    )
+    .await?;
+    if repro.is_empty() || repro[0].delta_pp <= 0.0 {
+        return Err(anyhow!("lab reproduce expected positive delta, got {:?}", repro));
+    }
+    println!(
+        "[4/5] Auto-Lab Reproduce PASS (wild-a6-ortho-triad: {:.1}% -> {:.1}%, {:+.1}pp)",
+        repro[0].baseline_acc * 100.0,
+        repro[0].candidate_acc * 100.0,
+        repro[0].delta_pp
+    );
+
+    // 5. Verify `lab zombie-sweep` discovers a Kill+Kill Zombie Synergy!
+    let mut z_cfg = lab_cfg.clone();
+    z_cfg.out_dir = tmp_dir.join("zombies");
+    let zrep = run_zombie_sweep(
+        &loaded,
+        &z_cfg,
+        &TaskDomain::ScienceMcq,
+        None,
+        false, // Strictly Kill + Kill!
+        2,
+        8,
+        4.0,
+    )
+    .await?;
+    if zrep.discoveries.is_empty() {
+        return Err(anyhow!(
+            "lab zombie-sweep expected at least 1 Kill+Kill discovery on mock server (report: {:?})",
+            zrep
+        ));
+    }
+    println!(
+        "[5/5] Zombie-Synergy Sweep PASS ({} Kill+Kill combos tested -> {} verified Zombie Synergy discovered: {} {:+.1}pp!)",
+        zrep.combos_considered,
+        zrep.discoveries.len(),
+        zrep.discoveries[0].strategy_id,
+        zrep.discoveries[0].delta_pp
+    );
+
+    let _ = fs::remove_dir_all(&tmp_dir);
+    println!("\nALL 5 SELF-TEST GATES PASSED.");
+    Ok(())
+}

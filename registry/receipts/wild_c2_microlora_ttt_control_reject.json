@@ -1,0 +1,49 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "wild-c2-microlora-ttt-reject",
+  "strategy_id": "wild-c2-micro-lora-ttt-kill",
+  "created_at": "2026-12-09T11:00:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "legacy_summary",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "qwen4-sm121",
+    "model_id": "Qwen/Qwen4-35B-A3B",
+    "quant_format": "Official FP8 / BF16",
+    "hardware_chip": "NVIDIA DGX Spark GB10 (sm_121, 128 GiB UMA)",
+    "patch_stack": "spark-qwen4",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "gpqa_100_unseen_58",
+    "split": "control_matrix",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "stock",
+    "candidate_arm": "micro_lora_8.8s"
+  },
+  "negative_controls": [
+    {
+      "name": "random_soup_ttt_negative_control",
+      "passed": false,
+      "detail": "Random-Soup LoRA reproduced -2.62% PPL drop via RL logit de-sharpening rather than semantic self-healing."
+    }
+  ],
+  "items": [],
+  "summary_override": {
+    "n_items": 100,
+    "baseline_correct": 48,
+    "candidate_correct": 53,
+    "n01_improved": 7,
+    "n10_regressed": 2,
+    "avg_baseline_tok": 1.0,
+    "avg_candidate_tok": 1.0
+  },
+  "notes": "Clean kill caught by Random-Soup negative control: 8.8s Micro-LoRA jumped GPQA 48%->53% and cut PPL -3.87%, but Random-Soup ALSO cut PPL -2.62% via RL logit de-sharpening.",
+  "source_artifact": "wild_frontier_bc_part2_results.json"
+}

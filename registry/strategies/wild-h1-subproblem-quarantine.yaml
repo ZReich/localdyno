@@ -1,0 +1,42 @@
+schema_version: localdyno-strategy-v1
+id: wild-h1-subproblem-quarantine
+version: 1.0.0
+title: "WILD-H1: Sub-Problem Quarantine Solver"
+plain_summary: >-
+  Isolates the hardest sub-problem bottleneck in a clean fresh context before
+  substituting back into the main answer. Rescued 20% of the hardest GPQA "boss"
+  failures while preserving guard accuracy.
+engineer_summary: >-
+  Two-stage decomposition + Fresh-KV quarantine verification. Boss-50 Torture Arena
+  (25 hardest bosses + 25 guards): 28/50 (56.0%, +3 net over Single-Low 25/50; rescued
+  5/25 bosses while holding 23/25 guards).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [decomposition, quarantine, boss_rescue]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 40
+dag:
+  output: verify
+  nodes:
+    - id: quarantine
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: subproblem_quarantine_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: verify
+      op: detox_relay
+      input: quarantine
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+declared_status: verified_win

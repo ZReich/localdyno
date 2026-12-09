@@ -1,0 +1,42 @@
+schema_version: localdyno-strategy-v1
+id: wild-a5-detox-relay
+version: 1.0.0
+title: "WILD-A5: State-Preserving Context-Amnesia Detox Relay"
+plain_summary: >-
+  Runs an initial low-effort solve, strips away rambling chain-of-thought clutter
+  while keeping the clean intermediate conclusion, and hands off to a fresh-KV
+  verification pass. Matches Maj@3 on AIME-60 using 36% fewer tokens.
+engineer_summary: >-
+  Two-stage DetoxRelay DAG: low-effort solver -> CoT stripping -> Fresh-KV verification
+  pass. AIME 2024+2025 (60/60): 54/60 (90.0%) @ 6,398 tok, 0 truncations (+8.3pp, +6/-1
+  vs Single-High 81.7% @ 7,081 tok; ties Maj@3-Low 90.0% at 36% fewer tokens).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [detox_relay, fresh_kv, pareto_frontier]
+controls:
+  baseline_arm: single_high
+  min_paired_items: 50
+dag:
+  output: detox
+  nodes:
+    - id: draft
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: detox
+      op: detox_relay
+      input: draft
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: detox_relay_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: boxed }
+declared_status: verified_win

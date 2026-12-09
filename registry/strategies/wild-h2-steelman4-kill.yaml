@@ -1,0 +1,32 @@
+schema_version: localdyno-strategy-v1
+id: wild-h2-steelman4-kill
+version: 1.0.0
+title: "WILD-H2: 4-Way Option Steelmanning (Honest Kill)"
+plain_summary: >-
+  Forced the model to write persuasive steelman defenses for all four MCQ options
+  before judging. Burned 10.6k tokens and degraded guard questions (-1 net on Boss-50).
+engineer_summary: >-
+  Boss-50 Torture Arena: 24/50 (48.0%) @ 10,624 avg tok (-1 net vs Single-Low 25/50).
+  Generating plausible arguments for distractors induced self-persuasion errors.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [honest_kill, self_persuasion, guard_regression]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 40
+dag:
+  output: steelman
+  nodes:
+    - id: steelman
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: medium, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+declared_status: kill

@@ -1,0 +1,67 @@
+schema_version: localdyno-strategy-v1
+id: wild-i2-think-router
+version: 1.0.0
+title: "WILD-I2: Zero-Logprob Thinking-Length Uncertainty Router"
+plain_summary: >-
+  Lets a cheap low-effort pass finish naturally; fast answers exit immediately at
+  1x cost, while long rambling traces (>5,000 tokens) automatically escalate to a
+  clean Fresh-KV Detox + Orthogonal Swarm. Works on any engine with zero logprobs.
+engineer_summary: >-
+  StreamWatch (max_total_tokens=5000, abort_on_exceed=false) over primary low-effort
+  call. On AIME-60, thinking length achieved AUROC=1.0000 (2,363 tok correct vs 8,192
+  wrong), lifting accuracy to 55/60 (91.7%) at ~5,084 avg tok (2x cheaper than Maj@3-Low).
+  On GPQA-198 (thr=3500, 15.7% escalation): 170/198 (85.9%) @ 2,838 tok.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [zero_logprob, stream_watch, dynamic_routing, champion]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 50
+dag:
+  output: router
+  nodes:
+    - id: fast_pass
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: detox_esc
+      op: detox_relay
+      input: fast_pass
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: detox_relay_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: bwd_esc
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: esc_judge
+      op: blind_judge
+      when: branches_disagree
+      candidates: [detox_esc, bwd_esc]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: boxed }
+      fallback: detox_esc
+    - id: router
+      op: stream_watch
+      source: fast_pass
+      max_total_tokens: 5000
+      abort_on_exceed: false
+      on_exceed: detox_esc
+declared_status: verified_win

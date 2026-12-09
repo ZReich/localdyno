@@ -1,0 +1,36 @@
+schema_version: localdyno-strategy-v1
+id: exp-165-needle-triad-zombie-win
+version: 1.0.0
+title: "EXP-165: Needle-Triad 1.75b KV (Verified Kill + Kill = Win Zombie Synergy!)"
+plain_summary: >-
+  Flagship proof that two dead ideas can revive each other: EXP-132 (V-Norm demotion)
+  and EXP-134 (2b logit sharpening) BOTH failed solo overall KL — but partitioning
+  sharpening strictly to retrieval heads and demotion to diffuse heads beat uniform
+  2.00b KV at just 1.75 bits!
+engineer_summary: >-
+  Kill+Kill Zombie Synergy (EXP-132 Kill + EXP-134 Kill + EXP-086 LOHQ + EXP-127 RoPE):
+  At 1.75 bpw effective KV, hit KL=0.001789, 100.00% Top-1, 100.0% 2-hop Needle —
+  beating uniform 2.00b (KL=0.001819, 99.65% Top-1, 95.0% Needle) and unlocking 1M
+  context on compact dual-Spark rigs.
+slot:
+  layer: quant_recipe
+  model_class: universal
+  task_domain: long_context
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+lineage:
+  is_zombie_synergy: true
+  derived_from: [exp-132-vnorm-kv-kill, exp-134-logit-sharpen-kill]
+  combinator: head_role_partition
+  mechanism: "Applies beta=+0.06 sharpening strictly to top-50% LOHQ retrieval heads and V-Norm bit demotion strictly to bottom-50% diffuse heads, canceling both solo failure modes."
+tags: [zombie_synergy, kill_plus_kill, kv_quant, 1m_context, champion]
+controls:
+  baseline_arm: uniform_2.00b_kv
+  require_negative_control: true
+  min_paired_items: 20
+layer_params:
+  effective_kv_bpw: 1.75
+  retrieval_head_beta: 0.06
+  diffuse_head_v_bpw: 1.5
+declared_status: verified_win

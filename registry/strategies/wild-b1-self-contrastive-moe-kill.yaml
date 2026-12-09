@@ -1,0 +1,26 @@
+schema_version: localdyno-strategy-v1
+id: wild-b1-self-contrastive-moe-kill
+version: 1.0.0
+title: "WILD-B1: Self-Contrastive MoE Decoding (Honest Kill)"
+plain_summary: >-
+  Tried subtracting the MoE shared expert as an "amateur System-1" model (DoLa /
+  contrastive decoding style). Accuracy collapsed monotonically (48% -> 40%),
+  proving modern MoE shared experts carry core reasoning rather than shallow bias.
+engineer_summary: >-
+  Qwen4-35B-A3B (100 GPQA + 24 Traps): full - alpha*shared_only degraded GPQA
+  48% -> 46% -> 40% (gold logp -1.248 -> -2.746) across all positive alpha.
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: science_mcq
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+inspired_by:
+  - { title: "DoLa: Decoding by Contrasting Layers", author: "Chuang et al.", url: "https://arxiv.org/abs/2309.03883", license: "Academic" }
+tags: [honest_kill, whitebox, contrastive_decoding]
+controls:
+  baseline_arm: stock_k8
+  require_negative_control: true
+  min_paired_items: 50
+declared_status: kill

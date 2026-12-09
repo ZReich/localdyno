@@ -1,0 +1,33 @@
+schema_version: localdyno-strategy-v1
+id: wild-m2-premise-auditor-saturated
+version: 1.0.0
+title: "WILD-M2: Fresh-KV Premise-Falsification Auditor (Saturated Ceiling)"
+plain_summary: >-
+  Added a dedicated Fresh-KV premise-falsification auditor to catch impossible tasks.
+  Frontier 594B baseline ALREADY hit 71/72 (98.6%) when IMPOSSIBLE is an explicit
+  choice — proving zero extra proxy calls are needed here.
+engineer_summary: >-
+  72 Paired Minimal-Difference Twins (36 impossible + 36 valid): std 71/72 (98.6% @
+  449 tok), skep 71/72 (98.6% @ 377 tok), wild_m2 71/72 (98.6% @ 1,159 tok).
+slot:
+  layer: proxy_dag
+  model_class: moe_500b_plus
+  task_domain: premise_safety
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [saturated_ceiling, premise_safety, zero_extra_calls_needed]
+controls:
+  baseline_arm: std
+  min_paired_items: 50
+dag:
+  output: audit
+  nodes:
+    - id: audit
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: premise_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: raw }
+declared_status: saturated

@@ -1,0 +1,35 @@
+schema_version: localdyno-strategy-v1
+id: wild-g1-freshkv-firewall-kill
+version: 1.0.0
+title: "WILD-G1: Fresh-KV Tool-Execution Firewall (Honest Kill)"
+plain_summary: >-
+  Reset the KV cache to audit structured JSON tool calls independently. Finished
+  completely flat against a single pass (85/96, +1/-1) while costing 2.35x tokens,
+  beaten cleanly by Same-Context Self-Check (87/96, +2/-0).
+engineer_summary: >-
+  BFCL v3 Live (96 items): Single 85/96 (88.5% @ 172.6 tok), Fresh-KV Firewall
+  85/96 (88.5%, +1/-1 @ 405.6 tok), Same-Ctx Check 87/96 (90.6%, +2/-0 @ 320.5 tok).
+  Establishes a crisp domain boundary: Fresh-KV cures long-CoT bias, not schema recall.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+conflicts_with: [wild-g1-same-ctx-check]
+tags: [honest_kill, domain_boundary, tool_calling, zombie_fuel]
+controls:
+  baseline_arm: single
+  min_paired_items: 50
+dag:
+  output: firewall
+  nodes:
+    - id: firewall
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: fresh_kv_tool_firewall_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1024 }
+      extract: { kind: json_block }
+declared_status: kill

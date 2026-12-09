@@ -1,0 +1,33 @@
+schema_version: localdyno-strategy-v1
+id: wild-d1-mid-shared-gain
+version: 1.0.0
+title: "WILD-D1: Surgical Mid-Bottleneck Shared-Expert Gain (L8..L34 *= 1.35)"
+plain_summary: >-
+  Static zero-FLOP weight scaling (1.35x on mid-layer shared_expert.down_proj)
+  boosted GPQA-100 science accuracy +4.0pp AND sped up speculative decode +7.5%
+  — but honestly revealed a -5.0pp tradeoff on RL-trained Olympiad math.
+engineer_summary: >-
+  Static BF16 scaling on 27 mid layers (L8..L34) of Qwen4-35B-A3B (0.00% extra FLOPs).
+  Production TensorFold 8,192-tok A-vs-B (160 items): GPQA-100 67% -> 71% (+5/-1,
+  +4.0pp) + 124.3 -> 133.6 agg tok/s (+7.5%), AIME-60 41/60 -> 38/60 (+1/-4, -5.0pp).
+  Collides negatively if stacked with WILD-B7 GDN-0.15 (Wave 5 red-team: 86.7% -> 73.3%).
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: science_mcq
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+conflicts_with: [wild-b7-gdn-decay-shift]
+tags: [whitebox, zero_flops, shared_expert, domain_split, speculative_speedup]
+controls:
+  baseline_arm: stock_bf16
+  require_negative_control: true
+  min_paired_items: 100
+  guard_domains: [olympiad_math]
+layer_params:
+  target_module: "mlp.shared_expert.down_proj"
+  layer_range: [8, 34]
+  scale_factor: 1.35
+  extra_flops_pct: 0.0
+declared_status: domain_split

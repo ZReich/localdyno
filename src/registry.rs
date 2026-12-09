@@ -1,0 +1,1011 @@
+use crate::privacy;
+use crate::schema::{
+    ComputedReceiptStats, ComputeTier, ContributorRef, DagOp, FrameCatalog, Layer,
+    LegacyCatalogEntry, ModelClass, Receipt, SlotKey, StrategyManifest, TaskDomain, Verdict,
+    VerificationLevel, RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
+};
+use crate::stats::{compute_receipt_stats, pareto_dominates};
+use anyhow::{Context, Result};
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VerifiedReceiptRecord {
+    pub file: String,
+    pub receipt: Receipt,
+    pub computed: ComputedReceiptStats,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StrategySummary {
+    pub id: String,
+    pub version: String,
+    pub sha256: String,
+    pub file: String,
+    pub title: String,
+    pub plain_summary: String,
+    pub engineer_summary: String,
+    pub slot: SlotKey,
+    pub slot_id: String,
+    pub authors: Vec<ContributorRef>,
+    pub tags: Vec<String>,
+    pub conflicts_with: Vec<String>,
+    pub is_zombie_synergy: bool,
+    pub derived_from: Vec<String>,
+    pub combinator: Option<String>,
+    pub executable_in_proxy: bool,
+    pub dag_node_count: usize,
+    pub verdict: Verdict,
+    pub badges: Vec<String>,
+    pub is_champion: bool,
+    pub on_pareto_frontier: bool,
+    pub reproduction_count: usize,
+    pub receipt_count: usize,
+    pub total_items_tested: usize,
+    pub best_acc: Option<f64>,
+    pub best_baseline_acc: Option<f64>,
+    pub best_delta_pp: Option<f64>,
+    pub best_mcnemar_p: Option<f64>,
+    pub best_n01: usize,
+    pub best_n10: usize,
+    pub avg_candidate_tok: Option<f64>,
+    pub best_tok_ratio: Option<f64>,
+    pub models_tested: Vec<String>,
+    pub receipts: Vec<VerifiedReceiptRecord>,
+    pub manifest: StrategyManifest,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SlotChampionEntry {
+    pub slot_id: String,
+    pub slot: SlotKey,
+    pub champion_id: Option<String>,
+    pub champion_title: Option<String>,
+    pub champion_acc: Option<f64>,
+    pub champion_delta_pp: Option<f64>,
+    pub champion_tok_ratio: Option<f64>,
+    pub pareto_frontier_ids: Vec<String>,
+    pub total_strategies: usize,
+    pub verified_wins: usize,
+    pub honest_kills: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContributorLeaderboardRow {
+    pub github: String,
+    pub name: String,
+    pub x_handle: Option<String>,
+    pub champions_held: usize,
+    pub verified_wins: usize,
+    pub honest_kills: usize,
+    pub zombie_synergies: usize,
+    pub reproductions: usize,
+    pub strategies_authored: usize,
+    pub total_paired_items: usize,
+    pub credit_score: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HubMeta {
+    pub generated_at: String,
+    pub schema_version: String,
+    pub total_strategies: usize,
+    pub proxy_executable_strategies: usize,
+    pub total_receipts: usize,
+    pub total_paired_items: usize,
+    pub active_champions: usize,
+    pub verified_wins: usize,
+    pub domain_splits: usize,
+    pub honest_kills: usize,
+    pub zombie_synergies: usize,
+    pub total_slots: usize,
+    pub legacy_catalog_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HubIndex {
+    pub meta: HubMeta,
+    pub slots: Vec<SlotChampionEntry>,
+    pub strategies: Vec<StrategySummary>,
+    pub contributors: Vec<ContributorLeaderboardRow>,
+    pub legacy_catalog: Vec<LegacyCatalogEntry>,
+}
+
+#[derive(Debug, Clone)]
+pub struct LoadedRegistry {
+    pub root: PathBuf,
+    pub frames: FrameCatalog,
+    pub manifests: BTreeMap<String, StrategyManifest>,
+    pub hub: HubIndex,
+    /// O(1) exact slot dispatch table -> active Champion strategy manifest
+    pub slot_champions: HashMap<String, StrategyManifest>,
+    /// O(1) fallback dispatch by `(task_domain, compute_tier)` -> best proxy_dag Champion
+    pub domain_tier_champions: HashMap<(TaskDomain, ComputeTier), StrategyManifest>,
+    /// O(1) fallback dispatch by `task_domain` -> highest-accuracy proxy_dag Champion
+    pub domain_default_champions: HashMap<TaskDomain, StrategyManifest>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ValidationReport {
+    pub errors: Vec<String>,
+    pub warnings: Vec<String>,
+    pub strategies_checked: usize,
+    pub receipts_checked: usize,
+    pub legacy_entries_checked: usize,
+}
+
+impl ValidationReport {
+    pub fn is_ok(&self) -> bool {
+        self.errors.is_empty()
+    }
+}
+
+pub fn load_frames(root: &Path) -> Result<FrameCatalog> {
+    let fp = root.join("prompts").join("frames.yaml");
+    if !fp.exists() {
+        return Ok(FrameCatalog::default());
+    }
+    let raw = fs::read_to_string(&fp)
+        .with_context(|| format!("failed reading frame catalog {}", fp.display()))?;
+    let catalog: FrameCatalog =
+        serde_yaml::from_str(&raw).with_context(|| format!("invalid YAML in {}", fp.display()))?;
+    Ok(catalog)
+}
+
+pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationReport)> {
+    let mut report = ValidationReport::default();
+    let frames = load_frames(root)?;
+
+    let strat_dir = root.join("registry").join("strategies");
+    let rec_dir = root.join("registry").join("receipts");
+
+    let mut manifests: BTreeMap<String, StrategyManifest> = BTreeMap::new();
+    let mut manifest_files: BTreeMap<String, String> = BTreeMap::new();
+
+    if strat_dir.exists() {
+        let mut files: Vec<PathBuf> = fs::read_dir(&strat_dir)?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| {
+                matches!(
+                    p.extension().and_then(|s| s.to_str()),
+                    Some("yaml") | Some("yml") | Some("json")
+                )
+            })
+            .collect();
+        files.sort();
+
+        for fp in files {
+            report.strategies_checked += 1;
+            let rel = fp
+                .strip_prefix(root)
+                .unwrap_or(&fp)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let raw = fs::read_to_string(&fp)?;
+            for pf in privacy::scan_text(&raw) {
+                report.errors.push(format!(
+                    "{rel}: privacy violation [{}] -> {}",
+                    pf.rule, pf.snippet
+                ));
+            }
+            let manifest: StrategyManifest = match serde_yaml::from_str(&raw) {
+                Ok(m) => m,
+                Err(err) => {
+                    report.errors.push(format!("{rel}: parse error -> {err}"));
+                    continue;
+                }
+            };
+            validate_strategy(&rel, &manifest, &frames, &mut report);
+            if manifests.contains_key(&manifest.id) {
+                report
+                    .errors
+                    .push(format!("{rel}: duplicate strategy id '{}'", manifest.id));
+            } else {
+                manifest_files.insert(manifest.id.clone(), rel);
+                manifests.insert(manifest.id.clone(), manifest);
+            }
+        }
+    }
+
+    let mut receipts_by_strategy: BTreeMap<String, Vec<VerifiedReceiptRecord>> = BTreeMap::new();
+
+    if rec_dir.exists() {
+        let mut files: Vec<PathBuf> = fs::read_dir(&rec_dir)?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
+            .collect();
+        files.sort();
+
+        let mut seen_receipt_ids = HashSet::new();
+        for fp in files {
+            report.receipts_checked += 1;
+            let rel = fp
+                .strip_prefix(root)
+                .unwrap_or(&fp)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let raw = fs::read_to_string(&fp)?;
+            for pf in privacy::scan_text(&raw) {
+                report.errors.push(format!(
+                    "{rel}: privacy violation [{}] -> {}",
+                    pf.rule, pf.snippet
+                ));
+            }
+            let receipt: Receipt = match serde_json::from_str(&raw) {
+                Ok(r) => r,
+                Err(err) => {
+                    report.errors.push(format!("{rel}: JSON error -> {err}"));
+                    continue;
+                }
+            };
+            if receipt.schema_version != RECEIPT_SCHEMA_VERSION {
+                report.errors.push(format!(
+                    "{rel}: unexpected schema_version '{}' (expected '{}')",
+                    receipt.schema_version, RECEIPT_SCHEMA_VERSION
+                ));
+            }
+            if !seen_receipt_ids.insert(receipt.receipt_id.clone()) {
+                report.errors.push(format!(
+                    "{rel}: duplicate receipt_id '{}'",
+                    receipt.receipt_id
+                ));
+            }
+            let strategy = manifests.get(&receipt.strategy_id);
+            if strategy.is_none() {
+                report.errors.push(format!(
+                    "{rel}: references unknown strategy_id '{}'",
+                    receipt.strategy_id
+                ));
+            }
+            if receipt.verification_level == VerificationLevel::ItemVerified
+                && receipt.items.is_empty()
+            {
+                report.errors.push(format!(
+                    "{rel}: item_verified receipt has 0 paired items"
+                ));
+            }
+            if receipt.verification_level == VerificationLevel::LegacySummary
+                && receipt.items.is_empty()
+                && receipt.summary_override.is_none()
+            {
+                report.errors.push(format!(
+                    "{rel}: legacy_summary receipt missing summary_override"
+                ));
+            }
+
+            let computed = compute_receipt_stats(&receipt, strategy);
+            receipts_by_strategy
+                .entry(receipt.strategy_id.clone())
+                .or_default()
+                .push(VerifiedReceiptRecord {
+                    file: rel,
+                    receipt,
+                    computed,
+                });
+        }
+    }
+
+    // Load optional imported local-ai-lab legacy catalog
+    let legacy_path = root.join("registry").join("seed_catalog_local_ai_lab.json");
+    let legacy_catalog: Vec<LegacyCatalogEntry> = if legacy_path.exists() {
+        let raw = fs::read_to_string(&legacy_path)?;
+        for pf in privacy::scan_text(&raw) {
+            report.errors.push(format!(
+                "registry/seed_catalog_local_ai_lab.json: privacy violation [{}] -> {}",
+                pf.rule, pf.snippet
+            ));
+        }
+        let entries: Vec<LegacyCatalogEntry> = serde_json::from_str(&raw)
+            .context("invalid registry/seed_catalog_local_ai_lab.json")?;
+        report.legacy_entries_checked = entries.len();
+        entries
+    } else {
+        Vec::new()
+    };
+
+    // Build initial strategy summaries
+    let mut summaries: Vec<StrategySummary> = Vec::new();
+    for (id, manifest) in &manifests {
+        let recs = receipts_by_strategy.remove(id).unwrap_or_default();
+        let file = manifest_files.get(id).cloned().unwrap_or_default();
+        let summary = build_strategy_summary(manifest, &file, recs);
+        summaries.push(summary);
+    }
+
+    // King-of-the-Hill Pareto Promotion per 4-axis slot
+    let mut by_slot: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    for (idx, s) in summaries.iter().enumerate() {
+        by_slot.entry(s.slot_id.clone()).or_default().push(idx);
+    }
+
+    let mut slots: Vec<SlotChampionEntry> = Vec::new();
+    let mut slot_champions: HashMap<String, StrategyManifest> = HashMap::new();
+    let mut domain_tier_champions: HashMap<(TaskDomain, ComputeTier), (f64, StrategyManifest)> =
+        HashMap::new();
+    let mut domain_default_champions: HashMap<TaskDomain, (f64, StrategyManifest)> = HashMap::new();
+
+    for (slot_id, idxs) in by_slot {
+        let slot_key = summaries[idxs[0]].slot.clone();
+        // Eligible winners inside this slot
+        let eligible: Vec<usize> = idxs
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let s = &summaries[i];
+                s.verdict == Verdict::VerifiedWin && s.best_acc.is_some()
+            })
+            .collect();
+
+        // Compute Pareto frontier among eligible winners
+        let mut pareto_idxs = Vec::new();
+        for &i in &eligible {
+            let a_acc = summaries[i].best_acc.unwrap_or(0.0);
+            let a_tok = summaries[i].best_tok_ratio.unwrap_or(1.0);
+            let dominated = eligible.iter().any(|&j| {
+                i != j
+                    && pareto_dominates(
+                        summaries[j].best_acc.unwrap_or(0.0),
+                        summaries[j].best_tok_ratio.unwrap_or(1.0),
+                        a_acc,
+                        a_tok,
+                    )
+            });
+            if !dominated {
+                pareto_idxs.push(i);
+                summaries[i].on_pareto_frontier = true;
+                summaries[i].badges.push("pareto_frontier".to_string());
+            }
+        }
+
+        // Crown ONE active Champion per slot (highest accuracy-utility on Pareto frontier)
+        let champion_idx = pareto_idxs.iter().copied().max_by(|&a, &b| {
+            let sa = &summaries[a];
+            let sb = &summaries[b];
+            let ua = champion_utility(sa);
+            let ub = champion_utility(sb);
+            ua.partial_cmp(&ub).unwrap_or(std::cmp::Ordering::Equal)
+        });
+
+        let mut champ_id = None;
+        let mut champ_title = None;
+        let mut champ_acc = None;
+        let mut champ_delta = None;
+        let mut champ_tok = None;
+
+        if let Some(ci) = champion_idx {
+            summaries[ci].is_champion = true;
+            summaries[ci].badges.push("champion".to_string());
+            let cs = &summaries[ci];
+            champ_id = Some(cs.id.clone());
+            champ_title = Some(cs.title.clone());
+            champ_acc = cs.best_acc;
+            champ_delta = cs.best_delta_pp;
+            champ_tok = cs.best_tok_ratio;
+
+            slot_champions.insert(slot_id.clone(), cs.manifest.clone());
+
+            if cs.executable_in_proxy {
+                let score = champion_utility(cs);
+                let dt_key = (slot_key.task_domain.clone(), slot_key.compute_tier.clone());
+                let update_dt = domain_tier_champions
+                    .get(&dt_key)
+                    .map(|(old, _)| score > *old)
+                    .unwrap_or(true);
+                if update_dt {
+                    domain_tier_champions.insert(dt_key, (score, cs.manifest.clone()));
+                }
+                let update_dom = domain_default_champions
+                    .get(&slot_key.task_domain)
+                    .map(|(old, _)| score > *old)
+                    .unwrap_or(true);
+                if update_dom {
+                    domain_default_champions
+                        .insert(slot_key.task_domain.clone(), (score, cs.manifest.clone()));
+                }
+            }
+        }
+
+        let verified_wins = idxs
+            .iter()
+            .filter(|&&i| summaries[i].verdict == Verdict::VerifiedWin)
+            .count();
+        let honest_kills = idxs
+            .iter()
+            .filter(|&&i| {
+                matches!(
+                    summaries[i].verdict,
+                    Verdict::HonestKill | Verdict::ControlRejected
+                )
+            })
+            .count();
+
+        slots.push(SlotChampionEntry {
+            slot_id,
+            slot: slot_key,
+            champion_id: champ_id,
+            champion_title: champ_title,
+            champion_acc: champ_acc,
+            champion_delta_pp: champ_delta,
+            champion_tok_ratio: champ_tok,
+            pareto_frontier_ids: pareto_idxs
+                .iter()
+                .map(|&i| summaries[i].id.clone())
+                .collect(),
+            total_strategies: idxs.len(),
+            verified_wins,
+            honest_kills,
+        });
+    }
+
+    // Sort strategies: Champions first, then Verified Wins, Domain Splits, Kills
+    summaries.sort_by(|a, b| {
+        b.is_champion
+            .cmp(&a.is_champion)
+            .then_with(|| verdict_rank(&a.verdict).cmp(&verdict_rank(&b.verdict)))
+            .then_with(|| {
+                b.best_delta_pp
+                    .unwrap_or(-999.0)
+                    .partial_cmp(&a.best_delta_pp.unwrap_or(-999.0))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .then_with(|| a.id.cmp(&b.id))
+    });
+
+    // Aggregate Contributor Hall of Fame
+    let contributors = build_contributor_leaderboard(&summaries);
+
+    let total_receipts: usize = summaries.iter().map(|s| s.receipt_count).sum();
+    let total_paired_items: usize = summaries.iter().map(|s| s.total_items_tested).sum();
+    let active_champions = summaries.iter().filter(|s| s.is_champion).count();
+    let verified_wins = summaries
+        .iter()
+        .filter(|s| s.verdict == Verdict::VerifiedWin)
+        .count();
+    let domain_splits = summaries
+        .iter()
+        .filter(|s| s.verdict == Verdict::DomainSplit)
+        .count();
+    let honest_kills = summaries
+        .iter()
+        .filter(|s| {
+            matches!(
+                s.verdict,
+                Verdict::HonestKill | Verdict::ControlRejected | Verdict::Saturated
+            )
+        })
+        .count();
+    let zombie_synergies = summaries.iter().filter(|s| s.is_zombie_synergy).count();
+    let proxy_executable_strategies = summaries.iter().filter(|s| s.executable_in_proxy).count();
+
+    let hub = HubIndex {
+        meta: HubMeta {
+            generated_at: Utc::now().to_rfc3339(),
+            schema_version: "localdyno-hub-v1".to_string(),
+            total_strategies: summaries.len(),
+            proxy_executable_strategies,
+            total_receipts,
+            total_paired_items,
+            active_champions,
+            verified_wins,
+            domain_splits,
+            honest_kills,
+            zombie_synergies,
+            total_slots: slots.len(),
+            legacy_catalog_count: legacy_catalog.len(),
+        },
+        slots,
+        strategies: summaries,
+        contributors,
+        legacy_catalog,
+    };
+
+    let loaded = LoadedRegistry {
+        root: root.to_path_buf(),
+        frames,
+        manifests,
+        hub,
+        slot_champions,
+        domain_tier_champions: domain_tier_champions
+            .into_iter()
+            .map(|(k, (_, m))| (k, m))
+            .collect(),
+        domain_default_champions: domain_default_champions
+            .into_iter()
+            .map(|(k, (_, m))| (k, m))
+            .collect(),
+    };
+
+    Ok((loaded, report))
+}
+
+impl LoadedRegistry {
+    /// O(1) runtime strategy resolution for the smart proxy:
+    /// 1. Explicit strategy ID (`X-Dyno-Strategy` or `model` suffix `@strategy_id`)
+    /// 2. Exact 4-axis slot Champion lookup
+    /// 3. `(task_domain, compute_tier)` Champion lookup
+    /// 4. `task_domain` default Champion lookup
+    pub fn resolve_strategy(
+        &self,
+        explicit_id: Option<&str>,
+        domain: Option<&TaskDomain>,
+        tier: Option<&ComputeTier>,
+        model_class: Option<&ModelClass>,
+    ) -> Option<&StrategyManifest> {
+        if let Some(id) = explicit_id {
+            if let Some(m) = self.manifests.get(id) {
+                if m.dag.is_some() {
+                    return Some(m);
+                }
+            }
+        }
+        if let (Some(dom), Some(tr)) = (domain, tier) {
+            if let Some(mc) = model_class {
+                let exact = SlotKey {
+                    layer: Layer::ProxyDag,
+                    model_class: mc.clone(),
+                    task_domain: dom.clone(),
+                    compute_tier: tr.clone(),
+                }
+                .canonical_id();
+                if let Some(m) = self.slot_champions.get(&exact) {
+                    return Some(m);
+                }
+            }
+            let univ = SlotKey {
+                layer: Layer::ProxyDag,
+                model_class: ModelClass::Universal,
+                task_domain: dom.clone(),
+                compute_tier: tr.clone(),
+            }
+            .canonical_id();
+            if let Some(m) = self.slot_champions.get(&univ) {
+                return Some(m);
+            }
+            if let Some(m) = self.domain_tier_champions.get(&(dom.clone(), tr.clone())) {
+                return Some(m);
+            }
+        }
+        if let Some(dom) = domain {
+            if let Some(m) = self.domain_default_champions.get(dom) {
+                return Some(m);
+            }
+        }
+        None
+    }
+}
+
+fn champion_utility(s: &StrategySummary) -> f64 {
+    let acc = s.best_acc.unwrap_or(0.0) * 100.0;
+    let delta = s.best_delta_pp.unwrap_or(0.0);
+    let tok_penalty = (s.best_tok_ratio.unwrap_or(1.0) - 1.0).max(0.0) * 0.45;
+    let repro_bonus = (s.reproduction_count as f64) * 0.3;
+    let sample_bonus = ((s.total_items_tested as f64).ln_1p()) * 0.15;
+    acc + delta * 0.2 + repro_bonus + sample_bonus - tok_penalty
+}
+
+fn verdict_rank(v: &Verdict) -> u8 {
+    match v {
+        Verdict::VerifiedWin => 0,
+        Verdict::DomainSplit => 1,
+        Verdict::Inconclusive => 2,
+        Verdict::Saturated => 3,
+        Verdict::HonestKill => 4,
+        Verdict::ControlRejected => 5,
+    }
+}
+
+fn build_strategy_summary(
+    manifest: &StrategyManifest,
+    file: &str,
+    mut receipts: Vec<VerifiedReceiptRecord>,
+) -> StrategySummary {
+    // Prefer item-verified & larger N receipts first
+    receipts.sort_by(|a, b| {
+        let la = matches!(a.receipt.verification_level, VerificationLevel::ItemVerified);
+        let lb = matches!(b.receipt.verification_level, VerificationLevel::ItemVerified);
+        lb.cmp(&la)
+            .then_with(|| b.computed.n_items.cmp(&a.computed.n_items))
+            .then_with(|| a.receipt.receipt_id.cmp(&b.receipt.receipt_id))
+    });
+
+    let total_items_tested: usize = receipts.iter().map(|r| r.computed.n_items).sum();
+    let models_tested: Vec<String> = receipts
+        .iter()
+        .map(|r| r.receipt.fingerprint.model_id.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+
+    // Count independent reproductions: receipts marked `is_reproduction` OR distinct models beyond first
+    let mut repro_keys: BTreeSet<String> = BTreeSet::new();
+    for (idx, r) in receipts.iter().enumerate() {
+        if r.receipt.is_reproduction || idx > 0 {
+            repro_keys.insert(format!(
+                "{}::{}::{}",
+                r.receipt.submitter.github.to_lowercase(),
+                r.receipt.fingerprint.model_id,
+                r.receipt.fingerprint.hardware_chip
+            ));
+        }
+    }
+    let reproduction_count = repro_keys.len();
+
+    let primary = receipts.first();
+    let verdict = if let Some(p) = primary {
+        // If any receipt fails negative controls, propagate ControlRejected
+        if receipts
+            .iter()
+            .any(|r| r.computed.verdict == Verdict::ControlRejected)
+        {
+            Verdict::ControlRejected
+        } else {
+            p.computed.verdict.clone()
+        }
+    } else if manifest
+        .declared_status
+        .as_deref()
+        .map(|s| s.eq_ignore_ascii_case("kill") || s.eq_ignore_ascii_case("honest_kill"))
+        .unwrap_or(false)
+    {
+        Verdict::HonestKill
+    } else {
+        Verdict::Inconclusive
+    };
+
+    let mut badges = vec!["submitted".to_string()];
+    match verdict {
+        Verdict::VerifiedWin => badges.push("verified_win".to_string()),
+        Verdict::DomainSplit => badges.push("domain_split".to_string()),
+        Verdict::HonestKill => badges.push("honest_kill".to_string()),
+        Verdict::ControlRejected => badges.push("control_rejected".to_string()),
+        Verdict::Saturated => badges.push("saturated".to_string()),
+        Verdict::Inconclusive => {}
+    }
+    if reproduction_count > 0 {
+        badges.push(format!("reproduced_{}x", reproduction_count));
+    }
+    if manifest.lineage.is_zombie_synergy {
+        badges.push("zombie_synergy".to_string());
+    }
+
+    let dag_node_count = manifest.dag.as_ref().map(|d| d.nodes.len()).unwrap_or(0);
+
+    StrategySummary {
+        id: manifest.id.clone(),
+        version: manifest.version.clone(),
+        sha256: manifest.canonical_sha256(),
+        file: file.to_string(),
+        title: manifest.title.clone(),
+        plain_summary: manifest.plain_summary.clone(),
+        engineer_summary: manifest.engineer_summary.clone(),
+        slot_id: manifest.slot.canonical_id(),
+        slot: manifest.slot.clone(),
+        authors: manifest.authors.clone(),
+        tags: manifest.tags.clone(),
+        conflicts_with: manifest.conflicts_with.clone(),
+        is_zombie_synergy: manifest.lineage.is_zombie_synergy,
+        derived_from: manifest.lineage.derived_from.clone(),
+        combinator: manifest.lineage.combinator.clone(),
+        executable_in_proxy: manifest.slot.layer == Layer::ProxyDag && manifest.dag.is_some(),
+        dag_node_count,
+        verdict,
+        badges,
+        is_champion: false,
+        on_pareto_frontier: false,
+        reproduction_count,
+        receipt_count: receipts.len(),
+        total_items_tested,
+        best_acc: primary.map(|r| r.computed.candidate_acc),
+        best_baseline_acc: primary.map(|r| r.computed.baseline_acc),
+        best_delta_pp: primary.map(|r| r.computed.delta_pp),
+        best_mcnemar_p: primary.map(|r| r.computed.mcnemar_p),
+        best_n01: primary.map(|r| r.computed.n01_improved).unwrap_or(0),
+        best_n10: primary.map(|r| r.computed.n10_regressed).unwrap_or(0),
+        avg_candidate_tok: primary.map(|r| r.computed.avg_candidate_tok),
+        best_tok_ratio: primary.map(|r| r.computed.tok_ratio),
+        models_tested,
+        receipts,
+        manifest: manifest.clone(),
+    }
+}
+
+fn build_contributor_leaderboard(strategies: &[StrategySummary]) -> Vec<ContributorLeaderboardRow> {
+    let mut map: BTreeMap<String, ContributorLeaderboardRow> = BTreeMap::new();
+
+    for s in strategies {
+        for a in &s.authors {
+            let key = a.github.to_lowercase();
+            let row = map
+                .entry(key)
+                .or_insert_with(|| ContributorLeaderboardRow {
+                    github: a.github.clone(),
+                    name: a.name.clone(),
+                    x_handle: a.x_handle.clone(),
+                    champions_held: 0,
+                    verified_wins: 0,
+                    honest_kills: 0,
+                    zombie_synergies: 0,
+                    reproductions: 0,
+                    strategies_authored: 0,
+                    total_paired_items: 0,
+                    credit_score: 0,
+                });
+            if row.x_handle.is_none() && a.x_handle.is_some() {
+                row.x_handle = a.x_handle.clone();
+            }
+            row.strategies_authored += 1;
+            if s.is_champion {
+                row.champions_held += 1;
+            }
+            if s.verdict == Verdict::VerifiedWin {
+                row.verified_wins += 1;
+            }
+            if matches!(
+                s.verdict,
+                Verdict::HonestKill | Verdict::ControlRejected | Verdict::Saturated
+            ) {
+                row.honest_kills += 1;
+            }
+            if s.is_zombie_synergy && s.verdict == Verdict::VerifiedWin {
+                row.zombie_synergies += 1;
+            }
+        }
+
+        for r in &s.receipts {
+            let sub = &r.receipt.submitter;
+            let key = sub.github.to_lowercase();
+            let row = map
+                .entry(key)
+                .or_insert_with(|| ContributorLeaderboardRow {
+                    github: sub.github.clone(),
+                    name: sub.name.clone(),
+                    x_handle: sub.x_handle.clone(),
+                    champions_held: 0,
+                    verified_wins: 0,
+                    honest_kills: 0,
+                    zombie_synergies: 0,
+                    reproductions: 0,
+                    strategies_authored: 0,
+                    total_paired_items: 0,
+                    credit_score: 0,
+                });
+            row.total_paired_items += r.computed.n_items;
+            if r.receipt.is_reproduction {
+                row.reproductions += 1;
+            }
+        }
+    }
+
+    let mut rows: Vec<ContributorLeaderboardRow> = map
+        .into_values()
+        .map(|mut r| {
+            // Transparent community credit formula: Champions, Verified Wins, Zombie Synergies,
+            // Independent Reproductions, AND Honest Kills all earn visible credit!
+            r.credit_score = r.champions_held * 100
+                + r.verified_wins * 40
+                + r.zombie_synergies * 60
+                + r.reproductions * 35
+                + r.honest_kills * 25;
+            r
+        })
+        .collect();
+
+    rows.sort_by(|a, b| {
+        b.credit_score
+            .cmp(&a.credit_score)
+            .then_with(|| b.total_paired_items.cmp(&a.total_paired_items))
+            .then_with(|| a.github.cmp(&b.github))
+    });
+    rows
+}
+
+fn validate_strategy(
+    rel: &str,
+    m: &StrategyManifest,
+    frames: &FrameCatalog,
+    report: &mut ValidationReport,
+) {
+    if m.schema_version != STRATEGY_SCHEMA_VERSION {
+        report.errors.push(format!(
+            "{rel}: unexpected schema_version '{}' (expected '{}')",
+            m.schema_version, STRATEGY_SCHEMA_VERSION
+        ));
+    }
+    if m.id.trim().is_empty()
+        || !m
+            .id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+    {
+        report.errors.push(format!(
+            "{rel}: id '{}' must be lowercase kebab-case [a-z0-9-]",
+            m.id
+        ));
+    }
+    if m.authors.is_empty() {
+        report
+            .errors
+            .push(format!("{rel}: must include at least one author for attribution"));
+    }
+    if m.slot.layer == Layer::ProxyDag && m.dag.is_none() {
+        report
+            .errors
+            .push(format!("{rel}: proxy_dag strategy must define a `dag` section"));
+    }
+    if let Some(dag) = &m.dag {
+        let mut node_ids: HashSet<&str> = HashSet::new();
+        for n in &dag.nodes {
+            if !node_ids.insert(n.id.as_str()) {
+                report
+                    .errors
+                    .push(format!("{rel}: duplicate DAG node id '{}'", n.id));
+            }
+        }
+        if !node_ids.contains(dag.output.as_str()) {
+            report.errors.push(format!(
+                "{rel}: dag.output '{}' does not match any node id",
+                dag.output
+            ));
+        }
+
+        // Validate references & prompt frame IDs + cycle-free check via DFS
+        let mut deps: HashMap<&str, Vec<&str>> = HashMap::new();
+        for n in &dag.nodes {
+            let mut n_deps = Vec::new();
+            match &n.op {
+                DagOp::ChatCall {
+                    system_prompt_id, ..
+                } => {
+                    check_frame(rel, system_prompt_id.as_deref(), frames, report);
+                }
+                DagOp::Parallel { branches, .. } => {
+                    if branches.is_empty() {
+                        report
+                            .errors
+                            .push(format!("{rel}: parallel node '{}' has 0 branches", n.id));
+                    }
+                    for b in branches {
+                        check_node_ref(rel, &n.id, b, &node_ids, report);
+                        n_deps.push(b.as_str());
+                    }
+                }
+                DagOp::StreamWatch {
+                    source, on_exceed, ..
+                } => {
+                    check_node_ref(rel, &n.id, source, &node_ids, report);
+                    check_node_ref(rel, &n.id, on_exceed, &node_ids, report);
+                    n_deps.push(source.as_str());
+                    n_deps.push(on_exceed.as_str());
+                }
+                DagOp::DetoxRelay {
+                    input,
+                    system_prompt_id,
+                    ..
+                } => {
+                    check_node_ref(rel, &n.id, input, &node_ids, report);
+                    check_frame(rel, system_prompt_id.as_deref(), frames, report);
+                    n_deps.push(input.as_str());
+                }
+                DagOp::BlindJudge {
+                    candidates,
+                    fallback,
+                    system_prompt_id,
+                    ..
+                } => {
+                    if candidates.is_empty() {
+                        report
+                            .errors
+                            .push(format!("{rel}: blind_judge '{}' has 0 candidates", n.id));
+                    }
+                    for c in candidates {
+                        check_node_ref(rel, &n.id, c, &node_ids, report);
+                        n_deps.push(c.as_str());
+                    }
+                    check_node_ref(rel, &n.id, fallback, &node_ids, report);
+                    n_deps.push(fallback.as_str());
+                    check_frame(rel, system_prompt_id.as_deref(), frames, report);
+                }
+                DagOp::SameCtxVerify {
+                    input,
+                    verify_prompt_id,
+                    ..
+                } => {
+                    check_node_ref(rel, &n.id, input, &node_ids, report);
+                    check_frame(rel, verify_prompt_id.as_deref(), frames, report);
+                    n_deps.push(input.as_str());
+                }
+                DagOp::Vote {
+                    candidates,
+                    fallback,
+                } => {
+                    for c in candidates {
+                        check_node_ref(rel, &n.id, c, &node_ids, report);
+                        n_deps.push(c.as_str());
+                    }
+                    check_node_ref(rel, &n.id, fallback, &node_ids, report);
+                    n_deps.push(fallback.as_str());
+                }
+                DagOp::Select { source } => {
+                    check_node_ref(rel, &n.id, source, &node_ids, report);
+                    n_deps.push(source.as_str());
+                }
+            }
+            deps.insert(n.id.as_str(), n_deps);
+        }
+
+        // Cycle detection (3-color DFS)
+        let mut color: HashMap<&str, u8> = HashMap::new();
+        for &nid in &node_ids {
+            if has_cycle(nid, &deps, &mut color) {
+                report
+                    .errors
+                    .push(format!("{rel}: DAG contains a cycle involving '{nid}'"));
+                break;
+            }
+        }
+    }
+}
+
+fn check_node_ref(
+    rel: &str,
+    from: &str,
+    target: &str,
+    node_ids: &HashSet<&str>,
+    report: &mut ValidationReport,
+) {
+    if !node_ids.contains(target) {
+        report.errors.push(format!(
+            "{rel}: node '{from}' references unknown node '{target}'"
+        ));
+    }
+}
+
+fn check_frame(
+    rel: &str,
+    frame_id: Option<&str>,
+    frames: &FrameCatalog,
+    report: &mut ValidationReport,
+) {
+    if let Some(fid) = frame_id {
+        if !frames.frames.contains_key(fid) {
+            report.errors.push(format!(
+                "{rel}: unknown system_prompt_id '{fid}' (not found in prompts/frames.yaml)"
+            ));
+        }
+    }
+}
+
+fn has_cycle<'a>(
+    node: &'a str,
+    deps: &HashMap<&'a str, Vec<&'a str>>,
+    color: &mut HashMap<&'a str, u8>,
+) -> bool {
+    match color.get(node).copied().unwrap_or(0) {
+        1 => return true,
+        2 => return false,
+        _ => {}
+    }
+    color.insert(node, 1);
+    if let Some(children) = deps.get(node) {
+        for &c in children {
+            if has_cycle(c, deps, color) {
+                return true;
+            }
+        }
+    }
+    color.insert(node, 2);
+    false
+}
+
+pub fn write_hub_index(root: &Path, hub: &HubIndex) -> Result<PathBuf> {
+    let out = root.join("docs").join("data").join("hub.json");
+    if let Some(parent) = out.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let json = serde_json::to_string_pretty(hub)?;
+    fs::write(&out, format!("{json}\n"))?;
+    Ok(out)
+}

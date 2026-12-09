@@ -1,0 +1,44 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "wild-i1-aime60-dualrig",
+  "strategy_id": "wild-i1-cross-family-arbiter",
+  "created_at": "2026-12-09T11:00:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "legacy_summary",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "dual-rig",
+    "model_id": "thinkingmachines/Inkling-2-Small-594B",
+    "secondary_model_id": "Qwen/Qwen4-35B-A3B",
+    "quant_format": "EXL3 2.15 bpw + FP8",
+    "hardware_chip": "2x RTX PRO 6000 Blackwell + NVIDIA DGX Spark GB10",
+    "patch_stack": "0001..0100 + spark-qwen4",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "aime_2024_2025",
+    "split": "full_60",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "inkling2_single_low",
+    "candidate_arm": "qwen4_35b_plus_inkling2_594b_arbiter"
+  },
+  "negative_controls": [],
+  "items": [],
+  "summary_override": {
+    "n_items": 60,
+    "baseline_correct": 50,
+    "candidate_correct": 54,
+    "n01_improved": 5,
+    "n10_regressed": 1,
+    "avg_baseline_tok": 3334.8,
+    "avg_candidate_tok": 5007.0
+  },
+  "notes": "Cross-family heterogeneous swarm (35B Qwen4 on Spark + 594B Inkling-2 on server1 -> Arbiter only on split): 38/38 (100%) agreement accuracy, 54/60 (90.0%) overall at 5,007 594B tokens (33% fewer than WILD-A6, 2x fewer than Maj@3-Low).",
+  "source_artifact": "overnight_wild_ai_lab_notebook"
+}

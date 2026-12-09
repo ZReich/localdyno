@@ -1,0 +1,42 @@
+schema_version: localdyno-strategy-v1
+id: wild-g1-same-ctx-check
+version: 1.0.0
+title: "WILD-G1: Same-Context Schema-Grounded Tool Audit"
+plain_summary: >-
+  For structured tool calls, audits the draft inside the SAME conversation context
+  rather than resetting KV cache. Proves a sharp domain boundary: fresh KV wins on
+  long reasoning, while same-context verification wins on strict tool schemas.
+engineer_summary: >-
+  ChatCall draft -> SameCtxVerify (fresh_kv=false) verifying tool name, required
+  parameter keys, and types against active tool schema. BFCL v3 Live (96 items):
+  87/96 (90.6%, +2/-0, zero regressions) @ 320.5 tok vs Single 85/96 (88.5%) and
+  Fresh-KV Firewall 85/96 (88.5%, +1/-1).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+conflicts_with: [wild-g1-freshkv-firewall-kill]
+tags: [tool_calling, same_context, domain_boundary, champion]
+controls:
+  baseline_arm: single
+  min_paired_items: 50
+dag:
+  output: verify
+  nodes:
+    - id: draft
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1024 }
+      extract: { kind: json_block }
+    - id: verify
+      op: same_ctx_verify
+      input: draft
+      upstream: primary
+      verify_prompt_id: same_ctx_tool_verify_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1024 }
+      extract: { kind: json_block }
+declared_status: verified_win

@@ -1,0 +1,60 @@
+schema_version: localdyno-strategy-v1
+id: wild-a6-ortho-triad
+version: 1.0.0
+title: "WILD-A6: Low-Effort Orthogonal Cognitive Triad"
+plain_summary: >-
+  Runs two cheap low-effort solvers in separate fresh contexts using orthogonal
+  angles (Forward Derivation + Backward Elimination), calling a blind arbiter
+  only when they disagree. Beats Maj@3 and Maj@5 at 2.4x-4.0x fewer tokens.
+engineer_summary: >-
+  Parallel Fresh-KV fan-out (reasoning_effort=low, ortho_forward_v1 || ortho_backward_elim_v1)
+  followed by conditional randomized BlindJudge (when=branches_disagree). Full 198/198
+  GPQA Diamond: 173/198 (87.4%) vs Single-Low 161/198 (81.3%, +14/-2, p=0.0042). Cross-scale
+  reproduced on Qwen4-35B-A3B (+6/-0 GPQA-100, +3/-0 AIME-20) and AIME-60 (54/60 = 90.0%).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+inspired_by:
+  - { title: "Self-Consistency Improves Chain of Thought Reasoning", author: "Wang et al.", url: "https://arxiv.org/abs/2203.11171", license: "Academic" }
+tags: [fresh_kv, orthogonal_frames, blind_judge, cross_scale_proven, champion]
+controls:
+  baseline_arm: single_low
+  require_negative_control: false
+  min_paired_items: 50
+  guard_domains: [olympiad_math]
+dag:
+  output: arbiter
+  nodes:
+    - id: fwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: bwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: fanout
+      op: parallel
+      branches: [fwd, bwd]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [fwd, bwd]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+      fallback: fwd
+declared_status: verified_win

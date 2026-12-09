@@ -1,0 +1,65 @@
+schema_version: localdyno-strategy-v1
+id: wild-f1-five-frame-council-kill
+version: 1.0.0
+title: "WILD-F1: 5-Frame Cognitive Council (Honest Kill vs WILD-A6)"
+plain_summary: >-
+  Scaled orthogonal framing from 2 branches up to a 5-frame council. Scored lower
+  than the 2-branch WILD-A6 triad while burning 2.3x more tokens, locking 2 frames
+  + conditional arbiter as the Pareto sweet spot.
+engineer_summary: >-
+  Final-49 GPQA Physics split: WILD-F1 5-Frame Council hit 44/49 (89.8%) @ 4,893 tok
+  vs incumbent WILD-A6 45/49 (91.8%) @ 2,127 tok (dominated on both accuracy and cost).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [honest_kill, pareto_dominated, council]
+controls:
+  baseline_arm: wild_a6_low_swarm
+  min_paired_items: 40
+dag:
+  output: vote5
+  nodes:
+    - id: f1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: f2
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: f3
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: f4
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: subproblem_quarantine_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: f5
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: cod_telegraphic_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: vote5
+      op: vote
+      candidates: [f1, f2, f3, f4, f5]
+      fallback: f1
+declared_status: kill

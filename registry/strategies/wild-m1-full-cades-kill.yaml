@@ -1,0 +1,52 @@
+schema_version: localdyno-strategy-v1
+id: wild-m1-full-cades-kill
+version: 1.0.0
+title: "WILD-M1 Full CADES Differential Fuzzer + Witness Arbiter (Kill vs Best-of-2)"
+plain_summary: >-
+  Added a 60-input differential LLM fuzzer and witness judge on top of Orthogonal
+  Best-of-2 coding. Tied Best-of-2 at 35/48 while burning 1.88x more tokens — so
+  we killed the heavy fuzzer and crowned simpler Orthogonal Best-of-2.
+engineer_summary: >-
+  LiveCodeBench (48 items: 24 Med + 24 Hard): Full CADES 35/48 (72.9%, Hard 15/24)
+  @ 17,414 tok vs Fresh-KV Orthogonal Best-of-2 35/48 (72.9%, Hard 16/24) @ 9,253
+  tok (+2/-2 net 0 at 1.88x cost).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [honest_kill, pareto_dominated, coding]
+controls:
+  baseline_arm: best_of_2_pub
+  min_paired_items: 32
+dag:
+  output: witness
+  nodes:
+    - id: alg_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: medium, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: alg_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_b_v1
+      params: { reasoning_effort: medium, temperature: 0.3, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: witness
+      op: blind_judge
+      when: always
+      candidates: [alg_a, alg_b]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: medium, temperature: 0.0, max_tokens: 4096 }
+      extract: { kind: code_block }
+      fallback: alg_a
+declared_status: kill

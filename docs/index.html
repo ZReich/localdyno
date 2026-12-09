@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LocalDyno — Community-Verified Local AI Strategy Hub &amp; Smart Proxy</title>
+<meta name="description" content="Open-source community-verified local AI strategy leaderboard, O(1) King-of-the-Hill smart inference proxy, honest kills ledger, and Kill+Kill Zombie-Synergy Auto-Lab." />
+<style>
+  :root {
+    --bg: #090c10;
+    --bg-elev: #0f131a;
+    --bg-card: #141a24;
+    --bg-subtle: #1b2330;
+    --border: #243042;
+    --border-hi: #384760;
+    --text: #eef2f8;
+    --text-dim: #9aa7bc;
+    --text-muted: #6c7a90;
+    --win: #2dd49a;
+    --win-bg: #0c261d;
+    --kill: #e06c75;
+    --kill-bg: #2c1418;
+    --zombie: #f5b841;
+    --zombie-bg: #2b210d;
+    --split: #5cc8ff;
+    --split-bg: #0e2330;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: var(--sans); line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  a { color: #cbd8ec; text-decoration: none; border-bottom: 1px solid var(--border-hi); }
+  a:hover { color: #fff; border-bottom-color: #fff; }
+  code, pre { font-family: var(--mono); }
+  code { font-size: 0.86em; background: var(--bg-subtle); padding: 2px 6px; border-radius: 4px; color: #dbe6f7; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 22px 20px 80px; }
+
+  /* Header */
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+  }
+  .brand h1 {
+    margin: 0 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.025em;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .brand .sub { color: var(--text-dim); font-size: 13.5px; max-width: 74ch; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+    border-radius: 6px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--border-hi); background: var(--bg-card); color: var(--text);
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .btn:hover { background: var(--bg-subtle); border-color: #7c93b5; }
+  .btn.win-btn { border-color: rgba(45,212,154,.55); color: var(--win); background: var(--win-bg); }
+  .btn.zombie-btn { border-color: rgba(245,184,65,.55); color: var(--zombie); background: var(--zombie-bg); }
+
+  .mode-switch {
+    display: inline-flex; gap: 2px; padding: 2px;
+    border-radius: 6px; border: 1px solid var(--border-hi); background: var(--bg-elev);
+  }
+  .mode-btn {
+    padding: 5px 10px; border-radius: 4px; border: none; background: transparent;
+    color: var(--text-dim); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .mode-btn.active { background: var(--text); color: var(--bg); }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 10px; margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 600; }
+  .kpi .val { font-size: 24px; font-weight: 700; margin-top: 2px; font-family: var(--mono); }
+  .kpi .sub { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+  .kpi.win .val { color: var(--win); }
+  .kpi.kill .val { color: var(--kill); }
+  .kpi.zombie .val { color: var(--zombie); }
+  .kpi.split .val { color: var(--split); }
+
+  /* Tabs */
+  .nav-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 0 12px; margin-bottom: 18px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20; background: rgba(9,12,16,.96); backdrop-filter: blur(8px);
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    padding: 7px 13px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-dim);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab:hover { color: var(--text); border-color: var(--border-hi); }
+  .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .tab .cnt { font-family: var(--mono); font-size: 11px; opacity: 0.8; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Badges */
+  .tag {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.025em;
+    border: 1px solid var(--border-hi); background: var(--bg-elev); color: var(--text-dim);
+    white-space: nowrap; text-transform: uppercase;
+  }
+  .tag.champion { border-color: var(--win); background: var(--win-bg); color: var(--win); }
+  .tag.win { border-color: rgba(45,212,154,.45); background: var(--win-bg); color: var(--win); }
+  .tag.kill { border-color: rgba(224,108,117,.45); background: var(--kill-bg); color: var(--kill); }
+  .tag.zombie { border-color: rgba(245,184,65,.55); background: var(--zombie-bg); color: var(--zombie); }
+  .tag.split { border-color: rgba(92,200,255,.5); background: var(--split-bg); color: var(--split); }
+
+  /* Filters */
+  .filters {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px; margin-bottom: 16px; background: var(--bg-card); border: 1px solid var(--border);
+    padding: 12px; border-radius: 8px;
+  }
+  .filter-group label {
+    display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted); margin-bottom: 4px; font-weight: 600;
+  }
+  .filter-group select, .filter-group input {
+    width: 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border-hi);
+    background: var(--bg-elev); color: var(--text); font-size: 12.5px; font-family: var(--sans);
+  }
+
+  /* Pareto Chart Card */
+  .chart-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; margin-bottom: 18px;
+  }
+  .chart-head {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
+    gap: 10px; margin-bottom: 10px;
+  }
+  .chart-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-dim); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .pareto-svg { width: 100%; height: 260px; display: block; background: var(--bg-elev); border-radius: 6px; border: 1px solid var(--border); }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; padding: 10px 12px; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--border);
+    background: var(--bg-elev); white-space: nowrap;
+  }
+  td {
+    padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr.clickable { cursor: pointer; transition: background .12s; }
+  tbody tr.clickable:hover { background: var(--bg-subtle); }
+  .strat-title { font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .strat-desc { font-size: 12.2px; color: var(--text-dim); max-width: 58ch; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .pos { color: var(--win); font-weight: 700; }
+  .neg { color: var(--kill); font-weight: 700; }
+  .neu { color: var(--text-dim); }
+
+  /* Builder / Code Boxes */
+  .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 15px; }
+  .card p { margin: 0 0 10px; font-size: 13px; color: var(--text-dim); }
+  pre.cmd {
+    background: #070a0e; border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px; overflow-x: auto; font-size: 12px; color: #dbe7fa; line-height: 1.5;
+    margin: 8px 0 0;
+  }
+
+  /* Drawer Modal */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(4,6,9,.72); z-index: 50;
+    display: none; justify-content: flex-end;
+  }
+  .drawer-backdrop.open { display: flex; }
+  .drawer {
+    width: min(680px, 100vw); height: 100dvh; overflow-y: auto;
+    background: var(--bg-elev); border-left: 1px solid var(--border-hi);
+    padding: 22px 24px 48px;
+  }
+  .drawer-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+    padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+  }
+  .drawer h2 { margin: 0; font-size: 19px; }
+  .dag-flow {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 12px;
+    margin: 10px 0 14px;
+  }
+  .dag-node {
+    background: var(--bg-subtle); border: 1px solid var(--border-hi); border-radius: 5px;
+    padding: 6px 10px; font-family: var(--mono); font-size: 11.5px;
+  }
+  .dag-node .op { color: var(--win); font-weight: 700; display: block; font-size: 10px; text-transform: uppercase; }
+  .dag-arrow { color: var(--text-muted); font-family: var(--mono); font-weight: 700; }
+  .section-lbl {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);
+    margin: 16px 0 6px; font-weight: 700;
+  }
+  .empty-state {
+    text-align: center; padding: 36px 16px; color: var(--text-dim); font-size: 13.5px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>
+        LocalDyno
+        <span class="tag champion">v0.1 OPEN-SOURCE HUB</span>
+        <span class="tag">O(1) SMART PROXY</span>
+      </h1>
+      <div class="sub">
+        Community-verified local AI strategy hub, honest kills archive, <strong>Kill + Kill Zombie-Synergy</strong> Auto-Lab,
+        and drop-in OpenAI-compatible Rust proxy for TensorFold, vLLM, SGLang, llama.cpp, and ExLlamaV3.
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="mode-switch" role="group" aria-label="Explanation depth">
+        <button class="mode-btn active" id="mode-plain" onclick="setMode('plain')">Plain English</button>
+        <button class="mode-btn" id="mode-eng" onclick="setMode('eng')">Engineer Mode</button>
+      </div>
+      <button class="btn win-btn" onclick="copyQuickServe()">Copy `localdyno serve`</button>
+      <button class="btn zombie-btn" onclick="switchTab('zombie')">Hunt Zombie Synergies</button>
+    </div>
+  </header>
+
+  <section class="kpi-grid" id="kpi-grid"></section>
+
+  <nav class="nav-bar">
+    <div class="tabs">
+      <button class="tab active" data-tab="leaderboard" onclick="switchTab('leaderboard')">
+        Strategy Leaderboard <span class="cnt" id="cnt-strategies">0</span>
+      </button>
+      <button class="tab" data-tab="slots" onclick="switchTab('slots')">
+        O(1) Slot Matrix <span class="cnt" id="cnt-slots">0</span>
+      </button>
+      <button class="tab" data-tab="zombie" onclick="switchTab('zombie')">
+        Zombie-Synergy Lab <span class="cnt" id="cnt-zombie">0</span>
+      </button>
+      <button class="tab" data-tab="contributors" onclick="switchTab('contributors')">
+        Contributor Hall of Fame <span class="cnt" id="cnt-contributors">0</span>
+      </button>
+      <button class="tab" data-tab="legacy" onclick="switchTab('legacy')">
+        Silicon Ledger (local-ai-lab) <span class="cnt" id="cnt-legacy">0</span>
+      </button>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);" id="meta-stamp">Loading hub.json...</div>
+  </nav>
+
+  <!-- TAB 1: STRATEGY LEADERBOARD -->
+  <section id="panel-leaderboard" class="panel active">
+    <div class="filters">
+      <div class="filter-group">
+        <label for="f-layer">Axis 1: Layer</label>
+        <select id="f-layer" onchange="renderLeaderboard()">
+          <option value="all">All Layers</option>
+          <option value="proxy_dag">proxy_dag (Live Executable)</option>
+          <option value="whitebox_hooks">whitebox_hooks</option>
+          <option value="quant_recipe">quant_recipe</option>
+          <option value="engine_kernel">engine_kernel</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="f-model">Axis 2: Model Class</label>
+        <select id="f-model" onchange="renderLeaderboard()">
+          <option value="all">All Model Classes</option>
+          <option value="universal">universal</option>
+          <option value="moe_500b_plus">moe_500b_plus</option>
+          <option value="moe_30b_a3b">moe_30b_a3b</option>
+          <option value="dual_rig_heterogeneous">dual_rig_heterogeneous</option>
+          <option value="dense_7b_32b">dense_7b_32b</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="f-domain">Axis 3: Task Domain</label>
+        <select id="f-domain" onchange="renderLeaderboard()">
+          <option value="all">All Domains</option>
+          <option value="science_mcq">science_mcq</option>
+          <option value="olympiad_math">olympiad_math</option>
+          <option value="hard_coding">hard_coding</option>
+          <option value="tool_calling">tool_calling</option>
+          <option value="anti_sycophancy">anti_sycophancy</option>
+          <option value="premise_safety">premise_safety</option>
+          <option value="long_context">long_context</option>
+          <option value="general">general</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="f-tier">Axis 4: Compute Tier</label>
+        <select id="f-tier" onchange="renderLeaderboard()">
+          <option value="all">All Tiers</option>
+          <option value="zero_extra_flops">zero_extra_flops</option>
+          <option value="single_low">single_low</option>
+          <option value="two_to_three_x">two_to_three_x</option>
+          <option value="multi_call_heavy">multi_call_heavy</option>
+          <option value="dual_rig">dual_rig</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="f-verdict">Verdict / Status</label>
+        <select id="f-verdict" onchange="renderLeaderboard()">
+          <option value="all">All (Wins + Kills)</option>
+          <option value="champion">Active Champions Only</option>
+          <option value="verified_win">Verified Wins</option>
+          <option value="domain_split">Domain Splits</option>
+          <option value="kills">Honest Kills + Control Rejects</option>
+          <option value="zombie">Zombie Synergies</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="f-search">Search</label>
+        <input id="f-search" type="search" placeholder="WILD-A6, Fresh-KV, detox..." oninput="renderLeaderboard()" />
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        <h2>Accuracy vs. Token Multiplier Pareto Frontier <span style="font-weight:400;color:var(--text-dim);font-size:12.5px;">(click any point to inspect DAG &amp; receipts)</span></h2>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--win);box-shadow:0 0 0 2px #fff;"></i> Active Champion</span>
+          <span><i class="dot" style="background:var(--win);"></i> Verified Win</span>
+          <span><i class="dot" style="background:var(--zombie);"></i> Zombie Synergy</span>
+          <span><i class="dot" style="background:var(--split);"></i> Domain Split</span>
+          <span><i class="dot" style="background:var(--kill);"></i> Honest Kill / Rejected</span>
+        </div>
+      </div>
+      <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 960 260" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Strategy &amp; Mechanism</th>
+            <th>4-Axis Slot</th>
+            <th>Paired Score</th>
+            <th>Delta / McNemar</th>
+            <th>Cost</th>
+            <th>Credit</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2: O(1) SLOT MATRIX -->
+  <section id="panel-slots" class="panel">
+    <div class="card" style="margin-bottom:14px;">
+      <h3>King-of-the-Hill O(1) Runtime Dispatch Table</h3>
+      <p>
+        Scales to 1,000+ community experiments at zero latency bloat: the live <code>localdyno serve</code> proxy loads
+        <strong>only ONE Pareto Champion per 4-axis slot</strong> into a flat hash map. Challengers must beat the incumbent
+        on machine-verified paired receipts without failing negative controls or cap-rate guards.
+      </p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>4-Axis Slot Key</th>
+            <th>Active Champion</th>
+            <th>Accuracy</th>
+            <th>Paired Gain</th>
+            <th>Tok Cost</th>
+            <th>Slot Depth</th>
+          </tr>
+        </thead>
+        <tbody id="slots-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: ZOMBIE-SYNERGY LAB -->
+  <section id="panel-zombie" class="panel">
+    <div class="two-col">
+      <div class="card">
+        <h3>Run the Kill-Combinator on Your Local Model</h3>
+        <p>
+          Plug any OpenAI-compatible local server (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3) into
+          <code>localdyno lab</code> to reproduce Champions or systematically combine previously <strong>KILLED</strong> ideas
+          using our 2-stage pilot futility funnel + collision blacklist.
+        </p>
+        <div class="filters" style="margin:0;padding:10px;background:var(--bg-elev);">
+          <div class="filter-group">
+            <label for="z-url">Your Endpoint</label>
+            <input id="z-url" value="http://127.0.0.1:8890/v1" oninput="updateZombieCmd()" />
+          </div>
+          <div class="filter-group">
+            <label for="z-dom">Target Domain</label>
+            <select id="z-dom" onchange="updateZombieCmd()">
+              <option value="science_mcq">science_mcq</option>
+              <option value="olympiad_math">olympiad_math</option>
+              <option value="anti_sycophancy">anti_sycophancy</option>
+              <option value="tool_calling">tool_calling</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="z-gh">GitHub Handle</label>
+            <input id="z-gh" value="yourhandle" oninput="updateZombieCmd()" />
+          </div>
+        </div>
+        <pre class="cmd" id="zombie-cmd"></pre>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn zombie-btn" onclick="copyText(document.getElementById('zombie-cmd').textContent)">Copy Zombie-Sweep Command</button>
+          <button class="btn" onclick="copyReproCmd()">Copy Reproduce-Champions Command</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Known Anti-Synergy Collision Blacklist</h3>
+        <p>
+          Two winners don't always stack! LocalDyno tracks verified negative collisions in <code>conflicts_with</code>
+          so the Auto-Lab skips dead stacks automatically.
+        </p>
+        <div id="collisions-list"></div>
+      </div>
+    </div>
+
+    <h3 style="margin:18px 0 8px;font-size:15px;">Verified Zombie Synergies &amp; Kill-Fuel Pool</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Strategy</th>
+            <th>Role</th>
+            <th>Lineage / Parents</th>
+            <th>Paired Result</th>
+            <th>Mechanism</th>
+          </tr>
+        </thead>
+        <tbody id="zombie-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: CONTRIBUTOR HALL OF FAME -->
+  <section id="panel-contributors" class="panel">
+    <div class="card" style="margin-bottom:14px;">
+      <h3>Full Community Attribution &amp; Honest Science Credit</h3>
+      <p>
+        LocalDyno gives visible front-page credit for every role: <strong>Active Champions (+100)</strong>,
+        <strong>Zombie-Synergy Discoveries (+60)</strong>, <strong>Verified Wins (+40)</strong>,
+        <strong>Independent Reproductions (+35)</strong>, and <strong>Honest Kills (+25)</strong> that save everyone weeks of dead ends.
+      </p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Contributor</th>
+            <th>Champions</th>
+            <th>Verified Wins</th>
+            <th>Zombie Synergies</th>
+            <th>Reproductions</th>
+            <th>Honest Kills</th>
+            <th>Paired Items</th>
+            <th>Credit Score</th>
+          </tr>
+        </thead>
+        <tbody id="contributors-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 5: LEGACY LOCAL-AI-LAB SILICON LEDGER -->
+  <section id="panel-legacy" class="panel">
+    <div class="filters">
+      <div class="filter-group">
+        <label for="l-layer">Layer</label>
+        <select id="l-layer" onchange="renderLegacy()">
+          <option value="all">All Layers</option>
+          <option value="engine_kernel">engine_kernel</option>
+          <option value="quant_recipe">quant_recipe</option>
+          <option value="whitebox_hooks">whitebox_hooks</option>
+          <option value="proxy_dag">proxy_dag</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="l-cat">Outcome</label>
+        <select id="l-cat" onchange="renderLegacy()">
+          <option value="all">All (203)</option>
+          <option value="live_win">Live Shipped</option>
+          <option value="win">Proven Win</option>
+          <option value="kill">Honest Kill</option>
+          <option value="next">Ready Prototype</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="l-search">Search Silicon Ledger</label>
+        <input id="l-search" type="search" placeholder="DIFF-MIRROR, EXP-165, PolarRoPE..." oninput="renderLegacy()" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Layer / Wave</th>
+            <th>Experiment</th>
+            <th>Status</th>
+            <th>Silicon Result</th>
+            <th>Transfers To</th>
+          </tr>
+        </thead>
+        <tbody id="legacy-body"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- STRATEGY INSPECTOR DRAWER -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="if(event.target===this)closeDrawer()">
+  <div class="drawer" id="drawer-content"></div>
+</div>
+
+<script>
+let HUB = null;
+let MODE = localStorage.getItem('localdyno_mode') || 'plain';
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function setMode(m) {
+  MODE = m;
+  localStorage.setItem('localdyno_mode', m);
+  document.getElementById('mode-plain').classList.toggle('active', m === 'plain');
+  document.getElementById('mode-eng').classList.toggle('active', m === 'eng');
+  if (HUB) renderLeaderboard();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+}
+
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt).catch(() => {});
+}
+
+function copyQuickServe() {
+  copyText('localdyno serve --upstream http://127.0.0.1:8890/v1 --bind 127.0.0.1:8080');
+}
+
+function updateZombieCmd() {
+  const url = document.getElementById('z-url').value.trim() || 'http://127.0.0.1:8890/v1';
+  const dom = document.getElementById('z-dom').value;
+  const gh = document.getElementById('z-gh').value.trim() || 'yourhandle';
+  document.getElementById('zombie-cmd').textContent =
+`localdyno lab zombie-sweep \\
+  --endpoint ${url} \\
+  --domain ${dom} \\
+  --submitter-github ${gh} \\
+  --out-dir local_runs/zombies`;
+}
+
+function copyReproCmd() {
+  const url = document.getElementById('z-url').value.trim() || 'http://127.0.0.1:8890/v1';
+  const gh = document.getElementById('z-gh').value.trim() || 'yourhandle';
+  copyText(`localdyno lab reproduce --endpoint ${url} --submitter-github ${gh} --out-dir registry/receipts`);
+}
+
+function verdictBadge(s) {
+  const out = [];
+  if (s.is_champion) out.push('<span class="tag champion">CHAMPION</span>');
+  if (s.is_zombie_synergy) out.push('<span class="tag zombie">ZOMBIE SYNERGY</span>');
+  if (s.verdict === 'verified_win' && !s.is_champion) out.push('<span class="tag win">VERIFIED WIN</span>');
+  if (s.verdict === 'domain_split') out.push('<span class="tag split">DOMAIN SPLIT</span>');
+  if (s.verdict === 'honest_kill') out.push('<span class="tag kill">HONEST KILL</span>');
+  if (s.verdict === 'control_rejected') out.push('<span class="tag kill">CONTROL REJECTED</span>');
+  if (s.verdict === 'saturated') out.push('<span class="tag">SATURATED</span>');
+  if (s.reproduction_count > 0) out.push(`<span class="tag win">REPRODUCED ${s.reproduction_count}x</span>`);
+  if (s.executable_in_proxy) out.push('<span class="tag">PROXY YAML</span>');
+  return out.join('');
+}
+
+function fmtPct(v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; }
+function fmtDelta(v) {
+  if (v == null) return '<span class="neu">—</span>';
+  const cls = v > 0.2 ? 'pos' : (v < -0.2 ? 'neg' : 'neu');
+  return `<span class="num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)} pp</span>`;
+}
+function fmtP(p) {
+  if (p == null) return '—';
+  return p < 0.0001 ? '<0.0001' : p.toFixed(4);
+}
+
+function renderKpis() {
+  const m = HUB.meta;
+  document.getElementById('cnt-strategies').textContent = m.total_strategies;
+  document.getElementById('cnt-slots').textContent = m.total_slots;
+  document.getElementById('cnt-zombie').textContent = m.zombie_synergies;
+  document.getElementById('cnt-contributors').textContent = HUB.contributors.length;
+  document.getElementById('cnt-legacy').textContent = m.legacy_catalog_count;
+  document.getElementById('meta-stamp').textContent = `hub.json synced · ${m.total_receipts} receipts · ${m.total_paired_items.toLocaleString()} paired items`;
+
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi win"><div class="lbl">Active Champions</div><div class="val">${m.active_champions}</div><div class="sub">across ${m.total_slots} 4-axis slots (O(1))</div></div>
+    <div class="kpi win"><div class="lbl">Verified Wins</div><div class="val">${m.verified_wins}</div><div class="sub">${m.proxy_executable_strategies} live proxy YAML DAGs</div></div>
+    <div class="kpi kill"><div class="lbl">Honest Kills</div><div class="val">${m.honest_kills}</div><div class="sub">incl. negative-control catches</div></div>
+    <div class="kpi zombie"><div class="lbl">Zombie Synergies</div><div class="val">${m.zombie_synergies}</div><div class="sub">Kill + Kill = Verified Win</div></div>
+    <div class="kpi split"><div class="lbl">Domain Splits</div><div class="val">${m.domain_splits}</div><div class="sub">honest cross-domain tradeoffs</div></div>
+    <div class="kpi"><div class="lbl">Silicon Archive</div><div class="val">${m.legacy_catalog_count}</div><div class="sub">seeded from ZReich/local-ai-lab</div></div>
+  `;
+}
+
+function getFilteredStrategies() {
+  const layer = document.getElementById('f-layer').value;
+  const model = document.getElementById('f-model').value;
+  const dom = document.getElementById('f-domain').value;
+  const tier = document.getElementById('f-tier').value;
+  const verd = document.getElementById('f-verdict').value;
+  const q = document.getElementById('f-search').value.trim().toLowerCase();
+
+  return HUB.strategies.filter(s => {
+    if (layer !== 'all' && s.slot.layer !== layer) return false;
+    if (model !== 'all' && s.slot.model_class !== model) return false;
+    if (dom !== 'all' && s.slot.task_domain !== dom) return false;
+    if (tier !== 'all' && s.slot.compute_tier !== tier) return false;
+    if (verd === 'champion' && !s.is_champion) return false;
+    if (verd === 'verified_win' && s.verdict !== 'verified_win') return false;
+    if (verd === 'domain_split' && s.verdict !== 'domain_split') return false;
+    if (verd === 'kills' && !['honest_kill','control_rejected','saturated'].includes(s.verdict)) return false;
+    if (verd === 'zombie' && !s.is_zombie_synergy) return false;
+    if (q) {
+      const hay = `${s.id} ${s.title} ${s.plain_summary} ${s.engineer_summary} ${s.tags.join(' ')} ${s.slot_id}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderParetoChart(list) {
+  const svg = document.getElementById('pareto-svg');
+  const pts = list.filter(s => s.best_acc != null && s.best_tok_ratio != null);
+  if (!pts.length) {
+    svg.innerHTML = '<text x="480" y="135" fill="#6c7a90" text-anchor="middle" font-size="13">No strategies match current filter</text>';
+    return;
+  }
+  const W = 960, H = 260, padL = 56, padR = 30, padT = 20, padB = 38;
+  const maxX = Math.max(3.0, ...pts.map(p => Math.min(6.0, p.best_tok_ratio * 1.1)));
+  const minY = Math.max(0.30, Math.min(...pts.map(p => p.best_acc)) - 0.06);
+  const maxY = 1.02;
+
+  const sx = x => padL + (Math.min(x, maxX) / maxX) * (W - padL - padR);
+  const sy = y => H - padB - ((y - minY) / (maxY - minY)) * (H - padT - padB);
+
+  let out = '';
+  // Grid lines
+  for (let i = 0; i <= 4; i++) {
+    const yv = minY + (i / 4) * (maxY - minY);
+    const yp = sy(yv);
+    out += `<line x1="${padL}" y1="${yp}" x2="${W-padR}" y2="${yp}" stroke="#202a3a" stroke-dasharray="3,4"/>`;
+    out += `<text x="${padL-8}" y="${yp+4}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="end">${(yv*100).toFixed(0)}%</text>`;
+  }
+  [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0].filter(v => v <= maxX).forEach(xv => {
+    const xp = sx(xv);
+    out += `<line x1="${xp}" y1="${padT}" x2="${xp}" y2="${H-padB}" stroke="#1b2433" stroke-dasharray="3,4"/>`;
+    out += `<text x="${xp}" y="${H-16}" fill="#6c7a90" font-size="10.5" font-family="ui-monospace,monospace" text-anchor="middle">${xv.toFixed(1)}x</text>`;
+  });
+  out += `<text x="${W/2}" y="${H-2}" fill="#9aa7bc" font-size="11" text-anchor="middle">Token / Compute Cost Multiplier vs. Baseline (lower is cheaper -> left)</text>`;
+
+  // Compute non-dominated Pareto line among verified wins in current view
+  const wins = pts.filter(p => p.verdict === 'verified_win').sort((a, b) => a.best_tok_ratio - b.best_tok_ratio);
+  const frontier = [];
+  let bestSoFar = -1;
+  for (const w of wins) {
+    if (w.best_acc > bestSoFar + 0.001) {
+      frontier.push(w);
+      bestSoFar = w.best_acc;
+    }
+  }
+  if (frontier.length >= 2) {
+    const d = frontier.map((f, i) => `${i===0?'M':'L'}${sx(f.best_tok_ratio).toFixed(1)},${sy(f.best_acc).toFixed(1)}`).join(' ');
+    out += `<path d="${d}" fill="none" stroke="#2dd49a" stroke-width="1.6" stroke-dasharray="5,4" opacity="0.7"/>`;
+  }
+
+  // Plot nodes
+  for (const s of pts) {
+    const cx = sx(s.best_tok_ratio);
+    const cy = sy(s.best_acc);
+    const color = s.is_zombie_synergy ? '#f5b841'
+      : s.verdict === 'verified_win' ? '#2dd49a'
+      : s.verdict === 'domain_split' ? '#5cc8ff'
+      : '#e06c75';
+    const r = s.is_champion ? 7 : 5;
+    const tip = `${s.title} | ${(s.best_acc*100).toFixed(1)}% (${s.best_delta_pp>=0?'+':''}${s.best_delta_pp.toFixed(1)}pp, p=${fmtP(s.best_mcnemar_p)}) @ ${s.best_tok_ratio.toFixed(2)}x tok`;
+    if (s.is_champion) {
+      out += `<circle cx="${cx}" cy="${cy}" r="${r+3.5}" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.85"/>`;
+    }
+    out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')"><title>${esc(tip)}</title></circle>`;
+    if (s.is_champion || s.is_zombie_synergy) {
+      const label = s.id.replace(/-kill$/, '').slice(0, 18);
+      out += `<text x="${cx+10}" y="${cy+3}" fill="#dbe6f7" font-size="10" font-family="ui-monospace,monospace" style="cursor:pointer" onclick="openDrawer('${esc(s.id)}')">${esc(label)}</text>`;
+    }
+  }
+  svg.innerHTML = out;
+}
+
+function renderLeaderboard() {
+  const list = getFilteredStrategies();
+  renderParetoChart(list);
+  const tbody = document.getElementById('leaderboard-body');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No strategies match the selected 4-axis filters.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(s => {
+    const desc = MODE === 'plain' ? s.plain_summary : s.engineer_summary;
+    const authors = s.authors.map(a => '@' + a.github).join(', ');
+    const tokStr = s.best_tok_ratio != null ? `${s.best_tok_ratio.toFixed(2)}x` : '—';
+    const avgTok = s.avg_candidate_tok != null && s.avg_candidate_tok > 10 ? `<div style="font-size:11px;color:var(--text-muted);">${Math.round(s.avg_candidate_tok).toLocaleString()} tok</div>` : '';
+    return `
+      <tr class="clickable" onclick="openDrawer('${esc(s.id)}')">
+        <td>
+          <div class="strat-title">${esc(s.title)}</div>
+          <div class="strat-desc">${esc(desc)}</div>
+          <div class="badge-row">${verdictBadge(s)}</div>
+        </td>
+        <td class="num" style="font-size:11.5px;">
+          <div>${esc(s.slot.layer)}</div>
+          <div style="color:var(--text-dim);">${esc(s.slot.task_domain)}</div>
+          <div style="color:var(--text-muted);">${esc(s.slot.model_class)} · ${esc(s.slot.compute_tier)}</div>
+        </td>
+        <td class="num">
+          <div style="font-weight:700;font-size:14px;">${fmtPct(s.best_acc)}</div>
+          <div style="font-size:11px;color:var(--text-muted);">base ${fmtPct(s.best_baseline_acc)} · n=${s.total_items_tested}</div>
+        </td>
+        <td class="num">
+          <div>${fmtDelta(s.best_delta_pp)}</div>
+          <div style="font-size:11px;color:var(--text-dim);">+${s.best_n01}/-${s.best_n10} · p=${fmtP(s.best_mcnemar_p)}</div>
+        </td>
+        <td class="num">
+          <div>${tokStr}</div>
+          ${avgTok}
+        </td>
+        <td style="font-size:12px;">
+          <div style="font-weight:600;">${esc(authors)}</div>
+          <div style="font-size:11px;color:var(--text-muted);">${s.receipt_count} receipt${s.receipt_count===1?'':'s'}</div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderSlots() {
+  document.getElementById('slots-body').innerHTML = HUB.slots.map(sl => `
+    <tr class="${sl.champion_id ? 'clickable' : ''}" ${sl.champion_id ? `onclick="openDrawer('${esc(sl.champion_id)}')"` : ''}>
+      <td class="num" style="font-size:12px;">${esc(sl.slot_id)}</td>
+      <td>${sl.champion_id ? `<span class="tag champion">CHAMPION</span> <strong style="margin-left:6px;">${esc(sl.champion_id)}</strong>` : '<span class="neu">Open slot (no verified winner yet)</span>'}</td>
+      <td class="num" style="font-weight:700;">${fmtPct(sl.champion_acc)}</td>
+      <td class="num">${fmtDelta(sl.champion_delta_pp)}</td>
+      <td class="num">${sl.champion_tok_ratio != null ? sl.champion_tok_ratio.toFixed(2) + 'x' : '—'}</td>
+      <td class="num" style="font-size:12px;color:var(--text-dim);">${sl.total_strategies} total · ${sl.verified_wins} win · ${sl.honest_kills} kill</td>
+    </tr>
+  `).join('');
+}
+
+function renderZombieLab() {
+  updateZombieCmd();
+  const collisions = HUB.strategies.filter(s => (s.conflicts_with && s.conflicts_with.length) || s.tags.includes('negative_collision'));
+  document.getElementById('collisions-list').innerHTML = collisions.map(s => `
+    <div style="padding:8px 10px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;background:var(--bg-elev);font-size:12.5px;">
+      <strong style="color:var(--kill);">${esc(s.id)}</strong>
+      <span style="color:var(--text-muted);"> conflicts_with </span>
+      <code>${esc(s.conflicts_with.join(', '))}</code>
+      <div style="color:var(--text-dim);margin-top:3px;">${esc(s.plain_summary)}</div>
+    </div>
+  `).join('');
+
+  const zList = HUB.strategies.filter(s => s.is_zombie_synergy || s.tags.includes('zombie_fuel'));
+  document.getElementById('zombie-body').innerHTML = zList.map(s => `
+    <tr class="clickable" onclick="openDrawer('${esc(s.id)}')">
+      <td><strong>${esc(s.title)}</strong><div class="badge-row">${verdictBadge(s)}</div></td>
+      <td class="num" style="font-size:12px;">${s.is_zombie_synergy ? '<span class="tag zombie">DISCOVERY</span>' : '<span class="tag">KILL FUEL</span>'}</td>
+      <td class="num" style="font-size:12px;">${s.derived_from.length ? esc(s.derived_from.join(' + ')) : esc(s.slot.task_domain)}</td>
+      <td class="num">${fmtPct(s.best_acc)} (${fmtDelta(s.best_delta_pp)})</td>
+      <td style="font-size:12.2px;color:var(--text-dim);">${esc(s.plain_summary)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderContributors() {
+  document.getElementById('contributors-body').innerHTML = HUB.contributors.map((c, idx) => `
+    <tr>
+      <td class="num" style="font-weight:700;">#${idx + 1}</td>
+      <td>
+        <strong>${esc(c.name)}</strong>
+        <span style="color:var(--text-dim);font-family:var(--mono);font-size:12px;margin-left:6px;">@${esc(c.github)}</span>
+        ${c.x_handle ? `<span style="color:var(--text-muted);font-size:11.5px;margin-left:6px;">${esc(c.x_handle)}</span>` : ''}
+      </td>
+      <td class="num pos">${c.champions_held}</td>
+      <td class="num">${c.verified_wins}</td>
+      <td class="num" style="color:var(--zombie);font-weight:700;">${c.zombie_synergies}</td>
+      <td class="num">${c.reproductions}</td>
+      <td class="num" style="color:var(--kill);">${c.honest_kills}</td>
+      <td class="num">${c.total_paired_items.toLocaleString()}</td>
+      <td class="num" style="font-weight:700;">${c.credit_score}</td>
+    </tr>
+  `).join('');
+}
+
+function renderLegacy() {
+  const layer = document.getElementById('l-layer').value;
+  const cat = document.getElementById('l-cat').value;
+  const q = document.getElementById('l-search').value.trim().toLowerCase();
+  const rows = HUB.legacy_catalog.filter(r => {
+    if (layer !== 'all' && r.layer !== layer) return false;
+    if (cat !== 'all' && r.cat !== cat) return false;
+    if (q && !`${r.id} ${r.name} ${r.result} ${r.status} ${r.wave}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  document.getElementById('legacy-body').innerHTML = rows.map(r => {
+    const cls = r.cat === 'live_win' ? 'champion' : r.cat === 'win' ? 'win' : r.cat === 'kill' ? 'kill' : '';
+    return `
+      <tr>
+        <td class="num" style="font-weight:700;white-space:nowrap;">${esc(r.id)}</td>
+        <td class="num" style="font-size:11.5px;color:var(--text-dim);">${esc(r.layer)}<br>${esc(r.wave)}</td>
+        <td style="font-weight:600;">${esc(r.name)}</td>
+        <td><span class="tag ${cls}">${esc(r.status)}</span></td>
+        <td style="font-size:12.2px;color:var(--text-dim);max-width:52ch;">${esc(r.result)}</td>
+        <td style="font-size:12px;color:var(--text-muted);">${esc(r.transfers_to)}</td>
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="6" class="empty-state">No entries match filter.</td></tr>';
+}
+
+function openDrawer(id) {
+  const s = HUB.strategies.find(x => x.id === id);
+  if (!s) return;
+  const dagHtml = s.manifest.dag ? `
+    <div class="section-lbl">Declarative Proxy DAG (${s.manifest.dag.nodes.length} typed nodes · zero Python/eval)</div>
+    <div class="dag-flow">
+      ${s.manifest.dag.nodes.map((n, i) => `
+        <div class="dag-node"><span class="op">${esc(n.op)}</span>${esc(n.id)}</div>
+        ${i < s.manifest.dag.nodes.length - 1 ? '<span class="dag-arrow">-&gt;</span>' : ''}
+      `).join('')}
+    </div>
+  ` : `<div class="section-lbl">Layer Parameters (${esc(s.slot.layer)})</div><pre class="cmd">${esc(JSON.stringify(s.manifest.layer_params || {}, null, 2))}</pre>`;
+
+  const recHtml = s.receipts.map(r => {
+    const c = r.computed;
+    const doms = c.domain_breakdown && c.domain_breakdown.length > 1
+      ? `<div style="margin-top:6px;font-size:11.5px;color:var(--text-dim);">Per-domain split: ${c.domain_breakdown.map(d => `<code>${esc(d.domain)}: ${d.delta_pp>=0?'+':''}${d.delta_pp.toFixed(1)}pp (+${d.n01}/-${d.n10}, n=${d.n_items})</code>`).join(' ')}</div>`
+      : '';
+    const ctrls = r.receipt.negative_controls && r.receipt.negative_controls.length
+      ? `<div style="margin-top:6px;font-size:11.5px;">Negative controls: ${r.receipt.negative_controls.map(nc => `<span class="tag ${nc.passed?'win':'kill'}">${nc.passed?'PASS':'FAIL'}: ${esc(nc.name)}</span>`).join(' ')}</div>`
+      : '';
+    return `
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;">
+          <strong>${esc(r.receipt.fingerprint.model_id)}</strong>
+          <span class="tag">${esc(r.receipt.verification_level)}</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin:3px 0 6px;">
+          ${esc(r.receipt.fingerprint.engine)} · ${esc(r.receipt.fingerprint.quant_format)} · ${esc(r.receipt.fingerprint.hardware_chip)} · by @${esc(r.receipt.submitter.github)}
+        </div>
+        <div class="num" style="font-size:12.5px;">
+          ${c.baseline_ok}/${c.n_items} (${(c.baseline_acc*100).toFixed(1)}%) -&gt; <strong>${c.candidate_ok}/${c.n_items} (${(c.candidate_acc*100).toFixed(1)}%)</strong>
+          · ${fmtDelta(c.delta_pp)} · +${c.n01_improved}/-${c.n10_regressed} · p=${fmtP(c.mcnemar_p)} · Wilson [${(c.wilson_95_low*100).toFixed(1)}%, ${(c.wilson_95_high*100).toFixed(1)}%] · ${c.tok_ratio.toFixed(2)}x tok
+        </div>
+        ${doms}${ctrls}
+        <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">${esc(r.receipt.notes)}</div>
+      </div>
+    `;
+  }).join('');
+
+  const runCmd = s.executable_in_proxy
+    ? `localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy ${s.id} --submitter-github yourhandle`
+    : `# Non-proxy layer (${s.slot.layer}): inspect layer_params and linked receipt artifact`;
+
+  document.getElementById('drawer-content').innerHTML = `
+    <div class="drawer-top">
+      <div>
+        <h2>${esc(s.title)}</h2>
+        <div class="badge-row" style="margin-top:8px;">${verdictBadge(s)}</div>
+      </div>
+      <button class="btn" onclick="closeDrawer()">Close</button>
+    </div>
+    <div class="num" style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+      Slot: <code>${esc(s.slot_id)}</code> · SHA: <code>${esc(s.sha256.slice(0, 12))}</code>
+    </div>
+    <p style="font-size:13.5px;margin:0 0 8px;">${esc(s.plain_summary)}</p>
+    <p style="font-size:12.5px;color:var(--text-dim);margin:0 0 12px;">${esc(s.engineer_summary)}</p>
+    ${s.conflicts_with.length ? `<div style="margin-bottom:12px;font-size:12px;color:var(--kill);">Conflicts with: <code>${esc(s.conflicts_with.join(', '))}</code></div>` : ''}
+    ${dagHtml}
+    <div class="section-lbl">Reproduce on Your Local Model</div>
+    <pre class="cmd">${esc(runCmd)}</pre>
+    <div class="section-lbl">Verified Receipts (${s.receipts.length})</div>
+    ${recHtml || '<div class="empty-state">No receipts attached yet.</div>'}
+  `;
+  document.getElementById('drawer-backdrop').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('drawer-backdrop').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+async function boot() {
+  setMode(MODE);
+  try {
+    const resp = await fetch('data/hub.json');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    HUB = await resp.json();
+    renderKpis();
+    renderLeaderboard();
+    renderSlots();
+    renderZombieLab();
+    renderContributors();
+    renderLegacy();
+  } catch (err) {
+    document.getElementById('meta-stamp').textContent = 'Run via local HTTP server or GitHub Pages to load data/hub.json';
+    document.getElementById('leaderboard-body').innerHTML = `<tr><td colspan="6" class="empty-state">Could not fetch <code>data/hub.json</code> (${esc(err.message)}). Serve <code>docs/</code> via <code>python -m http.server -d docs 8099</code> or GitHub Pages.</td></tr>`;
+  }
+}
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+name: LocalDyno CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Rust unit tests
+        run: cargo test --locked || cargo test
+      - name: Validate strategies, paired McNemar receipts, DAG safety & privacy
+        run: cargo run -- validate --strict
+      - name: Check docs/data/hub.json is in sync with registry/
+        run: cargo run -- build-index --check
+      - name: Run zero-GPU end-to-end proxy + Auto-Lab + Zombie-Synergy self-test
+        run: cargo run -- self-test
+      - name: Compile-check optional Python helpers
+        run: python -m compileall -q scripts

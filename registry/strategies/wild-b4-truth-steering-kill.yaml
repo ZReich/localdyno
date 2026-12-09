@@ -1,0 +1,25 @@
+schema_version: localdyno-strategy-v1
+id: wild-b4-truth-steering-kill
+version: 1.0.0
+title: "WILD-B4: Activation-Space Truth Steering Vector (Control-Rejected Kill)"
+plain_summary: >-
+  Extracted a contrastive "rigorous truth" steering vector at layer 20 — and
+  caught it red-handed when a norm-matched random vector produced the exact same
+  score fluctuation. Saved the community from chasing steering noise.
+engineer_summary: >-
+  Qwen4-35B-A3B (100 Held-out GPQA + 24 Traps): rigor vector 43-48%, correct_vs_wrong
+  41-49% (+3/-2), norm-matched random_control ALSO hit 41-47% and 22/24 Traps.
+  Automatically rejected by LocalDyno's mandatory negative-control gate.
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: science_mcq
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [control_rejected, honest_kill, negative_control_catch, steering]
+controls:
+  baseline_arm: stock
+  require_negative_control: true
+  min_paired_items: 50
+declared_status: kill

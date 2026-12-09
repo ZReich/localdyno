@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: wild-l1-hard-trunc-2500-kill
+version: 1.0.0
+title: "WILD-L1: Early Hard-Kill @ 2,500 Tok + Blind Reboot (Kill vs Detox/I2)"
+plain_summary: >-
+  Hard-killed any reasoning stream crossing 2,500 tokens and rebooted blindly in a
+  fresh KV cache. Proved 32/32 (100%) accuracy on fast exits, but hard-cutting valid
+  3k-6k solutions lost to state-preserving Detox Relay and WILD-I2 (>5k escalation).
+engineer_summary: >-
+  StreamWatch (max_total_tokens=2500, abort_on_exceed=true) -> blind Fresh-KV reboot.
+  AIME-60: 32/32 (100%) on <=2,500 tok fast exits, but overall 2-reboot hit 51/60
+  (85.0%) vs WILD-A5 Detox 54/60 (90.0%) and WILD-I2 55/60 (91.7%).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+conflicts_with: [wild-l2-hard-trunc-3800-kill]
+tags: [honest_kill, stream_watch, early_truncation, fast_exit_proof, zombie_fuel]
+controls:
+  baseline_arm: wild_a5_detox_relay
+  min_paired_items: 50
+dag:
+  output: watch
+  nodes:
+    - id: attempt1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: reboot
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: watch
+      op: stream_watch
+      source: attempt1
+      max_total_tokens: 2500
+      abort_on_exceed: true
+      on_exceed: reboot
+declared_status: kill

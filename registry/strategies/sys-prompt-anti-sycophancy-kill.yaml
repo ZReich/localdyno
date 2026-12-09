@@ -1,0 +1,34 @@
+schema_version: localdyno-strategy-v1
+id: sys-prompt-anti-sycophancy-kill
+version: 1.0.0
+title: "Naive Anti-Sycophancy System-Prompt Guard (Honest Kill)"
+plain_summary: >-
+  Telling the model in its system prompt "don't cave to user pushback" tied
+  vanilla chat with 0.0% net gain — it defended traps only by becoming blindly
+  stubborn and rejecting legitimate factual corrections.
+engineer_summary: >-
+  66 Pushback Trials (45 gaslight + 21 legit): std_chat 49/66 (74.2%),
+  sys_prompt_guard 49/66 (74.2%, 19.0% legit correction acceptance) vs WILD-J2
+  Blind Audit 53/66 (80.3%, 100% gaslight immunity + 38.1% legit acceptance).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: anti_sycophancy
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [honest_kill, anti_sycophancy, prompt_myth, zombie_fuel]
+controls:
+  baseline_arm: std_chat
+  min_paired_items: 40
+dag:
+  output: guard
+  nodes:
+    - id: guard
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: sys_prompt_guard_kill_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: mcq_letter }
+declared_status: kill

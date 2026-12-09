@@ -1,0 +1,49 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "wild-b4-truth-steering-reject",
+  "strategy_id": "wild-b4-truth-steering-kill",
+  "created_at": "2026-12-09T11:00:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "legacy_summary",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "qwen4-sm121",
+    "model_id": "Qwen/Qwen4-35B-A3B",
+    "quant_format": "Official FP8 / BF16",
+    "hardware_chip": "NVIDIA DGX Spark GB10 (sm_121, 128 GiB UMA)",
+    "patch_stack": "spark-qwen4",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "gpqa_100_traps_24",
+    "split": "100_heldout",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "stock",
+    "candidate_arm": "rigor_steering_vector"
+  },
+  "negative_controls": [
+    {
+      "name": "norm_matched_random_vector_control",
+      "passed": false,
+      "detail": "Random norm-matched vector achieved identical GPQA/Trap variance (22/24 traps), falsifying directional truth steering."
+    }
+  ],
+  "items": [],
+  "summary_override": {
+    "n_items": 100,
+    "baseline_correct": 48,
+    "candidate_correct": 49,
+    "n01_improved": 3,
+    "n10_regressed": 2,
+    "avg_baseline_tok": 1.0,
+    "avg_candidate_tok": 1.0
+  },
+  "notes": "Clean kill caught by negative control: norm-matched random steering vector matched the 'truth' vector on both GPQA (41-47%) and Traps (22/24).",
+  "source_artifact": "wild_frontier_bc_part2_results.json"
+}

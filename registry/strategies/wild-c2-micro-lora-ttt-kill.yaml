@@ -1,0 +1,25 @@
+schema_version: localdyno-strategy-v1
+id: wild-c2-micro-lora-ttt-kill
+version: 1.0.0
+title: "WILD-C2/C3: 10-Second Micro-LoRA Test-Time Self-Healing (Control-Rejected Kill)"
+plain_summary: >-
+  An 8.8-second test-time Micro-LoRA appeared to jump GPQA from 48% to 53% and
+  slash perplexity -3.87% — until our Random-Soup negative control ALSO slashed
+  perplexity -2.62%, proving it was an RL logit de-sharpening artifact!
+engineer_summary: >-
+  Qwen4-35B-A3B Control Matrix (Alien vs Clean Science vs Random-Soup on GPQA-100 +
+  unseen GPQA-58 + PPL12): C2 jumped 48%->53% and -3.87% PPL, but Random-Soup
+  negative control reproduced -2.62% PPL drop via RL logit de-sharpening.
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [control_rejected, honest_kill, negative_control_catch, test_time_training]
+controls:
+  baseline_arm: stock
+  require_negative_control: true
+  min_paired_items: 50
+declared_status: kill

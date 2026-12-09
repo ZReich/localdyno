@@ -1,0 +1,30 @@
+schema_version: localdyno-strategy-v1
+id: exp-163-sure-w13-collision-kill
+version: 1.0.0
+title: "EXP-163: SwiGLU-SURE + Router w^1.3 Stack (Negative Collision Guard)"
+plain_summary: >-
+  Two verified zero-bandwidth 2-bit repair wins collided when stacked together
+  (-2.1% worse than base!) because both shrink weak expert contributions. Documented
+  here as a permanent anti-synergy collision rule.
+engineer_summary: >-
+  Alone, SwiGLU-SURE (EXP-076) cut 2b KL +7.8% and w^1.3 (EXP-111) cut KL +13.6%.
+  Stacking both double-damped weak routed experts (-2.1% vs baseline). Rule locked:
+  use SURE or w^1.3, never both.
+slot:
+  layer: quant_recipe
+  model_class: universal
+  task_domain: general
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [exp-076-swiglu-sure, exp-111-router-w13]
+  combinator: naive_stack_collision
+  mechanism: "Double-damping collision between two weak-expert shrinkage operators."
+conflicts_with: [exp-076-swiglu-sure, exp-111-router-w13]
+tags: [honest_kill, negative_collision, quant_repair]
+controls:
+  baseline_arm: swiglu_sure_alone
+  min_paired_items: 20
+declared_status: kill

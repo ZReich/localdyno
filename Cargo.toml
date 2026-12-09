@@ -1,0 +1,45 @@
+[package]
+name = "localdyno"
+version = "0.1.0"
+edition = "2021"
+description = "Community-Verified Local AI Strategy Hub, Public Leaderboard, Smart Inference Proxy & Zombie-Synergy Auto-Lab"
+license = "Apache-2.0"
+repository = "https://github.com/ZReich/localdyno"
+readme = "README.md"
+keywords = ["llm", "inference", "proxy", "benchmark", "local-ai"]
+categories = ["command-line-utilities", "web-programming::http-server"]
+
+[lib]
+name = "localdyno"
+path = "src/lib.rs"
+
+[[bin]]
+name = "localdyno"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+axum = "0.7"
+bytes = "1.7"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive"] }
+futures-util = "0.3"
+hex = "0.4"
+rand = "0.8"
+regex = "1.11"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+sha2 = "0.10"
+thiserror = "2.0"
+tokio = { version = "1.40", features = ["rt-multi-thread", "macros", "sync", "time", "net", "signal"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

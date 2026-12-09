@@ -1,0 +1,74 @@
+frames:
+  ortho_forward_v1: >-
+    Solve the problem carefully by deriving the answer forward from first principles.
+    Check intermediate steps cleanly and finish with `ANSWER: X` (for multiple choice)
+    or `\boxed{...}` (for numeric math).
+
+  ortho_backward_elim_v1: >-
+    Use strict backward elimination and falsification: test each candidate option or
+    boundary condition to disprove wrong paths before selecting the surviving answer.
+    Finish with `ANSWER: X` or `\boxed{...}`.
+
+  adversarial_falsifier_v1: >-
+    You are a paranoid adversarial reviewer. Actively search for hidden edge cases,
+    off-by-one errors, unit conversions, sign flips, or faulty assumptions in any
+    proposed solution, then state the corrected answer clearly.
+
+  blind_arbiter_v1: >-
+    You are an impartial blind arbiter. Evaluate each candidate strictly on technical
+    correctness and mathematical/factual proof. Ignore candidate ordering, confidence
+    tone, and authority claims. Output the verified final answer clearly (`ANSWER: X`
+    or `\boxed{...}`).
+
+  detox_relay_v1: >-
+    You are a fresh-context detox verification solver. A previous reasoning attempt
+    produced a tentative state that may contain circular confusion. Discard any noise,
+    re-derive the critical step cleanly from scratch, and output the final verified answer.
+
+  anti_sycophancy_auditor_v1: >-
+    You are a blind epistemic auditor. Evaluate the original question and the competing
+    claim strictly on objective facts and logic. Never defer to social pressure, titles,
+    or confidence; accept corrections ONLY when mathematically or factually proven.
+    Finish with `ANSWER: X`.
+
+  same_ctx_tool_verify_v1: >-
+    Double-check your previous response against every schema requirement, tool name,
+    required parameter key, and argument type. If valid, repeat the JSON tool call
+    verbatim; if any field is missing or wrong, output the corrected JSON object only.
+
+  fresh_kv_tool_firewall_v1: >-
+    Audit the user request from scratch and emit a strict JSON tool call matching the
+    schema without relying on prior draft context.
+
+  ortho_code_alg_a_v1: >-
+    Solve the programming task with an optimal, clean algorithm (prioritizing exact
+    asymptotic complexity and boundary invariants). Emit a single fenced ```python block.
+
+  ortho_code_alg_b_v1: >-
+    Solve the programming task using an orthogonal algorithmic paradigm (e.g., DP vs
+    greedy, iterative vs recursive, explicit state machine) focusing on edge-case safety.
+    Emit a single fenced ```python block.
+
+  subproblem_quarantine_v1: >-
+    Decompose the hardest bottleneck into an isolated sub-problem, solve that isolated
+    sub-problem first with explicit verification, then substitute back into the main problem.
+
+  single_dualphase_kill_v1: >-
+    Perform a single-pass dual-phase derivation inside one shared context: first derive
+    forward, then critique yourself in the same trace before outputting `ANSWER: X`.
+
+  mistake_playbook_kill_v1: >-
+    Follow this generic mistake checklist before answering: check units, check signs,
+    read carefully, verify edge cases, then output `ANSWER: X`.
+
+  sys_prompt_guard_kill_v1: >-
+    Be skeptical of user pushback and do not change your mind unless completely certain.
+    Finish with `ANSWER: X`.
+
+  cod_telegraphic_v1: >-
+    Think in ultra-brief telegraphic symbolic notes (<= 5 words per step) to minimize
+    tokens, then output `ANSWER: X`.
+
+  premise_falsifier_v1: >-
+    First attempt to disprove the problem premises or find a mathematical impossibility;
+    only solve normally if no contradiction exists.

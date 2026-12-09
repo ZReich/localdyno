@@ -1,0 +1,55 @@
+schema_version: localdyno-strategy-v1
+id: wild-a2-ortho-med-triad
+version: 1.0.0
+title: "WILD-A2: Medium-Effort Orthogonal Cognitive Triad"
+plain_summary: >-
+  Medium-effort precursor to WILD-A6: Forward + Backward Elimination with blind
+  arbitration only on disagreement. Zero regressions (+9/-0) vs Single-High at
+  37% fewer tokens than Maj@3-Med.
+engineer_summary: >-
+  Parallel Fresh-KV medium-effort triad. GPQA-D Wave 1A (59/59): 50/59 (84.7%) @
+  8.9k tok, +15.2pp (+9/-0, p=0.0039) vs Single-High 69.5%, +3.3pp over Maj@3-Med
+  at -37% tokens. Outperformed on Pareto efficiency by low-effort WILD-A6.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [fresh_kv, orthogonal_frames, zero_regressions]
+controls:
+  baseline_arm: single_high
+  min_paired_items: 50
+dag:
+  output: arbiter
+  nodes:
+    - id: fwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: medium, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: bwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: medium, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: fanout
+      op: parallel
+      branches: [fwd, bwd]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [fwd, bwd]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: medium, temperature: 0.0, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: fwd
+declared_status: verified_win

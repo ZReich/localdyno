@@ -1,0 +1,50 @@
+schema_version: localdyno-strategy-v1
+id: wild-l2-hard-trunc-3800-kill
+version: 1.0.0
+title: "WILD-L2: Early Hard-Kill @ 3,800 Tok + Detox Swarm (Kill vs WILD-I2)"
+plain_summary: >-
+  Raised the hard-truncation gate to 3,800 tokens and handed off to a Detox Swarm.
+  Again proved 30/30 (100%) accuracy on fast exits, yet still lost to letting
+  Single-Low finish naturally up to 5,000 tokens (WILD-I2).
+engineer_summary: >-
+  StreamWatch (max_total_tokens=3800, abort_on_exceed=true) -> DetoxRelay. AIME-60:
+  30/30 (100%) fast exits, 52/60 (86.7% @ 7.3k tok) overall — loses to WILD-A5
+  (54/60) and WILD-I2 (55/60 @ 5.1k tok). Locks definitive rule: never hard-truncate
+  before 5k on Olympiad math.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+conflicts_with: [wild-l1-hard-trunc-2500-kill]
+tags: [honest_kill, stream_watch, early_truncation, zombie_fuel]
+controls:
+  baseline_arm: wild_a5_detox_relay
+  min_paired_items: 50
+dag:
+  output: watch
+  nodes:
+    - id: attempt1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: detox
+      op: detox_relay
+      input: attempt1
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: detox_relay_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: watch
+      op: stream_watch
+      source: attempt1
+      max_total_tokens: 3800
+      abort_on_exceed: true
+      on_exceed: detox
+declared_status: kill

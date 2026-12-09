@@ -1,0 +1,49 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "exp-165-needle-triad-zombie",
+  "strategy_id": "exp-165-needle-triad-zombie-win",
+  "created_at": "2026-12-09T11:00:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "legacy_summary",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "patches-0001..0100",
+    "model_id": "thinkingmachines/Inkling-2-Small-594B",
+    "quant_format": "EXL3 2.15 bpw",
+    "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (sm_120, 285W)",
+    "patch_stack": "0001..0100",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "inkling2_needle_kv_eval",
+    "split": "2hop_needle_top1",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "uniform_2.00b_kv",
+    "candidate_arm": "needle_triad_1.75b_kv"
+  },
+  "negative_controls": [
+    {
+      "name": "solo_kill_parent_checks",
+      "passed": true,
+      "detail": "Both EXP-132 and EXP-134 failed solo overall KL before head partitioning."
+    }
+  ],
+  "items": [],
+  "summary_override": {
+    "n_items": 20,
+    "baseline_correct": 19,
+    "candidate_correct": 20,
+    "n01_improved": 1,
+    "n10_regressed": 0,
+    "avg_baseline_tok": 2.0,
+    "avg_candidate_tok": 1.75
+  },
+  "notes": "Verified Kill+Kill Zombie Synergy: partitioning EXP-134 (Kill) sharpening strictly to top-50% LOHQ retrieval heads and EXP-132 (Kill) V-Norm demotion strictly to bottom-50% diffuse heads beat uniform 2.00b KV (KL 0.001789 vs 0.001819, 100% vs 95% Needle) at 1.75 bpw!",
+  "source_artifact": "ZReich/local-ai-lab:results/wave11_zombie15.json"
+}
