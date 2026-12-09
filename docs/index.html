@@ -391,11 +391,19 @@
   }
   .pareto-tip {
     position: absolute; pointer-events: none; z-index: 40; display: none;
-    background: rgba(10,11,14,0.93); border: 1px solid var(--line-hi); border-radius: 11px;
-    padding: 10px 12px; font-size: 12px; color: var(--text); max-width: 310px;
+    background: rgba(10,11,14,0.95); border: 1px solid var(--line-hi); border-radius: 11px;
+    padding: 11px 13px; font-size: 12px; color: var(--text);
+    width: max-content; max-width: min(340px, calc(100% - 20px));
+    box-sizing: border-box; overflow: hidden;
+    overflow-wrap: anywhere; word-break: break-word;
     box-shadow: 0 24px 60px -24px #000, 0 1px 0 rgba(255,255,255,0.08) inset;
     backdrop-filter: blur(12px) saturate(140%);
   }
+  .pareto-tip .tip-slot {
+    font-size: 10.6px; color: var(--text-mute); margin-bottom: 6px;
+    line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; white-space: normal;
+  }
+  .pareto-tip .badge-row { flex-wrap: wrap; }
   .domain-pill {
     display: inline-block; white-space: nowrap; margin: 3px 4px 0 0;
     font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 10.8px;
@@ -586,6 +594,52 @@
     padding: 10px 11px; font-family: var(--mono); font-size: 11.6px; line-height: 1.55;
   }
   textarea.code-area:focus { outline: none; border-color: var(--flame); box-shadow: 0 0 0 3px var(--flame-tint); }
+
+  /* ───────── agent-native connect card ───────── */
+  .agent-hero {
+    border-color: rgba(255,94,43,0.34);
+    background: radial-gradient(620px 220px at 90% 0%, rgba(255,94,43,0.08), transparent 68%), var(--panel);
+    margin-bottom: 16px;
+  }
+  .agent-top {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .agent-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+    font-family: var(--mono); font-size: 10.2px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--flame-2); background: var(--flame-tint); border: 1px solid rgba(255,94,43,0.38);
+    margin-bottom: 7px;
+  }
+  .agent-tabs {
+    display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px;
+    background: var(--sunk); border: 1px solid var(--line); margin-bottom: 13px; flex-wrap: wrap;
+  }
+  .agent-tab {
+    border: 1px solid transparent; background: transparent; color: var(--text-dim);
+    padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: var(--sans); transition: all .2s var(--ease);
+  }
+  .agent-tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .agent-tab.active {
+    color: #fff; background: rgba(255,94,43,0.16); border-color: rgba(255,94,43,0.42);
+  }
+  .agent-pane { display: none; }
+  .agent-pane.active { display: block; }
+  .tool-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tool-pill {
+    font-family: var(--mono); font-size: 10.8px; color: #dbe6f7;
+    background: var(--sunk); border: 1px solid var(--line); border-radius: 7px;
+    padding: 4px 8px;
+  }
+  .tool-pill strong { color: var(--mint); font-weight: 700; }
+  .ep-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+  .ep-link {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px;
+    font-family: var(--mono); font-size: 11.2px; color: var(--flame-2); text-decoration: none;
+    background: var(--sunk); border: 1px solid var(--line-hi); transition: border-color .2s var(--ease);
+  }
+  .ep-link:hover { border-color: var(--flame); color: #fff; }
 </style>
 </head>
 <body>
@@ -934,29 +988,125 @@
     <div class="card flywheel">
       <div class="fstage">
         <div class="fn">1</div>
-        <div class="ft">Run <code>localdyno lab</code></div>
-        <div class="fd">Paired A/B on your own silicon — emits <code>strategy.yaml</code> + signed <code>receipt.json</code>.</div>
+        <div class="ft">Connect Your AI Agent</div>
+        <div class="fd">Claude Code, Antigravity, Codex, or OpenCode calls <code>localdyno mcp</code> or <code>--json</code> CLI directly.</div>
       </div>
       <div class="fstage">
         <div class="fn">2</div>
-        <div class="ft">Auto-Validate &amp; Cross-Check</div>
-        <div class="fd">Schema + privacy scan, recomputed McNemar / Wilson, slot &amp; collision cross-check.</div>
+        <div class="ft">Auto-Run &amp; Cross-Check</div>
+        <div class="fd">Agent runs paired A/B or Kill+Kill sweeps; Rust recomputes McNemar / Wilson &amp; collision guards.</div>
       </div>
       <div class="fstage">
         <div class="fn">3</div>
-        <div class="ft">PR &amp; CI Publish</div>
-        <div class="fd">One-click PR body; CI re-derives every metric and rebuilds <code>data/hub.json</code>.</div>
+        <div class="ft">Automated PR &amp; CI Gate</div>
+        <div class="fd"><code>localdyno_submit</code> validates privacy, stages files, rebuilds <code>hub.json</code>, and opens the PR.</div>
       </div>
       <div class="fstage">
         <div class="fn">4</div>
         <div class="ft">Zero-Downtime Proxy Sync</div>
-        <div class="fd">Running proxies hot-reload new champions into the O(1) slot table — no restart.</div>
+        <div class="fd">Running proxies hot-reload promoted Champions into the O(1) slot table — zero dropped requests.</div>
       </div>
     </div>
 
     <div class="sec-head">
-      <h2>Upload &amp; Validate Studio</h2>
-      <span class="hint">drag &amp; drop your files, or paste — validation is reproducible and runs on your machine</span>
+      <h2>Connect Your AI Agent</h2>
+      <span class="hint">Recommended · built for Claude Code, Antigravity, Codex &amp; OpenCode — zero manual form filling</span>
+    </div>
+    <div class="card agent-hero" id="agent-connect-card">
+      <div class="agent-top">
+        <div>
+          <div class="agent-badge">AGENT-NATIVE · PURE-RUST MCP + --JSON + SKILL.MD</div>
+          <p style="margin:0;color:var(--text-dim);font-size:12.8px;max-width:740px;">
+            Let your coding agent do the work. LocalDyno ships a zero-dependency stdio MCP server (<code>localdyno mcp</code>),
+            global <code>--json</code> CLI output, drop-in <code>SKILL.md</code> / <code>AGENTS.md</code> / <code>CLAUDE.md</code>,
+            and live <code>/llms.txt</code> + JSON Schemas so any AI agent can inspect your rig, run paired sweeps, cross-check Champions, and open verified PRs autonomously.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn ignite" type="button" onclick="copyFrom('agent-starter-prompt','Copied AI agent starter prompt')">Copy Prompt for Your AI</button>
+          <button class="btn" type="button" onclick="copyText('localdyno agent-init','Copied `localdyno agent-init`')">Copy <code>agent-init</code></button>
+        </div>
+      </div>
+
+      <div class="agent-tabs" role="tablist" aria-label="Agent integration modes">
+        <button class="agent-tab active" id="atab-prompt" type="button" onclick="switchAgentTab('prompt')">1-Click Agent Prompt</button>
+        <button class="agent-tab" id="atab-mcp" type="button" onclick="switchAgentTab('mcp')">MCP Server (7 Tools)</button>
+        <button class="agent-tab" id="atab-skill" type="button" onclick="switchAgentTab('skill')">SKILL.md · --json CLI · /llms.txt</button>
+      </div>
+
+      <div class="agent-pane active" id="apane-prompt">
+        <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <span>Paste directly into Claude Code, Antigravity, Codex, or OpenCode</span>
+          <button class="btn sm ignite" type="button" onclick="copyFrom('agent-starter-prompt','Copied AI agent starter prompt')">Copy Prompt</button>
+        </div>
+        <pre class="cmd" id="agent-starter-prompt">Connect to the LocalDyno MCP server (`localdyno mcp --registry .`) or read `skills/localdyno/SKILL.md` and `docs/llms.txt`.
+1) Inspect my local GPUs, model, and full 5-layer cross-checked stack via `localdyno_rig_and_stack` (or `localdyno --json tune --upstream http://127.0.0.1:8890/v1`).
+2) Check open O(1) Champion slots via `localdyno_list_slots`, then run paired A-vs-B Champion reproduction (`localdyno_reproduce_champion`) or a Kill+Kill Zombie-Synergy sweep (`localdyno_zombie_sweep`) against my endpoint.
+3) Validate the result via `localdyno_validate_submission` (exact McNemar p, Wilson 95% CI, Speed-vs-Quality Guard, zero host PII).
+4) Stage both Verified Wins and Honest Kills and open a GitHub PR with `localdyno_submit` (open_pr: true).</pre>
+      </div>
+
+      <div class="agent-pane" id="apane-mcp">
+        <div class="two-col">
+          <div>
+            <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <span>Claude Code (1-command MCP install)</span>
+              <button class="btn sm" type="button" onclick="copyFrom('mcp-claude-cmd','Copied Claude Code MCP command')">Copy</button>
+            </div>
+            <pre class="cmd" id="mcp-claude-cmd">claude mcp add localdyno -- localdyno mcp --registry .</pre>
+          </div>
+          <div>
+            <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+              <span>Antigravity / Cursor / Windsurf (<code>mcp_config.json</code>)</span>
+              <button class="btn sm" type="button" onclick="copyFrom('mcp-json-cfg','Copied mcp_config.json snippet')">Copy</button>
+            </div>
+            <pre class="cmd" id="mcp-json-cfg">{
+  "mcpServers": {
+    "localdyno": {
+      "command": "localdyno",
+      "args": ["mcp", "--registry", "."]
+    }
+  }
+}</pre>
+          </div>
+        </div>
+        <div class="section-lbl" style="margin-top:11px;">7 Built-In Pure-Rust MCP Tools &amp; 4 Resources</div>
+        <div class="tool-pills">
+          <span class="tool-pill"><strong>localdyno_rig_and_stack</strong> · GPU + 5-layer audit</span>
+          <span class="tool-pill"><strong>localdyno_list_slots</strong> · O(1) Champion slots</span>
+          <span class="tool-pill"><strong>localdyno_validate_submission</strong> · McNemar + collisions</span>
+          <span class="tool-pill"><strong>localdyno_reproduce_champion</strong> · paired A/B run</span>
+          <span class="tool-pill"><strong>localdyno_zombie_sweep</strong> · Kill+Kill hunter</span>
+          <span class="tool-pill"><strong>localdyno_submit</strong> · stage + hub + PR</span>
+          <span class="tool-pill"><strong>localdyno_sync_hub</strong> · hot-reload Champions</span>
+        </div>
+      </div>
+
+      <div class="agent-pane" id="apane-skill">
+        <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <span>Global <code>--json</code> CLI (pure JSON stdout, tracing on stderr)</span>
+          <button class="btn sm" type="button" onclick="copyFrom('agent-cli-json','Copied --json CLI workflow')">Copy</button>
+        </div>
+        <pre class="cmd" id="agent-cli-json">localdyno --json tune --upstream http://127.0.0.1:8890/v1
+localdyno --json slots
+localdyno --json lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github &lt;handle&gt;
+localdyno --json lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github &lt;handle&gt;
+localdyno --json submit --strategy my-win.yaml --receipt receipt.json --open-pr</pre>
+        <div class="section-lbl" style="margin-top:11px;">Live Machine-Readable Specs &amp; Repo Agent Files</div>
+        <div class="ep-links">
+          <a class="ep-link" href="llms.txt" target="_blank" rel="noopener">GET /llms.txt ↗</a>
+          <a class="ep-link" href="schemas/strategy-v1.json" target="_blank" rel="noopener">GET /schemas/strategy-v1.json ↗</a>
+          <a class="ep-link" href="schemas/receipt-v1.json" target="_blank" rel="noopener">GET /schemas/receipt-v1.json ↗</a>
+          <a class="ep-link" href="data/hub.json" target="_blank" rel="noopener">GET /data/hub.json ↗</a>
+          <span class="tool-pill">Skill: <strong>skills/localdyno/SKILL.md</strong></span>
+          <span class="tool-pill">Repo: <strong>AGENTS.md</strong> · <strong>CLAUDE.md</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2>Manual Upload &amp; Debug Validator</h2>
+      <span class="hint">optional — your AI agent normally validates via MCP / CLI, or drag/paste files here to inspect manually</span>
     </div>
     <div class="card" style="margin-bottom:14px;">
       <div class="two-col" style="margin-bottom:12px;">
@@ -2059,21 +2209,24 @@ function renderParetoChart(list) {
   svg.innerHTML = grid + dots + labelsSvg;
 }
 
+function switchAgentTab(tab) {
+  ['prompt', 'mcp', 'skill'].forEach(k => {
+    const b = document.getElementById('atab-' + k);
+    const p = document.getElementById('apane-' + k);
+    if (b) b.classList.toggle('active', k === tab);
+    if (p) p.classList.toggle('active', k === tab);
+  });
+}
+
 function showParetoTip(evt, id) {
   const s = (HUB.strategies || []).find(x => x.id === id);
   const tip = document.getElementById('pareto-tip');
   if (!s || !tip) return;
-  const box = tip.parentElement.getBoundingClientRect();
-  let x = evt.clientX - box.left + 15;
-  let y = evt.clientY - box.top - 12;
-  if (x + 320 > box.width) x = Math.max(8, x - 345);
-  if (y + 140 > box.height) y = Math.max(8, box.height - 148);
-  tip.style.left = x + 'px';
-  tip.style.top = y + 'px';
+  const slotHtml = esc(s.slot_id).replace(/::/g, '::<wbr>');
   tip.innerHTML =
-    '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;">' + esc(s.title) + '</div>' +
-    '<div class="num" style="font-size:10.8px;color:var(--text-mute);margin-bottom:6px;">' + esc(s.slot_id) + '</div>' +
-    '<div class="num" style="font-size:12px;line-height:1.7;">' +
+    '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.title) + '</div>' +
+    '<div class="num tip-slot">' + slotHtml + '</div>' +
+    '<div class="num" style="font-size:12px;line-height:1.65;">' +
       '<strong style="font-size:14px;">' + fmtPct2(s.best_acc) + '</strong> vs base ' + fmtPct2(s.best_baseline_acc) + '<br>' +
       fmtDelta(s.best_delta_pp) + ' · +' + fmtInt(s.best_n01) + '/-' + fmtInt(s.best_n10) +
       ' · p=' + fmtP(s.best_mcnemar_p) + '<br>' +
@@ -2081,6 +2234,17 @@ function showParetoTip(evt, id) {
       fmtInt(s.receipt_count) + ' receipts</div>' +
     '<div class="badge-row">' + verdictBadges(s) + '</div>';
   tip.style.display = 'block';
+  const box = tip.parentElement.getBoundingClientRect();
+  const tw = tip.offsetWidth || 320;
+  const th = tip.offsetHeight || 150;
+  let x = evt.clientX - box.left + 16;
+  let y = evt.clientY - box.top - 12;
+  if (x + tw + 10 > box.width) x = Math.max(8, evt.clientX - box.left - tw - 16);
+  if (x + tw + 10 > box.width) x = Math.max(8, box.width - tw - 10);
+  if (y + th + 10 > box.height) y = Math.max(8, box.height - th - 10);
+  if (y < 8) y = 8;
+  tip.style.left = x + 'px';
+  tip.style.top = y + 'px';
 }
 function hideParetoTip() {
   const tip = document.getElementById('pareto-tip');

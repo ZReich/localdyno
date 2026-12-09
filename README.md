@@ -6,7 +6,7 @@
 
 *Bolt proven inference strategies onto any local LLM (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`) — backed by paired McNemar receipts, honest kills, and zero-bloat Pareto routing.*
 
-[Quick Start](#quick-start) · [Live Proxy](#1-drop-in-openai-smart-proxy) · [Zombie-Synergy Lab](#2-auto-lab-reproduce--zombie-synergy-sweep) · [Seeded Scoreboard](#seeded-v01-champion-table-o1-slots) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
+[Quick Start](#quick-start) · [AI Agent / MCP](#ai-agent-integration-claude-code--antigravity--codex) · [Live Proxy](#1-drop-in-openai-smart-proxy) · [Zombie-Synergy Lab](#2-auto-lab-reproduce--zombie-synergy-sweep) · [Seeded Scoreboard](#seeded-v01-champion-table-o1-slots) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
 
 </div>
 
@@ -40,6 +40,22 @@ cargo build --release
 # `lab reproduce`, and `lab zombie-sweep` end-to-end against an in-process mock SSE server:
 cargo run --release -- self-test
 ```
+
+### AI Agent Integration (Claude Code · Antigravity · Codex · OpenCode)
+
+LocalDyno is **Agent-Native** out of the box — you never have to hand-write YAML or JSON receipts in a browser form. Connect your coding agent directly via LocalDyno's built-in pure-Rust stdio MCP server, `--json` CLI, `SKILL.md`, or `/llms.txt`:
+
+```bash
+# 1. Connect Claude Code in one command (zero Python/Node deps):
+claude mcp add localdyno -- localdyno mcp --registry .
+
+# 2. Or print Antigravity / Cursor / Windsurf mcp_config.json + starter prompt:
+localdyno agent-init
+```
+
+* **Built-In Pure-Rust MCP Server (`localdyno mcp`):** Exposes 7 structured tools (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
+* **Global `--json` CLI Flag:** Add `--json` to `slots`, `tune`, `validate`, `sync`, `submit`, `lab reproduce`, `lab zombie-sweep`, or `agent-init` for pure machine-readable stdout (logs go to stderr).
+* **Drop-In Agent Files:** Ships [`skills/localdyno/SKILL.md`](skills/localdyno/SKILL.md), [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`docs/llms.txt`](docs/llms.txt), plus live HTTP routes `GET /llms.txt`, `GET /schemas/strategy-v1.json`, and `GET /schemas/receipt-v1.json`.
 
 ### 1. Drop-In OpenAI Smart Proxy
 

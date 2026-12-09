@@ -1,0 +1,76 @@
+---
+name: localdyno
+description: Community-verified local AI Strategy Hub, O(1) Smart Inference Proxy, 5-layer cross-check composer, paired A-vs-B Auto-Lab, and Kill+Kill Zombie-Synergy hunter. Use whenever benchmarking, tuning, reproducing, or submitting local LLM inference/engine/quant strategies with LocalDyno.
+---
+
+# LocalDyno Agent Skill
+
+Use **LocalDyno** (`localdyno`) as the structured source of truth for local LLM inference strategies, paired A-vs-B verification, 5-layer stack composition, and community PR submissions.
+
+**Never scrape HTML or hand-guess schema fields.** Always prefer the built-in MCP server (`localdyno mcp`), `--json` CLI commands, or `/schemas/*.json` endpoints.
+
+## 1. Fastest Interface: Built-In Pure-Rust MCP Server
+
+Start or connect to the stdio MCP server (zero Python/Node deps):
+
+```bash
+localdyno mcp --registry .
+```
+
+### MCP Tools (7)
+1. `localdyno_list_slots` — List O(1) 4-axis King-of-the-Hill Champion slots (filterable by `layer`, `domain`) and hub totals.
+2. `localdyno_rig_and_stack` — Auto-detect local GPUs, probe an OpenAI-compatible upstream (or `"mock"`), and compose the full 5-layer model stack (`LiveInProxy` vs `EngineOrWeights`) with pairwise collision & Speed-vs-Quality audit.
+3. `localdyno_validate_submission` — Validate a draft `strategy.yaml` and/or `receipt.json`, recompute exact two-sided McNemar `p` & Wilson 95% CI, check privacy hygiene, and cross-check against every active Champion.
+4. `localdyno_reproduce_champion` — Run paired A-vs-B reproduction of a verified Champion DAG against a local endpoint and emit a PR-ready `receipt.json`.
+5. `localdyno_zombie_sweep` — Systematically combine previously KILLED ideas via LocalDyno's 2-stage pilot futility funnel + collision blacklist to hunt Kill+Kill Zombie Synergies and emit PR-ready `strategy.yaml` + `receipt.json`.
+6. `localdyno_submit` — Validate, stage files into `registry/`, rebuild `docs/data/hub.json`, and optionally open a GitHub PR (`open_pr: true`).
+7. `localdyno_sync_hub` — Sync and validate the latest verified Champions from a remote hub URL or local `registry/`.
+
+### MCP Resources (4)
+- `localdyno://llms.txt` — Compact agent operating guide & enum reference.
+- `localdyno://hub.json` — Complete live hub index (Champions, Wins, Kills, Slots, Contributors).
+- `localdyno://schemas/strategy-v1.json` — Exact JSON Schema for `localdyno-strategy-v1`.
+- `localdyno://schemas/receipt-v1.json` — Exact JSON Schema for `localdyno-receipt-v1`.
+
+## 2. CLI Fallback (Global `--json` Flag)
+
+Every automation command supports `--json` for clean machine-readable stdout (logs go to stderr):
+
+```bash
+# Inspect hardware, upstream model, and full 5-layer composed stack + collisions
+localdyno --json tune --upstream http://127.0.0.1:8890/v1
+
+# Inspect the O(1) 4-axis Champion slot table
+localdyno --json slots
+
+# Reproduce a Champion on the user's local endpoint (writes PR-ready receipt.json)
+localdyno --json lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github <handle>
+
+# Hunt Kill + Kill Zombie Synergies (2-stage pilot futility funnel)
+localdyno --json lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github <handle>
+
+# Validate, cross-check, stage into registry/, rebuild hub.json, and open PR
+localdyno --json submit --strategy path/to/strategy.yaml --receipt path/to/receipt.json --open-pr
+
+# Hot-sync latest verified Champions without stopping the proxy
+localdyno --json sync --hub-url https://raw.githubusercontent.com/ZReich/localdyno/main
+```
+
+## 3. Mandatory Verification & Scientific Rules
+
+1. **Both Wins AND Honest Kills are first-class contributions.** Never hide failed ideas; recording an Honest Kill feeds the Zombie-Synergy combinator and saves the community GPU hours.
+2. **Paired A-vs-B only:** Always evaluate baseline and candidate on the exact same item IDs (`items[].baseline_ok` vs `items[].candidate_ok`). LocalDyno recomputes exact McNemar `p`, Wilson 95% CI, token ratio, cap-guard, and `Verdict` from raw per-item outcomes — never fabricate summary numbers.
+3. **5-Layer Composition & Speed-vs-Quality Guard:**
+   - `proxy_dag` and `sampling` execute live inside `localdyno serve` at O(1) lookup cost.
+   - `engine_kernel`, `quant_recipe`, and `whitebox_hooks` are verified, cross-checked, and rendered as engine-launch/weight-prep blueprints (never silently claimed as proxy-executed).
+   - **Bidirectional guard:** Speed-climb (`engine_kernel` / `quant_recipe`) submissions MUST verify zero accuracy regression (or flag a tradeoff); reasoning (`proxy_dag`) submissions MUST record token multiplier and cap-guard delta.
+4. **Collision Check:** Always declare known incompatibilities in `conflicts_with` (e.g., `WILD-D1 <-> WILD-B7`, or `EXP-163` same-tensor quant collisions).
+5. **Strict Privacy Gate (CI enforced):** Never include local usernames, home paths (`/home/...`, `C:\Users\...`), RFC1918 LAN IPs, Tailscale `100.x` IPs, API keys, or bearer tokens in any YAML, JSON receipt, or commit.
+
+## 4. Exact Enum Reference (`localdyno-strategy-v1`)
+
+- **Layer (`slot.layer`):** `proxy_dag` | `sampling` | `whitebox_hooks` | `quant_recipe` | `engine_kernel`
+- **ModelClass (`slot.model_class`):** `universal` | `moe_500b_plus` | `moe_30b_a3b` | `dense_7b_32b` | `dual_rig_heterogeneous`
+- **TaskDomain (`slot.task_domain`):** `science_mcq` | `olympiad_math` | `hard_coding` | `tool_calling` | `anti_sycophancy` | `premise_safety` | `long_context` | `general`
+- **ComputeTier (`slot.compute_tier`):** `zero_extra_flops` | `single_low` | `two_to_three_x` | `multi_call_heavy` | `dual_rig`
+- **Typed 8-Op DAG (`dag.nodes[].op`):** `chat_call` | `parallel` | `stream_watch` | `detox_relay` | `blind_judge` | `same_ctx_verify` | `vote` | `select`

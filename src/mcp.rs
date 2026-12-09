@@ -1,0 +1,462 @@
+use crate::composer::compose_model_stack;
+use crate::lab::{run_reproduce, run_zombie_sweep, LabConfig};
+use crate::mock_server::start_mock_openai_server;
+use crate::openai::{UpstreamClient, UpstreamEndpoint};
+use crate::proxy::parse_domain;
+use crate::registry::validate_and_load;
+use crate::rig::{build_rig_snapshot, detect_local_hardware};
+use crate::schema::{receipt_v1_json_schema, strategy_v1_json_schema, ComputeTier, TaskDomain};
+use crate::sync::{audit_submission, execute_cli_submit, sync_registry};
+use anyhow::Result;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::io::{self, BufRead, Write};
+use std::path::{Path, PathBuf};
+
+/// Runs a zero-dependency pure-Rust MCP (Model Context Protocol) JSON-RPC 2.0 server over stdio
+/// so Claude Code, Antigravity, Codex, and OpenCode can natively inspect slots, compose 5-layer stacks,
+/// validate submissions, reproduce Champions, hunt Zombie Synergies, and submit PRs.
+pub async fn run_mcp_stdio(registry_root: &Path) -> Result<()> {
+    let stdin = io::stdin();
+    let mut stdout = io::stdout();
+
+    for line_res in stdin.lock().lines() {
+        let line = match line_res {
+            Ok(l) => l,
+            Err(_) => break,
+        };
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let Ok(req) = serde_json::from_str::<Value>(trimmed) else {
+            continue;
+        };
+
+        let id = req.get("id").cloned();
+        let method = req.get("method").and_then(|v| v.as_str()).unwrap_or("");
+        let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
+
+        // JSON-RPC notifications have no `id` and expect no reply
+        if id.is_none() {
+            continue;
+        }
+
+        let resp = match handle_mcp_request(registry_root, method, &params).await {
+            Ok(result) => json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": result
+            }),
+            Err(err) => json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "error": {
+                    "code": -32603,
+                    "message": err.to_string()
+                }
+            }),
+        };
+
+        writeln!(stdout, "{}", serde_json::to_string(&resp)?)?;
+        stdout.flush()?;
+    }
+
+    Ok(())
+}
+
+pub async fn handle_mcp_request(root: &Path, method: &str, params: &Value) -> Result<Value> {
+    match method {
+        "initialize" => Ok(json!({
+            "protocolVersion": "2024-11-05",
+            "capabilities": {
+                "tools": {},
+                "resources": {}
+            },
+            "serverInfo": {
+                "name": "localdyno",
+                "version": env!("CARGO_PKG_VERSION")
+            },
+            "instructions": "LocalDyno MCP server for community-verified local AI strategies, O(1) Champion slots, 5-layer cross-check audits, paired A-vs-B reproductions, Zombie-Synergy sweeps, and PR submissions. Always prefer structured tool calls over scraping HTML."
+        })),
+
+        "ping" => Ok(json!({})),
+
+        "tools/list" => Ok(json!({ "tools": tool_definitions() })),
+
+        "resources/list" => Ok(json!({
+            "resources": [
+                {
+                    "uri": "localdyno://llms.txt",
+                    "name": "LocalDyno Agent Playbook & Schemas",
+                    "mimeType": "text/plain"
+                },
+                {
+                    "uri": "localdyno://hub.json",
+                    "name": "Verified Hub Index (Champions, Wins, Kills, Slots)",
+                    "mimeType": "application/json"
+                },
+                {
+                    "uri": "localdyno://schemas/strategy-v1.json",
+                    "name": "JSON Schema for localdyno-strategy-v1",
+                    "mimeType": "application/json"
+                },
+                {
+                    "uri": "localdyno://schemas/receipt-v1.json",
+                    "name": "JSON Schema for localdyno-receipt-v1",
+                    "mimeType": "application/json"
+                }
+            ]
+        })),
+
+        "resources/read" => {
+            let uri = params.get("uri").and_then(|v| v.as_str()).unwrap_or("");
+            if uri == "localdyno://llms.txt" {
+                let text = std::fs::read_to_string(root.join("docs").join("llms.txt"))
+                    .unwrap_or_else(|_| "LocalDyno agent guide not found.".into());
+                Ok(json!({
+                    "contents": [{ "uri": uri, "mimeType": "text/plain", "text": text }]
+                }))
+            } else if uri == "localdyno://hub.json" {
+                let (loaded, _) = validate_and_load(root)?;
+                Ok(json!({
+                    "contents": [{
+                        "uri": uri,
+                        "mimeType": "application/json",
+                        "text": serde_json::to_string_pretty(&loaded.hub)?
+                    }]
+                }))
+            } else if uri == "localdyno://schemas/strategy-v1.json" {
+                Ok(json!({
+                    "contents": [{
+                        "uri": uri,
+                        "mimeType": "application/json",
+                        "text": serde_json::to_string_pretty(&strategy_v1_json_schema())?
+                    }]
+                }))
+            } else if uri == "localdyno://schemas/receipt-v1.json" {
+                Ok(json!({
+                    "contents": [{
+                        "uri": uri,
+                        "mimeType": "application/json",
+                        "text": serde_json::to_string_pretty(&receipt_v1_json_schema())?
+                    }]
+                }))
+            } else {
+                Err(anyhow::anyhow!("unknown resource uri '{uri}'"))
+            }
+        }
+
+        "tools/call" => {
+            let name = params
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+            let payload = dispatch_tool(root, name, &args).await?;
+            Ok(json!({
+                "content": [{
+                    "type": "text",
+                    "text": serde_json::to_string_pretty(&payload)?
+                }]
+            }))
+        }
+
+        _ => Err(anyhow::anyhow!("unsupported MCP method '{method}'")),
+    }
+}
+
+fn tool_definitions() -> Value {
+    json!([
+        {
+            "name": "localdyno_list_slots",
+            "description": "Return the O(1) 4-axis King-of-the-Hill Champion table, open slots needing submissions, and hub summary counts.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "layer": { "type": "string", "description": "Optional filter: proxy_dag | sampling | whitebox_hooks | quant_recipe | engine_kernel" },
+                    "domain": { "type": "string", "description": "Optional filter: science_mcq | olympiad_math | hard_coding | tool_calling | anti_sycophancy" }
+                }
+            }
+        },
+        {
+            "name": "localdyno_rig_and_stack",
+            "description": "Auto-detect local GPUs, probe an OpenAI-compatible upstream (or 'mock'), and compose the full 5-layer model stack with cross-check collision & Speed-vs-Quality audit.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "upstream": { "type": "string", "description": "Primary OpenAI-compatible URL (e.g. http://127.0.0.1:8890/v1) or 'mock'" },
+                    "model": { "type": "string", "description": "Optional model override" },
+                    "secondary": { "type": "string", "description": "Optional secondary rig URL for dual-rig strategies (e.g. WILD-I1)" },
+                    "secondary_model": { "type": "string" }
+                },
+                "required": ["upstream"]
+            }
+        },
+        {
+            "name": "localdyno_validate_submission",
+            "description": "Validate a draft strategy.yaml and/or receipt.json, recompute exact McNemar p and Wilson 95% CI, run privacy checks, and cross-check against all active Champions (collisions + Speed-vs-Quality Guard).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "strategy_yaml": { "type": "string", "description": "Full YAML text of strategy.yaml (optional if receipt-only reproduction)" },
+                    "receipt_json": { "type": "string", "description": "Full JSON text of localdyno-receipt-v1" }
+                }
+            }
+        },
+        {
+            "name": "localdyno_reproduce_champion",
+            "description": "Run paired A-vs-B reproduction of a verified Champion DAG against a local OpenAI endpoint and write a PR-ready receipt.json.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "endpoint": { "type": "string", "description": "Local OpenAI-compatible base URL (e.g. http://127.0.0.1:8890/v1)" },
+                    "strategy_id": { "type": "string", "description": "Strategy ID (e.g. wild-a6-ortho-triad). Omit to run all Champions for domain." },
+                    "domain": { "type": "string", "description": "Task domain filter (science_mcq | olympiad_math | tool_calling | anti_sycophancy | hard_coding)" },
+                    "model": { "type": "string" },
+                    "engine": { "type": "string" },
+                    "chip": { "type": "string" },
+                    "quant": { "type": "string" },
+                    "submitter_github": { "type": "string" },
+                    "submitter_name": { "type": "string" },
+                    "out_dir": { "type": "string" }
+                },
+                "required": ["endpoint"]
+            }
+        },
+        {
+            "name": "localdyno_zombie_sweep",
+            "description": "Systematically combine previously KILLED ideas via LocalDyno's 2-stage pilot futility funnel + collision blacklist to discover Kill+Kill Zombie Synergies and emit PR-ready strategy.yaml + receipt.json.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "endpoint": { "type": "string", "description": "Local OpenAI-compatible base URL" },
+                    "domain": { "type": "string", "description": "Target domain (science_mcq | olympiad_math | anti_sycophancy | tool_calling)" },
+                    "include_proven": { "type": "boolean" },
+                    "pilot_n": { "type": "integer" },
+                    "max_combos": { "type": "integer" },
+                    "submitter_github": { "type": "string" },
+                    "out_dir": { "type": "string" }
+                },
+                "required": ["endpoint", "domain"]
+            }
+        },
+        {
+            "name": "localdyno_submit",
+            "description": "Validate, stage strategy.yaml / receipt.json into registry/, rebuild docs/data/hub.json, and optionally open a GitHub PR via `gh`.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "strategy_path": { "type": "string" },
+                    "receipt_path": { "type": "string" },
+                    "open_pr": { "type": "boolean" }
+                }
+            }
+        },
+        {
+            "name": "localdyno_sync_hub",
+            "description": "Validate and sync latest verified Champions from a remote hub URL or local registry/.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "hub_url": { "type": "string" }
+                }
+            }
+        }
+    ])
+}
+
+async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
+    match name {
+        "localdyno_list_slots" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let layer_f = args.get("layer").and_then(|v| v.as_str());
+            let dom_f = args.get("domain").and_then(|v| v.as_str());
+            let slots: Vec<_> = loaded
+                .hub
+                .slots
+                .iter()
+                .filter(|s| layer_f.map(|l| s.slot.layer.to_string() == l).unwrap_or(true))
+                .filter(|s| dom_f.map(|d| s.slot.task_domain.to_string() == d).unwrap_or(true))
+                .collect();
+            Ok(json!({
+                "meta": loaded.hub.meta,
+                "slots": slots
+            }))
+        }
+
+        "localdyno_rig_and_stack" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let upstream_arg = args
+                .get("upstream")
+                .and_then(|v| v.as_str())
+                .unwrap_or("mock");
+            let model_arg = args.get("model").and_then(|v| v.as_str()).map(String::from);
+            let sec_arg = args.get("secondary").and_then(|v| v.as_str()).map(String::from);
+            let sec_mod_arg = args.get("secondary_model").and_then(|v| v.as_str()).map(String::from);
+
+            let (u_url, u_mod, s_url, s_mod) = if upstream_arg.eq_ignore_ascii_case("mock") {
+                let pn = model_arg.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
+                let sn = sec_mod_arg.unwrap_or_else(|| "Qwen4-35B-A3B-Mock".into());
+                let pa = start_mock_openai_server(&pn).await?;
+                let sa = start_mock_openai_server(&sn).await?;
+                (format!("http://{pa}/v1"), Some(pn), Some(format!("http://{sa}/v1")), Some(sn))
+            } else {
+                (upstream_arg.to_string(), model_arg, sec_arg, sec_mod_arg)
+            };
+
+            let client = UpstreamClient::new(
+                UpstreamEndpoint { base_url: u_url, model: u_mod, api_key: None },
+                s_url.map(|u| UpstreamEndpoint { base_url: u, model: s_mod, api_key: None }),
+            )?;
+            let hw = detect_local_hardware();
+            let rig = build_rig_snapshot(&loaded, &client, &hw, &ComputeTier::TwoToThreeX, &HashMap::new()).await;
+            let stack = compose_model_stack(&loaded, &rig);
+            Ok(json!({ "rig": rig, "stack": stack }))
+        }
+
+        "localdyno_validate_submission" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let strat = args.get("strategy_yaml").and_then(|v| v.as_str());
+            let rec = args.get("receipt_json").and_then(|v| v.as_str());
+            let audit = audit_submission(&loaded, strat, rec);
+            Ok(serde_json::to_value(audit)?)
+        }
+
+        "localdyno_reproduce_champion" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let endpoint = args
+                .get("endpoint")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
+            let strategy_id = args.get("strategy_id").and_then(|v| v.as_str());
+            let dom = args
+                .get("domain")
+                .and_then(|v| v.as_str())
+                .and_then(parse_domain);
+            let cfg = LabConfig {
+                endpoint: endpoint.to_string(),
+                model: args.get("model").and_then(|v| v.as_str()).map(String::from),
+                secondary_endpoint: None,
+                secondary_model: None,
+                api_key: None,
+                engine_name: args.get("engine").and_then(|v| v.as_str()).unwrap_or("OpenAI-Compatible").into(),
+                hardware_chip: args.get("chip").and_then(|v| v.as_str()).unwrap_or("Local GPU").into(),
+                quant_format: args.get("quant").and_then(|v| v.as_str()).unwrap_or("unknown").into(),
+                submitter_name: args.get("submitter_name").and_then(|v| v.as_str()).unwrap_or("AI Agent Contributor").into(),
+                submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
+                submitter_x: None,
+                out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs")),
+            };
+            let res = run_reproduce(&loaded, &cfg, strategy_id, dom.as_ref(), None).await?;
+            let rows: Vec<_> = res
+                .into_iter()
+                .map(|r| {
+                    json!({
+                        "strategy_id": r.strategy_id,
+                        "receipt_path": r.receipt_path,
+                        "verdict": r.verdict,
+                        "baseline_acc": r.baseline_acc,
+                        "candidate_acc": r.candidate_acc,
+                        "delta_pp": r.delta_pp,
+                        "mcnemar_p": r.mcnemar_p,
+                        "tok_ratio": r.tok_ratio
+                    })
+                })
+                .collect();
+            Ok(json!({ "runs": rows }))
+        }
+
+        "localdyno_zombie_sweep" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let endpoint = args
+                .get("endpoint")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
+            let dom_str = args
+                .get("domain")
+                .and_then(|v| v.as_str())
+                .unwrap_or("science_mcq");
+            let dom = parse_domain(dom_str).unwrap_or(TaskDomain::ScienceMcq);
+            let cfg = LabConfig {
+                endpoint: endpoint.to_string(),
+                model: args.get("model").and_then(|v| v.as_str()).map(String::from),
+                secondary_endpoint: None,
+                secondary_model: None,
+                api_key: None,
+                engine_name: "OpenAI-Compatible".into(),
+                hardware_chip: "Local GPU".into(),
+                quant_format: "unknown".into(),
+                submitter_name: "AI Agent Contributor".into(),
+                submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
+                submitter_x: None,
+                out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs/zombies")),
+            };
+            let rep = run_zombie_sweep(
+                &loaded,
+                &cfg,
+                &dom,
+                None,
+                args.get("include_proven").and_then(|v| v.as_bool()).unwrap_or(true),
+                args.get("pilot_n").and_then(|v| v.as_u64()).unwrap_or(4) as usize,
+                args.get("max_combos").and_then(|v| v.as_u64()).unwrap_or(10) as usize,
+                3.5,
+            )
+            .await?;
+            let disc: Vec<_> = rep
+                .discoveries
+                .into_iter()
+                .map(|d| {
+                    json!({
+                        "strategy_id": d.strategy_id,
+                        "parent_a": d.parent_a,
+                        "parent_b": d.parent_b,
+                        "combinator": d.combinator,
+                        "strategy_path": d.strategy_path,
+                        "receipt_path": d.receipt_path,
+                        "delta_pp": d.delta_pp,
+                        "mcnemar_p": d.mcnemar_p,
+                        "tok_ratio": d.tok_ratio
+                    })
+                })
+                .collect();
+            Ok(json!({
+                "combos_considered": rep.combos_considered,
+                "skipped_conflicts": rep.skipped_conflicts,
+                "pruned_at_pilot": rep.pruned_at_pilot,
+                "confirmed_stage2": rep.confirmed_stage2,
+                "discoveries": disc
+            }))
+        }
+
+        "localdyno_submit" => {
+            let s_path = args.get("strategy_path").and_then(|v| v.as_str()).map(PathBuf::from);
+            let r_path = args.get("receipt_path").and_then(|v| v.as_str()).map(PathBuf::from);
+            let open_pr = args.get("open_pr").and_then(|v| v.as_bool()).unwrap_or(false);
+            let audit = execute_cli_submit(root, s_path.as_deref(), r_path.as_deref(), open_pr)?;
+            Ok(serde_json::to_value(audit)?)
+        }
+
+        "localdyno_sync_hub" => {
+            let hub_url = args.get("hub_url").and_then(|v| v.as_str());
+            let (_loaded, out) = sync_registry(root, hub_url).await?;
+            Ok(serde_json::to_value(out)?)
+        }
+
+        _ => Err(anyhow::anyhow!("unknown MCP tool '{name}'")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn mcp_initialize_and_tools_list_work() {
+        let root = Path::new(".");
+        let init = handle_mcp_request(root, "initialize", &json!({})).await.unwrap();
+        assert_eq!(init["serverInfo"]["name"], "localdyno");
+        let list = handle_mcp_request(root, "tools/list", &json!({})).await.unwrap();
+        assert_eq!(list["tools"].as_array().unwrap().len(), 7);
+    }
+}

@@ -621,3 +621,169 @@ pub struct ComputedReceiptStats {
 pub struct FrameCatalog {
     pub frames: BTreeMap<String, String>,
 }
+
+/// Machine-readable JSON Schema for `localdyno-strategy-v1` (consumed by AI agents & validators).
+pub fn strategy_v1_json_schema() -> serde_json::Value {
+    serde_json::json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://localdyno.dev/schemas/strategy-v1.json",
+        "title": "LocalDyno StrategyManifest (localdyno-strategy-v1)",
+        "type": "object",
+        "required": ["schema_version", "id", "version", "title", "plain_summary", "engineer_summary", "slot", "authors"],
+        "properties": {
+            "schema_version": { "const": STRATEGY_SCHEMA_VERSION },
+            "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$" },
+            "version": { "type": "string", "example": "1.0.0" },
+            "title": { "type": "string" },
+            "plain_summary": { "type": "string" },
+            "engineer_summary": { "type": "string" },
+            "slot": {
+                "type": "object",
+                "required": ["layer", "model_class", "task_domain", "compute_tier"],
+                "properties": {
+                    "layer": { "enum": ["proxy_dag", "sampling", "whitebox_hooks", "quant_recipe", "engine_kernel"] },
+                    "model_class": { "enum": ["universal", "moe_500b_plus", "moe_30b_a3b", "dense_7b_32b", "dual_rig_heterogeneous"] },
+                    "task_domain": { "enum": ["science_mcq", "olympiad_math", "hard_coding", "tool_calling", "anti_sycophancy", "premise_safety", "long_context", "general"] },
+                    "compute_tier": { "enum": ["zero_extra_flops", "single_low", "two_to_three_x", "multi_call_heavy", "dual_rig"] }
+                }
+            },
+            "authors": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "required": ["name", "github"],
+                    "properties": {
+                        "name": { "type": "string" },
+                        "github": { "type": "string" },
+                        "x_handle": { "type": "string" },
+                        "role": { "enum": ["author", "reproducer", "validator", "maintainer"] }
+                    }
+                }
+            },
+            "conflicts_with": { "type": "array", "items": { "type": "string" } },
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "lineage": {
+                "type": "object",
+                "properties": {
+                    "is_zombie_synergy": { "type": "boolean" },
+                    "derived_from": { "type": "array", "items": { "type": "string" } },
+                    "combinator": { "type": "string" },
+                    "mechanism": { "type": "string" }
+                }
+            },
+            "dag": {
+                "type": "object",
+                "description": "Required when slot.layer == 'proxy_dag'. Typed 8-op declarative DAG executed natively in Rust.",
+                "required": ["output", "nodes"],
+                "properties": {
+                    "output": { "type": "string" },
+                    "nodes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "required": ["id", "op"],
+                            "properties": {
+                                "id": { "type": "string" },
+                                "op": { "enum": ["chat_call", "parallel", "stream_watch", "detox_relay", "blind_judge", "same_ctx_verify", "vote", "select"] }
+                            }
+                        }
+                    }
+                }
+            },
+            "layer_params": {
+                "type": "object",
+                "description": "Structured parameters for non-proxy layers (engine_kernel, quant_recipe, whitebox_hooks, sampling)."
+            }
+        }
+    })
+}
+
+/// Machine-readable JSON Schema for `localdyno-receipt-v1` (consumed by AI agents & validators).
+pub fn receipt_v1_json_schema() -> serde_json::Value {
+    serde_json::json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://localdyno.dev/schemas/receipt-v1.json",
+        "title": "LocalDyno Receipt (localdyno-receipt-v1)",
+        "type": "object",
+        "required": ["schema_version", "receipt_id", "strategy_id", "created_at", "submitter", "fingerprint", "benchmark"],
+        "properties": {
+            "schema_version": { "const": RECEIPT_SCHEMA_VERSION },
+            "receipt_id": { "type": "string" },
+            "strategy_id": { "type": "string" },
+            "strategy_sha256": { "type": "string" },
+            "created_at": { "type": "string", "format": "date-time" },
+            "is_reproduction": { "type": "boolean" },
+            "verification_level": { "enum": ["item_verified", "legacy_summary"] },
+            "submitter": {
+                "type": "object",
+                "required": ["name", "github"],
+                "properties": {
+                    "name": { "type": "string" },
+                    "github": { "type": "string" },
+                    "x_handle": { "type": "string" },
+                    "role": { "enum": ["author", "reproducer", "validator", "maintainer"] }
+                }
+            },
+            "fingerprint": {
+                "type": "object",
+                "required": ["engine", "model_id", "hardware_chip"],
+                "properties": {
+                    "engine": { "type": "string" },
+                    "engine_version": { "type": "string" },
+                    "model_id": { "type": "string" },
+                    "secondary_model_id": { "type": "string" },
+                    "quant_format": { "type": "string" },
+                    "hardware_chip": { "type": "string" },
+                    "patch_stack": { "type": "string" },
+                    "temperature": { "type": "number" },
+                    "seed": { "type": "integer" }
+                }
+            },
+            "benchmark": {
+                "type": "object",
+                "required": ["dataset_id", "baseline_arm", "candidate_arm"],
+                "properties": {
+                    "dataset_id": { "type": "string" },
+                    "split": { "type": "string" },
+                    "metric_kind": { "type": "string" },
+                    "baseline_arm": { "type": "string" },
+                    "candidate_arm": { "type": "string" }
+                }
+            },
+            "negative_controls": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["name", "passed", "detail"],
+                    "properties": {
+                        "name": { "type": "string" },
+                        "passed": { "type": "boolean" },
+                        "detail": { "type": "string" }
+                    }
+                }
+            },
+            "items": {
+                "type": "array",
+                "description": "Paired per-item A-vs-B binary outcomes. Required for item_verified receipts; LocalDyno recomputes exact McNemar p, Wilson 95% CI, cap-guard, and Verdict from items.",
+                "items": {
+                    "type": "object",
+                    "required": ["id", "baseline_ok", "candidate_ok"],
+                    "properties": {
+                        "id": { "type": "string" },
+                        "domain": { "type": "string" },
+                        "baseline_ok": { "type": "boolean" },
+                        "candidate_ok": { "type": "boolean" },
+                        "baseline_tok": { "type": "integer" },
+                        "candidate_tok": { "type": "integer" },
+                        "baseline_trunc": { "type": "boolean" },
+                        "candidate_trunc": { "type": "boolean" },
+                        "baseline_ms": { "type": "integer" },
+                        "candidate_ms": { "type": "integer" }
+                    }
+                }
+            },
+            "notes": { "type": "string" }
+        }
+    })
+}

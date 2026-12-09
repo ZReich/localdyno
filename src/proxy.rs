@@ -6,7 +6,10 @@ use crate::openai::{
 };
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot, detect_local_hardware, HardwareProfile};
-use crate::schema::{CallParams, ComputeTier, ModelClass, TaskDomain};
+use crate::schema::{
+    receipt_v1_json_schema, strategy_v1_json_schema, CallParams, ComputeTier, ModelClass,
+    TaskDomain,
+};
 use crate::sync::{audit_submission, sync_registry};
 use anyhow::Result;
 use axum::extract::State;
@@ -91,6 +94,9 @@ impl ProxyState {
 pub fn build_router(state: ProxyState) -> Router {
     Router::new()
         .route("/", get(hub_ui_handler))
+        .route("/llms.txt", get(llms_txt_handler))
+        .route("/schemas/strategy-v1.json", get(strategy_schema_handler))
+        .route("/schemas/receipt-v1.json", get(receipt_schema_handler))
         .route("/data/hub.json", get(hub_json_handler))
         .route("/assets/logo.png", get(logo_asset_handler))
         .route("/health", get(health_handler))
@@ -107,6 +113,27 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/v1/chat/completions", post(chat_completions_handler))
         .layer(CorsLayer::permissive())
         .with_state(state)
+}
+
+async fn llms_txt_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let path = state.registry.read().await.root.join("docs").join("llms.txt");
+    match std::fs::read_to_string(&path) {
+        Ok(text) => (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+            text,
+        )
+            .into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, "docs/llms.txt not found").into_response(),
+    }
+}
+
+async fn strategy_schema_handler() -> impl IntoResponse {
+    Json(strategy_v1_json_schema())
+}
+
+async fn receipt_schema_handler() -> impl IntoResponse {
+    Json(receipt_v1_json_schema())
 }
 
 async fn logo_asset_handler(State(state): State<ProxyState>) -> impl IntoResponse {

@@ -2,6 +2,7 @@ use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
 use localdyno::composer::compose_model_stack;
 use localdyno::lab::{run_reproduce, run_zombie_sweep, LabConfig};
+use localdyno::mcp::{handle_mcp_request, run_mcp_stdio};
 use localdyno::mock_server::start_mock_openai_server;
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
 use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyState};
@@ -28,6 +29,10 @@ struct Cli {
     /// Path to LocalDyno repository root (containing registry/, prompts/, docs/)
     #[arg(long, global = true, default_value = ".")]
     registry: PathBuf,
+
+    /// Emit pure machine-readable JSON to stdout (ideal for AI agents: Claude Code, Antigravity, Codex, OpenCode)
+    #[arg(long, global = true, default_value_t = false)]
+    json: bool,
 
     #[command(subcommand)]
     command: Commands,
@@ -126,6 +131,12 @@ enum Commands {
 
     /// Run a zero-GPU end-to-end verification against an in-process mock OpenAI SSE server
     SelfTest,
+
+    /// Start the built-in pure-Rust MCP (Model Context Protocol) JSON-RPC 2.0 server over stdio
+    Mcp,
+
+    /// Print ready-to-paste setup snippets & prompt to connect Claude Code, Antigravity, Codex, or OpenCode
+    AgentInit,
 }
 
 #[derive(Subcommand, Debug)]
@@ -212,6 +223,7 @@ enum LabAction {
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
         .with_env_filter(
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
         )
@@ -219,37 +231,62 @@ async fn main() -> Result<()> {
         .init();
 
     let cli = Cli::parse();
+    let json_out = cli.json;
 
     match cli.command {
         Commands::Validate { strict } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
-            println!(
-                "LocalDyno Validation: {} strategies, {} receipts, {} legacy entries checked",
-                report.strategies_checked, report.receipts_checked, report.legacy_entries_checked
-            );
-            println!(
-                "Summary: {} active Champions across {} slots | {} Verified Wins | {} Domain Splits | {} Honest Kills | {} Zombie Synergies",
-                loaded.hub.meta.active_champions,
-                loaded.hub.meta.total_slots,
-                loaded.hub.meta.verified_wins,
-                loaded.hub.meta.domain_splits,
-                loaded.hub.meta.honest_kills,
-                loaded.hub.meta.zombie_synergies
-            );
-            for w in &report.warnings {
-                eprintln!("  WARN: {w}");
+            let pass = report.is_ok() && (!strict || report.warnings.is_empty());
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "pass": pass,
+                        "strict": strict,
+                        "strategies_checked": report.strategies_checked,
+                        "receipts_checked": report.receipts_checked,
+                        "legacy_entries_checked": report.legacy_entries_checked,
+                        "warnings": report.warnings,
+                        "errors": report.errors,
+                        "meta": loaded.hub.meta,
+                    }))?
+                );
+                if !pass {
+                    return Err(anyhow!(
+                        "validation failed with {} errors, {} warnings",
+                        report.errors.len(),
+                        report.warnings.len()
+                    ));
+                }
+            } else {
+                println!(
+                    "LocalDyno Validation: {} strategies, {} receipts, {} legacy entries checked",
+                    report.strategies_checked, report.receipts_checked, report.legacy_entries_checked
+                );
+                println!(
+                    "Summary: {} active Champions across {} slots | {} Verified Wins | {} Domain Splits | {} Honest Kills | {} Zombie Synergies",
+                    loaded.hub.meta.active_champions,
+                    loaded.hub.meta.total_slots,
+                    loaded.hub.meta.verified_wins,
+                    loaded.hub.meta.domain_splits,
+                    loaded.hub.meta.honest_kills,
+                    loaded.hub.meta.zombie_synergies
+                );
+                for w in &report.warnings {
+                    eprintln!("  WARN: {w}");
+                }
+                for e in &report.errors {
+                    eprintln!("  ERROR: {e}");
+                }
+                if !pass {
+                    return Err(anyhow!(
+                        "validation failed with {} errors, {} warnings",
+                        report.errors.len(),
+                        report.warnings.len()
+                    ));
+                }
+                println!("PASS: all schemas, DAGs, McNemar receipts, and privacy checks are clean.");
             }
-            for e in &report.errors {
-                eprintln!("  ERROR: {e}");
-            }
-            if !report.is_ok() || (strict && !report.warnings.is_empty()) {
-                return Err(anyhow!(
-                    "validation failed with {} errors, {} warnings",
-                    report.errors.len(),
-                    report.warnings.len()
-                ));
-            }
-            println!("PASS: all schemas, DAGs, McNemar receipts, and privacy checks are clean.");
         }
 
         Commands::BuildIndex { check } => {
@@ -307,44 +344,59 @@ async fn main() -> Result<()> {
             if !report.is_ok() {
                 return Err(anyhow!("registry has {} validation errors", report.errors.len()));
             }
-            println!("LocalDyno O(1) King-of-the-Hill Slot Table ({} slots):\n", loaded.hub.slots.len());
-            println!(
-                "{:<58} | {:<30} | {:>7} | {:>7} | {:>6}",
-                "SLOT (layer::model_class::domain::tier)", "CHAMPION", "ACC", "DELTA", "TOKx"
-            );
-            println!("{}", "-".repeat(120));
-            for s in &loaded.hub.slots {
-                let champ = s.champion_id.as_deref().unwrap_or("(no champion)");
-                let acc = s
-                    .champion_acc
-                    .map(|a| format!("{:.1}%", a * 100.0))
-                    .unwrap_or_else(|| "-".into());
-                let delta = s
-                    .champion_delta_pp
-                    .map(|d| format!("{:+.1}pp", d))
-                    .unwrap_or_else(|| "-".into());
-                let tok = s
-                    .champion_tok_ratio
-                    .map(|t| format!("{:.2}x", t))
-                    .unwrap_or_else(|| "-".into());
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "dispatch_complexity": "O(1)",
+                        "meta": loaded.hub.meta,
+                        "slots": loaded.hub.slots,
+                    }))?
+                );
+            } else {
+                println!("LocalDyno O(1) King-of-the-Hill Slot Table ({} slots):\n", loaded.hub.slots.len());
                 println!(
                     "{:<58} | {:<30} | {:>7} | {:>7} | {:>6}",
-                    s.slot_id, champ, acc, delta, tok
+                    "SLOT (layer::model_class::domain::tier)", "CHAMPION", "ACC", "DELTA", "TOKx"
                 );
+                println!("{}", "-".repeat(120));
+                for s in &loaded.hub.slots {
+                    let champ = s.champion_id.as_deref().unwrap_or("(no champion)");
+                    let acc = s
+                        .champion_acc
+                        .map(|a| format!("{:.1}%", a * 100.0))
+                        .unwrap_or_else(|| "-".into());
+                    let delta = s
+                        .champion_delta_pp
+                        .map(|d| format!("{:+.1}pp", d))
+                        .unwrap_or_else(|| "-".into());
+                    let tok = s
+                        .champion_tok_ratio
+                        .map(|t| format!("{:.2}x", t))
+                        .unwrap_or_else(|| "-".into());
+                    println!(
+                        "{:<58} | {:<30} | {:>7} | {:>7} | {:>6}",
+                        s.slot_id, champ, acc, delta, tok
+                    );
+                }
             }
         }
 
         Commands::Sync { hub_url } => {
             let (loaded, outcome) = sync_registry(&cli.registry, hub_url.as_deref()).await?;
             let _ = write_hub_index(&cli.registry, &loaded.hub)?;
-            println!(
-                "Synced LocalDyno registry from {} -> {} strategies, {} active Champions, {} receipts ({} files refreshed)",
-                outcome.source,
-                outcome.strategies_loaded,
-                outcome.active_champions,
-                outcome.receipts_loaded,
-                outcome.updated_files
-            );
+            if json_out {
+                println!("{}", serde_json::to_string_pretty(&outcome)?);
+            } else {
+                println!(
+                    "Synced LocalDyno registry from {} -> {} strategies, {} active Champions, {} receipts ({} files refreshed)",
+                    outcome.source,
+                    outcome.strategies_loaded,
+                    outcome.active_champions,
+                    outcome.receipts_loaded,
+                    outcome.updated_files
+                );
+            }
         }
 
         Commands::Submit {
@@ -358,15 +410,19 @@ async fn main() -> Result<()> {
                 receipt.as_deref(),
                 open_pr,
             )?;
-            println!("PASS: submission validated & staged cleanly.");
-            println!("PR Title: {}", audit.pr_title);
-            if !audit.cross_check_findings.is_empty() {
-                println!("Cross-Check Audit ({} notes):", audit.cross_check_findings.len());
-                for f in &audit.cross_check_findings {
-                    println!("  [{}] {} vs {}: {}", f.severity.to_uppercase(), f.strategy_a, f.strategy_b, f.detail);
+            if json_out {
+                println!("{}", serde_json::to_string_pretty(&audit)?);
+            } else {
+                println!("PASS: submission validated & staged cleanly.");
+                println!("PR Title: {}", audit.pr_title);
+                if !audit.cross_check_findings.is_empty() {
+                    println!("Cross-Check Audit ({} notes):", audit.cross_check_findings.len());
+                    for f in &audit.cross_check_findings {
+                        println!("  [{}] {} vs {}: {}", f.severity.to_uppercase(), f.strategy_a, f.strategy_b, f.detail);
+                    }
                 }
+                println!("\n{}", audit.pr_body_markdown);
             }
-            println!("\n{}", audit.pr_body_markdown);
         }
 
         Commands::Tune {
@@ -400,23 +456,33 @@ async fn main() -> Result<()> {
             let hw = detect_local_hardware();
             let rig = build_rig_snapshot(&loaded, &client, &hw, &ComputeTier::TwoToThreeX, &HashMap::new()).await;
             let stack = compose_model_stack(&loaded, &rig);
-            println!("LocalDyno 5-Layer Composed Stack for {} ({}):", stack.model_id, stack.engine);
-            println!("Summary: {}\n", stack.cross_check_summary);
-            println!("[LIVE IN PROXY — executed automatically by `localdyno serve`]");
-            for r in &stack.live_proxy_layers {
-                println!("  {:<32} | {:<18} | {:?} — {}", r.strategy_id, r.layer.to_string(), r.cross_check, r.cross_check_reason);
-            }
-            println!("\n[ENGINE / QUANT / WHITE-BOX — applied at model launch or offline weight prep]");
-            for r in &stack.engine_weight_layers {
-                println!("  {:<32} | {:<18} | {:?} — {}", r.strategy_id, r.layer.to_string(), r.cross_check, r.cross_check_reason);
-            }
-            if !stack.collisions.is_empty() {
-                println!("\n[CROSS-CHECK COLLISIONS & ADVISORIES]");
-                for c in &stack.collisions {
-                    println!("  [{}] {} <-> {}: {}", c.severity.to_uppercase(), c.strategy_a, c.strategy_b, c.detail);
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "rig": rig,
+                        "stack": stack,
+                    }))?
+                );
+            } else {
+                println!("LocalDyno 5-Layer Composed Stack for {} ({}):", stack.model_id, stack.engine);
+                println!("Summary: {}\n", stack.cross_check_summary);
+                println!("[LIVE IN PROXY — executed automatically by `localdyno serve`]");
+                for r in &stack.live_proxy_layers {
+                    println!("  {:<32} | {:<18} | {:?} — {}", r.strategy_id, r.layer.to_string(), r.cross_check, r.cross_check_reason);
                 }
+                println!("\n[ENGINE / QUANT / WHITE-BOX — applied at model launch or offline weight prep]");
+                for r in &stack.engine_weight_layers {
+                    println!("  {:<32} | {:<18} | {:?} — {}", r.strategy_id, r.layer.to_string(), r.cross_check, r.cross_check_reason);
+                }
+                if !stack.collisions.is_empty() {
+                    println!("\n[CROSS-CHECK COLLISIONS & ADVISORIES]");
+                    for c in &stack.collisions {
+                        println!("  [{}] {} <-> {}: {}", c.severity.to_uppercase(), c.strategy_a, c.strategy_b, c.detail);
+                    }
+                }
+                println!("\nRecommended launch:\n  {}", stack.recommended_cli_launch);
             }
-            println!("\nRecommended launch:\n  {}", stack.recommended_cli_launch);
         }
 
         Commands::Serve {
@@ -540,19 +606,38 @@ async fn main() -> Result<()> {
                 let results =
                     run_reproduce(&loaded, &cfg, strategy.as_deref(), dom.as_ref(), eval_pack.as_deref())
                         .await?;
-                println!("\nLocalDyno Reproduction Dyno Sheet ({} runs):", results.len());
-                for r in results {
-                    println!(
-                        "  {:<32} | base {:5.1}% -> cand {:5.1}% ({:+5.1}pp, p={:.4}) | {:.2}x tok | {:?} -> {}",
-                        r.strategy_id,
-                        r.baseline_acc * 100.0,
-                        r.candidate_acc * 100.0,
-                        r.delta_pp,
-                        r.mcnemar_p,
-                        r.tok_ratio,
-                        r.verdict,
-                        r.receipt_path.display()
-                    );
+                if json_out {
+                    let rows: Vec<_> = results
+                        .iter()
+                        .map(|r| {
+                            serde_json::json!({
+                                "strategy_id": r.strategy_id,
+                                "receipt_path": r.receipt_path,
+                                "baseline_acc": r.baseline_acc,
+                                "candidate_acc": r.candidate_acc,
+                                "delta_pp": r.delta_pp,
+                                "mcnemar_p": r.mcnemar_p,
+                                "tok_ratio": r.tok_ratio,
+                                "verdict": r.verdict,
+                            })
+                        })
+                        .collect();
+                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "runs": rows }))?);
+                } else {
+                    println!("\nLocalDyno Reproduction Dyno Sheet ({} runs):", results.len());
+                    for r in results {
+                        println!(
+                            "  {:<32} | base {:5.1}% -> cand {:5.1}% ({:+5.1}pp, p={:.4}) | {:.2}x tok | {:?} -> {}",
+                            r.strategy_id,
+                            r.baseline_acc * 100.0,
+                            r.candidate_acc * 100.0,
+                            r.delta_pp,
+                            r.mcnemar_p,
+                            r.tok_ratio,
+                            r.verdict,
+                            r.receipt_path.display()
+                        );
+                    }
                 }
             }
 
@@ -602,29 +687,61 @@ async fn main() -> Result<()> {
                     max_tok_ratio,
                 )
                 .await?;
-                println!(
-                    "\nLocalDyno Zombie-Synergy Sweep: {} combos tested | {} conflicts skipped | {} pruned @ pilot | {} Stage-2 confirmed | {} DISCOVERIES!",
-                    report.combos_considered,
-                    report.skipped_conflicts,
-                    report.pruned_at_pilot,
-                    report.confirmed_stage2,
-                    report.discoveries.len()
-                );
-                for d in report.discoveries {
+                if json_out {
+                    let disc: Vec<_> = report
+                        .discoveries
+                        .iter()
+                        .map(|d| {
+                            serde_json::json!({
+                                "strategy_id": d.strategy_id,
+                                "parent_a": d.parent_a,
+                                "parent_b": d.parent_b,
+                                "combinator": d.combinator,
+                                "baseline_acc": d.baseline_acc,
+                                "candidate_acc": d.candidate_acc,
+                                "delta_pp": d.delta_pp,
+                                "mcnemar_p": d.mcnemar_p,
+                                "tok_ratio": d.tok_ratio,
+                                "strategy_path": d.strategy_path,
+                                "receipt_path": d.receipt_path,
+                            })
+                        })
+                        .collect();
                     println!(
-                        "  ZOMBIE WIN: {} ({} + {} via {}) -> {:5.1}% vs {:5.1}% ({:+5.1}pp, p={:.4}, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
-                        d.strategy_id,
-                        d.parent_a,
-                        d.parent_b,
-                        d.combinator,
-                        d.candidate_acc * 100.0,
-                        d.baseline_acc * 100.0,
-                        d.delta_pp,
-                        d.mcnemar_p,
-                        d.tok_ratio,
-                        d.strategy_path.display(),
-                        d.receipt_path.display()
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "combos_considered": report.combos_considered,
+                            "skipped_conflicts": report.skipped_conflicts,
+                            "pruned_at_pilot": report.pruned_at_pilot,
+                            "confirmed_stage2": report.confirmed_stage2,
+                            "discoveries": disc,
+                        }))?
                     );
+                } else {
+                    println!(
+                        "\nLocalDyno Zombie-Synergy Sweep: {} combos tested | {} conflicts skipped | {} pruned @ pilot | {} Stage-2 confirmed | {} DISCOVERIES!",
+                        report.combos_considered,
+                        report.skipped_conflicts,
+                        report.pruned_at_pilot,
+                        report.confirmed_stage2,
+                        report.discoveries.len()
+                    );
+                    for d in report.discoveries {
+                        println!(
+                            "  ZOMBIE WIN: {} ({} + {} via {}) -> {:5.1}% vs {:5.1}% ({:+5.1}pp, p={:.4}, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
+                            d.strategy_id,
+                            d.parent_a,
+                            d.parent_b,
+                            d.combinator,
+                            d.candidate_acc * 100.0,
+                            d.baseline_acc * 100.0,
+                            d.delta_pp,
+                            d.mcnemar_p,
+                            d.tok_ratio,
+                            d.strategy_path.display(),
+                            d.receipt_path.display()
+                        );
+                    }
                 }
             }
         },
@@ -632,8 +749,72 @@ async fn main() -> Result<()> {
         Commands::SelfTest => {
             run_self_test(&cli.registry).await?;
         }
+
+        Commands::Mcp => {
+            run_mcp_stdio(&cli.registry).await?;
+        }
+
+        Commands::AgentInit => {
+            print_agent_init(&cli.registry, json_out)?;
+        }
     }
 
+    Ok(())
+}
+
+fn print_agent_init(registry_root: &PathBuf, json_out: bool) -> Result<()> {
+    let abs = fs::canonicalize(registry_root).unwrap_or_else(|_| registry_root.clone());
+    let root_str = abs.to_string_lossy().to_string();
+    let claude_cmd = format!(
+        "claude mcp add localdyno -- localdyno mcp --registry \"{}\"",
+        root_str
+    );
+    let antigravity_mcp = serde_json::json!({
+        "mcpServers": {
+            "localdyno": {
+                "command": "localdyno",
+                "args": ["mcp", "--registry", root_str]
+            }
+        }
+    });
+    let agent_prompt = "Connect to the LocalDyno MCP server (or read skills/localdyno/SKILL.md and docs/llms.txt). 1) Inspect my local model & GPUs via `localdyno_rig_and_stack` (or `localdyno --json tune --upstream <URL>`). 2) Run paired A-vs-B Champion reproduction or a Kill+Kill Zombie-Synergy sweep against my local endpoint. 3) Validate the receipt with `localdyno_validate_submission` (exact McNemar p, Speed-vs-Quality Guard, zero PII). 4) Stage and open a PR with `localdyno_submit` (or `localdyno submit --open-pr`).";
+
+    if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "registry": root_str,
+                "claude_code_mcp_add": claude_cmd,
+                "mcp_config": antigravity_mcp,
+                "skill_path": "skills/localdyno/SKILL.md",
+                "llms_txt": "/llms.txt",
+                "schemas": ["/schemas/strategy-v1.json", "/schemas/receipt-v1.json"],
+                "mcp_tools": [
+                    "localdyno_list_slots",
+                    "localdyno_rig_and_stack",
+                    "localdyno_validate_submission",
+                    "localdyno_reproduce_champion",
+                    "localdyno_zombie_sweep",
+                    "localdyno_submit",
+                    "localdyno_sync_hub"
+                ],
+                "starter_prompt": agent_prompt,
+            }))?
+        );
+    } else {
+        println!("=== LocalDyno AI Agent Setup (Claude Code · Antigravity · Codex · OpenCode) ===\n");
+        println!("1) Claude Code MCP (1 command):");
+        println!("   {claude_cmd}\n");
+        println!("2) Antigravity / Cursor / Windsurf MCP config (`mcp_config.json`):");
+        println!("{}\n", serde_json::to_string_pretty(&antigravity_mcp)?);
+        println!("3) Agent Skill & Machine Guide:");
+        println!("   Skill:   skills/localdyno/SKILL.md");
+        println!("   Repo:    AGENTS.md & CLAUDE.md");
+        println!("   HTTP:    GET /llms.txt, GET /schemas/strategy-v1.json, GET /schemas/receipt-v1.json");
+        println!("   CLI:     Add `--json` to any command (`localdyno --json slots`, `localdyno --json tune`, `localdyno --json submit`)\n");
+        println!("4) Paste this prompt into your AI Agent:");
+        println!("   \"{agent_prompt}\"");
+    }
     Ok(())
 }
 
@@ -776,6 +957,62 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         .await?;
     if !logo_resp.status().is_success() {
         return Err(anyhow!("GET /assets/logo.png returned HTTP {}", logo_resp.status()));
+    }
+    let llms_resp = http
+        .get(format!("http://{proxy_addr}/llms.txt"))
+        .send()
+        .await?;
+    if !llms_resp.status().is_success() {
+        return Err(anyhow!("GET /llms.txt returned HTTP {}", llms_resp.status()));
+    }
+    let strat_schema: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/schemas/strategy-v1.json"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if strat_schema["properties"]["schema_version"]["const"] != "localdyno-strategy-v1" {
+        return Err(anyhow!("GET /schemas/strategy-v1.json returned unexpected schema"));
+    }
+    let rec_schema: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/schemas/receipt-v1.json"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if rec_schema["properties"]["schema_version"]["const"] != "localdyno-receipt-v1" {
+        return Err(anyhow!("GET /schemas/receipt-v1.json returned unexpected schema"));
+    }
+    // Verify built-in pure-Rust MCP JSON-RPC dispatcher end-to-end
+    let mcp_init = handle_mcp_request(registry_root, "initialize", &serde_json::json!({})).await?;
+    if mcp_init["serverInfo"]["name"] != "localdyno" {
+        return Err(anyhow!("MCP initialize failed: {mcp_init}"));
+    }
+    let mcp_tools = handle_mcp_request(registry_root, "tools/list", &serde_json::json!({})).await?;
+    if mcp_tools["tools"].as_array().map(|a| a.len()).unwrap_or(0) < 7 {
+        return Err(anyhow!("MCP tools/list expected >= 7 tools: {mcp_tools}"));
+    }
+    let mcp_slots = handle_mcp_request(
+        registry_root,
+        "tools/call",
+        &serde_json::json!({ "name": "localdyno_list_slots", "arguments": {} }),
+    )
+    .await?;
+    if mcp_slots["content"][0]["text"].as_str().unwrap_or("").is_empty() {
+        return Err(anyhow!("MCP localdyno_list_slots returned empty content"));
+    }
+    let mcp_stack = handle_mcp_request(
+        registry_root,
+        "tools/call",
+        &serde_json::json!({ "name": "localdyno_rig_and_stack", "arguments": { "upstream": "mock" } }),
+    )
+    .await?;
+    if !mcp_stack["content"][0]["text"]
+        .as_str()
+        .unwrap_or("")
+        .contains("live_proxy_layers")
+    {
+        return Err(anyhow!("MCP localdyno_rig_and_stack missing live_proxy_layers"));
     }
 
     // 3b. Verify O(1) Champion routing on Science MCQ (WILD-A6)

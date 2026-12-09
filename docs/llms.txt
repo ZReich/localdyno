@@ -1,0 +1,74 @@
+# LocalDyno — llms.txt
+
+> Community-Verified Local AI Strategy Hub, O(1) Smart Inference Proxy, 5-Layer Cross-Check Composer, and Kill+Kill Zombie-Synergy Auto-Lab.
+> Single fast Rust binary (`localdyno`). Built to be operated natively by AI agents (Claude Code, Antigravity, Codex, OpenCode).
+
+## Machine-Readable Endpoints (when `localdyno serve` is running)
+
+- `/llms.txt`: This agent guide.
+- `/schemas/strategy-v1.json`: JSON Schema for declarative `localdyno-strategy-v1` YAML/JSON strategy manifests.
+- `/schemas/receipt-v1.json`: JSON Schema for paired A-vs-B `localdyno-receipt-v1` JSON receipts.
+- `/data/hub.json`: Full verified registry index (active Champions, Verified Wins, Domain Splits, Honest Kills, Zombie Synergies, 4-axis O(1) slots, Contributors, 203-entry Silicon Ledger).
+- `/dyno/rig`: Live detected local GPUs, probed upstream model(s), inferred ModelClass, and active domain-to-Champion pairing table.
+- `/dyno/stack`: Full 5-layer composed stack (`live_proxy_layers` vs `engine_weight_layers`), pairwise collision audit, and bidirectional Speed-vs-Quality Guard results.
+- `/dyno/slots`: O(1) 4-axis King-of-the-Hill Champion dispatch table.
+- `POST /dyno/validate-upload`: JSON `{ "strategy_yaml"?, "receipt_json"? }` -> instant schema, McNemar p, Wilson 95% CI, privacy, and Champion cross-check audit.
+- `POST /dyno/sync`: JSON `{ "hub_url"? }` -> staged validation & zero-downtime Champion hot-reload.
+- `POST /v1/chat/completions`: Drop-in OpenAI-compatible smart inference proxy (supports `X-Dyno-Domain`, `X-Dyno-Strategy`, `X-Dyno-Tier`, `X-Dyno-Trace: 1`, `X-Dyno-Bypass: 1`, and `model@strategy_id`).
+
+## Native MCP Server (Zero External Dependencies)
+
+Start via stdio JSON-RPC 2.0:
+```
+localdyno mcp --registry .
+```
+
+Tools:
+- `localdyno_list_slots(layer?, domain?)`
+- `localdyno_rig_and_stack(upstream, model?, secondary?, secondary_model?)`
+- `localdyno_validate_submission(strategy_yaml?, receipt_json?)`
+- `localdyno_reproduce_champion(endpoint, strategy_id?, domain?, model?, engine?, chip?, quant?, submitter_github?, submitter_name?, out_dir?)`
+- `localdyno_zombie_sweep(endpoint, domain, include_proven?, pilot_n?, max_combos?, submitter_github?, out_dir?)`
+- `localdyno_submit(strategy_path?, receipt_path?, open_pr?)`
+- `localdyno_sync_hub(hub_url?)`
+
+Resources:
+- `localdyno://llms.txt`
+- `localdyno://hub.json`
+- `localdyno://schemas/strategy-v1.json`
+- `localdyno://schemas/receipt-v1.json`
+
+## CLI Commands (All Support Global `--json`)
+
+- `localdyno --json slots`
+- `localdyno --json tune --upstream <http://host:port/v1 | mock>`
+- `localdyno --json validate --strict`
+- `localdyno --json lab reproduce --endpoint <URL> --domain <domain> --submitter-github <handle>`
+- `localdyno --json lab zombie-sweep --endpoint <URL> --domain <domain> --submitter-github <handle>`
+- `localdyno --json submit --strategy <file.yaml> --receipt <file.json> [--open-pr]`
+- `localdyno --json sync [--hub-url <URL>]`
+- `localdyno --json agent-init`
+
+## Exact Enum Values (Strict)
+
+- `slot.layer`: `proxy_dag` | `sampling` | `whitebox_hooks` | `quant_recipe` | `engine_kernel`
+- `slot.model_class`: `universal` | `moe_500b_plus` | `moe_30b_a3b` | `dense_7b_32b` | `dual_rig_heterogeneous`
+- `slot.task_domain`: `science_mcq` | `olympiad_math` | `hard_coding` | `tool_calling` | `anti_sycophancy` | `premise_safety` | `long_context` | `general`
+- `slot.compute_tier`: `zero_extra_flops` | `single_low` | `two_to_three_x` | `multi_call_heavy` | `dual_rig`
+- `dag.nodes[].op`: `chat_call` | `parallel` | `stream_watch` | `detox_relay` | `blind_judge` | `same_ctx_verify` | `vote` | `select`
+- `verification_level`: `item_verified` | `legacy_summary`
+
+## Mandatory Rules for Automated Submissions
+
+1. Submit BOTH Verified Wins AND Honest Kills — Kills power the Zombie-Synergy (Kill + Kill = Win) hunter.
+2. Always include paired per-item binary outcomes (`items[]`) so LocalDyno can independently verify McNemar p, Wilson 95% CI, token ratio, and truncation cap-guard.
+3. Never include home directory paths, usernames, LAN/Tailscale IPs, or tokens (hard CI privacy error).
+4. Declare known incompatibilities in `conflicts_with`.
+5. Run `localdyno validate --strict` and `localdyno build-index --check` before opening a PR.
+
+## Links in Repo
+
+- Agent Skill: `skills/localdyno/SKILL.md`
+- Agent Instructions: `AGENTS.md`, `CLAUDE.md`
+- Contributing Guide: `CONTRIBUTING.md`
+- Attribution & Prior Art: `CREDITS.md`

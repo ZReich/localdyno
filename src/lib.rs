@@ -2,6 +2,7 @@ pub mod composer;
 pub mod dag;
 pub mod evals;
 pub mod lab;
+pub mod mcp;
 pub mod mock_server;
 pub mod openai;
 pub mod privacy;
