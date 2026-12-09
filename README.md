@@ -81,9 +81,19 @@ localdyno lab zombie-sweep \
   --out-dir local_runs/zombies
 ```
 
-### 3. Validate & Rebuild the Static Hub
+### 3. Compose Full 5-Layer Stack, Sync Proxy & Submit via PR
 
 ```bash
+# Audit & compose ALL 5 layers (live proxy DAGs + engine/quant/whitebox + collision checks):
+localdyno tune --upstream http://127.0.0.1:8890/v1 --secondary http://127.0.0.1:8895/v1
+
+# Hot-sync the latest verified Champions from the community hub (or pass --auto-sync-secs to `serve`):
+localdyno sync --hub-url https://raw.githubusercontent.com/ZReich/localdyno/main
+
+# Validate, cross-check against incumbent Champions, rebuild hub.json, and open a GitHub PR:
+localdyno submit --strategy local_runs/zombies/my-win.yaml --receipt local_runs/zombies/receipt.json --open-pr
+
+# Manual CI checks:
 localdyno validate --strict
 localdyno slots
 localdyno build-index

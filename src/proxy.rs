@@ -1,3 +1,4 @@
+use crate::composer::compose_model_stack;
 use crate::dag::execute_strategy_dag;
 use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
@@ -6,9 +7,10 @@ use crate::openai::{
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot, detect_local_hardware, HardwareProfile};
 use crate::schema::{CallParams, ComputeTier, ModelClass, TaskDomain};
+use crate::sync::{audit_submission, sync_registry};
 use anyhow::Result;
 use axum::extract::State;
-use axum::http::{HeaderMap, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
@@ -54,11 +56,12 @@ pub struct ProxyMetrics {
 
 #[derive(Clone)]
 pub struct ProxyState {
-    pub registry: Arc<LoadedRegistry>,
+    pub registry: Arc<RwLock<LoadedRegistry>>,
     pub upstream: Arc<UpstreamClient>,
     pub hardware: Arc<HardwareProfile>,
     pub default_strategy: Option<String>,
     pub default_tier: ComputeTier,
+    pub hub_url: Option<String>,
     pub metrics: Arc<ProxyMetrics>,
     pub overrides: Arc<RwLock<HashMap<TaskDomain, String>>>,
     pub events: Arc<RwLock<VecDeque<LiveRouteEvent>>>,
@@ -72,11 +75,12 @@ impl ProxyState {
         default_tier: ComputeTier,
     ) -> Self {
         Self {
-            registry,
+            registry: Arc::new(RwLock::new((*registry).clone())),
             upstream,
             hardware: Arc::new(detect_local_hardware()),
             default_strategy,
             default_tier,
+            hub_url: None,
             metrics: Arc::new(ProxyMetrics::default()),
             overrides: Arc::new(RwLock::new(HashMap::new())),
             events: Arc::new(RwLock::new(VecDeque::with_capacity(64))),
@@ -88,8 +92,12 @@ pub fn build_router(state: ProxyState) -> Router {
     Router::new()
         .route("/", get(hub_ui_handler))
         .route("/data/hub.json", get(hub_json_handler))
+        .route("/assets/logo.png", get(logo_asset_handler))
         .route("/health", get(health_handler))
         .route("/dyno/rig", get(rig_handler))
+        .route("/dyno/stack", get(stack_handler))
+        .route("/dyno/sync", post(sync_handler))
+        .route("/dyno/validate-upload", post(validate_upload_handler))
         .route("/dyno/events", get(events_handler))
         .route("/dyno/override", post(override_handler))
         .route("/dyno/test", post(live_test_handler))
@@ -101,10 +109,25 @@ pub fn build_router(state: ProxyState) -> Router {
         .with_state(state)
 }
 
+async fn logo_asset_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let root = state.registry.read().await.root.clone();
+    let path = root.join("docs").join("assets").join("logo.png");
+    match std::fs::read(&path) {
+        Ok(bytes) => (
+            StatusCode::OK,
+            [(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "public, max-age=3600")],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, "logo not found").into_response(),
+    }
+}
+
 async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     let overrides = state.overrides.read().await.clone();
+    let reg = state.registry.read().await.clone();
     let snap = build_rig_snapshot(
-        &state.registry,
+        &reg,
         &state.upstream,
         &state.hardware,
         &state.default_tier,
@@ -112,6 +135,66 @@ async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     )
     .await;
     Json(snap)
+}
+
+async fn stack_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let overrides = state.overrides.read().await.clone();
+    let reg = state.registry.read().await.clone();
+    let snap = build_rig_snapshot(
+        &reg,
+        &state.upstream,
+        &state.hardware,
+        &state.default_tier,
+        &overrides,
+    )
+    .await;
+    let stack = compose_model_stack(&reg, &snap);
+    Json(stack)
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct SyncReq {
+    hub_url: Option<String>,
+}
+
+async fn sync_handler(
+    State(state): State<ProxyState>,
+    body: Option<Json<SyncReq>>,
+) -> impl IntoResponse {
+    let root = state.registry.read().await.root.clone();
+    let url = body
+        .and_then(|b| b.0.hub_url)
+        .or_else(|| state.hub_url.clone());
+    match sync_registry(&root, url.as_deref()).await {
+        Ok((fresh, outcome)) => {
+            *state.registry.write().await = fresh;
+            (StatusCode::OK, Json(json!(outcome))).into_response()
+        }
+        Err(err) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({ "error": err.to_string(), "hot_reloaded": false })),
+        )
+            .into_response(),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct ValidateUploadReq {
+    strategy_yaml: Option<String>,
+    receipt_json: Option<String>,
+}
+
+async fn validate_upload_handler(
+    State(state): State<ProxyState>,
+    Json(body): Json<ValidateUploadReq>,
+) -> impl IntoResponse {
+    let reg = state.registry.read().await.clone();
+    let report = audit_submission(
+        &reg,
+        body.strategy_yaml.as_deref(),
+        body.receipt_json.as_deref(),
+    );
+    Json(report)
 }
 
 async fn events_handler(State(state): State<ProxyState>) -> impl IntoResponse {
@@ -151,7 +234,7 @@ async fn override_handler(
             ov.insert(dom.clone(), "passthrough".to_string());
         }
         Some(sid) => {
-            if !state.registry.manifests.contains_key(sid) {
+            if !state.registry.read().await.manifests.contains_key(sid) {
                 return (
                     StatusCode::BAD_REQUEST,
                     Json(json!({ "error": format!("unknown strategy '{sid}'") })),
@@ -163,8 +246,9 @@ async fn override_handler(
     }
     let snapshot_ov = ov.clone();
     drop(ov);
+    let reg = state.registry.read().await.clone();
     let snap = build_rig_snapshot(
-        &state.registry,
+        &reg,
         &state.upstream,
         &state.hardware,
         &state.default_tier,
@@ -253,7 +337,7 @@ async fn live_test_handler(
 }
 
 async fn hub_ui_handler(State(state): State<ProxyState>) -> impl IntoResponse {
-    let path = state.registry.root.join("docs").join("index.html");
+    let path = state.registry.read().await.root.join("docs").join("index.html");
     match std::fs::read_to_string(&path) {
         Ok(html) => Html(html).into_response(),
         Err(_) => (
@@ -265,7 +349,7 @@ async fn hub_ui_handler(State(state): State<ProxyState>) -> impl IntoResponse {
 }
 
 async fn hub_json_handler(State(state): State<ProxyState>) -> impl IntoResponse {
-    Json(state.registry.hub.clone())
+    Json(state.registry.read().await.hub.clone())
 }
 
 pub async fn serve_proxy(addr: SocketAddr, state: ProxyState) -> Result<()> {
@@ -277,18 +361,19 @@ pub async fn serve_proxy(addr: SocketAddr, state: ProxyState) -> Result<()> {
 }
 
 async fn health_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let reg = state.registry.read().await;
     Json(json!({
         "status": "ok",
         "service": "localdyno-proxy",
         "version": env!("CARGO_PKG_VERSION"),
-        "active_champions": state.registry.slot_champions.len(),
-        "proxy_strategies": state.registry.hub.meta.proxy_executable_strategies,
+        "active_champions": reg.slot_champions.len(),
+        "proxy_strategies": reg.hub.meta.proxy_executable_strategies,
     }))
 }
 
 async fn slots_handler(State(state): State<ProxyState>) -> impl IntoResponse {
-    let rows: Vec<_> = state
-        .registry
+    let reg = state.registry.read().await;
+    let rows: Vec<_> = reg
         .hub
         .slots
         .iter()
@@ -315,13 +400,14 @@ async fn slots_handler(State(state): State<ProxyState>) -> impl IntoResponse {
 }
 
 async fn status_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let reg = state.registry.read().await;
     Json(json!({
         "requests_total": state.metrics.requests_total.load(Ordering::Relaxed),
         "strategy_routed": state.metrics.strategy_routed.load(Ordering::Relaxed),
         "passthrough_total": state.metrics.passthrough_total.load(Ordering::Relaxed),
         "escalations_total": state.metrics.escalations_total.load(Ordering::Relaxed),
         "cancelled_branches_total": state.metrics.cancelled_branches_total.load(Ordering::Relaxed),
-        "active_champions": state.registry.slot_champions.keys().collect::<Vec<_>>(),
+        "active_champions": reg.slot_champions.keys().collect::<Vec<_>>(),
     }))
 }
 
@@ -353,7 +439,8 @@ async fn models_handler(State(state): State<ProxyState>) -> impl IntoResponse {
         .first()
         .cloned()
         .unwrap_or_else(|| "local".into());
-    for s in state.registry.hub.strategies.iter().filter(|s| s.executable_in_proxy) {
+    let reg = state.registry.read().await;
+    for s in reg.hub.strategies.iter().filter(|s| s.executable_in_proxy) {
         data.push(json!({
             "id": format!("{base_m}@{}", s.id),
             "object": "model",
@@ -422,11 +509,12 @@ async fn chat_completions_handler(
         .map(|s| s == "1" || s.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
 
+    let reg_snap = state.registry.read().await.clone();
     let (chosen_strategy, match_reason) = if bypass {
         (None, "explicit_bypass".to_string())
     } else if let Some(ref sid) = explicit_strategy {
         (
-            state.registry.resolve_strategy(Some(sid), None, None, None).cloned(),
+            reg_snap.resolve_strategy(Some(sid), None, None, None).cloned(),
             "explicit_header_or_alias".to_string(),
         )
     } else if let Some(ref dom) = domain {
@@ -436,14 +524,13 @@ async fn chat_completions_handler(
                 (None, "pinned_passthrough".to_string())
             } else {
                 (
-                    state.registry.resolve_strategy(Some(pinned), None, None, None).cloned(),
+                    reg_snap.resolve_strategy(Some(pinned), None, None, None).cloned(),
                     "pinned_override".to_string(),
                 )
             }
         } else {
             drop(ov_guard);
-            let m = state
-                .registry
+            let m = reg_snap
                 .resolve_strategy(
                     state.default_strategy.as_deref(),
                     Some(dom),
@@ -459,8 +546,7 @@ async fn chat_completions_handler(
             (m, reason)
         }
     } else {
-        let m = state
-            .registry
+        let m = reg_snap
             .resolve_strategy(state.default_strategy.as_deref(), None, Some(&tier), model_class.as_ref())
             .cloned();
         (m, "default_passthrough".to_string())
@@ -486,7 +572,7 @@ async fn chat_completions_handler(
             state.metrics.strategy_routed.fetch_add(1, Ordering::Relaxed);
             match execute_strategy_dag(
                 &manifest,
-                Arc::new(state.registry.frames.clone()),
+                Arc::new(reg_snap.frames.clone()),
                 state.upstream.clone(),
                 &req,
             )

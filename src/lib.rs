@@ -1,3 +1,4 @@
+pub mod composer;
 pub mod dag;
 pub mod evals;
 pub mod lab;
@@ -9,3 +10,4 @@ pub mod registry;
 pub mod rig;
 pub mod schema;
 pub mod stats;
+pub mod sync;

@@ -1,15 +1,20 @@
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
+use localdyno::composer::compose_model_stack;
 use localdyno::lab::{run_reproduce, run_zombie_sweep, LabConfig};
 use localdyno::mock_server::start_mock_openai_server;
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
 use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyState};
 use localdyno::registry::{validate_and_load, write_hub_index};
+use localdyno::rig::{build_rig_snapshot, detect_local_hardware};
 use localdyno::schema::{ComputeTier, TaskDomain};
+use localdyno::sync::{execute_cli_submit, sync_registry};
+use std::collections::HashMap;
 use std::fs;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
@@ -56,6 +61,44 @@ enum Commands {
         /// Default compute tier for O(1) Champion lookup (single_low | two_to_three_x | dual_rig)
         #[arg(long, default_value = "two_to_three_x")]
         default_tier: String,
+        /// Optional remote GitHub/HTTP hub URL for live Champion syncing (e.g. https://raw.githubusercontent.com/ZReich/localdyno/main)
+        #[arg(long)]
+        hub_url: Option<String>,
+        /// Optional background auto-sync interval in seconds (0 = manual / POST /dyno/sync only)
+        #[arg(long, default_value_t = 0)]
+        auto_sync_secs: u64,
+    },
+
+    /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
+    Sync {
+        /// Optional remote hub base URL (omit to re-validate local registry/)
+        #[arg(long)]
+        hub_url: Option<String>,
+    },
+
+    /// Validate, cross-check against incumbent Champions, stage into registry/, and optionally open a GitHub PR
+    Submit {
+        /// Path to declarative strategy.yaml (optional if submitting a reproduction receipt only)
+        #[arg(long)]
+        strategy: Option<PathBuf>,
+        /// Path to paired receipt.json
+        #[arg(long)]
+        receipt: Option<PathBuf>,
+        /// Automatically create a git branch, commit, and open a PR via `gh pr create`
+        #[arg(long)]
+        open_pr: bool,
+    },
+
+    /// Compose and audit the complete 5-layer stack (live proxy + engine/quant/whitebox) for a model/endpoint
+    Tune {
+        #[arg(long, default_value = "mock")]
+        upstream: String,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        secondary: Option<String>,
+        #[arg(long)]
+        secondary_model: Option<String>,
     },
 
     /// Validate all strategy YAML manifests, JSON receipts, McNemar stats, and privacy gates
@@ -291,6 +334,91 @@ async fn main() -> Result<()> {
             }
         }
 
+        Commands::Sync { hub_url } => {
+            let (loaded, outcome) = sync_registry(&cli.registry, hub_url.as_deref()).await?;
+            let _ = write_hub_index(&cli.registry, &loaded.hub)?;
+            println!(
+                "Synced LocalDyno registry from {} -> {} strategies, {} active Champions, {} receipts ({} files refreshed)",
+                outcome.source,
+                outcome.strategies_loaded,
+                outcome.active_champions,
+                outcome.receipts_loaded,
+                outcome.updated_files
+            );
+        }
+
+        Commands::Submit {
+            strategy,
+            receipt,
+            open_pr,
+        } => {
+            let audit = execute_cli_submit(
+                &cli.registry,
+                strategy.as_deref(),
+                receipt.as_deref(),
+                open_pr,
+            )?;
+            println!("PASS: submission validated & staged cleanly.");
+            println!("PR Title: {}", audit.pr_title);
+            if !audit.cross_check_findings.is_empty() {
+                println!("Cross-Check Audit ({} notes):", audit.cross_check_findings.len());
+                for f in &audit.cross_check_findings {
+                    println!("  [{}] {} vs {}: {}", f.severity.to_uppercase(), f.strategy_a, f.strategy_b, f.detail);
+                }
+            }
+            println!("\n{}", audit.pr_body_markdown);
+        }
+
+        Commands::Tune {
+            upstream,
+            model,
+            secondary,
+            secondary_model,
+        } => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            if !report.is_ok() {
+                return Err(anyhow!("registry has {} validation errors", report.errors.len()));
+            }
+            let (u_url, u_mod, s_url, s_mod) = if upstream.eq_ignore_ascii_case("mock") {
+                let p_name = model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
+                let s_name = secondary_model.unwrap_or_else(|| "Qwen4-35B-A3B-Mock".into());
+                let p_addr = start_mock_openai_server(&p_name).await?;
+                let s_addr = start_mock_openai_server(&s_name).await?;
+                (
+                    format!("http://{p_addr}/v1"),
+                    Some(p_name),
+                    Some(format!("http://{s_addr}/v1")),
+                    Some(s_name),
+                )
+            } else {
+                (upstream, model, secondary, secondary_model)
+            };
+            let client = UpstreamClient::new(
+                UpstreamEndpoint { base_url: u_url, model: u_mod, api_key: None },
+                s_url.map(|u| UpstreamEndpoint { base_url: u, model: s_mod, api_key: None }),
+            )?;
+            let hw = detect_local_hardware();
+            let rig = build_rig_snapshot(&loaded, &client, &hw, &ComputeTier::TwoToThreeX, &HashMap::new()).await;
+            let stack = compose_model_stack(&loaded, &rig);
+            println!("LocalDyno 5-Layer Composed Stack for {} ({}):", stack.model_id, stack.engine);
+            println!("Summary: {}\n", stack.cross_check_summary);
+            println!("[LIVE IN PROXY — executed automatically by `localdyno serve`]");
+            for r in &stack.live_proxy_layers {
+                println!("  {:<32} | {:<18} | {:?} — {}", r.strategy_id, r.layer.to_string(), r.cross_check, r.cross_check_reason);
+            }
+            println!("\n[ENGINE / QUANT / WHITE-BOX — applied at model launch or offline weight prep]");
+            for r in &stack.engine_weight_layers {
+                println!("  {:<32} | {:<18} | {:?} — {}", r.strategy_id, r.layer.to_string(), r.cross_check, r.cross_check_reason);
+            }
+            if !stack.collisions.is_empty() {
+                println!("\n[CROSS-CHECK COLLISIONS & ADVISORIES]");
+                for c in &stack.collisions {
+                    println!("  [{}] {} <-> {}: {}", c.severity.to_uppercase(), c.strategy_a, c.strategy_b, c.detail);
+                }
+            }
+            println!("\nRecommended launch:\n  {}", stack.recommended_cli_launch);
+        }
+
         Commands::Serve {
             upstream,
             model,
@@ -300,6 +428,8 @@ async fn main() -> Result<()> {
             bind,
             default_strategy,
             default_tier,
+            hub_url,
+            auto_sync_secs,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -339,12 +469,36 @@ async fn main() -> Result<()> {
                 }),
             )?;
             let tier = parse_tier(&default_tier).unwrap_or(ComputeTier::TwoToThreeX);
-            let state = ProxyState::new(
+            let mut state = ProxyState::new(
                 Arc::new(loaded),
                 Arc::new(client),
                 default_strategy,
                 tier,
             );
+            state.hub_url = hub_url.clone();
+
+            // Optional zero-downtime background Champion auto-sync loop
+            if auto_sync_secs > 0 {
+                let sync_state = state.clone();
+                let root_dir = cli.registry.clone();
+                let sync_url = hub_url.clone();
+                tokio::spawn(async move {
+                    let mut ticker = tokio::time::interval(Duration::from_secs(auto_sync_secs));
+                    ticker.tick().await; // skip immediate tick
+                    loop {
+                        ticker.tick().await;
+                        if let Ok((fresh, out)) = sync_registry(&root_dir, sync_url.as_deref()).await {
+                            *sync_state.registry.write().await = fresh;
+                            tracing::info!(
+                                "LocalDyno auto-sync hot-reloaded {} Champions from {}",
+                                out.active_champions,
+                                out.source
+                            );
+                        }
+                    }
+                });
+            }
+
             let addr: SocketAddr = bind.parse()?;
             serve_proxy(addr, state).await?;
         }
@@ -583,6 +737,45 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         .await?;
     if events_live["events"].as_array().map(|a| a.len()).unwrap_or(0) == 0 {
         return Err(anyhow!("GET /dyno/events expected recorded event after /dyno/test"));
+    }
+    let stack_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/stack"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if stack_live["live_proxy_layers"].as_array().map(|a| a.len()).unwrap_or(0) == 0 {
+        return Err(anyhow!("GET /dyno/stack returned 0 live_proxy_layers"));
+    }
+    let sync_live: serde_json::Value = http
+        .post(format!("http://{proxy_addr}/dyno/sync"))
+        .json(&serde_json::json!({}))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if sync_live["hot_reloaded"] != true {
+        return Err(anyhow!("POST /dyno/sync failed hot-reload: {sync_live}"));
+    }
+    let upload_check: serde_json::Value = http
+        .post(format!("http://{proxy_addr}/dyno/validate-upload"))
+        .json(&serde_json::json!({
+            "strategy_yaml": std::fs::read_to_string(registry_root.join("registry/strategies/wild-a6-ortho-triad.yaml"))?,
+            "receipt_json": std::fs::read_to_string(registry_root.join("registry/receipts/wild_a6_gpqa198_inkling2.json"))?
+        }))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if upload_check["valid"] != true {
+        return Err(anyhow!("POST /dyno/validate-upload failed on valid WILD-A6 pair: {upload_check}"));
+    }
+    let logo_resp = http
+        .get(format!("http://{proxy_addr}/assets/logo.png"))
+        .send()
+        .await?;
+    if !logo_resp.status().is_success() {
+        return Err(anyhow!("GET /assets/logo.png returned HTTP {}", logo_resp.status()));
     }
 
     // 3b. Verify O(1) Champion routing on Science MCQ (WILD-A6)
