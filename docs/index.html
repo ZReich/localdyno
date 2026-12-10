@@ -2806,15 +2806,27 @@ function renderZombieLab() {
 }
 
 /* ═══════════════════ contributors ═══════════════════ */
+function ghHandleLink(gh) {
+  const clean = String(gh || '').replace(/^@/, '');
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(clean)) return '@' + esc(clean);
+  return '<a href="https://github.com/' + encodeURIComponent(clean) + '" target="_blank" rel="noopener" style="color:var(--text-dim);border-bottom:1px dotted rgba(255,255,255,0.22);">@' + esc(clean) + '</a>';
+}
+function xHandleLink(xh) {
+  const clean = String(xh || '').trim().replace(/^@/, '');
+  if (!/^[A-Za-z0-9_]{1,15}$/.test(clean)) return '';
+  return '<a href="https://x.com/' + encodeURIComponent(clean) + '" target="_blank" rel="noopener" style="color:var(--flame-2);border-bottom:1px dotted rgba(255,146,43,0.4);">X @' + esc(clean) + '</a>';
+}
+
 function renderContributors() {
   const list = (HUB.contributors || []).slice().sort((a, b) => num(b.credit_score) - num(a.credit_score));
   document.getElementById('contributors-body').innerHTML = list.map((c, i) => {
     const medal = i === 0 ? 'color:var(--gold);' : i === 1 ? 'color:#cfd6e3;' : i === 2 ? 'color:var(--flame-2);' : '';
+    const xl = xHandleLink(c.x_handle);
     return '<tr>' +
       '<td class="num" style="font-weight:700;' + medal + '">#' + (i + 1) + '</td>' +
       '<td><strong style="font-family:var(--display);">' + esc(c.name) + '</strong>' +
-        '<div class="num" style="font-size:11.5px;color:var(--text-dim);">@' + esc(c.github) +
-        (c.x_handle ? ' · ' + esc(c.x_handle) : '') + '</div></td>' +
+        '<div class="num" style="font-size:11.5px;color:var(--text-dim);">' + ghHandleLink(c.github) +
+        (xl ? ' · ' + xl : '') + '</div></td>' +
       '<td class="num pos">' + fmtInt(c.champions_held) + '</td>' +
       '<td class="num">' + fmtInt(c.verified_wins) + '</td>' +
       '<td class="num" style="color:var(--gold);font-weight:700;">' + fmtInt(c.zombie_synergies) + '</td>' +
@@ -2979,8 +2991,11 @@ function openDrawer(id) {
     '</div>' +
     '<div class="section-lbl">Authors &amp; Credit</div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-      (s.authors || []).map(a => '<span class="chip">@' + esc(a.github) + ' · ' + esc(a.name) +
-        (a.role ? ' · ' + esc(a.role) : '') + (a.x_handle ? ' · ' + esc(a.x_handle) : '') + '</span>').join('') +
+      (s.authors || []).map(a => {
+        const xl = xHandleLink(a.x_handle);
+        return '<span class="chip">' + ghHandleLink(a.github) + ' · ' + esc(a.name) +
+          (a.role ? ' · ' + esc(a.role) : '') + (xl ? ' · ' + xl : '') + '</span>';
+      }).join('') +
     '</div>' +
     (s.models_tested && s.models_tested.length
       ? '<div class="section-lbl">Models Tested</div><div style="display:flex;gap:6px;flex-wrap:wrap;">' +

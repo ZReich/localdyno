@@ -1,165 +1,202 @@
-<div align="center">
+<p align="center">
+  <img src="docs/assets/logo.png" width="112" alt="LocalDyno">
+</p>
 
-# LocalDyno
+<h1 align="center">LocalDyno</h1>
 
-**Community-Verified Local AI Strategy Hub, Public Leaderboard, O(1) Smart Inference Proxy & Kill-Combinator Auto-Lab**
+<p align="center">
+  Run tested inference strategies in front of your local LLM server, then share paired results showing what helped, what failed, and what it cost.
+</p>
 
-*Bolt proven inference strategies onto any local LLM (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`) — backed by paired McNemar receipts, honest kills, and zero-bloat Pareto routing.*
+<p align="center"><b>Wins get reproduced. Kills get published.</b></p>
 
-[Quick Start](#quick-start) · [AI Agent / MCP](#ai-agent-integration-claude-code--antigravity--codex) · [Live Proxy](#1-drop-in-openai-smart-proxy) · [Zombie-Synergy Lab](#2-auto-lab-reproduce--zombie-synergy-sweep) · [Seeded Scoreboard](#seeded-v01-champion-table-o1-slots) · [Contributing](CONTRIBUTING.md) · [Credits](CREDITS.md)
+<p align="center">
+  <a href="https://zreich.github.io/localdyno/"><b>Live Hub &amp; Charts</b></a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="docs/community-radar.md">Community Test Queue</a> ·
+  <a href="CONTRIBUTING.md">Submit a Receipt</a> ·
+  <a href="docs/architecture.md">Architecture &amp; CLI</a>
+</p>
 
-</div>
-
----
-
-## Why LocalDyno Exists
-
-Local AI moves at breakneck speed, yet three things keep slowing the entire community down:
-
-1. **Hype without receipts:** Half of viral prompt tricks collapse on paired A-vs-B controls (e.g., single-call dual-phase CoT `WILD-E2` drops `-2.2 pp`; naive anti-sycophancy prompts tie baseline at `0.0%` net gain; activation steering `WILD-B4` fails norm-matched random controls).
-2. **Dead ends stay invisible:** Nobody publishes clean kills, so thousands of people waste GPU hours re-testing the exact same ideas — and miss **"Zombie Synergies"** where two dead ideas combine into a verified breakthrough (like `EXP-165` turning two failed KV ideas into a `1.75 bpw` winner beating uniform `2.00 bpw`).
-3. **Hardcoded Python wrappers don't scale:** Contributors shouldn't have to write Rust/C++ or run untrusted Python scripts just to share an inference strategy.
-
-**LocalDyno solves all three in one fast, single-binary Rust tool + static community hub:**
-
-* **Declarative YAML Strategy DAGs (`registry/strategies/*.yaml`):** Strictly typed, zero-code primitives (`chat_call`, `parallel` with `k-of-n` early TCP/SSE cancellation, `stream_watch` live `<think>` length routers, `detox_relay`, randomized `blind_judge`, `same_ctx_verify`, `vote`, `select`).
-* **4-Axis Categorization + King-of-the-Hill O(1) Routing:** Every strategy maps to `(layer, model_class, task_domain, compute_tier)`. The registry can hold 1,000+ community experiments while the live proxy loads **only ONE verified Pareto Champion per slot** at `O(1)` lookup overhead.
-* **Machine-Verifiable Receipts (`registry/receipts/*.json`):** CI automatically recomputes exact two-sided McNemar `p`, Wilson 95% CI, token multipliers, cap-rate guards, domain splits, negative-control checks, and privacy hygiene (zero local paths or private IPs).
-* **Built-In Zombie-Synergy / Kill-Combinator CLI (`localdyno lab`):** Point it at `http://127.0.0.1:8890/v1` to reproduce Champions on your specific model (earning `Reproduced` badges) OR automatically sweep combinations of previously **KILLED** strategies using a 2-stage pilot futility funnel + collision blacklist.
+<p align="center">
+  <a href="https://github.com/ZReich/localdyno/actions/workflows/ci.yml"><img src="https://github.com/ZReich/localdyno/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-orange" alt="Apache-2.0 License"></a>
+  <a href="https://zreich.github.io/localdyno/"><img src="https://img.shields.io/badge/hub-GitHub%20Pages-19e6a0" alt="Live Hub"></a>
+</p>
 
 ---
 
-## Quick Start
+## Where the Shim Sits
 
-### Build & Run Zero-GPU Self-Test
+Point your app or AI coding agent's OpenAI base URL at **LocalDyno** instead of talking directly to your model server. LocalDyno does a constant-time lookup for the current verified strategy for your model, task, and compute budget, runs its typed YAML flow against your engine, and streams tokens back with live SSE.
+
+```mermaid
+flowchart LR
+  A["Your apps & coding agents<br/>Claude Code · Antigravity · Open WebUI · curl"] -->|"/v1/chat/completions"| S
+  subgraph S["LocalDyno shim · one Rust binary"]
+    direction TB
+    L["1 · Constant-time champion lookup<br/>layer × model class × task × budget"]
+    D["2 · Strategy runner<br/>typed YAML (10 safe ops, no scripts)<br/>live SSE streaming + tool_calls"]
+    L --> D
+  end
+  S -->|"HTTP / SSE"| E["Your local model server<br/>TensorFold · vLLM · SGLang · llama.cpp · ExLlamaV3"]
+  B["Engine & weight recipes<br/>engine_kernel · quant_recipe · whitebox_hooks"] -.->|"cross-checked launch plan<br/>via localdyno tune"| E
+  H[("Open strategy registry<br/>paired receipts · champions · kills")] -.->|"verified champions"| L
+  LAB["Auto-Lab CLI / MCP<br/>reproduce · stack-sweep · zombie-sweep"] -.->|"gated PRs"| H
+  LAB --> E
+```
+
+### Where Each of the 5 Layers Lives
+
+| Layer | What It Changes | Applied Where |
+| :--- | :--- | :--- |
+| **`proxy_dag`** | Multi-step request orchestration (parallel fresh-KV fan-out, early cancel, length routing, blind judge, 2–4× stacks) | Inside the LocalDyno shim, per request |
+| **`sampling`** | Sampler presets (`temperature`, `top_p`, grammar/shortlist rules) | Inside the LocalDyno shim, layered under `proxy_dag` |
+| **`whitebox_hooks`** | Opt-in runtime layer/head weight hooks | Engine launch / patch stack (audited by `localdyno tune`) |
+| **`quant_recipe`** | Weight and KV-cache bit-width allocation (`bpw` vs. KL divergence) | Offline weight prep / engine KV flags |
+| **`engine_kernel`** | Fused CUDA / Zig / C++ decode & prefill kernels, speculative drafters | Engine build / launch flags (paired quality guard required) |
+
+---
+
+## Quickstart
+
+### 1. Zero-GPU Demo (Source Quickstart)
+
+Try the live proxy, 5 Visual Dyno chart views, and mock dual-rig cockpit with no GPU or running model server required:
 
 ```bash
+git clone https://github.com/ZReich/localdyno.git
+cd localdyno
 cargo build --release
 
-# Verify registry schemas, McNemar receipts, privacy gates, live proxy,
-# `lab reproduce`, and `lab zombie-sweep` end-to-end against an in-process mock SSE server:
-cargo run --release -- self-test
+# Verify registry schemas, live SSE streaming, 3-state coding grader, MCP & sweeps:
+./target/release/localdyno self-test
+
+# Launch the proxy + embedded Visual Dyno Cockpit against the built-in mock server:
+./target/release/localdyno serve --upstream mock --bind 127.0.0.1:8080
 ```
 
-### AI Agent Integration (Claude Code · Antigravity · Codex · OpenCode)
+Open `http://127.0.0.1:8080/` in your browser (or hit `http://127.0.0.1:8080/v1/models`).
 
-LocalDyno is **Agent-Native** out of the box — you never have to hand-write YAML or JSON receipts in a browser form. Connect your coding agent directly via LocalDyno's built-in pure-Rust stdio MCP server, `--json` CLI, `SKILL.md`, or `/llms.txt`:
+### 2. Connect Your Real Local Model Server
 
-```bash
-# 1. Connect Claude Code in one command (zero Python/Node deps):
-claude mcp add localdyno -- localdyno mcp --registry .
-
-# 2. Or print Antigravity / Cursor / Windsurf mcp_config.json + starter prompt:
-localdyno agent-init
-```
-
-* **Built-In Pure-Rust MCP Server (`localdyno mcp`):** Exposes 7 structured tools (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
-* **Global `--json` CLI Flag:** Add `--json` to `slots`, `tune`, `validate`, `sync`, `submit`, `lab reproduce`, `lab zombie-sweep`, or `agent-init` for pure machine-readable stdout (logs go to stderr).
-* **Drop-In Agent Files:** Ships [`skills/localdyno/SKILL.md`](skills/localdyno/SKILL.md), [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md), [`docs/llms.txt`](docs/llms.txt), plus live HTTP routes `GET /llms.txt`, `GET /schemas/strategy-v1.json`, and `GET /schemas/receipt-v1.json`.
-
-### 1. Drop-In OpenAI Smart Proxy
-
-Sit `localdyno serve` directly in front of **TensorFold**, **vLLM**, **SGLang**, **llama.cpp**, or **ExLlamaV3** (optionally add `--secondary` for cross-family dual-rig strategies like `WILD-I1`):
+Replace `mock` with your **TensorFold**, **vLLM**, **SGLang**, **llama.cpp**, or **ExLlamaV3** server URL (optionally pass `--secondary` for dual-rig strategies):
 
 ```bash
-localdyno serve \
+./target/release/localdyno serve \
   --upstream http://127.0.0.1:8890/v1 \
-  --secondary http://127.0.0.1:8895/v1 \
   --bind 127.0.0.1:8080
 ```
 
-* **OpenAI-Compatible Endpoints:** `POST /v1/chat/completions` (both JSON & SSE `stream: true`), `GET /v1/models`
-* **True Incremental SSE:** Passthrough and single-call strategies forward upstream `content`, `reasoning_content`, and `tool_calls` deltas as they arrive, and a client disconnect cancels the upstream request. Judged / voted / stacked strategies buffer until a winner is selected (`x-dyno-stream: live | buffered`).
-* **Shareable Dyno Cards:** `GET /dyno/card/<strategy-id>` or `localdyno share <strategy-id | receipt.json> --out card.svg` renders a self-contained SVG scorecard (accuracy, signed delta, Wilson CI, McNemar p, paired flips, typed cost, replication status).
-* **Auto-Detected Hardware & Live Pairing Cockpit:** Open `http://127.0.0.1:8080/` in your browser! `localdyno serve` automatically detects local GPUs (`nvidia-smi` / host fallback), probes your upstream `/v1/models` to classify engine & `model_class` (`moe_500b_plus`, `moe_30b_a3b`, `dense_7b_32b`, `dual_rig_heterogeneous`), pairs each domain to its `O(1)` Champion DAG, lets you hot-swap overrides live (`POST /dyno/override`), fire live test prompts (`POST /dyno/test`), and watch real-time DAG node execution (`GET /dyno/events`, `GET /dyno/rig`, `GET /dyno/slots`).
-* **Zero-GPU Live Demo Mode:** Run `localdyno serve --upstream mock --bind 127.0.0.1:8080` to test live routing, `WILD-I2` escalation, and the Cockpit UI with zero GPU required.
-* **Per-Request Routing Controls:**
-  * Automatic `O(1)` domain routing or explicit `X-Dyno-Domain: science_mcq|olympiad_math|hard_coding|tool_calling|anti_sycophancy`
-  * Explicit strategy selection via `X-Dyno-Strategy: wild-a6-ortho-triad` or virtual model alias `model@wild-i2-think-router`
-  * Clean baseline passthrough via `X-Dyno-Bypass: 1`
-  * Diagnostic headers on every response: `X-Dyno-Strategy`, `X-Dyno-Tokens`, `X-Dyno-Escalated`, `X-Dyno-Cancelled-Branches`, `X-Dyno-Wall-Ms`
-
-### 2. Auto-Lab: Reproduce Champions & Hunt Zombie Synergies
+Then point any OpenAI-compatible client at `http://127.0.0.1:8080/v1`, or compare a verified strategy head-to-head against raw baseline in one curl:
 
 ```bash
-# Reproduce verified Champions on YOUR local model and emit PR-ready JSON receipts:
+# Run the active science MCQ champion (two fresh-KV solvers + blind arbiter on disagreement):
+curl -s http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "X-Dyno-Strategy: wild-a6-ortho-triad" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"..."}]}'
+
+# Clean baseline passthrough (live incremental SSE):
+curl -s http://127.0.0.1:8080/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "X-Dyno-Bypass: 1" \
+  -d '{"model":"auto","messages":[{"role":"user","content":"..."}]}'
+```
+
+---
+
+## What Worked — and What Wasted Tokens
+
+Every claim in LocalDyno links to a paired A-vs-B JSON receipt evaluated on identical items (exact two-sided McNemar `p`, Wilson 95% CI, token/bit-width cost, and truncation cap-guard). We publish **Honest Kills** right beside wins so nobody burns GPU hours re-testing dead ends — and so two ideas that failed alone can be tested together for unexpected synergies.
+
+<p align="center">
+  <a href="registry/receipts/wild_a6_gpqa198_inkling2.json">
+    <img src="docs/assets/readme/gpqa-triad.svg" width="760" alt="Verified Win Dyno Card: Two fresh-KV solvers + blind arbiter on GPQA Diamond (+6.1 pp, +14/-2)">
+  </a>
+</p>
+<p align="center">
+  <sub><b>Verified Win:</b> Two cheap low-effort solvers from orthogonal angles + blind arbiter on disagreement (<code>wild-a6-ortho-triad</code>). 173/198 vs. 161/198 on GPQA Diamond (+14 fixed, −2 broken, 2.21× tokens). Seeded by <a href="https://github.com/ZReich">@ZReich</a> (<a href="https://x.com/Drain29">@Drain29</a>).</sub>
+</p>
+
+<p align="center">
+  <a href="registry/receipts/wild_g1_freshkv_firewall_bfcl96_kill.json">
+    <img src="docs/assets/readme/tool-check-tie.svg" width="760" alt="Honest Kill Dyno Card: Fresh-KV tool check tie on BFCL v3 (85/96 vs 85/96, 2.35x tokens)">
+  </a>
+</p>
+<p align="center">
+  <sub><b>Honest Kill:</b> Checking tool calls in a fresh context (<code>wild-g1-fresh-kv-kill</code>) tied baseline 85/96 vs. 85/96 (+1/−1) at 2.35× tokens — proving why keeping the same context matters for schema verification.</sub>
+</p>
+
+---
+
+## Where Another Run Teaches the Community Something
+
+Open the **[Live Hub](https://zreich.github.io/localdyno/)** for five interactive chart views (**Pareto Frontier**, **Per-Benchmark Forest Plots + Diverging Flip Bars**, **Quantization `bpw` vs. KLD & Speed Curves**, **Stack Staircase**, and the **Cross-Model Transfer Map**). Click any empty **`+ test`** cell to copy the exact reproduction command for your hardware:
+
+<p align="center">
+  <a href="https://zreich.github.io/localdyno/">
+    <img src="docs/assets/readme/transfer-map.png" width="760" alt="LocalDyno Cross-Model Transfer Heatmap and Visual Bounty Map">
+  </a>
+</p>
+
+---
+
+## Verify Something in 20 Minutes
+
+Start with a 2-minute `--quick` viability screen (never pollutes the registry), then run a full paired reproduction or sweep and submit a gated PR:
+
+```bash
+# 1. Fast n<=4 viability screen (stamped SCREEN ONLY — NOT A RECEIPT):
+localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --quick
+
+# 2. Full paired reproduction -> PR-ready receipt.json (credit both GitHub & optional X handle):
 localdyno lab reproduce \
   --endpoint http://127.0.0.1:8890/v1 \
-  --engine TensorFold \
-  --chip "NVIDIA RTX PRO 6000 Blackwell" \
-  --submitter-name "Your Name" \
-  --submitter-github "yourhandle" \
-  --out-dir registry/receipts
-
-# Hunt for Kill + Kill Zombie Synergies (2-stage pilot funnel + collision blacklist):
-localdyno lab zombie-sweep \
-  --endpoint http://127.0.0.1:8890/v1 \
   --domain science_mcq \
-  --submitter-github "yourhandle" \
-  --out-dir local_runs/zombies
+  --submitter-github yourhandle \
+  --submitter-x @yourxhandle
+
+# 3. Stack 2..4 verified strategies head-to-head against the incumbent Champion (held-out confirmation):
+localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3
+
+# 4. Validate all 6 PR gates locally and open a PR:
+localdyno submit --receipt local_runs/repro_*.json --check-only
+localdyno submit --receipt local_runs/repro_*.json --open-pr
 ```
 
-### 3. Compose Full 5-Layer Stack, Sync Proxy & Submit via PR
+Want to contribute idle GPU time? Pass `--auto-crunch --crunch-idle-secs 60` to `localdyno serve` — it crunches prioritized untested bounties only while idle, yields immediately when live user traffic arrives, and bundles results into one batch PR (`localdyno submit --dir local_runs/crunch --open-pr`).
+
+---
+
+## Built for AI Coding Agents (Claude Code · Antigravity · Codex · OpenCode)
+
+You don't need to hand-write YAML or JSON receipts. LocalDyno ships a zero-dependency pure-Rust stdio MCP server (`localdyno mcp`), global `--json` output across CLI commands, and machine-readable schemas (`/llms.txt`, `/schemas/strategy-v1.json`, `/schemas/receipt-v1.json`):
 
 ```bash
-# Audit & compose ALL 5 layers (live proxy DAGs + engine/quant/whitebox + collision checks):
-localdyno tune --upstream http://127.0.0.1:8890/v1 --secondary http://127.0.0.1:8895/v1
+# Connect Claude Code in one command:
+claude mcp add localdyno -- localdyno mcp --registry .
 
-# Hot-sync the latest verified Champions from the community hub (or pass --auto-sync-secs to `serve`):
-localdyno sync --hub-url https://raw.githubusercontent.com/ZReich/localdyno/main
-
-# Validate, cross-check against incumbent Champions, rebuild hub.json, and open a GitHub PR:
-localdyno submit --strategy local_runs/zombies/my-win.yaml --receipt local_runs/zombies/receipt.json --open-pr
-
-# Manual CI checks:
-localdyno validate --strict
-localdyno slots
-localdyno build-index
+# Or print Antigravity / Cursor / Windsurf mcp_config.json + starter prompt:
+localdyno agent-init
 ```
 
-Serve `docs/` locally (`python -m http.server -d docs 8099`) or deploy `docs/` straight to GitHub Pages.
+See [AGENTS.md](AGENTS.md) and [skills/localdyno/SKILL.md](skills/localdyno/SKILL.md) for the full agent playbook.
 
 ---
 
-## Seeded v0.1 Champion Table (`O(1)` Slots)
+## Early Registry & Honest Status
 
-Seeded from verified paired receipts (**28 structured strategies**, **30 receipts**, **10 active Champions**, **1 honest Domain Split**, **14 Honest Kills / Control Rejects**, plus **203 silicon receipts** imported from [`ZReich/local-ai-lab`](https://github.com/ZReich/local-ai-lab)):
-
-| 4-Axis Slot (`layer::model_class::domain::tier`) | Active Champion | Paired Score | Gain | Cost |
-| :--- | :--- | :---: | :---: | :---: |
-| `proxy_dag::universal::science_mcq::two_to_three_x` | **`wild-a6-ortho-triad`** | `87.4%` (`173/198` GPQA-D) | **`+6.1 pp`** (`p=0.0042`) | `2.21×` |
-| `proxy_dag::universal::olympiad_math::two_to_three_x` | **`wild-i2-think-router`** | `91.7%` (`55/60` AIME-60) | **`+8.3 pp`** (`AUROC=1.0`) | `1.52×` |
-| `proxy_dag::universal::olympiad_math::single_low` | **`exp-224-early-cancel-race`** | `100.0%` (`12/12` Hard-12) | **`+8.3 pp`** (`11/12` cancels) | `0.81×` |
-| `proxy_dag::dual_rig_heterogeneous::olympiad_math::dual_rig` | **`wild-i1-cross-family-arbiter`** | `90.0%` (`54/60` AIME-60) | **`+6.7 pp`** (`100%` agree) | `1.50×` |
-| `proxy_dag::universal::anti_sycophancy::two_to_three_x` | **`wild-j2-blind-audit`** | `80.3%` (`53/66`, `45/45` traps) | **`+6.1 pp`** (`2×` legit) | `1.09×` |
-| `proxy_dag::universal::hard_coding::two_to_three_x` | **`wild-m1-ortho-best-of-2`** | `72.9%` (`35/48`, `16/24` Hard) | **`+12.5 pp`** | `2.03×` |
-| `proxy_dag::universal::tool_calling::two_to_three_x` | **`wild-g1-same-ctx-check`** | `90.6%` (`87/96` BFCL v3) | **`+2.1 pp`** (`+2/-0`) | `1.86×` |
-| `proxy_dag::universal::science_mcq::multi_call_heavy` | **`wild-a2-ortho-med-triad`** | `84.7%` (`50/59` GPQA-D) | **`+15.3 pp`** (`+9/-0`) | `1.22×` |
-| `quant_recipe::universal::long_context::zero_extra_flops` | **`exp-165-needle-triad-zombie-win`** *(Kill+Kill)* | `100.0%` (`20/20` 2-hop Needle) | **`+5.0 pp`** (`1.75b < 2.0b`) | `0.88×` |
-| `whitebox_hooks::moe_30b_a3b::long_context::zero_extra_flops` | **`wild-b7-gdn-decay-shift`** | `50.0%` (`2.3×` Needle logp) | **`+2.0 pp`** (`0%` FLOPs) | `1.00×` |
-
-**Notable Honest Kills & Domain Splits preserved in v0.1:** `wild-e2-single-dualphase-kill` (`-2.2 pp`, proves Fresh-KV isolation is causal), `wild-f1-five-frame-council-kill`, `wild-g1-freshkv-firewall-kill` (sharp tool-calling boundary), `wild-k1-mistake-playbook-kill`, `wild-l1/l2` early hard truncation kills, `wild-m1-full-cades-kill`, `sys-prompt-anti-sycophancy-kill`, `wild-b4-truth-steering-kill` & `wild-c2-micro-lora-ttt-kill` (caught by negative controls!), `exp-163-sure-w13-collision-kill`, and `wild-d1-mid-shared-gain` (honest `+4.0 pp` GPQA / `-5.0 pp` AIME domain split).
+LocalDyno is an **early open registry**. Seed entries come primarily from multi-rig Blackwell and DGX Spark runs by [@ZReich](https://github.com/ZReich) ([@Drain29](https://x.com/Drain29)) across three open-weight models — **reproducing any strategy on your own hardware or model is the single highest-value contribution right now.** Sweeps are confirmed on held-out items and corrected for multiple comparisons, and every PR runs through an automated 6-gate CI scorecard before merge.
 
 ---
 
-## Repository Layout
+## Docs, Attribution & License
 
-```text
-src/                     Rust single-binary proxy, DAG engine, McNemar stats, privacy linter & Auto-Lab CLI
-prompts/frames.yaml      Shared declarative prompt frames referenced by system_prompt_id
-registry/strategies/     Declarative ~25-line strategy.yaml manifests (Champions, Wins, Kills, Zombies)
-registry/receipts/       Machine-verifiable item-level paired JSON receipts (localdyno-receipt-v1)
-registry/seed_catalog_local_ai_lab.json   203 silicon receipts imported from ZReich/local-ai-lab
-eval_packs/              Compact deterministic JSONL smoke packs for instant `localdyno lab` runs
-scripts/                 Seed receipt importer + optional Python code-execution sandbox adapter
-docs/                    Zero-build GitHub Pages Hub UI (`index.html` + generated `data/hub.json`)
-.github/workflows/ci.yml Automated CI gate (`cargo test`, `validate --strict`, `build-index --check`, `self-test`)
-```
-
----
-
-## Credits & License
-
-Built on top of open research from [`ZReich/local-ai-lab`](https://github.com/ZReich/local-ai-lab), [`ashhart/TensorFold`](https://github.com/ashhart/TensorFold), [`MiaAI-Lab`](https://github.com/MiaAI-Lab), [`alesha-pro`](https://github.com/alesha-pro), `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`, and the broader local AI open-source community. Full attribution lives in [CREDITS.md](CREDITS.md).
-
-Licensed under **Apache-2.0** ([LICENSE](LICENSE)).
+- **Live Hub & Charts:** [zreich.github.io/localdyno](https://zreich.github.io/localdyno/)
+- **Architecture, 5 Layers, 10 DAG Ops & Full CLI:** [docs/architecture.md](docs/architecture.md)
+- **Scouted Community Repos & Test Queue:** [docs/community-radar.md](docs/community-radar.md)
+- **Contributing & 6-Gate PR Process:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Security & Proxy Threat Model:** [SECURITY.md](SECURITY.md)
+- **Community Credits & Prior Art:** [CREDITS.md](CREDITS.md)
+- **License:** Code under [Apache-2.0](LICENSE).

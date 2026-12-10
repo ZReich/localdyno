@@ -6,7 +6,7 @@
 
 | Project / Contribution | Author / Org | Handle / Link | License | How LocalDyno Uses or Builds on It |
 | :--- | :--- | :--- | :--- | :--- |
-| **Local AI Lab (203 Silicon Receipts & Wild-AI Overnight Lab)** | Zach Reichert | [`ZReich/local-ai-lab`](https://github.com/ZReich/local-ai-lab) | Apache-2.0 | Seed registry (`EXP-001..231`, `PR-6088`, `WILD-A1..M3`, `WILD-B1..D1`), Honest Instrument Panel UI conventions, privacy/schema CI gates, and Zombie-Synergy (`Kill+Kill=Win`) methodology. |
+| **Local AI Lab (203 Silicon Receipts & Wild-AI Overnight Lab)** | Zach Reichert | [`ZReich/local-ai-lab`](https://github.com/ZReich/local-ai-lab) ([`@Drain29`](https://x.com/Drain29)) | Apache-2.0 | Seed registry (`EXP-001..231`, `PR-6088`, `WILD-A1..M3`, `WILD-B1..D1`), Honest Instrument Panel UI conventions, privacy/schema CI gates, and Zombie-Synergy (`Kill+Kill=Win`) methodology. |
 | **TensorFold** | Ash Hart & contributors | [`ashhart/TensorFold`](https://github.com/ashhart/TensorFold) (`@ashxhart`) | Open-source | Primary local Blackwell/Spark serving engine used in the seed receipts and `tf-receipt-v1` tamper-evident verification culture. |
 | **MiaAI-Lab** | Mia's AI Lab | [`MiaAI-Lab`](https://github.com/MiaAI-Lab) (`@MiaAI_lab`) | Open-source | `exl3-fast-quant`, DGX Spark & Blackwell serving recipes, and benchmark methodology reflected in seeded lab entries. |
 | **Strata & `llm.asm`** | Alexey Fateev | [`alesha-pro`](https://github.com/alesha-pro) (`@superalesha`) | Open-source | Inspiration for SAM speculative drafters, CUDA Green Context watchdogs, and Mind-Git selective rollback in the seeded silicon catalog. |

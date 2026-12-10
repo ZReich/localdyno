@@ -321,6 +321,19 @@ pub async fn run_reproduce(
     domain: Option<&TaskDomain>,
     eval_pack: Option<&Path>,
 ) -> Result<Vec<ReproduceOutcome>> {
+    run_reproduce_opts(registry, cfg, strategy_id, domain, eval_pack, false).await
+}
+
+/// Runs paired A-vs-B Champion reproduction (or a fast `n<=4` viability screen when `quick_screen` is true).
+/// When `quick_screen` is true, NO receipt is written to disk so smoke screens can never pollute the registry.
+pub async fn run_reproduce_opts(
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+    strategy_id: Option<&str>,
+    domain: Option<&TaskDomain>,
+    eval_pack: Option<&Path>,
+    quick_screen: bool,
+) -> Result<Vec<ReproduceOutcome>> {
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
 
@@ -356,7 +369,9 @@ pub async fn run_reproduce(
         return Err(anyhow!("no executable Champion strategies matched filter"));
     }
 
-    fs::create_dir_all(&cfg.out_dir)?;
+    if !quick_screen {
+        fs::create_dir_all(&cfg.out_dir)?;
+    }
     let mut outcomes = Vec::new();
     let mut cached_baselines: BTreeMap<PathBuf, (Vec<EvalItem>, Vec<BaselineItemRun>)> =
         BTreeMap::new();
@@ -366,7 +381,10 @@ pub async fn run_reproduce(
             .map(PathBuf::from)
             .unwrap_or_else(|| default_pack_path(&registry.root, &manifest.slot.task_domain));
         if !cached_baselines.contains_key(&pack_path) {
-            let items = load_checked_pack(&registry.root, &pack_path)?;
+            let mut items = load_checked_pack(&registry.root, &pack_path)?;
+            if quick_screen && items.len() > 4 {
+                items.truncate(4);
+            }
             let base = run_baseline_arm(&registry.root, &client, &model, &items).await?;
             cached_baselines.insert(pack_path.clone(), (items, base));
         }
@@ -389,17 +407,26 @@ pub async fn run_reproduce(
             &pack_path,
             paired,
             true,
-            format!("Automated LocalDyno reproduction of {}", manifest.id),
+            if quick_screen {
+                format!("SCREEN ONLY — NOT A RECEIPT (quick n={} viability check of {})", items.len(), manifest.id)
+            } else {
+                format!("Automated LocalDyno reproduction of {}", manifest.id)
+            },
         );
         let stats = compute_receipt_stats(&receipt, Some(&manifest));
 
-        let fname = format!(
-            "repro_{}_{}.json",
-            manifest.id.replace('-', "_"),
-            slugify(&model)
-        );
-        let rpath = cfg.out_dir.join(fname);
-        fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+        let rpath = if quick_screen {
+            PathBuf::from("SCREEN-ONLY-NOT-A-RECEIPT")
+        } else {
+            let fname = format!(
+                "repro_{}_{}.json",
+                manifest.id.replace('-', "_"),
+                slugify(&model)
+            );
+            let p = cfg.out_dir.join(fname);
+            fs::write(&p, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+            p
+        };
 
         outcomes.push(ReproduceOutcome {
             strategy_id: manifest.id.clone(),

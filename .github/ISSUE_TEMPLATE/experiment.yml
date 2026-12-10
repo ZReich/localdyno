@@ -1,0 +1,48 @@
+name: Submit Experiment or Reproduction
+description: Propose a new local AI strategy, share a paired A-vs-B reproduction, or log an Honest Kill.
+title: "[Experiment] "
+labels: ["experiment"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Wins get reproduced. Kills get published.**
+        Tip: You can validate locally first with `localdyno submit --strategy <yaml> --receipt <json> --check-only` (or via MCP `localdyno_validate_submission`).
+  - type: input
+    id: strategy_id
+    attributes:
+      label: Strategy ID or Idea Name
+      placeholder: "e.g. wild-a6-ortho-triad or my-new-strategy"
+    validations:
+      required: true
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Layer
+      options:
+        - proxy_dag (runs live inside localdyno serve)
+        - sampling (sampler preset layered under proxy_dag)
+        - whitebox_hooks (engine runtime hook / weight scaling)
+        - quant_recipe (KV or weight quantization)
+        - engine_kernel (fused CUDA / Zig / C++ kernel)
+    validations:
+      required: true
+  - type: input
+    id: model_and_rig
+    attributes:
+      label: Model, Engine & Hardware Tier
+      placeholder: "e.g. Qwen4-35B-A3B · TensorFold · RTX PRO 6000 Blackwell"
+    validations:
+      required: true
+  - type: textarea
+    id: paired_results
+    attributes:
+      label: Paired A-vs-B Summary (Baseline vs. Candidate)
+      description: Include baseline arm, candidate arm, paired item count (n), accuracy/KLD/speed delta, and token or bit-width cost.
+    validations:
+      required: true
+  - type: input
+    id: attribution
+    attributes:
+      label: Attribution (GitHub + optional X handle & prior-art repo URL)
+      placeholder: "e.g. @yourgithub · @yourxhandle · inspired by https://github.com/..."

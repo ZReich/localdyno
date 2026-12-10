@@ -2,7 +2,8 @@ use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
 use localdyno::composer::compose_model_stack;
 use localdyno::lab::{
-    run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig,
+    run_bounty_crunch, run_reproduce, run_reproduce_opts, run_stack_sweep, run_zombie_sweep,
+    LabConfig,
 };
 use localdyno::mcp::{handle_mcp_request, run_mcp_stdio};
 use localdyno::mock_server::{
@@ -226,6 +227,9 @@ enum LabAction {
         submitter_github: String,
         #[arg(long)]
         submitter_x: Option<String>,
+        /// Fast n<=4 viability screen only (fails fast before full eval; stamped SCREEN ONLY — NOT A RECEIPT and never writes a registry receipt)
+        #[arg(long, default_value_t = false)]
+        quick: bool,
         #[arg(long, default_value = "local_runs")]
         out_dir: PathBuf,
     },
@@ -866,6 +870,7 @@ async fn main() -> Result<()> {
                 submitter_name,
                 submitter_github,
                 submitter_x,
+                quick,
                 out_dir,
             } => {
                 let (loaded, _) = validate_and_load(&cli.registry)?;
@@ -884,15 +889,22 @@ async fn main() -> Result<()> {
                     submitter_x,
                     out_dir,
                 };
-                let results =
-                    run_reproduce(&loaded, &cfg, strategy.as_deref(), dom.as_ref(), eval_pack.as_deref())
-                        .await?;
+                let results = run_reproduce_opts(
+                    &loaded,
+                    &cfg,
+                    strategy.as_deref(),
+                    dom.as_ref(),
+                    eval_pack.as_deref(),
+                    quick,
+                )
+                .await?;
                 if json_out {
                     let rows: Vec<_> = results
                         .iter()
                         .map(|r| {
                             serde_json::json!({
                                 "strategy_id": r.strategy_id,
+                                "screen_only": quick,
                                 "receipt_path": r.receipt_path,
                                 "baseline_acc": r.baseline_acc,
                                 "candidate_acc": r.candidate_acc,
@@ -903,12 +915,21 @@ async fn main() -> Result<()> {
                             })
                         })
                         .collect();
-                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "runs": rows }))?);
+                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "screen_only": quick, "runs": rows }))?);
                 } else {
-                    println!("\nLocalDyno Reproduction Dyno Sheet ({} runs):", results.len());
+                    if quick {
+                        println!("\n=== SCREEN ONLY — NOT A RECEIPT (quick n<=4 viability check; run without --quick for a PR-ready receipt) ===");
+                    } else {
+                        println!("\nLocalDyno Reproduction Dyno Sheet ({} runs):", results.len());
+                    }
                     for r in results {
+                        let status_tag = if quick {
+                            if r.delta_pp > 0.0 { "VIABLE -> run full eval" } else { "FAIL FAST (<=0pp)" }
+                        } else {
+                            ""
+                        };
                         println!(
-                            "  {:<32} | base {:5.1}% -> cand {:5.1}% ({:+5.1}pp, p={:.4}) | {:.2}x tok | {:?} -> {}",
+                            "  {:<32} | base {:5.1}% -> cand {:5.1}% ({:+5.1}pp, p={:.4}) | {:.2}x tok | {:?} -> {} {}",
                             r.strategy_id,
                             r.baseline_acc * 100.0,
                             r.candidate_acc * 100.0,
@@ -916,7 +937,8 @@ async fn main() -> Result<()> {
                             r.mcnemar_p,
                             r.tok_ratio,
                             r.verdict,
-                            r.receipt_path.display()
+                            r.receipt_path.display(),
+                            status_tag
                         );
                     }
                 }

@@ -396,20 +396,38 @@ fn footer(svg: &mut String, summary: &StrategySummary, record: Option<&VerifiedR
             svg,
             MARGIN + 52.0,
             y,
-            &truncate(value, 62),
+            &truncate(value, 50),
             &format!(r#"font-family="{SANS}" font-size="12" fill="{INK}""#),
         );
     }
 
     if summary.reproduction_count == 0 {
-        pill(svg, RIGHT, 333.0, "UNREPLICATED · SINGLE RIG", PillStyle::Dashed(COPPER));
+        pill(svg, RIGHT, 330.0, "UNREPLICATED · SINGLE RIG", PillStyle::Dashed(COPPER));
     } else {
         pill(
             svg,
             RIGHT,
-            333.0,
+            330.0,
             &format!("REPRODUCED ×{}", summary.reproduction_count),
             PillStyle::Outline(GOOD),
+        );
+    }
+
+    if let Some(author) = summary.authors.first() {
+        let gh = privacy_safe(&author.github);
+        let credit = match author.x_handle.as_deref() {
+            Some(xh) if !xh.trim().is_empty() => {
+                let clean_x = privacy_safe(xh.trim().trim_start_matches('@'));
+                format!("@{gh} · X @{clean_x}")
+            }
+            _ => format!("@{gh}"),
+        };
+        text(
+            svg,
+            RIGHT,
+            364.0,
+            &truncate(&credit, 38),
+            &format!(r#"text-anchor="end" font-family="{MONO}" font-size="10.5" fill="{MUTED}""#),
         );
     }
 

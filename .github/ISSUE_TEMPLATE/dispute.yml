@@ -1,0 +1,28 @@
+name: Dispute a Result or Report Failed Replication
+description: Flag a strategy that failed to replicate on your hardware, a statistical issue, or an unfair comparator.
+title: "[Dispute] "
+labels: ["dispute", "replication"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Independent falsification is a first-class contribution in LocalDyno. Honest kills and negative replications earn full leaderboard credit.
+  - type: input
+    id: target
+    attributes:
+      label: Strategy ID or Receipt ID in Question
+      placeholder: "e.g. wild-a6-ortho-triad / wild_a6_gpqa198_inkling2"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What Failed to Replicate (or Statistical / Protocol Concern)
+      description: Include exact model, quant, engine version, prompt template, paired baseline vs. candidate score, and token/latency cost.
+    validations:
+      required: true
+  - type: input
+    id: receipt_link
+    attributes:
+      label: Link to Paired Receipt PR or JSON (if available)
+      placeholder: "https://github.com/ZReich/localdyno/pull/..."

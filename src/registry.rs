@@ -280,6 +280,13 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
                     receipt.receipt_id
                 ));
             }
+            if let Some(xh) = receipt.submitter.x_handle.as_deref() {
+                if !is_valid_x_handle(xh) {
+                    report.errors.push(format!(
+                        "{rel}: invalid submitter x_handle '{xh}' (expected optional '@' + 1..15 [A-Za-z0-9_])"
+                    ));
+                }
+            }
             let strategy = manifests.get(&receipt.strategy_id);
             if strategy.is_none() {
                 report.errors.push(format!(
@@ -1006,6 +1013,15 @@ fn validate_strategy(
             .errors
             .push(format!("{rel}: must include at least one author for attribution"));
     }
+    for a in &m.authors {
+        if let Some(xh) = a.x_handle.as_deref() {
+            if !is_valid_x_handle(xh) {
+                report.errors.push(format!(
+                    "{rel}: invalid author x_handle '{xh}' (expected optional '@' + 1..15 [A-Za-z0-9_])"
+                ));
+            }
+        }
+    }
     if m.slot.layer == Layer::ProxyDag && m.dag.is_none() {
         report
             .errors
@@ -1177,6 +1193,13 @@ fn validate_measurements(rel: &str, measurements: &[TypedMeasurement], report: &
                 .push(format!("{rel}: measurement '{}' needs a label", m.kind));
         }
     }
+}
+
+fn is_valid_x_handle(handle: &str) -> bool {
+    let raw = handle.strip_prefix('@').unwrap_or(handle);
+    !raw.is_empty()
+        && raw.len() <= 15
+        && raw.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 fn check_node_ref(
