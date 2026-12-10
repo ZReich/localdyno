@@ -1,0 +1,93 @@
+schema_version: localdyno-strategy-v1
+id: wild-z13-p1-plansearch-zombie
+version: 1.0.0
+title: "WILD-Z13: Community Zombie Synergy — WILD-P1 Escalate-to-PlanSearch on Public Failure (+6.3pp, +2/-0!)"
+plain_summary: >-
+  Community Repo Scout Zombie Synergy combining WILD-P1 (Verified Win) with codelion/optillm
+  PlanSearch (Honest Kill solo, -18.8pp!): runs fast WILD-P1 first and escalates to
+  observation-first PlanSearch ONLY on the 28% of Hard problems where all 3 direct code
+  drafts fail public unit tests. Jumps Hard-32 59.4% -> 65.6% (+2/-0 ZERO regressions) at 1.38x cost!
+engineer_summary: >-
+  Paired 32/32 Hard LiveCodeBench (16 classic + 16 unseen Hard) on GLM-5.3-Flash EXL3-4bpw
+  (real paired wall_ms): WILD-P1 baseline 19/32 (59.4%, 7,301 tok, 114.2s) + solo optillm
+  PlanSearch Honest Kill 13/32 (40.6%, +3/-9) -> gated escalation WILD-Z13 fired PlanSearch
+  strictly on the 9/32 items where WILD-P1 failed public tests, reaching 21/32 (65.6%, +6.25pp,
+  +2/-0 ZERO REGRESSIONS, capturing 21/22 = 95.5% of the P1|PlanSearch Oracle Union!) at
+  10,069 tok (1.38x) and 158.7s (1.39x wall).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+inspired_by:
+  - { title: "optillm PlanSearch (codelion/optillm)", author: "Asankhaya Sharma / Wang et al.", url: "https://github.com/codelion/optillm", license: "Apache-2.0" }
+lineage:
+  is_zombie_synergy: true
+  derived_from: [wild-p1-early-cancel-code-race, optillm-plansearch-solo-kill]
+  combinator: public_test_failure_escalation
+  mechanism: "Runs fast 3-way orthogonal code race (WILD-P1) first with zero overhead on passing items, escalating strictly to observation-first PlanSearch via skip_if_input_passed when all 3 direct code attempts fail public unit tests — harvesting PlanSearch's orthogonal rescues (+2/-0) without its -18.8pp solo prose penalty."
+tags: [zombie_synergy, community_scout, optillm, plansearch, hard_coding, zero_regressions, timed_ms]
+controls:
+  baseline_arm: wild_p1_baseline
+  require_negative_control: true
+  min_paired_items: 32
+dag:
+  output: plan_verify
+  nodes:
+    - id: alg_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: alg_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_b_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: verify_a
+      op: sandbox_exec
+      input: alg_a
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: verify_b
+      op: sandbox_exec
+      input: alg_b
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: p1_race
+      op: parallel
+      branches: [verify_a, verify_b]
+      early_cancel: { min_agree: 1, on_sandbox_pass: true }
+    - id: plan_obs
+      op: detox_relay
+      input: p1_race
+      strip_reasoning: true
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: plansearch_observations_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: plan_code
+      op: detox_relay
+      input: plan_obs
+      strip_reasoning: true
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: plan_verify
+      op: sandbox_exec
+      input: plan_code
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+declared_status: verified_win

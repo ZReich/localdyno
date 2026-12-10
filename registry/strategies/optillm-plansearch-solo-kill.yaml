@@ -1,0 +1,73 @@
+schema_version: localdyno-strategy-v1
+id: optillm-plansearch-solo-kill
+version: 1.0.0
+title: "Community optillm PlanSearch Solo vs WILD-P1 on Hard LiveCodeBench (Honest Kill)"
+plain_summary: >-
+  Apples-to-apples Community Repo Scout test of codelion/optillm PlanSearch (derive
+  natural-language observations before coding) vs WILD-P1 on 32 Hard LiveCodeBench
+  problems. Lost solo 13/32 vs 19/32 (-18.8pp, +3/-9 @ 1.09x wall) — yet uniquely
+  solved 3 Hard problems WILD-P1 missed, unlocking Zombie Synergy WILD-Z13!
+engineer_summary: >-
+  Paired 32/32 Hard LiveCodeBench (16 classic + 16 unseen Hard) on GLM-5.3-Flash
+  EXL3-4bpw (real paired wall_ms): WILD-P1 baseline 19/32 (59.4%, 7,301 tok, 114.2s) ->
+  optillm PlanSearch solo (4 structural observations -> 2 diverse plans with public-test
+  early-cancel) 13/32 (40.6%, -18.8pp, +3/-9, p=0.146) at 7,944 tok (1.09x) and 124.2s
+  (1.09x wall). Spending a full hop on prose planning hurt easy/direct Hard solves, but
+  generated +3 unique algorithmic rescues when direct coding hit a wall (Oracle Union 22/32).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: validator }
+inspired_by:
+  - { title: "optillm PlanSearch (codelion/optillm)", author: "Asankhaya Sharma / Wang et al.", url: "https://github.com/codelion/optillm", license: "Apache-2.0" }
+tags: [honest_kill, community_scout, optillm, plansearch, hard_coding, timed_ms]
+controls:
+  baseline_arm: wild_p1_baseline
+  require_negative_control: true
+  min_paired_items: 32
+dag:
+  output: plan_race
+  nodes:
+    - id: observations
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: plansearch_observations_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: plan_a
+      op: detox_relay
+      input: observations
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: plan_b
+      op: detox_relay
+      input: observations
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_b_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: verify_a
+      op: sandbox_exec
+      input: plan_a
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: verify_b
+      op: sandbox_exec
+      input: plan_b
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: plan_race
+      op: parallel
+      branches: [verify_a, verify_b]
+      early_cancel: { min_agree: 1, on_sandbox_pass: true }
+declared_status: kill
