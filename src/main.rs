@@ -1,7 +1,9 @@
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
 use localdyno::composer::compose_model_stack;
-use localdyno::lab::{run_reproduce, run_zombie_sweep, LabConfig};
+use localdyno::lab::{
+    run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig,
+};
 use localdyno::mcp::{handle_mcp_request, run_mcp_stdio};
 use localdyno::mock_server::start_mock_openai_server;
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
@@ -9,14 +11,18 @@ use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, Prox
 use localdyno::registry::{validate_and_load, write_hub_index};
 use localdyno::rig::{build_rig_snapshot, detect_local_hardware};
 use localdyno::schema::{ComputeTier, TaskDomain};
-use localdyno::sync::{execute_cli_submit, sync_registry};
+use localdyno::sync::{
+    execute_batch_dir_submit, execute_cli_submit, run_pr_gatekeeper_check, sync_registry,
+};
 use std::collections::HashMap;
 use std::fs;
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
 use tracing_subscriber::EnvFilter;
 
 #[derive(Parser, Debug)]
@@ -72,6 +78,19 @@ enum Commands {
         /// Optional background auto-sync interval in seconds (0 = manual / POST /dyno/sync only)
         #[arg(long, default_value_t = 0)]
         auto_sync_secs: u64,
+        /// Opt-in idle GPU Auto-Cruncher: when the proxy is idle, automatically tests untested stack/repro/zombie bounties
+        /// and yields immediately when live user traffic arrives!
+        #[arg(long, default_value_t = false)]
+        auto_crunch: bool,
+        /// Seconds of proxy inactivity required before `--auto-crunch` starts a background bounty job
+        #[arg(long, default_value_t = 60)]
+        crunch_idle_secs: u64,
+        /// Maximum bounty jobs per `--auto-crunch` idle sweep cycle
+        #[arg(long, default_value_t = 2)]
+        crunch_max_jobs: usize,
+        /// GitHub handle to credit on auto-crunched PR-ready receipts
+        #[arg(long, default_value = "community")]
+        crunch_github: String,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -89,9 +108,29 @@ enum Commands {
         /// Path to paired receipt.json
         #[arg(long)]
         receipt: Option<PathBuf>,
+        /// Batch-submit an entire folder of crunched strategies & receipts as ONE clean PR (e.g. local_runs/crunch)
+        #[arg(long)]
+        dir: Option<PathBuf>,
+        /// Run the 6-gate PR Readiness Checklist only — do not modify registry/ or open a PR
+        #[arg(long, default_value_t = false)]
+        check_only: bool,
         /// Automatically create a git branch, commit, and open a PR via `gh pr create`
         #[arg(long)]
         open_pr: bool,
+    },
+
+    /// List prioritized untested research bounties (Untested Stacks, Needs Reproduction, Untested Zombies)
+    Bounties {
+        /// Optional domain filter (science_mcq | olympiad_math | hard_coding | tool_calling | anti_sycophancy)
+        #[arg(long)]
+        domain: Option<String>,
+    },
+
+    /// Run automated PR Gatekeeper checks (used by GitHub Actions CI and pre-PR local checks)
+    PrCheck {
+        /// Optional git base ref for PR tier classification (e.g. origin/main)
+        #[arg(long)]
+        base: Option<String>,
     },
 
     /// Compose and audit the complete 5-layer stack (live proxy + engine/quant/whitebox) for a model/endpoint
@@ -216,6 +255,70 @@ enum LabAction {
         #[arg(long)]
         submitter_x: Option<String>,
         #[arg(long, default_value = "local_runs/zombies")]
+        out_dir: PathBuf,
+    },
+
+    /// Greedy Winner-Stacker: test stacking 2..4 verified strategies head-to-head against the incumbent Champion
+    StackSweep {
+        #[arg(long)]
+        endpoint: String,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        api_key: Option<String>,
+        #[arg(long, default_value = "science_mcq")]
+        domain: String,
+        #[arg(long)]
+        eval_pack: Option<PathBuf>,
+        /// Maximum number of strategies stacked together (2..4)
+        #[arg(long, default_value_t = 3)]
+        max_depth: usize,
+        #[arg(long, default_value_t = 4)]
+        pilot_n: usize,
+        #[arg(long, default_value_t = 4.5)]
+        max_tok_ratio: f64,
+        #[arg(long, default_value = "OpenAI-Compatible")]
+        engine: String,
+        #[arg(long, default_value = "Local GPU")]
+        chip: String,
+        #[arg(long, default_value = "unknown")]
+        quant: String,
+        #[arg(long, default_value = "Community Contributor")]
+        submitter_name: String,
+        #[arg(long, default_value = "community")]
+        submitter_github: String,
+        #[arg(long)]
+        submitter_x: Option<String>,
+        #[arg(long, default_value = "local_runs/stacks")]
+        out_dir: PathBuf,
+    },
+
+    /// Automatically crunch untested hub bounties (stacks, reproductions, zombies) and emit a batch PR folder
+    Crunch {
+        #[arg(long)]
+        endpoint: String,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        api_key: Option<String>,
+        #[arg(long)]
+        domain: Option<String>,
+        /// Maximum number of untested bounties to crunch in this run
+        #[arg(long, default_value_t = 3)]
+        max_jobs: usize,
+        #[arg(long, default_value = "OpenAI-Compatible")]
+        engine: String,
+        #[arg(long, default_value = "Local GPU")]
+        chip: String,
+        #[arg(long, default_value = "unknown")]
+        quant: String,
+        #[arg(long, default_value = "Community Auto-Crunch")]
+        submitter_name: String,
+        #[arg(long, default_value = "community")]
+        submitter_github: String,
+        #[arg(long)]
+        submitter_x: Option<String>,
+        #[arg(long, default_value = "local_runs/crunch")]
         out_dir: PathBuf,
     },
 }
@@ -402,26 +505,99 @@ async fn main() -> Result<()> {
         Commands::Submit {
             strategy,
             receipt,
+            dir,
+            check_only,
             open_pr,
         } => {
-            let audit = execute_cli_submit(
-                &cli.registry,
-                strategy.as_deref(),
-                receipt.as_deref(),
-                open_pr,
-            )?;
+            let audit = if let Some(batch_dir) = dir {
+                execute_batch_dir_submit(&cli.registry, &batch_dir, check_only, open_pr)?
+            } else if check_only {
+                let (loaded, _) = validate_and_load(&cli.registry)?;
+                let s_raw = strategy.as_ref().map(fs::read_to_string).transpose()?;
+                let r_raw = receipt.as_ref().map(fs::read_to_string).transpose()?;
+                localdyno::sync::audit_submission(&loaded, s_raw.as_deref(), r_raw.as_deref())
+            } else {
+                execute_cli_submit(
+                    &cli.registry,
+                    strategy.as_deref(),
+                    receipt.as_deref(),
+                    open_pr,
+                )?
+            };
             if json_out {
                 println!("{}", serde_json::to_string_pretty(&audit)?);
             } else {
-                println!("PASS: submission validated & staged cleanly.");
+                println!(
+                    "Submission Audit: {} | PR Tier: {} | Ready to Merge: {}",
+                    if audit.valid { "PASS" } else { "BLOCKED" },
+                    audit.pr_tier,
+                    audit.ready_to_merge
+                );
                 println!("PR Title: {}", audit.pr_title);
+                println!("\n6-Gate PR Readiness Checklist:");
+                for c in &audit.readiness_checklist {
+                    println!(
+                        "  [{}] {} — {}",
+                        if c.passed { "PASS" } else { "FAIL" },
+                        c.gate,
+                        c.detail
+                    );
+                    if let Some(hint) = &c.fix_hint {
+                        println!("         Hint: {hint}");
+                    }
+                }
                 if !audit.cross_check_findings.is_empty() {
-                    println!("Cross-Check Audit ({} notes):", audit.cross_check_findings.len());
+                    println!("\nCross-Check Audit ({} notes):", audit.cross_check_findings.len());
                     for f in &audit.cross_check_findings {
                         println!("  [{}] {} vs {}: {}", f.severity.to_uppercase(), f.strategy_a, f.strategy_b, f.detail);
                     }
                 }
-                println!("\n{}", audit.pr_body_markdown);
+                if !check_only && audit.valid {
+                    println!("\n{}", audit.pr_body_markdown);
+                }
+            }
+            if !audit.valid {
+                return Err(anyhow!("submission failed validation ({} errors)", audit.errors.len()));
+            }
+        }
+
+        Commands::Bounties { domain } => {
+            let (loaded, _) = validate_and_load(&cli.registry)?;
+            let dom_f = domain.as_deref().and_then(parse_domain);
+            let list: Vec<_> = loaded
+                .hub
+                .bounties
+                .iter()
+                .filter(|b| dom_f.as_ref().map(|d| &b.domain == d).unwrap_or(true))
+                .collect();
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "total": list.len(),
+                        "bounties": list
+                    }))?
+                );
+            } else {
+                println!("LocalDyno Untested Research Bounties Queue ({} open):\n", list.len());
+                for b in list {
+                    println!(
+                        "  [P{}] {:?} ({}) — {}\n       {}\n       Run: {}",
+                        b.priority, b.kind, b.domain, b.title, b.rationale, b.recommended_command
+                    );
+                }
+            }
+        }
+
+        Commands::PrCheck { base } => {
+            let rep = run_pr_gatekeeper_check(&cli.registry, base.as_deref())?;
+            if json_out {
+                println!("{}", serde_json::to_string_pretty(&rep)?);
+            } else {
+                println!("{}", rep.scorecard_markdown);
+            }
+            if !rep.pass {
+                return Err(anyhow!("PR gatekeeper failed with {} blocking errors", rep.errors.len()));
             }
         }
 
@@ -496,6 +672,10 @@ async fn main() -> Result<()> {
             default_tier,
             hub_url,
             auto_sync_secs,
+            auto_crunch,
+            crunch_idle_secs,
+            crunch_max_jobs,
+            crunch_github,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -542,6 +722,66 @@ async fn main() -> Result<()> {
                 tier,
             );
             state.hub_url = hub_url.clone();
+            state.auto_crunch_armed = auto_crunch;
+
+            // Optional zero-interference idle GPU `--auto-crunch` worker
+            if auto_crunch {
+                let c_state = state.clone();
+                let root_dir = cli.registry.clone();
+                let gh_handle = crunch_github.clone();
+                tokio::spawn(async move {
+                    let mut ticker = tokio::time::interval(Duration::from_secs(15));
+                    ticker.tick().await;
+                    loop {
+                        ticker.tick().await;
+                        let now_ms = chrono::Utc::now().timestamp_millis().max(0) as u64;
+                        let last_ms = c_state.last_user_req_ms.load(Ordering::Relaxed);
+                        if now_ms.saturating_sub(last_ms) < crunch_idle_secs * 1000 {
+                            continue;
+                        }
+                        if c_state.active_crunch_cancel.read().await.is_some() {
+                            continue;
+                        }
+                        let reg = c_state.registry.read().await.clone();
+                        if reg.hub.bounties.is_empty() {
+                            continue;
+                        }
+                        let cfg = LabConfig {
+                            endpoint: c_state.upstream.primary.base_url.clone(),
+                            model: c_state.upstream.primary.model.clone(),
+                            secondary_endpoint: c_state.upstream.secondary.as_ref().map(|s| s.base_url.clone()),
+                            secondary_model: c_state.upstream.secondary.as_ref().and_then(|s| s.model.clone()),
+                            api_key: c_state.upstream.primary.api_key.clone(),
+                            engine_name: "OpenAI-Compatible".into(),
+                            hardware_chip: c_state
+                                .hardware
+                                .gpus
+                                .first()
+                                .map(|g| g.name.clone())
+                                .unwrap_or_else(|| c_state.hardware.os.clone()),
+                            quant_format: "unknown".into(),
+                            submitter_name: "LocalDyno Idle Auto-Crunch".into(),
+                            submitter_github: gh_handle.clone(),
+                            submitter_x: None,
+                            out_dir: root_dir.join("local_runs").join("crunch"),
+                        };
+                        let tok = CancellationToken::new();
+                        *c_state.active_crunch_cancel.write().await = Some(tok.clone());
+                        if let Ok(rep) = run_bounty_crunch(&reg, &cfg, None, crunch_max_jobs, Some(tok)).await {
+                            tracing::info!(
+                                "LocalDyno idle --auto-crunch finished {} bounty job(s) ({} wins/repros -> {})",
+                                rep.jobs_attempted,
+                                rep.wins_or_repros,
+                                rep.out_dir.display()
+                            );
+                            *c_state.last_crunch.write().await = Some(rep);
+                        }
+                        *c_state.active_crunch_cancel.write().await = None;
+                        // Back off after a completed idle batch so we don't spin endlessly on identical bounties
+                        tokio::time::sleep(Duration::from_secs(crunch_idle_secs.max(300))).await;
+                    }
+                });
+            }
 
             // Optional zero-downtime background Champion auto-sync loop
             if auto_sync_secs > 0 {
@@ -744,6 +984,128 @@ async fn main() -> Result<()> {
                     }
                 }
             }
+
+            LabAction::StackSweep {
+                endpoint,
+                model,
+                api_key,
+                domain,
+                eval_pack,
+                max_depth,
+                pilot_n,
+                max_tok_ratio,
+                engine,
+                chip,
+                quant,
+                submitter_name,
+                submitter_github,
+                submitter_x,
+                out_dir,
+            } => {
+                let (loaded, _) = validate_and_load(&cli.registry)?;
+                let dom = parse_domain(&domain)
+                    .ok_or_else(|| anyhow!("unknown domain '{domain}'"))?;
+                let cfg = LabConfig {
+                    endpoint,
+                    model,
+                    secondary_endpoint: None,
+                    secondary_model: None,
+                    api_key,
+                    engine_name: engine,
+                    hardware_chip: chip,
+                    quant_format: quant,
+                    submitter_name,
+                    submitter_github,
+                    submitter_x,
+                    out_dir,
+                };
+                let rep = run_stack_sweep(
+                    &loaded,
+                    &cfg,
+                    &dom,
+                    eval_pack.as_deref(),
+                    max_depth,
+                    pilot_n,
+                    max_tok_ratio,
+                )
+                .await?;
+                if json_out {
+                    println!("{}", serde_json::to_string_pretty(&rep)?);
+                } else {
+                    println!(
+                        "\nLocalDyno Multi-Strategy Stack Sweep ({}): incumbent={} ({:.1}%) | baseline={:.1}% | {} candidates tested | {} pruned @ pilot | best={} ({:.1}%)",
+                        rep.domain,
+                        rep.incumbent_id,
+                        rep.incumbent_acc * 100.0,
+                        rep.baseline_acc * 100.0,
+                        rep.candidates_tested,
+                        rep.pruned_at_pilot,
+                        rep.best_stack.join(" + "),
+                        rep.best_acc * 100.0
+                    );
+                    for d in rep.discoveries {
+                        println!(
+                            "  STACK WIN: {} [{}] -> {:.1}% ({:+.1}pp vs incumbent, {:+.1}pp vs baseline, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
+                            d.strategy_id,
+                            d.stacked_ids.join(" + "),
+                            d.candidate_acc * 100.0,
+                            d.delta_vs_incumbent_pp,
+                            d.delta_vs_baseline_pp,
+                            d.tok_ratio,
+                            d.strategy_path.display(),
+                            d.receipt_path.display()
+                        );
+                    }
+                }
+            }
+
+            LabAction::Crunch {
+                endpoint,
+                model,
+                api_key,
+                domain,
+                max_jobs,
+                engine,
+                chip,
+                quant,
+                submitter_name,
+                submitter_github,
+                submitter_x,
+                out_dir,
+            } => {
+                let (loaded, _) = validate_and_load(&cli.registry)?;
+                let dom = domain.as_deref().and_then(parse_domain);
+                let cfg = LabConfig {
+                    endpoint,
+                    model,
+                    secondary_endpoint: None,
+                    secondary_model: None,
+                    api_key,
+                    engine_name: engine,
+                    hardware_chip: chip,
+                    quant_format: quant,
+                    submitter_name,
+                    submitter_github,
+                    submitter_x,
+                    out_dir,
+                };
+                let rep = run_bounty_crunch(&loaded, &cfg, dom.as_ref(), max_jobs, None).await?;
+                if json_out {
+                    println!("{}", serde_json::to_string_pretty(&rep)?);
+                } else {
+                    println!(
+                        "\nLocalDyno Bounty Crunch ({}): {} jobs attempted | {} wins/repros -> {}",
+                        rep.model_id,
+                        rep.jobs_attempted,
+                        rep.wins_or_repros,
+                        rep.out_dir.display()
+                    );
+                    for o in &rep.outcomes {
+                        println!("  [{}] {} — {}", o.status.to_uppercase(), o.title, o.note);
+                    }
+                    println!("\nBatch submit all validated outputs in ONE PR:\n  {}", rep.batch_submit_command);
+                }
+            }
         },
 
         Commands::SelfTest => {
@@ -795,6 +1157,9 @@ fn print_agent_init(registry_root: &PathBuf, json_out: bool) -> Result<()> {
                     "localdyno_validate_submission",
                     "localdyno_reproduce_champion",
                     "localdyno_zombie_sweep",
+                    "localdyno_stack_sweep",
+                    "localdyno_list_bounties",
+                    "localdyno_crunch_bounties",
                     "localdyno_submit",
                     "localdyno_sync_hub"
                 ],
@@ -989,8 +1354,52 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         return Err(anyhow!("MCP initialize failed: {mcp_init}"));
     }
     let mcp_tools = handle_mcp_request(registry_root, "tools/list", &serde_json::json!({})).await?;
-    if mcp_tools["tools"].as_array().map(|a| a.len()).unwrap_or(0) < 7 {
-        return Err(anyhow!("MCP tools/list expected >= 7 tools: {mcp_tools}"));
+    if mcp_tools["tools"].as_array().map(|a| a.len()).unwrap_or(0) < 10 {
+        return Err(anyhow!("MCP tools/list expected 10 tools: {mcp_tools}"));
+    }
+    let mcp_bounties = handle_mcp_request(
+        registry_root,
+        "tools/call",
+        &serde_json::json!({ "name": "localdyno_list_bounties", "arguments": {} }),
+    )
+    .await?;
+    if !mcp_bounties["content"][0]["text"]
+        .as_str()
+        .unwrap_or("")
+        .contains("bounty-stack-")
+    {
+        return Err(anyhow!("MCP localdyno_list_bounties missing untested stack bounties"));
+    }
+    let bounties_http: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/bounties"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if bounties_http["total"].as_u64().unwrap_or(0) == 0 {
+        return Err(anyhow!("GET /dyno/bounties returned 0 bounties"));
+    }
+    // Verify live ad-hoc multi-strategy stacking via `stratA+stratB`!
+    let r_stack = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "wild-a6-ortho-triad+wild-j2-blind-audit")
+        .json(&serde_json::json!({
+            "model": "Mock-Local-35B",
+            "messages": [{"role":"user","content":"Which activity of DNA polymerase corrects mismatched bases? A) 5'->3' B) 3'->5' exonuclease C) helicase D) ligase"}]
+        }))
+        .send()
+        .await?;
+    if !r_stack.status().is_success() {
+        return Err(anyhow!("live ad-hoc multi-strategy stack failed: HTTP {}", r_stack.status()));
+    }
+    let stack_hdr = r_stack
+        .headers()
+        .get("x-dyno-strategy")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    if !stack_hdr.starts_with("stack-") {
+        return Err(anyhow!("expected stack-* x-dyno-strategy header, got '{stack_hdr}'"));
     }
     let mcp_slots = handle_mcp_request(
         registry_root,
@@ -1156,7 +1565,23 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         zrep.discoveries[0].delta_pp
     );
 
+    let mut s_cfg = lab_cfg.clone();
+    s_cfg.out_dir = tmp_dir.join("stacks");
+    let srep = run_stack_sweep(&loaded, &s_cfg, &TaskDomain::ScienceMcq, None, 2, 2, 5.0).await?;
+    if srep.candidates_tested == 0 {
+        return Err(anyhow!("lab stack-sweep expected >0 stack candidates tested"));
+    }
+    let mut c_cfg = lab_cfg.clone();
+    c_cfg.out_dir = tmp_dir.join("crunch");
+    let crep = run_bounty_crunch(&loaded, &c_cfg, Some(&TaskDomain::ScienceMcq), 2, None).await?;
+    if crep.jobs_attempted == 0 {
+        return Err(anyhow!("lab crunch expected >0 bounty jobs attempted"));
+    }
+
     let _ = fs::remove_dir_all(&tmp_dir);
-    println!("\nALL 5 SELF-TEST GATES PASSED.");
+    println!(
+        "\nALL 5 SELF-TEST GATES PASSED (+ live A+B stack, stack-sweep={}, crunch={}).",
+        srep.candidates_tested, crep.jobs_attempted
+    );
     Ok(())
 }

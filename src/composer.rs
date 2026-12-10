@@ -31,6 +31,8 @@ pub enum CrossCheckStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StackLayerRecommendation {
     pub layer: Layer,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subsystem: Option<String>,
     pub surface: ExecutionSurface,
     pub strategy_id: String,
     pub title: String,
@@ -413,6 +415,7 @@ fn to_recommendation(
         .and_then(|r| r.computed.tok_s_delta_pct);
     StackLayerRecommendation {
         layer: s.slot.layer.clone(),
+        subsystem: s.subsystem.clone(),
         surface,
         strategy_id: s.id.clone(),
         title: s.title.clone(),

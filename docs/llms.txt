@@ -9,12 +9,10 @@
 - `/schemas/strategy-v1.json`: JSON Schema for declarative `localdyno-strategy-v1` YAML/JSON strategy manifests.
 - `/schemas/receipt-v1.json`: JSON Schema for paired A-vs-B `localdyno-receipt-v1` JSON receipts.
 - `/data/hub.json`: Full verified registry index (active Champions, Verified Wins, Domain Splits, Honest Kills, Zombie Synergies, 4-axis O(1) slots, Contributors, 203-entry Silicon Ledger).
-- `/dyno/rig`: Live detected local GPUs, probed upstream model(s), inferred ModelClass, and active domain-to-Champion pairing table.
-- `/dyno/stack`: Full 5-layer composed stack (`live_proxy_layers` vs `engine_weight_layers`), pairwise collision audit, and bidirectional Speed-vs-Quality Guard results.
-- `/dyno/slots`: O(1) 4-axis King-of-the-Hill Champion dispatch table.
-- `POST /dyno/validate-upload`: JSON `{ "strategy_yaml"?, "receipt_json"? }` -> instant schema, McNemar p, Wilson 95% CI, privacy, and Champion cross-check audit.
-- `POST /dyno/sync`: JSON `{ "hub_url"? }` -> staged validation & zero-downtime Champion hot-reload.
-- `POST /v1/chat/completions`: Drop-in OpenAI-compatible smart inference proxy (supports `X-Dyno-Domain`, `X-Dyno-Strategy`, `X-Dyno-Tier`, `X-Dyno-Trace: 1`, `X-Dyno-Bypass: 1`, and `model@strategy_id`).
+- `/dyno/rig`, `/dyno/stack` & `/dyno/bounties`: Live detected GPUs, 5-layer cross-checked stack, and prioritized Untested Bounties Queue (untested Champion+Sibling stacks, un-reproduced wins, untested zombies).
+- `POST /dyno/crunch`: Run bounded untested bounty job(s) on demand against the connected upstream.
+- `POST /dyno/validate-upload`: JSON `{ "strategy_yaml"?, "receipt_json"? }` -> instant 6-Gate PR Readiness Checklist, `pr_tier`, McNemar p, Wilson 95% CI, privacy, and Champion cross-check audit.
+- `POST /v1/chat/completions`: Drop-in OpenAI-compatible smart inference proxy (layers active `sampling` Champion underneath `proxy_dag`, supports `X-Dyno-Domain`, `X-Dyno-Strategy` including live multi-stacks like `stratA+stratB`, `X-Dyno-Tier`, `X-Dyno-Trace: 1`, `X-Dyno-Bypass: 1`, and `model@strategy_id`).
 
 ## Native MCP Server (Zero External Dependencies)
 
@@ -23,12 +21,15 @@ Start via stdio JSON-RPC 2.0:
 localdyno mcp --registry .
 ```
 
-Tools:
+Tools (10):
 - `localdyno_list_slots(layer?, domain?)`
 - `localdyno_rig_and_stack(upstream, model?, secondary?, secondary_model?)`
 - `localdyno_validate_submission(strategy_yaml?, receipt_json?)`
 - `localdyno_reproduce_champion(endpoint, strategy_id?, domain?, model?, engine?, chip?, quant?, submitter_github?, submitter_name?, out_dir?)`
 - `localdyno_zombie_sweep(endpoint, domain, include_proven?, pilot_n?, max_combos?, submitter_github?, out_dir?)`
+- `localdyno_stack_sweep(endpoint, domain, max_depth?, pilot_n?, max_tok_ratio?, submitter_github?, out_dir?)`
+- `localdyno_list_bounties(domain?, kind?)`
+- `localdyno_crunch_bounties(endpoint, domain?, max_jobs?, submitter_github?, out_dir?)`
 - `localdyno_submit(strategy_path?, receipt_path?, open_pr?)`
 - `localdyno_sync_hub(hub_url?)`
 
@@ -55,7 +56,7 @@ Resources:
 - `slot.model_class`: `universal` | `moe_500b_plus` | `moe_30b_a3b` | `dense_7b_32b` | `dual_rig_heterogeneous`
 - `slot.task_domain`: `science_mcq` | `olympiad_math` | `hard_coding` | `tool_calling` | `anti_sycophancy` | `premise_safety` | `long_context` | `general`
 - `slot.compute_tier`: `zero_extra_flops` | `single_low` | `two_to_three_x` | `multi_call_heavy` | `dual_rig`
-- `dag.nodes[].op`: `chat_call` | `parallel` | `stream_watch` | `detox_relay` | `blind_judge` | `same_ctx_verify` | `vote` | `select`
+- `dag.nodes[].op`: `chat_call` | `parallel` | `stream_watch` | `detox_relay` | `blind_judge` | `same_ctx_verify` | `vote` | `select` | `call_strategy` | `stack`
 - `verification_level`: `item_verified` | `legacy_summary`
 
 ## Mandatory Rules for Automated Submissions

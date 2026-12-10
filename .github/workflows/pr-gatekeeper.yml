@@ -1,0 +1,93 @@
+name: LocalDyno PR Gatekeeper
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gatekeeper:
+    name: Validate, Cross-Check, Self-Test & Post Dyno Scorecard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR with history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run Rust unit tests
+        run: cargo test
+
+      - name: Build localdyno binary
+        run: cargo build --release
+
+      - name: Strict schema, DAG, McNemar & privacy gate
+        run: ./target/release/localdyno validate --strict
+
+      - name: Verify docs/data/hub.json determinism
+        run: ./target/release/localdyno build-index --check
+
+      - name: Zero-GPU end-to-end proxy, stack, MCP & lab self-test
+        run: ./target/release/localdyno self-test
+
+      - name: Run PR Gatekeeper tier classification & Scorecard
+        id: prcheck
+        run: |
+          ./target/release/localdyno --json pr-check --base origin/main > pr_gate.json
+          cat pr_gate.json
+
+      - name: Label PR tier & post Dyno Gate Scorecard comment
+        if: always() && hashFiles('pr_gate.json') != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const rep = JSON.parse(fs.readFileSync('pr_gate.json', 'utf8'));
+            const prNumber = context.payload.pull_request.number;
+
+            // Ensure tier label exists and apply it cleanly
+            const tierColors = {
+              'tier:receipt-only': '19e6a0',
+              'tier:new-strategy': 'ff922b',
+              'tier:composite-champion': 'f6c445',
+              'tier:core-code': 'ff4d6d',
+            };
+            const label = rep.pr_tier || 'tier:new-strategy';
+            try {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: label,
+                color: tierColors[label] || '667085',
+              });
+            } catch (_) {}
+            try {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                labels: [label],
+              });
+            } catch (_) {}
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: rep.scorecard_markdown,
+            });

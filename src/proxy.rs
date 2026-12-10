@@ -1,5 +1,6 @@
 use crate::composer::compose_model_stack;
-use crate::dag::execute_strategy_dag;
+use crate::dag::execute_strategy_dag_in_registry;
+use crate::lab::{run_bounty_crunch, CrunchReport, LabConfig};
 use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient, Usage,
@@ -65,6 +66,10 @@ pub struct ProxyState {
     pub default_strategy: Option<String>,
     pub default_tier: ComputeTier,
     pub hub_url: Option<String>,
+    pub auto_crunch_armed: bool,
+    pub last_user_req_ms: Arc<AtomicU64>,
+    pub active_crunch_cancel: Arc<RwLock<Option<CancellationToken>>>,
+    pub last_crunch: Arc<RwLock<Option<CrunchReport>>>,
     pub metrics: Arc<ProxyMetrics>,
     pub overrides: Arc<RwLock<HashMap<TaskDomain, String>>>,
     pub events: Arc<RwLock<VecDeque<LiveRouteEvent>>>,
@@ -84,6 +89,10 @@ impl ProxyState {
             default_strategy,
             default_tier,
             hub_url: None,
+            auto_crunch_armed: false,
+            last_user_req_ms: Arc::new(AtomicU64::new(Utc::now().timestamp_millis().max(0) as u64)),
+            active_crunch_cancel: Arc::new(RwLock::new(None)),
+            last_crunch: Arc::new(RwLock::new(None)),
             metrics: Arc::new(ProxyMetrics::default()),
             overrides: Arc::new(RwLock::new(HashMap::new())),
             events: Arc::new(RwLock::new(VecDeque::with_capacity(64))),
@@ -102,6 +111,8 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/health", get(health_handler))
         .route("/dyno/rig", get(rig_handler))
         .route("/dyno/stack", get(stack_handler))
+        .route("/dyno/bounties", get(bounties_handler))
+        .route("/dyno/crunch", post(crunch_handler))
         .route("/dyno/sync", post(sync_handler))
         .route("/dyno/validate-upload", post(validate_upload_handler))
         .route("/dyno/events", get(events_handler))
@@ -177,6 +188,71 @@ async fn stack_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     .await;
     let stack = compose_model_stack(&reg, &snap);
     Json(stack)
+}
+
+async fn bounties_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let reg = state.registry.read().await;
+    let last_crunch = state.last_crunch.read().await.clone();
+    Json(json!({
+        "total": reg.hub.bounties.len(),
+        "auto_crunch_armed": state.auto_crunch_armed,
+        "last_crunch": last_crunch,
+        "bounties": reg.hub.bounties,
+    }))
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct CrunchReq {
+    domain: Option<String>,
+    max_jobs: Option<usize>,
+    submitter_github: Option<String>,
+}
+
+async fn crunch_handler(
+    State(state): State<ProxyState>,
+    body: Option<Json<CrunchReq>>,
+) -> impl IntoResponse {
+    let req = body.map(|b| b.0).unwrap_or_default();
+    let dom = req.domain.as_deref().and_then(parse_domain);
+    let max_jobs = req.max_jobs.unwrap_or(1).clamp(1, 5);
+    let reg = state.registry.read().await.clone();
+    let out_dir = reg.root.join("local_runs").join("crunch");
+    let cfg = LabConfig {
+        endpoint: state.upstream.primary.base_url.clone(),
+        model: state.upstream.primary.model.clone(),
+        secondary_endpoint: state.upstream.secondary.as_ref().map(|s| s.base_url.clone()),
+        secondary_model: state.upstream.secondary.as_ref().and_then(|s| s.model.clone()),
+        api_key: state.upstream.primary.api_key.clone(),
+        engine_name: "OpenAI-Compatible".into(),
+        hardware_chip: state
+            .hardware
+            .gpus
+            .first()
+            .map(|g| g.name.clone())
+            .unwrap_or_else(|| state.hardware.os.clone()),
+        quant_format: "unknown".into(),
+        submitter_name: "LocalDyno Auto-Crunch".into(),
+        submitter_github: req
+            .submitter_github
+            .unwrap_or_else(|| "community".into()),
+        submitter_x: None,
+        out_dir,
+    };
+    let cancel = CancellationToken::new();
+    *state.active_crunch_cancel.write().await = Some(cancel.clone());
+    let res = run_bounty_crunch(&reg, &cfg, dom.as_ref(), max_jobs, Some(cancel)).await;
+    *state.active_crunch_cancel.write().await = None;
+    match res {
+        Ok(rep) => {
+            *state.last_crunch.write().await = Some(rep.clone());
+            (StatusCode::OK, Json(json!(rep))).into_response()
+        }
+        Err(err) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({ "error": err.to_string() })),
+        )
+            .into_response(),
+    }
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -484,6 +560,14 @@ async fn chat_completions_handler(
     Json(mut req): Json<ChatCompletionRequest>,
 ) -> Response {
     state.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
+    state.last_user_req_ms.store(
+        Utc::now().timestamp_millis().max(0) as u64,
+        Ordering::Relaxed,
+    );
+    // Immediately yield/cancel any idle background `--auto-crunch` task so live user traffic ALWAYS has 100% GPU priority!
+    if let Some(tok) = state.active_crunch_cancel.read().await.as_ref() {
+        tok.cancel();
+    }
 
     let bypass = headers
         .get("x-dyno-bypass")
@@ -537,13 +621,34 @@ async fn chat_completions_handler(
         .unwrap_or(false);
 
     let reg_snap = state.registry.read().await.clone();
+
+    // Layer any verified `sampling` Champion preset underneath the active `proxy_dag`
+    // (only filling fields the caller did not explicitly override)
+    if !bypass {
+        if let Some(samp) = reg_snap.resolve_sampling_champion(domain.as_ref()) {
+            if req.temperature.is_none() {
+                if let Some(t) = samp.layer_params.get("temperature").and_then(|v| v.as_f64()) {
+                    req.temperature = Some(t as f32);
+                }
+            }
+            if req.top_p.is_none() {
+                if let Some(p) = samp.layer_params.get("top_p").and_then(|v| v.as_f64()) {
+                    req.top_p = Some(p as f32);
+                }
+            }
+        }
+    }
+
     let (chosen_strategy, match_reason) = if bypass {
         (None, "explicit_bypass".to_string())
     } else if let Some(ref sid) = explicit_strategy {
-        (
-            reg_snap.resolve_strategy(Some(sid), None, None, None).cloned(),
-            "explicit_header_or_alias".to_string(),
-        )
+        let m = reg_snap.resolve_strategy_owned(Some(sid), None, None, None);
+        let reason = if sid.contains('+') {
+            "explicit_adhoc_stack".to_string()
+        } else {
+            "explicit_header_or_alias".to_string()
+        };
+        (m, reason)
     } else if let Some(ref dom) = domain {
         let ov_guard = state.overrides.read().await;
         if let Some(pinned) = ov_guard.get(dom) {
@@ -551,20 +656,18 @@ async fn chat_completions_handler(
                 (None, "pinned_passthrough".to_string())
             } else {
                 (
-                    reg_snap.resolve_strategy(Some(pinned), None, None, None).cloned(),
+                    reg_snap.resolve_strategy_owned(Some(pinned), None, None, None),
                     "pinned_override".to_string(),
                 )
             }
         } else {
             drop(ov_guard);
-            let m = reg_snap
-                .resolve_strategy(
-                    state.default_strategy.as_deref(),
-                    Some(dom),
-                    Some(&tier),
-                    model_class.as_ref(),
-                )
-                .cloned();
+            let m = reg_snap.resolve_strategy_owned(
+                state.default_strategy.as_deref(),
+                Some(dom),
+                Some(&tier),
+                model_class.as_ref(),
+            );
             let reason = if m.is_some() {
                 "o1_champion_auto_pair".to_string()
             } else {
@@ -573,9 +676,12 @@ async fn chat_completions_handler(
             (m, reason)
         }
     } else {
-        let m = reg_snap
-            .resolve_strategy(state.default_strategy.as_deref(), None, Some(&tier), model_class.as_ref())
-            .cloned();
+        let m = reg_snap.resolve_strategy_owned(
+            state.default_strategy.as_deref(),
+            None,
+            Some(&tier),
+            model_class.as_ref(),
+        );
         (m, "default_passthrough".to_string())
     };
 
@@ -597,11 +703,13 @@ async fn chat_completions_handler(
     match chosen_strategy {
         Some(manifest) => {
             state.metrics.strategy_routed.fetch_add(1, Ordering::Relaxed);
-            match execute_strategy_dag(
+            match execute_strategy_dag_in_registry(
                 &manifest,
                 Arc::new(reg_snap.frames.clone()),
+                Arc::new(reg_snap.manifests.clone()),
                 state.upstream.clone(),
                 &req,
+                0,
             )
             .await
             {

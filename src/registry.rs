@@ -1,8 +1,9 @@
+use crate::dag::synthesize_adhoc_stack_manifest;
 use crate::privacy;
 use crate::schema::{
-    ComputedReceiptStats, ComputeTier, ContributorRef, DagOp, FrameCatalog, Layer,
-    LegacyCatalogEntry, ModelClass, Receipt, SlotKey, StrategyManifest, TaskDomain, Verdict,
-    VerificationLevel, RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
+    BountyItem, BountyKind, ComputedReceiptStats, ComputeTier, ContributorRef, DagOp, FrameCatalog,
+    Layer, LegacyCatalogEntry, ModelClass, Receipt, SlotKey, StackMode, StrategyManifest,
+    TaskDomain, Verdict, VerificationLevel, RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
 };
 use crate::stats::{compute_receipt_stats, pareto_dominates};
 use anyhow::{Context, Result};
@@ -30,6 +31,8 @@ pub struct StrategySummary {
     pub engineer_summary: String,
     pub slot: SlotKey,
     pub slot_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subsystem: Option<String>,
     pub authors: Vec<ContributorRef>,
     pub tags: Vec<String>,
     pub conflicts_with: Vec<String>,
@@ -102,6 +105,8 @@ pub struct HubMeta {
     pub honest_kills: usize,
     pub zombie_synergies: usize,
     pub total_slots: usize,
+    #[serde(default)]
+    pub untested_bounties: usize,
     pub legacy_catalog_count: usize,
 }
 
@@ -111,6 +116,8 @@ pub struct HubIndex {
     pub slots: Vec<SlotChampionEntry>,
     pub strategies: Vec<StrategySummary>,
     pub contributors: Vec<ContributorLeaderboardRow>,
+    #[serde(default)]
+    pub bounties: Vec<BountyItem>,
     pub legacy_catalog: Vec<LegacyCatalogEntry>,
 }
 
@@ -126,6 +133,9 @@ pub struct LoadedRegistry {
     pub domain_tier_champions: HashMap<(TaskDomain, ComputeTier), StrategyManifest>,
     /// O(1) fallback dispatch by `task_domain` -> highest-accuracy proxy_dag Champion
     pub domain_default_champions: HashMap<TaskDomain, StrategyManifest>,
+    /// O(1) verified sampling Champion presets layered underneath proxy DAGs
+    pub sampling_champions: HashMap<TaskDomain, StrategyManifest>,
+    pub default_sampling_champion: Option<StrategyManifest>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -209,6 +219,9 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             }
         }
     }
+
+    // Cross-strategy reference & cycle check for `call_strategy` / `stack` DAG ops
+    validate_cross_strategy_stacks(&manifests, &manifest_files, &mut report);
 
     let mut receipts_by_strategy: BTreeMap<String, Vec<VerifiedReceiptRecord>> = BTreeMap::new();
 
@@ -326,6 +339,8 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
     let mut domain_tier_champions: HashMap<(TaskDomain, ComputeTier), (f64, StrategyManifest)> =
         HashMap::new();
     let mut domain_default_champions: HashMap<TaskDomain, (f64, StrategyManifest)> = HashMap::new();
+    let mut sampling_champions: HashMap<TaskDomain, (f64, StrategyManifest)> = HashMap::new();
+    let mut default_sampling_champion: Option<(f64, StrategyManifest)> = None;
 
     for (slot_id, idxs) in by_slot {
         let slot_key = summaries[idxs[0]].slot.clone();
@@ -346,6 +361,7 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             let a_tok = summaries[i].best_tok_ratio.unwrap_or(1.0);
             let dominated = eligible.iter().any(|&j| {
                 i != j
+                    && summaries[i].subsystem == summaries[j].subsystem
                     && pareto_dominates(
                         summaries[j].best_acc.unwrap_or(0.0),
                         summaries[j].best_tok_ratio.unwrap_or(1.0),
@@ -360,13 +376,40 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             }
         }
 
-        // Crown ONE active Champion per slot (highest accuracy-utility on Pareto frontier)
-        let champion_idx = pareto_idxs.iter().copied().max_by(|&a, &b| {
-            let sa = &summaries[a];
-            let sb = &summaries[b];
-            let ua = champion_utility(sa);
-            let ub = champion_utility(sb);
-            ua.partial_cmp(&ub).unwrap_or(std::cmp::Ordering::Equal)
+        // For non-proxy layers (engine_kernel, quant_recipe, whitebox_hooks, sampling), allow orthogonal
+        // disjoint `subsystem` keys (e.g., `prefill_attn`, `moe_gemm`, `kv_cache`) to EACH hold Champion status
+        // simultaneously so 3-4 orthogonal speed/quant recipes stack cleanly without knocking each other out!
+        let mut crowned_idxs: Vec<usize> = Vec::new();
+        if slot_key.layer != Layer::ProxyDag {
+            let mut by_sub: BTreeMap<Option<String>, Vec<usize>> = BTreeMap::new();
+            for &pi in &pareto_idxs {
+                by_sub
+                    .entry(summaries[pi].subsystem.clone())
+                    .or_default()
+                    .push(pi);
+            }
+            for (_sub, sub_idxs) in by_sub {
+                if let Some(best_ci) = sub_idxs.iter().copied().max_by(|&a, &b| {
+                    champion_utility(&summaries[a])
+                        .partial_cmp(&champion_utility(&summaries[b]))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                }) {
+                    crowned_idxs.push(best_ci);
+                }
+            }
+        } else if let Some(ci) = pareto_idxs.iter().copied().max_by(|&a, &b| {
+            champion_utility(&summaries[a])
+                .partial_cmp(&champion_utility(&summaries[b]))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        }) {
+            crowned_idxs.push(ci);
+        }
+
+        // Primary representative Champion for slot table display
+        let champion_idx = crowned_idxs.iter().copied().max_by(|&a, &b| {
+            champion_utility(&summaries[a])
+                .partial_cmp(&champion_utility(&summaries[b]))
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
 
         let mut champ_id = None;
@@ -375,9 +418,26 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
         let mut champ_delta = None;
         let mut champ_tok = None;
 
-        if let Some(ci) = champion_idx {
+        for &ci in &crowned_idxs {
             summaries[ci].is_champion = true;
             summaries[ci].badges.push("champion".to_string());
+            let cs = &summaries[ci];
+            if cs.slot.layer == Layer::Sampling {
+                let sc = champion_utility(cs);
+                let upd = sampling_champions
+                    .get(&slot_key.task_domain)
+                    .map(|(old, _)| sc > *old)
+                    .unwrap_or(true);
+                if upd {
+                    sampling_champions.insert(slot_key.task_domain.clone(), (sc, cs.manifest.clone()));
+                }
+                if default_sampling_champion.as_ref().map(|(old, _)| sc > *old).unwrap_or(true) {
+                    default_sampling_champion = Some((sc, cs.manifest.clone()));
+                }
+            }
+        }
+
+        if let Some(ci) = champion_idx {
             let cs = &summaries[ci];
             champ_id = Some(cs.id.clone());
             champ_title = Some(cs.title.clone());
@@ -454,8 +514,11 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             .then_with(|| a.id.cmp(&b.id))
     });
 
-    // Aggregate Contributor Hall of Fame
-    let contributors = build_contributor_leaderboard(&summaries);
+    // Aggregate Contributor Hall of Fame (including automatic lineage co-credit for composite stacks!)
+    let contributors = build_contributor_leaderboard(&summaries, &manifests);
+
+    // Deterministically compute the Untested Bounties Queue so ZERO research ever gets lost!
+    let bounties = build_bounty_queue(&summaries);
 
     let total_receipts: usize = summaries.iter().map(|s| s.receipt_count).sum();
     let total_paired_items: usize = summaries.iter().map(|s| s.total_items_tested).sum();
@@ -494,11 +557,13 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             honest_kills,
             zombie_synergies,
             total_slots: slots.len(),
+            untested_bounties: bounties.len(),
             legacy_catalog_count: legacy_catalog.len(),
         },
         slots,
         strategies: summaries,
         contributors,
+        bounties,
         legacy_catalog,
     };
 
@@ -516,6 +581,11 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             .into_iter()
             .map(|(k, (_, m))| (k, m))
             .collect(),
+        sampling_champions: sampling_champions
+            .into_iter()
+            .map(|(k, (_, m))| (k, m))
+            .collect(),
+        default_sampling_champion: default_sampling_champion.map(|(_, m)| m),
     };
 
     Ok((loaded, report))
@@ -574,6 +644,43 @@ impl LoadedRegistry {
             }
         }
         None
+    }
+
+    /// Resolves either an O(1) registered strategy OR an ad-hoc live multi-strategy stack
+    /// (`stratA+stratB[+stratC]` via `X-Dyno-Strategy` or `model@stratA+stratB`).
+    pub fn resolve_strategy_owned(
+        &self,
+        explicit_id: Option<&str>,
+        domain: Option<&TaskDomain>,
+        tier: Option<&ComputeTier>,
+        model_class: Option<&ModelClass>,
+    ) -> Option<StrategyManifest> {
+        if let Some(id) = explicit_id {
+            if id.contains('+') {
+                let parts: Vec<String> = id
+                    .split('+')
+                    .map(|p| p.trim().to_string())
+                    .filter(|p| !p.is_empty())
+                    .collect();
+                if let Ok(synth) =
+                    synthesize_adhoc_stack_manifest(&parts, &self.manifests, StackMode::SequentialRefine)
+                {
+                    return Some(synth);
+                }
+            }
+        }
+        self.resolve_strategy(explicit_id, domain, tier, model_class)
+            .cloned()
+    }
+
+    /// O(1) lookup for an active `sampling` Champion preset to layer underneath a live `proxy_dag`.
+    pub fn resolve_sampling_champion(&self, domain: Option<&TaskDomain>) -> Option<&StrategyManifest> {
+        if let Some(dom) = domain {
+            if let Some(m) = self.sampling_champions.get(dom) {
+                return Some(m);
+            }
+        }
+        self.default_sampling_champion.as_ref()
     }
 }
 
@@ -682,6 +789,7 @@ fn build_strategy_summary(
         plain_summary: manifest.plain_summary.clone(),
         engineer_summary: manifest.engineer_summary.clone(),
         slot_id: manifest.slot.canonical_id(),
+        subsystem: manifest.subsystem.clone(),
         slot: manifest.slot.clone(),
         authors: manifest.authors.clone(),
         tags: manifest.tags.clone(),
@@ -712,12 +820,30 @@ fn build_strategy_summary(
     }
 }
 
-fn build_contributor_leaderboard(strategies: &[StrategySummary]) -> Vec<ContributorLeaderboardRow> {
+fn build_contributor_leaderboard(
+    strategies: &[StrategySummary],
+    manifests: &BTreeMap<String, StrategyManifest>,
+) -> Vec<ContributorLeaderboardRow> {
     let mut map: BTreeMap<String, ContributorLeaderboardRow> = BTreeMap::new();
 
     for s in strategies {
-        for a in &s.authors {
+        // Deduplicate per strategy so co-authors inherited from `derived_from` get clean credit without double-counting
+        let mut credited_for_strategy: HashSet<String> = HashSet::new();
+        let mut all_authors: Vec<ContributorRef> = s.authors.clone();
+        if s.verdict == Verdict::VerifiedWin {
+            for parent_id in &s.derived_from {
+                if let Some(pm) = manifests.get(parent_id) {
+                    for pa in &pm.authors {
+                        all_authors.push(pa.clone());
+                    }
+                }
+            }
+        }
+        for a in &all_authors {
             let key = a.github.to_lowercase();
+            if !credited_for_strategy.insert(key.clone()) {
+                continue;
+            }
             let row = map
                 .entry(key)
                 .or_insert_with(|| ContributorLeaderboardRow {
@@ -932,6 +1058,30 @@ fn validate_strategy(
                     check_node_ref(rel, &n.id, source, &node_ids, report);
                     n_deps.push(source.as_str());
                 }
+                DagOp::CallStrategy {
+                    strategy_id,
+                    input_node,
+                    ..
+                } => {
+                    if strategy_id.trim().is_empty() {
+                        report
+                            .errors
+                            .push(format!("{rel}: call_strategy '{}' has empty strategy_id", n.id));
+                    }
+                    if let Some(in_ref) = input_node {
+                        check_node_ref(rel, &n.id, in_ref, &node_ids, report);
+                        n_deps.push(in_ref.as_str());
+                    }
+                }
+                DagOp::Stack { strategies, .. } => {
+                    if strategies.len() < 2 || strategies.len() > 4 {
+                        report.errors.push(format!(
+                            "{rel}: stack node '{}' must list 2..4 strategy IDs (got {})",
+                            n.id,
+                            strategies.len()
+                        ));
+                    }
+                }
             }
             deps.insert(n.id.as_str(), n_deps);
         }
@@ -998,6 +1148,233 @@ fn has_cycle<'a>(
     }
     color.insert(node, 2);
     false
+}
+
+/// Validates cross-strategy references (`call_strategy` / `stack`) and ensures no strategy-level cycles.
+fn validate_cross_strategy_stacks(
+    manifests: &BTreeMap<String, StrategyManifest>,
+    manifest_files: &BTreeMap<String, String>,
+    report: &mut ValidationReport,
+) {
+    let mut deps: HashMap<&str, Vec<&str>> = HashMap::new();
+    for (id, m) in manifests {
+        let rel = manifest_files.get(id).map(|s| s.as_str()).unwrap_or(id.as_str());
+        let mut s_deps = Vec::new();
+        if let Some(dag) = &m.dag {
+            for n in &dag.nodes {
+                match &n.op {
+                    DagOp::CallStrategy { strategy_id, .. } => {
+                        match manifests.get(strategy_id) {
+                            None => report.errors.push(format!(
+                                "{rel}: call_strategy '{}' references unknown strategy '{strategy_id}'",
+                                n.id
+                            )),
+                            Some(t) if t.dag.is_none() => report.errors.push(format!(
+                                "{rel}: call_strategy '{}' targets non-proxy strategy '{strategy_id}'",
+                                n.id
+                            )),
+                            Some(_) => s_deps.push(strategy_id.as_str()),
+                        }
+                    }
+                    DagOp::Stack { strategies, .. } => {
+                        for sid in strategies {
+                            match manifests.get(sid) {
+                                None => report.errors.push(format!(
+                                    "{rel}: stack '{}' references unknown strategy '{sid}'",
+                                    n.id
+                                )),
+                                Some(t) if t.dag.is_none() => report.errors.push(format!(
+                                    "{rel}: stack '{}' targets non-proxy strategy '{sid}'",
+                                    n.id
+                                )),
+                                Some(_) => s_deps.push(sid.as_str()),
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        deps.insert(id.as_str(), s_deps);
+    }
+
+    let mut color: HashMap<&str, u8> = HashMap::new();
+    for id in manifests.keys() {
+        if has_cycle(id.as_str(), &deps, &mut color) {
+            report.errors.push(format!(
+                "strategy '{id}' participates in a cyclic stack/call_strategy dependency"
+            ));
+            break;
+        }
+    }
+}
+
+/// Deterministically generates the prioritized Untested Bounties Queue from the current registry
+/// so newly contributed strategies, untested Champion+Sibling stacks, un-reproduced wins, and
+/// untested Kill+Kill zombie pairs NEVER get buried or lost.
+fn build_bounty_queue(strategies: &[StrategySummary]) -> Vec<BountyItem> {
+    let mut bounties: Vec<BountyItem> = Vec::new();
+    let mut covered_pairs: HashSet<(String, String)> = HashSet::new();
+
+    for s in strategies {
+        if s.derived_from.len() >= 2 {
+            for i in 0..s.derived_from.len() {
+                for j in (i + 1)..s.derived_from.len() {
+                    let a = &s.derived_from[i];
+                    let b = &s.derived_from[j];
+                    let key = if a < b { (a.clone(), b.clone()) } else { (b.clone(), a.clone()) };
+                    covered_pairs.insert(key);
+                }
+            }
+        }
+    }
+
+    let conflicts = |a: &StrategySummary, b: &StrategySummary| -> bool {
+        a.conflicts_with.contains(&b.id) || b.conflicts_with.contains(&a.id)
+    };
+
+    let proxy_wins: Vec<&StrategySummary> = strategies
+        .iter()
+        .filter(|s| s.executable_in_proxy && s.verdict == Verdict::VerifiedWin)
+        .collect();
+    let proxy_kills: Vec<&StrategySummary> = strategies
+        .iter()
+        .filter(|s| {
+            s.executable_in_proxy
+                && matches!(s.verdict, Verdict::HonestKill | Verdict::ControlRejected)
+        })
+        .collect();
+
+    // 1) Priority 1: Untested Multi-Strategy Stacks (`Champion + Sibling Win` or `Champion + Orthogonal Wrapper`)
+    let mut stack_seen: HashSet<(String, String)> = HashSet::new();
+    let universal_wrappers: Vec<&StrategySummary> = proxy_wins
+        .iter()
+        .copied()
+        .filter(|s| {
+            s.id.contains("detox") || s.id.contains("blind-audit") || s.id.contains("same-ctx")
+        })
+        .collect();
+
+    for champ in proxy_wins.iter().copied().filter(|s| s.is_champion) {
+        let mut partners: Vec<&StrategySummary> = proxy_wins
+            .iter()
+            .copied()
+            .filter(|s| s.id != champ.id && s.slot.task_domain == champ.slot.task_domain)
+            .collect();
+        for w in &universal_wrappers {
+            if w.id != champ.id && !partners.iter().any(|p| p.id == w.id) {
+                partners.push(w);
+            }
+        }
+        // Prioritize newly graduated Zombie Synergy wins first so Kill+Kill wins are automatically
+        // cross-checked against live Champions for potential stacking gains!
+        partners.sort_by(|a, b| {
+            b.is_zombie_synergy
+                .cmp(&a.is_zombie_synergy)
+                .then_with(|| b.best_delta_pp.unwrap_or(0.0).partial_cmp(&a.best_delta_pp.unwrap_or(0.0)).unwrap_or(std::cmp::Ordering::Equal))
+        });
+        for partner in partners.into_iter().take(3) {
+            if conflicts(champ, partner) {
+                continue;
+            }
+            let pk = if champ.id < partner.id {
+                (champ.id.clone(), partner.id.clone())
+            } else {
+                (partner.id.clone(), champ.id.clone())
+            };
+            if covered_pairs.contains(&pk) || !stack_seen.insert(pk) {
+                continue;
+            }
+            let dom = champ.slot.task_domain.clone();
+            bounties.push(BountyItem {
+                id: format!("bounty-stack-{}-{}", champ.id, partner.id),
+                kind: BountyKind::UntestedStack,
+                priority: 1,
+                domain: dom.clone(),
+                title: format!("Stack Test: {} + {}", champ.id, partner.id),
+                rationale: format!(
+                    "Both '{}' and '{}' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against '{}' on {}.",
+                    champ.id, partner.id, champ.id, dom
+                ),
+                strategies: vec![champ.id.clone(), partner.id.clone()],
+                baseline_strategy: Some(champ.id.clone()),
+                recommended_command: format!(
+                    "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain {dom} --max-depth 3"
+                ),
+                mcp_tool: "localdyno_stack_sweep".into(),
+            });
+        }
+    }
+
+    // 2) Priority 2: Verified Champions & Wins with 0 independent reproductions (`Submitted` -> `Reproduced`)
+    for s in proxy_wins.iter().copied() {
+        if s.reproduction_count == 0 {
+            let dom = s.slot.task_domain.clone();
+            bounties.push(BountyItem {
+                id: format!("bounty-repro-{}", s.id),
+                kind: BountyKind::NeedsReproduction,
+                priority: if s.is_champion { 2 } else { 3 },
+                domain: dom.clone(),
+                title: format!("Reproduce {}: needs 2nd independent rig", s.id),
+                rationale: format!(
+                    "Currently verified on {} model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+                    s.models_tested.len()
+                ),
+                strategies: vec![s.id.clone()],
+                baseline_strategy: None,
+                recommended_command: format!(
+                    "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy {} --domain {dom}",
+                    s.id
+                ),
+                mcp_tool: "localdyno_reproduce_champion".into(),
+            });
+        }
+    }
+
+    // 3) Priority 3: Untested Kill + Kill Zombie Synergy pairs (top 6 non-conflicting pairs)
+    let mut zombie_added = 0usize;
+    for i in 0..proxy_kills.len() {
+        for j in (i + 1)..proxy_kills.len() {
+            if zombie_added >= 6 {
+                break;
+            }
+            let a = proxy_kills[i];
+            let b = proxy_kills[j];
+            if conflicts(a, b) {
+                continue;
+            }
+            let pk = if a.id < b.id {
+                (a.id.clone(), b.id.clone())
+            } else {
+                (b.id.clone(), a.id.clone())
+            };
+            if covered_pairs.contains(&pk) {
+                continue;
+            }
+            let dom = a.slot.task_domain.clone();
+            bounties.push(BountyItem {
+                id: format!("bounty-zombie-{}-{}", a.id, b.id),
+                kind: BountyKind::UntestedZombie,
+                priority: 4,
+                domain: dom.clone(),
+                title: format!("Zombie Hunt: {} + {}", a.id, b.id),
+                rationale: format!(
+                    "Both '{}' and '{}' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on {}.",
+                    a.id, b.id, dom
+                ),
+                strategies: vec![a.id.clone(), b.id.clone()],
+                baseline_strategy: None,
+                recommended_command: format!(
+                    "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain {dom} --max-combos 6"
+                ),
+                mcp_tool: "localdyno_zombie_sweep".into(),
+            });
+            zombie_added += 1;
+        }
+    }
+
+    bounties.sort_by(|a, b| a.priority.cmp(&b.priority).then_with(|| a.id.cmp(&b.id)));
+    bounties
 }
 
 pub fn write_hub_index(root: &Path, hub: &HubIndex) -> Result<PathBuf> {

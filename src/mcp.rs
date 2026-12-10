@@ -1,5 +1,5 @@
 use crate::composer::compose_model_stack;
-use crate::lab::{run_reproduce, run_zombie_sweep, LabConfig};
+use crate::lab::{run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig};
 use crate::mock_server::start_mock_openai_server;
 use crate::openai::{UpstreamClient, UpstreamEndpoint};
 use crate::proxy::parse_domain;
@@ -262,6 +262,49 @@ fn tool_definitions() -> Value {
                     "hub_url": { "type": "string" }
                 }
             }
+        },
+        {
+            "name": "localdyno_list_bounties",
+            "description": "List prioritized untested research bounties (Untested Champion+Sibling Stacks, Needs Reproduction, Untested Kill+Kill Zombies) so zero community research gets lost.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "domain": { "type": "string", "description": "Optional domain filter (science_mcq | olympiad_math | hard_coding | tool_calling | anti_sycophancy)" },
+                    "kind": { "type": "string", "description": "Optional kind filter (untested_stack | needs_reproduction | untested_zombie)" }
+                }
+            }
+        },
+        {
+            "name": "localdyno_stack_sweep",
+            "description": "Greedy multi-strategy winner stacker (Champion -> +S2 -> +S3 -> +S4) tested head-to-head against the incumbent Champion, emitting a verified composite strategy.yaml + receipt.json crediting all original authors.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "endpoint": { "type": "string", "description": "Local OpenAI-compatible base URL" },
+                    "domain": { "type": "string", "description": "Target domain" },
+                    "max_depth": { "type": "integer", "description": "Max stacked strategies (2..4, default 3)" },
+                    "pilot_n": { "type": "integer" },
+                    "max_tok_ratio": { "type": "number" },
+                    "submitter_github": { "type": "string" },
+                    "out_dir": { "type": "string" }
+                },
+                "required": ["endpoint", "domain"]
+            }
+        },
+        {
+            "name": "localdyno_crunch_bounties",
+            "description": "Automatically crunch up to max_jobs untested bounties (stacks, reproductions, zombies) against the user's local endpoint and emit PR-ready receipts + batch manifest.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "endpoint": { "type": "string", "description": "Local OpenAI-compatible base URL" },
+                    "domain": { "type": "string" },
+                    "max_jobs": { "type": "integer", "description": "Number of untested bounties to crunch (default 3)" },
+                    "submitter_github": { "type": "string" },
+                    "out_dir": { "type": "string" }
+                },
+                "required": ["endpoint"]
+            }
         }
     ])
 }
@@ -443,6 +486,94 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             Ok(serde_json::to_value(out)?)
         }
 
+        "localdyno_list_bounties" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let dom_f = args.get("domain").and_then(|v| v.as_str());
+            let kind_f = args.get("kind").and_then(|v| v.as_str());
+            let items: Vec<_> = loaded
+                .hub
+                .bounties
+                .iter()
+                .filter(|b| dom_f.map(|d| b.domain.to_string() == d).unwrap_or(true))
+                .filter(|b| {
+                    kind_f
+                        .map(|k| serde_json::to_value(&b.kind).ok().and_then(|v| v.as_str().map(|s| s == k)).unwrap_or(false))
+                        .unwrap_or(true)
+                })
+                .collect();
+            Ok(json!({
+                "total": items.len(),
+                "bounties": items
+            }))
+        }
+
+        "localdyno_stack_sweep" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let endpoint = args
+                .get("endpoint")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
+            let dom_str = args
+                .get("domain")
+                .and_then(|v| v.as_str())
+                .unwrap_or("science_mcq");
+            let dom = parse_domain(dom_str).unwrap_or(TaskDomain::ScienceMcq);
+            let cfg = LabConfig {
+                endpoint: endpoint.to_string(),
+                model: args.get("model").and_then(|v| v.as_str()).map(String::from),
+                secondary_endpoint: None,
+                secondary_model: None,
+                api_key: None,
+                engine_name: "OpenAI-Compatible".into(),
+                hardware_chip: "Local GPU".into(),
+                quant_format: "unknown".into(),
+                submitter_name: "AI Agent Contributor".into(),
+                submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
+                submitter_x: None,
+                out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs/stacks")),
+            };
+            let rep = run_stack_sweep(
+                &loaded,
+                &cfg,
+                &dom,
+                None,
+                args.get("max_depth").and_then(|v| v.as_u64()).unwrap_or(3) as usize,
+                args.get("pilot_n").and_then(|v| v.as_u64()).unwrap_or(4) as usize,
+                args.get("max_tok_ratio").and_then(|v| v.as_f64()).unwrap_or(4.5),
+            )
+            .await?;
+            Ok(serde_json::to_value(rep)?)
+        }
+
+        "localdyno_crunch_bounties" => {
+            let (loaded, _) = validate_and_load(root)?;
+            let endpoint = args
+                .get("endpoint")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
+            let dom = args
+                .get("domain")
+                .and_then(|v| v.as_str())
+                .and_then(parse_domain);
+            let max_jobs = args.get("max_jobs").and_then(|v| v.as_u64()).unwrap_or(3) as usize;
+            let cfg = LabConfig {
+                endpoint: endpoint.to_string(),
+                model: args.get("model").and_then(|v| v.as_str()).map(String::from),
+                secondary_endpoint: None,
+                secondary_model: None,
+                api_key: None,
+                engine_name: "OpenAI-Compatible".into(),
+                hardware_chip: "Local GPU".into(),
+                quant_format: "unknown".into(),
+                submitter_name: "AI Agent Auto-Crunch".into(),
+                submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
+                submitter_x: None,
+                out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs/crunch")),
+            };
+            let rep = run_bounty_crunch(&loaded, &cfg, dom.as_ref(), max_jobs, None).await?;
+            Ok(serde_json::to_value(rep)?)
+        }
+
         _ => Err(anyhow::anyhow!("unknown MCP tool '{name}'")),
     }
 }
@@ -457,6 +588,6 @@ mod tests {
         let init = handle_mcp_request(root, "initialize", &json!({})).await.unwrap();
         assert_eq!(init["serverInfo"]["name"], "localdyno");
         let list = handle_mcp_request(root, "tools/list", &json!({})).await.unwrap();
-        assert_eq!(list["tools"].as_array().unwrap().len(), 7);
+        assert_eq!(list["tools"].as_array().unwrap().len(), 10);
     }
 }

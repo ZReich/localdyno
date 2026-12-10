@@ -17,14 +17,17 @@ Start or connect to the stdio MCP server (zero Python/Node deps):
 localdyno mcp --registry .
 ```
 
-### MCP Tools (7)
+### MCP Tools (10)
 1. `localdyno_list_slots` — List O(1) 4-axis King-of-the-Hill Champion slots (filterable by `layer`, `domain`) and hub totals.
 2. `localdyno_rig_and_stack` — Auto-detect local GPUs, probe an OpenAI-compatible upstream (or `"mock"`), and compose the full 5-layer model stack (`LiveInProxy` vs `EngineOrWeights`) with pairwise collision & Speed-vs-Quality audit.
-3. `localdyno_validate_submission` — Validate a draft `strategy.yaml` and/or `receipt.json`, recompute exact two-sided McNemar `p` & Wilson 95% CI, check privacy hygiene, and cross-check against every active Champion.
+3. `localdyno_validate_submission` — Validate a draft `strategy.yaml` and/or `receipt.json`, recompute exact two-sided McNemar `p` & Wilson 95% CI, check privacy hygiene, output the **6-Gate PR Readiness Checklist + `pr_tier`**, and cross-check against every active Champion.
 4. `localdyno_reproduce_champion` — Run paired A-vs-B reproduction of a verified Champion DAG against a local endpoint and emit a PR-ready `receipt.json`.
 5. `localdyno_zombie_sweep` — Systematically combine previously KILLED ideas via LocalDyno's 2-stage pilot futility funnel + collision blacklist to hunt Kill+Kill Zombie Synergies and emit PR-ready `strategy.yaml` + `receipt.json`.
-6. `localdyno_submit` — Validate, stage files into `registry/`, rebuild `docs/data/hub.json`, and optionally open a GitHub PR (`open_pr: true`).
-7. `localdyno_sync_hub` — Sync and validate the latest verified Champions from a remote hub URL or local `registry/`.
+6. `localdyno_stack_sweep` — Greedy multi-strategy winner stacker (`Champion -> +S2 -> +S3 -> +S4`) tested head-to-head against the incumbent Champion, emitting a verified `op: stack` composite Champion YAML + paired receipt crediting all original authors.
+7. `localdyno_list_bounties` — Return prioritized untested work items (`untested_stack`, `needs_reproduction`, `untested_zombie`) so zero community research gets lost (newly graduated Zombie Synergy wins automatically enter Priority #1 stack bounties!).
+8. `localdyno_crunch_bounties` — Crunch up to `max_jobs` untested bounties against the local endpoint and emit PR-ready receipts + batch manifest (`localdyno submit --dir local_runs/crunch --open-pr`).
+9. `localdyno_submit` — Validate, stage files into `registry/`, rebuild `docs/data/hub.json`, and optionally open a GitHub PR (`open_pr: true`).
+10. `localdyno_sync_hub` — Sync and validate the latest verified Champions from a remote hub URL or local `registry/`.
 
 ### MCP Resources (4)
 - `localdyno://llms.txt` — Compact agent operating guide & enum reference.
@@ -52,6 +55,23 @@ localdyno --json lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain s
 # Validate, cross-check, stage into registry/, rebuild hub.json, and open PR
 localdyno --json submit --strategy path/to/strategy.yaml --receipt path/to/receipt.json --open-pr
 
+# Inspect prioritized Untested Bounties (stacks, reproductions, zombies)
+localdyno --json bounties
+
+# Greedy Winner-Stacker: test stacking 2..4 strategies head-to-head against the incumbent Champion
+localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --submitter-github <handle>
+
+# Auto-crunch untested bounties and batch-submit all validated outputs in ONE clean PR
+localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --submitter-github <handle>
+localdyno --json submit --dir local_runs/crunch --check-only
+localdyno --json submit --dir local_runs/crunch --open-pr
+
+# Or opt-in to idle GPU crunching while serving the proxy (yields instantly on live user traffic):
+localdyno serve --upstream http://127.0.0.1:8890/v1 --auto-crunch --crunch-idle-secs 60 --crunch-github <handle>
+
+# Pre-flight PR Gatekeeper check
+localdyno --json pr-check --base origin/main
+
 # Hot-sync latest verified Champions without stopping the proxy
 localdyno --json sync --hub-url https://raw.githubusercontent.com/ZReich/localdyno/main
 ```
@@ -73,4 +93,5 @@ localdyno --json sync --hub-url https://raw.githubusercontent.com/ZReich/localdy
 - **ModelClass (`slot.model_class`):** `universal` | `moe_500b_plus` | `moe_30b_a3b` | `dense_7b_32b` | `dual_rig_heterogeneous`
 - **TaskDomain (`slot.task_domain`):** `science_mcq` | `olympiad_math` | `hard_coding` | `tool_calling` | `anti_sycophancy` | `premise_safety` | `long_context` | `general`
 - **ComputeTier (`slot.compute_tier`):** `zero_extra_flops` | `single_low` | `two_to_three_x` | `multi_call_heavy` | `dual_rig`
-- **Typed 8-Op DAG (`dag.nodes[].op`):** `chat_call` | `parallel` | `stream_watch` | `detox_relay` | `blind_judge` | `same_ctx_verify` | `vote` | `select`
+- **Typed 10-Op DAG (`dag.nodes[].op`):** `chat_call` | `parallel` | `stream_watch` | `detox_relay` | `blind_judge` | `same_ctx_verify` | `vote` | `select` | `call_strategy` | `stack`
+- **Orthogonal Subsystem Key (`subsystem`):** Optional string for non-proxy layers (`prefill_attn`, `moe_gemm`, `kv_cache`, `sampling_temp`) allowing multiple disjoint speed/quant/hook Champions to stack simultaneously.

@@ -234,6 +234,23 @@ impl Default for JudgeTrigger {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StackMode {
+    /// Run strategies sequentially, handing each stage's detoxed answer to the next stage as fresh-KV context.
+    SequentialRefine,
+    /// Run all constituent strategies concurrently and majority-vote on extracted answers.
+    ParallelVote,
+    /// Run first two strategies concurrently; only invoke strategies 3..N if the first two disagree.
+    EscalateOnDisagree,
+}
+
+impl Default for StackMode {
+    fn default() -> Self {
+        StackMode::SequentialRefine
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum DagOp {
@@ -330,6 +347,22 @@ pub enum DagOp {
     Select {
         source: String,
     },
+    /// Invoke another registered declarative strategy by ID (bounded recursion depth <= 4).
+    CallStrategy {
+        strategy_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        input_node: Option<String>,
+        #[serde(default = "default_true")]
+        strip_reasoning: bool,
+    },
+    /// Compose 2..4 registered strategies into a single verified composite Champion.
+    Stack {
+        strategies: Vec<String>,
+        #[serde(default)]
+        mode: StackMode,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        extract: Option<ExtractorSpec>,
+    },
 }
 
 fn default_true() -> bool {
@@ -373,6 +406,10 @@ pub struct StrategyManifest {
     pub plain_summary: String,
     pub engineer_summary: String,
     pub slot: SlotKey,
+    /// Optional orthogonal subsystem key for non-proxy layers (e.g. `prefill_attn`, `moe_gemm`, `kv_cache`, `sampling_temp`)
+    /// so disjoint speed/quant/hook recipes can ALL hold active Champion status simultaneously without overwriting each other.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subsystem: Option<String>,
     pub authors: Vec<ContributorRef>,
     #[serde(default)]
     pub inspired_by: Vec<PriorArtRef>,
@@ -622,6 +659,43 @@ pub struct FrameCatalog {
     pub frames: BTreeMap<String, String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BountyKind {
+    /// Pair or triple of non-conflicting verified wins that have never been stacked and tested together yet.
+    UntestedStack,
+    /// Verified strategy with 0 independent reproductions yet (needs another rig to earn `Reproduced`).
+    NeedsReproduction,
+    /// Non-conflicting Kill+Kill or Kill+Proven pair never tested for Zombie Synergy yet.
+    UntestedZombie,
+    /// Active Champion with no receipt yet on the user's detected model.
+    UntestedOnModel,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BountyItem {
+    pub id: String,
+    pub kind: BountyKind,
+    pub priority: u8,
+    pub domain: TaskDomain,
+    pub title: String,
+    pub rationale: String,
+    pub strategies: Vec<String>,
+    pub baseline_strategy: Option<String>,
+    pub recommended_command: String,
+    pub mcp_tool: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadinessCheck {
+    pub gate: String,
+    pub passed: bool,
+    pub required: bool,
+    pub detail: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fix_hint: Option<String>,
+}
+
 /// Machine-readable JSON Schema for `localdyno-strategy-v1` (consumed by AI agents & validators).
 pub fn strategy_v1_json_schema() -> serde_json::Value {
     serde_json::json!({
@@ -662,6 +736,7 @@ pub fn strategy_v1_json_schema() -> serde_json::Value {
                 }
             },
             "conflicts_with": { "type": "array", "items": { "type": "string" } },
+            "subsystem": { "type": "string", "description": "Optional orthogonal subsystem key for non-proxy layers (e.g. prefill_attn, moe_gemm, kv_cache, sampling_temp) allowing multiple disjoint Champions to stack simultaneously." },
             "tags": { "type": "array", "items": { "type": "string" } },
             "lineage": {
                 "type": "object",
@@ -685,7 +760,7 @@ pub fn strategy_v1_json_schema() -> serde_json::Value {
                             "required": ["id", "op"],
                             "properties": {
                                 "id": { "type": "string" },
-                                "op": { "enum": ["chat_call", "parallel", "stream_watch", "detox_relay", "blind_judge", "same_ctx_verify", "vote", "select"] }
+                                "op": { "enum": ["chat_call", "parallel", "stream_watch", "detox_relay", "blind_judge", "same_ctx_verify", "vote", "select", "call_strategy", "stack"] }
                             }
                         }
                     }

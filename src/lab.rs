@@ -1,16 +1,18 @@
-use crate::dag::execute_strategy_dag;
+use crate::dag::execute_strategy_dag_in_registry;
 use crate::evals::{default_pack_path, grade_item, load_eval_pack, EvalItem};
 use crate::openai::{ChatCompletionRequest, UpstreamClient, UpstreamEndpoint};
 use crate::registry::LoadedRegistry;
 use crate::schema::{
-    BenchmarkMeta, CallParams, ComputeTier, ContributorRef, ContributorRole, ControlRequirements,
-    DagNode, DagOp, DagSpec, ExtractorKind, ExtractorSpec, JudgeTrigger, Layer, ModelClass,
-    PairedItem, Receipt, RunFingerprint, SlotKey, StrategyManifest, TaskDomain, UpstreamSlot,
-    Verdict, VerificationLevel, ZombieLineage, RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
+    BenchmarkMeta, BountyKind, CallParams, ComputeTier, ContributorRef, ContributorRole,
+    ControlRequirements, DagNode, DagOp, DagSpec, ExtractorKind, ExtractorSpec, JudgeTrigger,
+    Layer, ModelClass, PairedItem, Receipt, RunFingerprint, SlotKey, StackMode, StrategyManifest,
+    TaskDomain, UpstreamSlot, Verdict, VerificationLevel, ZombieLineage, RECEIPT_SCHEMA_VERSION,
+    STRATEGY_SCHEMA_VERSION,
 };
 use crate::stats::compute_receipt_stats;
 use anyhow::{anyhow, Result};
 use chrono::Utc;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -77,6 +79,61 @@ pub struct ZombieSweepReport {
     pub pruned_at_pilot: usize,
     pub confirmed_stage2: usize,
     pub discoveries: Vec<ZombieDiscovery>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StackDiscovery {
+    pub strategy_id: String,
+    pub stacked_ids: Vec<String>,
+    pub mode: StackMode,
+    pub strategy_path: PathBuf,
+    pub receipt_path: PathBuf,
+    pub baseline_acc: f64,
+    pub incumbent_acc: f64,
+    pub candidate_acc: f64,
+    pub delta_vs_baseline_pp: f64,
+    pub delta_vs_incumbent_pp: f64,
+    pub mcnemar_p_vs_baseline: f64,
+    pub tok_ratio: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StackSweepReport {
+    pub domain: TaskDomain,
+    pub incumbent_id: String,
+    pub incumbent_acc: f64,
+    pub baseline_acc: f64,
+    pub candidates_tested: usize,
+    pub pruned_at_pilot: usize,
+    pub best_stack: Vec<String>,
+    pub best_acc: f64,
+    pub discoveries: Vec<StackDiscovery>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrunchedBountyOutcome {
+    pub bounty_id: String,
+    pub kind: BountyKind,
+    pub domain: TaskDomain,
+    pub title: String,
+    pub status: String, // "promoted_win" | "reproduced" | "honest_kill" | "no_gain" | "skipped"
+    pub baseline_acc: Option<f64>,
+    pub candidate_acc: Option<f64>,
+    pub delta_pp: Option<f64>,
+    pub tok_ratio: Option<f64>,
+    pub strategy_path: Option<PathBuf>,
+    pub receipt_path: Option<PathBuf>,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrunchReport {
+    pub model_id: String,
+    pub jobs_attempted: usize,
+    pub wins_or_repros: usize,
+    pub out_dir: PathBuf,
+    pub batch_submit_command: String,
+    pub outcomes: Vec<CrunchedBountyOutcome>,
 }
 
 fn build_client(cfg: &LabConfig) -> Result<Arc<UpstreamClient>> {
@@ -155,6 +212,7 @@ async fn run_strategy_on_slice(
     baseline: &[BaselineItemRun],
 ) -> Result<Vec<PairedItem>> {
     let frames = Arc::new(registry.frames.clone());
+    let manifests = Arc::new(registry.manifests.clone());
     let mut paired = Vec::with_capacity(items.len());
     for (item, base) in items.iter().zip(baseline.iter()) {
         let req = ChatCompletionRequest {
@@ -170,7 +228,15 @@ async fn run_strategy_on_slice(
             tool_choice: None,
             extra: BTreeMap::new(),
         };
-        let res = execute_strategy_dag(manifest, frames.clone(), client.clone(), &req).await?;
+        let res = execute_strategy_dag_in_registry(
+            manifest,
+            frames.clone(),
+            manifests.clone(),
+            client.clone(),
+            &req,
+            0,
+        )
+        .await?;
         let cand_ok = grade_item(root, item, &res.content);
         paired.push(PairedItem {
             id: item.id.clone(),
@@ -656,6 +722,7 @@ fn make_zombie_manifest(
             task_domain: domain.clone(),
             compute_tier: tier,
         },
+        subsystem: None,
         authors: vec![ContributorRef {
             name: cfg.submitter_name.clone(),
             github: cfg.submitter_github.clone(),
@@ -818,4 +885,655 @@ fn slugify(s: &str) -> String {
         .collect::<String>()
         .trim_matches('_')
         .to_string()
+}
+
+/// Greedy Forward Multi-Strategy Winner Stacker (`S1 -> S1+S2 -> S1+S2+S3 -> S1+S2+S3+S4`):
+/// Starts from the incumbent slot Champion `S1`, tests non-conflicting verified siblings head-to-head
+/// against BOTH `S1` and raw baseline, prunes regressions/token blowups via pilot funnel, and emits
+/// a declarative `op: stack` composite Champion YAML + paired receipt crediting all original authors!
+#[allow(clippy::too_many_arguments)]
+pub async fn run_stack_sweep(
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+    domain: &TaskDomain,
+    eval_pack: Option<&Path>,
+    max_depth: usize,
+    pilot_n: usize,
+    max_tok_ratio: f64,
+) -> Result<StackSweepReport> {
+    let depth_cap = max_depth.clamp(2, 4);
+    let client = build_client(cfg)?;
+    let model = resolve_model_name(&client, cfg.model.as_deref()).await;
+
+    let pack_path = eval_pack
+        .map(PathBuf::from)
+        .unwrap_or_else(|| default_pack_path(&registry.root, domain));
+    let items = load_eval_pack(&pack_path)?;
+    if items.is_empty() {
+        return Err(anyhow!("eval pack {} is empty", pack_path.display()));
+    }
+
+    // Find incumbent active proxy Champion (or best verified proxy win) for this domain
+    let incumbent_summary = registry
+        .hub
+        .strategies
+        .iter()
+        .find(|s| s.executable_in_proxy && s.is_champion && &s.slot.task_domain == domain)
+        .or_else(|| {
+            registry
+                .hub
+                .strategies
+                .iter()
+                .find(|s| s.executable_in_proxy && s.verdict == Verdict::VerifiedWin && &s.slot.task_domain == domain)
+        })
+        .or_else(|| {
+            registry
+                .hub
+                .strategies
+                .iter()
+                .find(|s| s.executable_in_proxy && s.is_champion)
+        })
+        .ok_or_else(|| anyhow!("no executable proxy Champion found to seed stack-sweep for {domain}"))?;
+
+    let incumbent = incumbent_summary.manifest.clone();
+
+    // Run raw baseline + incumbent head-to-head on exact same items
+    let baseline = run_baseline_arm(&registry.root, &client, &model, &items).await?;
+    let base_ok = baseline.iter().filter(|b| b.ok).count();
+    let baseline_acc = base_ok as f64 / items.len() as f64;
+
+    let inc_paired = run_strategy_on_slice(
+        &registry.root,
+        registry,
+        client.clone(),
+        &model,
+        &incumbent,
+        &items,
+        &baseline,
+    )
+    .await?;
+    let inc_ok = inc_paired.iter().filter(|p| p.candidate_ok).count();
+    let incumbent_acc = inc_ok as f64 / items.len() as f64;
+    let inc_avg_tok = inc_paired.iter().map(|p| p.candidate_tok as f64).sum::<f64>()
+        / inc_paired.len().max(1) as f64;
+
+    // Candidate pool: non-conflicting verified proxy wins in this domain + universal wrappers
+    let pool: Vec<StrategyManifest> = registry
+        .hub
+        .strategies
+        .iter()
+        .filter(|s| {
+            s.executable_in_proxy
+                && s.id != incumbent.id
+                && s.verdict == Verdict::VerifiedWin
+                && (&s.slot.task_domain == domain
+                    || s.id.contains("detox")
+                    || s.id.contains("blind-audit")
+                    || s.id.contains("same-ctx"))
+        })
+        .map(|s| s.manifest.clone())
+        .collect();
+
+    fs::create_dir_all(&cfg.out_dir)?;
+
+    let mut active_stack: Vec<String> = vec![incumbent.id.clone()];
+    let mut best_acc = incumbent_acc;
+    let mut best_avg_tok = inc_avg_tok;
+    let mut candidates_tested = 0usize;
+    let mut pruned_at_pilot = 0usize;
+    let mut discoveries = Vec::new();
+    let pilot_len = pilot_n.clamp(1, items.len());
+
+    for _depth in 2..=depth_cap {
+        let mut round_best: Option<(
+            String,
+            StackMode,
+            StrategyManifest,
+            Vec<PairedItem>,
+            f64,
+            f64,
+        )> = None;
+
+        for partner in &pool {
+            if active_stack.contains(&partner.id) {
+                continue;
+            }
+            // Skip explicit conflicts with ANY member currently in the stack
+            let has_conflict = active_stack.iter().any(|sid| {
+                registry
+                    .manifests
+                    .get(sid)
+                    .map(|m| {
+                        m.conflicts_with.contains(&partner.id)
+                            || partner.conflicts_with.contains(&m.id)
+                    })
+                    .unwrap_or(false)
+            });
+            if has_conflict {
+                continue;
+            }
+
+            let mut next_ids = active_stack.clone();
+            next_ids.push(partner.id.clone());
+
+            for mode in [StackMode::SequentialRefine, StackMode::ParallelVote] {
+                candidates_tested += 1;
+                let cand = build_composite_stack_manifest(&next_ids, &mode, domain, registry, cfg);
+
+                // Stage 1: Pilot futility check against current stack accuracy & token budget
+                let pilot_paired = run_strategy_on_slice(
+                    &registry.root,
+                    registry,
+                    client.clone(),
+                    &model,
+                    &cand,
+                    &items[..pilot_len],
+                    &baseline[..pilot_len],
+                )
+                .await?;
+                let p_cand_ok = pilot_paired.iter().filter(|p| p.candidate_ok).count() as f64
+                    / pilot_len as f64;
+                let p_base_tok = pilot_paired
+                    .iter()
+                    .map(|p| p.baseline_tok as f64)
+                    .sum::<f64>()
+                    .max(1.0);
+                let p_cand_tok = pilot_paired
+                    .iter()
+                    .map(|p| p.candidate_tok as f64)
+                    .sum::<f64>();
+                if p_cand_ok < baseline_acc || (p_cand_tok / p_base_tok) > max_tok_ratio {
+                    pruned_at_pilot += 1;
+                    continue;
+                }
+
+                // Stage 2: Full paired run
+                let full_paired = if pilot_len == items.len() {
+                    pilot_paired
+                } else {
+                    let mut all = pilot_paired;
+                    let mut rest = run_strategy_on_slice(
+                        &registry.root,
+                        registry,
+                        client.clone(),
+                        &model,
+                        &cand,
+                        &items[pilot_len..],
+                        &baseline[pilot_len..],
+                    )
+                    .await?;
+                    all.append(&mut rest);
+                    all
+                };
+
+                let cand_acc = full_paired.iter().filter(|p| p.candidate_ok).count() as f64
+                    / full_paired.len().max(1) as f64;
+                let cand_avg_tok = full_paired
+                    .iter()
+                    .map(|p| p.candidate_tok as f64)
+                    .sum::<f64>()
+                    / full_paired.len().max(1) as f64;
+
+                // Strictly beat current stack on accuracy, OR match accuracy with >=10% fewer tokens (Pareto win)
+                let strictly_better = cand_acc > best_acc + 1e-9
+                    || ((cand_acc - best_acc).abs() < 1e-9 && cand_avg_tok < best_avg_tok * 0.90);
+                if strictly_better {
+                    let take = round_best
+                        .as_ref()
+                        .map(|(_, _, _, _, prev_acc, prev_tok)| {
+                            cand_acc > *prev_acc + 1e-9
+                                || ((cand_acc - *prev_acc).abs() < 1e-9 && cand_avg_tok < *prev_tok)
+                        })
+                        .unwrap_or(true);
+                    if take {
+                        round_best = Some((
+                            partner.id.clone(),
+                            mode,
+                            cand,
+                            full_paired,
+                            cand_acc,
+                            cand_avg_tok,
+                        ));
+                    }
+                }
+            }
+        }
+
+        match round_best {
+            Some((added_id, mode, cand, full_paired, cand_acc, cand_avg_tok)) => {
+                active_stack.push(added_id);
+                best_acc = cand_acc;
+                best_avg_tok = cand_avg_tok;
+
+                let receipt = build_receipt(
+                    cfg,
+                    &model,
+                    &cand,
+                    &pack_path,
+                    full_paired,
+                    false,
+                    format!(
+                        "Verified composite stack [{}] ({mode:?}) beat incumbent '{}' ({:.1}% -> {:.1}%, {:+.1} pp head-to-head).",
+                        active_stack.join(" + "),
+                        incumbent.id,
+                        incumbent_acc * 100.0,
+                        cand_acc * 100.0,
+                        (cand_acc - incumbent_acc) * 100.0
+                    ),
+                );
+                let stats = compute_receipt_stats(&receipt, Some(&cand));
+
+                let spath = cfg.out_dir.join(format!("{}.yaml", cand.id));
+                let rpath = cfg
+                    .out_dir
+                    .join(format!("{}_{}.json", cand.id.replace('-', "_"), slugify(&model)));
+                fs::write(&spath, serde_yaml::to_string(&cand)?)?;
+                fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+
+                discoveries.push(StackDiscovery {
+                    strategy_id: cand.id.clone(),
+                    stacked_ids: active_stack.clone(),
+                    mode,
+                    strategy_path: spath,
+                    receipt_path: rpath,
+                    baseline_acc: stats.baseline_acc,
+                    incumbent_acc,
+                    candidate_acc: stats.candidate_acc,
+                    delta_vs_baseline_pp: stats.delta_pp,
+                    delta_vs_incumbent_pp: (stats.candidate_acc - incumbent_acc) * 100.0,
+                    mcnemar_p_vs_baseline: stats.mcnemar_p,
+                    tok_ratio: stats.tok_ratio,
+                });
+            }
+            None => break, // No additional strategy improved the stack — stop greedily!
+        }
+    }
+
+    Ok(StackSweepReport {
+        domain: domain.clone(),
+        incumbent_id: incumbent.id,
+        incumbent_acc,
+        baseline_acc,
+        candidates_tested,
+        pruned_at_pilot,
+        best_stack: active_stack,
+        best_acc,
+        discoveries,
+    })
+}
+
+fn build_composite_stack_manifest(
+    ids: &[String],
+    mode: &StackMode,
+    domain: &TaskDomain,
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+) -> StrategyManifest {
+    let mode_tag = match mode {
+        StackMode::SequentialRefine => "seq",
+        StackMode::ParallelVote => "par",
+        StackMode::EscalateOnDisagree => "esc",
+    };
+    let slug_parts: Vec<String> = ids.iter().map(|s| short_slug(s)).collect();
+    let id = format!("stack-{mode_tag}-{}", slug_parts.join("-"));
+
+    // Preserve credit for the stacker AND automatically include original authors from constituent strategies!
+    let mut authors = vec![ContributorRef {
+        name: cfg.submitter_name.clone(),
+        github: cfg.submitter_github.clone(),
+        x_handle: cfg.submitter_x.clone(),
+        role: ContributorRole::Author,
+    }];
+    let mut seen_gh: HashSet<String> = HashSet::from([cfg.submitter_github.to_lowercase()]);
+    for sid in ids {
+        if let Some(m) = registry.manifests.get(sid) {
+            for a in &m.authors {
+                if seen_gh.insert(a.github.to_lowercase()) {
+                    authors.push(a.clone());
+                }
+            }
+        }
+    }
+
+    StrategyManifest {
+        schema_version: STRATEGY_SCHEMA_VERSION.into(),
+        id,
+        version: "0.1.0".into(),
+        title: format!("Composite Stack ({mode_tag}): {}", ids.join(" + ")),
+        plain_summary: format!(
+            "Verified {}-way composite stack combining {} via {:?}.",
+            ids.len(),
+            ids.join(" + "),
+            mode
+        ),
+        engineer_summary: format!(
+            "Declarative Stack({mode:?}) composing [{}] on {domain}, verified head-to-head against incumbent Champion.",
+            ids.join(", ")
+        ),
+        slot: SlotKey {
+            layer: Layer::ProxyDag,
+            model_class: ModelClass::Universal,
+            task_domain: domain.clone(),
+            compute_tier: if ids.len() >= 3 {
+                ComputeTier::MultiCallHeavy
+            } else {
+                ComputeTier::TwoToThreeX
+            },
+        },
+        subsystem: None,
+        authors,
+        inspired_by: Vec::new(),
+        lineage: ZombieLineage {
+            is_zombie_synergy: false,
+            derived_from: ids.to_vec(),
+            combinator: Some(format!("stack_{mode_tag}")),
+            mechanism: Some(format!("Greedy verified {}-way stack ({mode:?})", ids.len())),
+        },
+        conflicts_with: Vec::new(),
+        tags: vec!["composite_stack".into(), format!("stack_{mode_tag}")],
+        controls: ControlRequirements {
+            baseline_arm: "single_low".into(),
+            require_negative_control: false,
+            min_paired_items: 20,
+            guard_domains: Vec::new(),
+        },
+        dag: Some(DagSpec {
+            output: "stacked".into(),
+            nodes: vec![DagNode {
+                id: "stacked".into(),
+                op: DagOp::Stack {
+                    strategies: ids.to_vec(),
+                    mode: mode.clone(),
+                    extract: Some(default_extractor_for_domain(domain)),
+                },
+            }],
+        }),
+        layer_params: BTreeMap::new(),
+        declared_status: Some("verified_win".into()),
+    }
+}
+
+/// Automated Untested Bounty Cruncher (`localdyno lab crunch` / `localdyno serve --auto-crunch`):
+/// Pulls prioritized untested items from `hub.bounties` (Untested Stacks, Needs Reproduction, Untested Zombies),
+/// runs them cleanly against the local endpoint (yielding immediately if `cancel` is triggered),
+/// and writes PR-ready receipts + a batch manifest so ZERO research ever gets lost!
+pub async fn run_bounty_crunch(
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+    domain_filter: Option<&TaskDomain>,
+    max_jobs: usize,
+    cancel: Option<CancellationToken>,
+) -> Result<CrunchReport> {
+    let client = build_client(cfg)?;
+    let model = resolve_model_name(&client, cfg.model.as_deref()).await;
+    fs::create_dir_all(&cfg.out_dir)?;
+
+    let queue: Vec<_> = registry
+        .hub
+        .bounties
+        .iter()
+        .filter(|b| domain_filter.map(|d| &b.domain == d).unwrap_or(true))
+        .take(max_jobs.max(1))
+        .cloned()
+        .collect();
+
+    let mut outcomes = Vec::new();
+    let mut wins_or_repros = 0usize;
+    let mut cached_baselines: BTreeMap<PathBuf, (Vec<EvalItem>, Vec<BaselineItemRun>)> =
+        BTreeMap::new();
+
+    for bounty in queue {
+        if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) {
+            break;
+        }
+        let pack_path = default_pack_path(&registry.root, &bounty.domain);
+        if !pack_path.exists() {
+            outcomes.push(CrunchedBountyOutcome {
+                bounty_id: bounty.id,
+                kind: bounty.kind,
+                domain: bounty.domain,
+                title: bounty.title,
+                status: "skipped".into(),
+                baseline_acc: None,
+                candidate_acc: None,
+                delta_pp: None,
+                tok_ratio: None,
+                strategy_path: None,
+                receipt_path: None,
+                note: format!("No eval pack found at {}", pack_path.display()),
+            });
+            continue;
+        }
+        if !cached_baselines.contains_key(&pack_path) {
+            let items = load_eval_pack(&pack_path)?;
+            let base = run_baseline_arm(&registry.root, &client, &model, &items).await?;
+            cached_baselines.insert(pack_path.clone(), (items, base));
+        }
+        let (items, baseline) = cached_baselines.get(&pack_path).unwrap();
+
+        match bounty.kind {
+            BountyKind::UntestedStack => {
+                if bounty.strategies.len() < 2 {
+                    continue;
+                }
+                let cand = build_composite_stack_manifest(
+                    &bounty.strategies,
+                    &StackMode::SequentialRefine,
+                    &bounty.domain,
+                    registry,
+                    cfg,
+                );
+                let paired = run_strategy_on_slice(
+                    &registry.root,
+                    registry,
+                    client.clone(),
+                    &model,
+                    &cand,
+                    items,
+                    baseline,
+                )
+                .await?;
+                let inc_acc = if let Some(base_sid) = bounty.baseline_strategy.as_deref() {
+                    if let Some(bm) = registry.manifests.get(base_sid) {
+                        let bp = run_strategy_on_slice(
+                            &registry.root,
+                            registry,
+                            client.clone(),
+                            &model,
+                            bm,
+                            items,
+                            baseline,
+                        )
+                        .await?;
+                        bp.iter().filter(|p| p.candidate_ok).count() as f64 / bp.len().max(1) as f64
+                    } else {
+                        0.0
+                    }
+                } else {
+                    0.0
+                };
+                let receipt = build_receipt(
+                    cfg,
+                    &model,
+                    &cand,
+                    &pack_path,
+                    paired,
+                    false,
+                    format!(
+                        "Auto-crunched bounty {}: stacked [{}] vs incumbent ({:.1}%).",
+                        bounty.id,
+                        bounty.strategies.join(" + "),
+                        inc_acc * 100.0
+                    ),
+                );
+                let stats = compute_receipt_stats(&receipt, Some(&cand));
+                let spath = cfg.out_dir.join(format!("{}.yaml", cand.id));
+                let rpath = cfg.out_dir.join(format!(
+                    "crunch_{}_{}.json",
+                    cand.id.replace('-', "_"),
+                    slugify(&model)
+                ));
+                let beat = stats.candidate_acc > inc_acc + 1e-9 && stats.delta_pp > 0.0;
+                if beat {
+                    fs::write(&spath, serde_yaml::to_string(&cand)?)?;
+                    fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+                    wins_or_repros += 1;
+                }
+                outcomes.push(CrunchedBountyOutcome {
+                    bounty_id: bounty.id,
+                    kind: bounty.kind,
+                    domain: bounty.domain,
+                    title: bounty.title,
+                    status: if beat { "promoted_win".into() } else { "no_gain".into() },
+                    baseline_acc: Some(stats.baseline_acc),
+                    candidate_acc: Some(stats.candidate_acc),
+                    delta_pp: Some(stats.delta_pp),
+                    tok_ratio: Some(stats.tok_ratio),
+                    strategy_path: if beat { Some(spath) } else { None },
+                    receipt_path: if beat { Some(rpath) } else { None },
+                    note: if beat {
+                        format!(
+                            "NEW STACK WIN: {:.1}% beat incumbent {:.1}% ({:+.1} pp vs baseline)!",
+                            stats.candidate_acc * 100.0,
+                            inc_acc * 100.0,
+                            stats.delta_pp
+                        )
+                    } else {
+                        format!(
+                            "Tested cleanly: {:.1}% did not beat incumbent {:.1}% (no bloat added).",
+                            stats.candidate_acc * 100.0,
+                            inc_acc * 100.0
+                        )
+                    },
+                });
+            }
+
+            BountyKind::NeedsReproduction | BountyKind::UntestedOnModel => {
+                let Some(sid) = bounty.strategies.first() else {
+                    continue;
+                };
+                let Some(m) = registry.manifests.get(sid) else {
+                    continue;
+                };
+                if m.dag.is_none() {
+                    continue;
+                }
+                let paired = run_strategy_on_slice(
+                    &registry.root,
+                    registry,
+                    client.clone(),
+                    &model,
+                    m,
+                    items,
+                    baseline,
+                )
+                .await?;
+                let receipt = build_receipt(
+                    cfg,
+                    &model,
+                    m,
+                    &pack_path,
+                    paired,
+                    true,
+                    format!("Auto-crunched independent reproduction bounty {}.", bounty.id),
+                );
+                let stats = compute_receipt_stats(&receipt, Some(m));
+                let rpath = cfg.out_dir.join(format!(
+                    "repro_{}_{}.json",
+                    m.id.replace('-', "_"),
+                    slugify(&model)
+                ));
+                fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+                wins_or_repros += 1;
+                outcomes.push(CrunchedBountyOutcome {
+                    bounty_id: bounty.id,
+                    kind: bounty.kind,
+                    domain: bounty.domain,
+                    title: bounty.title,
+                    status: "reproduced".into(),
+                    baseline_acc: Some(stats.baseline_acc),
+                    candidate_acc: Some(stats.candidate_acc),
+                    delta_pp: Some(stats.delta_pp),
+                    tok_ratio: Some(stats.tok_ratio),
+                    strategy_path: None,
+                    receipt_path: Some(rpath),
+                    note: format!(
+                        "PR-ready reproduction receipt written ({:.1}% -> {:.1}%, {:+.1} pp).",
+                        stats.baseline_acc * 100.0,
+                        stats.candidate_acc * 100.0,
+                        stats.delta_pp
+                    ),
+                });
+            }
+
+            BountyKind::UntestedZombie => {
+                let zrep = run_zombie_sweep(
+                    registry,
+                    cfg,
+                    &bounty.domain,
+                    Some(&pack_path),
+                    false,
+                    2.min(items.len()),
+                    2,
+                    3.8,
+                )
+                .await?;
+                if let Some(d) = zrep.discoveries.into_iter().next() {
+                    wins_or_repros += 1;
+                    outcomes.push(CrunchedBountyOutcome {
+                        bounty_id: bounty.id,
+                        kind: bounty.kind,
+                        domain: bounty.domain,
+                        title: bounty.title,
+                        status: "promoted_win".into(),
+                        baseline_acc: Some(d.baseline_acc),
+                        candidate_acc: Some(d.candidate_acc),
+                        delta_pp: Some(d.delta_pp),
+                        tok_ratio: Some(d.tok_ratio),
+                        strategy_path: Some(d.strategy_path),
+                        receipt_path: Some(d.receipt_path),
+                        note: format!(
+                            "ZOMBIE SYNERGY DISCOVERED ({} + {}): {:+.1} pp!",
+                            d.parent_a, d.parent_b, d.delta_pp
+                        ),
+                    });
+                } else {
+                    outcomes.push(CrunchedBountyOutcome {
+                        bounty_id: bounty.id,
+                        kind: bounty.kind,
+                        domain: bounty.domain,
+                        title: bounty.title,
+                        status: "honest_kill".into(),
+                        baseline_acc: None,
+                        candidate_acc: None,
+                        delta_pp: None,
+                        tok_ratio: None,
+                        strategy_path: None,
+                        receipt_path: None,
+                        note: "Tested Kill+Kill pair cleanly — stayed dead at pilot/stage-2.".into(),
+                    });
+                }
+            }
+        }
+    }
+
+    let report = CrunchReport {
+        model_id: model,
+        jobs_attempted: outcomes.len(),
+        wins_or_repros,
+        out_dir: cfg.out_dir.clone(),
+        batch_submit_command: format!(
+            "localdyno submit --dir {} --open-pr",
+            cfg.out_dir.display()
+        ),
+        outcomes,
+    };
+
+    let manifest_path = cfg.out_dir.join("crunch_batch_manifest.json");
+    let _ = fs::write(
+        &manifest_path,
+        format!("{}\n", serde_json::to_string_pretty(&report)?),
+    );
+
+    Ok(report)
 }

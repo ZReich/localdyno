@@ -865,8 +865,52 @@
     </div>
   </section>
 
-  <!-- ══════════ TAB 4: ZOMBIE-SYNERGY LAB ══════════ -->
+  <!-- ══════════ TAB 4: ZOMBIE-SYNERGY & AUTO-CRUNCH LAB ══════════ -->
   <section id="panel-zombie" class="panel">
+    <div class="sec-head" style="margin-top:0;">
+      <h2>Untested Bounties &amp; Multi-Stack Queue <span class="tag flame" id="bounty-count-badge" style="margin-left:8px;">0 OPEN</span></h2>
+      <span class="hint">zero research gets lost · graduated Zombie wins automatically enter Priority #1 stack checks against live Champions</span>
+    </div>
+    <div class="card" style="margin-bottom:16px;border-color:rgba(25,230,160,0.28);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+        <p style="margin:0;max-width:740px;">
+          Every untested <strong>Champion + Sibling stack</strong>, un-reproduced submission, and non-conflicting
+          <strong>Kill + Kill</strong> pair is queued automatically. Run <code>localdyno lab crunch</code> on demand, or pass
+          <code>--auto-crunch</code> to <code>localdyno serve</code> so idle GPU time crunches bounties and yields instantly when live user requests arrive!
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn mint" type="button" onclick="runLiveCrunch(this)">Crunch 1 Bounty Live</button>
+          <button class="btn ignite" type="button" onclick="copyFrom('stack-cmd','Copied multi-strategy stack-sweep command')">Copy Stack-Sweep (2..4×)</button>
+          <button class="btn" type="button" onclick="copyFrom('autocrunch-cmd','Copied idle --auto-crunch command')">Copy Idle <code>--auto-crunch</code></button>
+        </div>
+      </div>
+      <div class="two-col" style="margin-bottom:10px;">
+        <div>
+          <div class="section-lbl">Greedy Multi-Strategy Winner Stacker (2..4 stacked strategies)</div>
+          <pre class="cmd" id="stack-cmd"></pre>
+        </div>
+        <div>
+          <div class="section-lbl">Opt-In Idle GPU Auto-Crunch Flag (yields immediately to live traffic)</div>
+          <pre class="cmd" id="autocrunch-cmd"></pre>
+        </div>
+      </div>
+      <div id="crunch-live-out" style="margin-bottom:10px;"></div>
+      <div class="table-wrap" style="max-height:310px;overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Bounty Type</th>
+              <th>Untested Target &amp; Rationale</th>
+              <th>Strategies</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bounties-body"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="two-col">
       <div class="card">
         <h3>Run the Kill-Combinator on Your Local Model</h3>
@@ -1030,7 +1074,7 @@
 
       <div class="agent-tabs" role="tablist" aria-label="Agent integration modes">
         <button class="agent-tab active" id="atab-prompt" type="button" onclick="switchAgentTab('prompt')">1-Click Agent Prompt</button>
-        <button class="agent-tab" id="atab-mcp" type="button" onclick="switchAgentTab('mcp')">MCP Server (7 Tools)</button>
+        <button class="agent-tab" id="atab-mcp" type="button" onclick="switchAgentTab('mcp')">MCP Server (10 Tools)</button>
         <button class="agent-tab" id="atab-skill" type="button" onclick="switchAgentTab('skill')">SKILL.md · --json CLI · /llms.txt</button>
       </div>
 
@@ -1041,9 +1085,9 @@
         </div>
         <pre class="cmd" id="agent-starter-prompt">Connect to the LocalDyno MCP server (`localdyno mcp --registry .`) or read `skills/localdyno/SKILL.md` and `docs/llms.txt`.
 1) Inspect my local GPUs, model, and full 5-layer cross-checked stack via `localdyno_rig_and_stack` (or `localdyno --json tune --upstream http://127.0.0.1:8890/v1`).
-2) Check open O(1) Champion slots via `localdyno_list_slots`, then run paired A-vs-B Champion reproduction (`localdyno_reproduce_champion`) or a Kill+Kill Zombie-Synergy sweep (`localdyno_zombie_sweep`) against my endpoint.
-3) Validate the result via `localdyno_validate_submission` (exact McNemar p, Wilson 95% CI, Speed-vs-Quality Guard, zero host PII).
-4) Stage both Verified Wins and Honest Kills and open a GitHub PR with `localdyno_submit` (open_pr: true).</pre>
+2) Inspect prioritized untested work via `localdyno_list_bounties`, then run `localdyno_crunch_bounties` (or `localdyno_stack_sweep` to stack 2..4 verified strategies head-to-head against the incumbent Champion, or `localdyno_zombie_sweep` for Kill+Kill hunts).
+3) Audit the 6-Gate PR Readiness Checklist via `localdyno_validate_submission` (exact McNemar p, Wilson 95% CI, Speed-vs-Quality Guard, zero host PII).
+4) Batch-submit validated Wins, Reproductions, and Honest Kills in ONE clean gated PR via `localdyno_submit` (or `localdyno submit --dir local_runs/crunch --open-pr`).</pre>
       </div>
 
       <div class="agent-pane" id="apane-mcp">
@@ -1070,11 +1114,14 @@
 }</pre>
           </div>
         </div>
-        <div class="section-lbl" style="margin-top:11px;">7 Built-In Pure-Rust MCP Tools &amp; 4 Resources</div>
+        <div class="section-lbl" style="margin-top:11px;">10 Built-In Pure-Rust MCP Tools &amp; 4 Resources</div>
         <div class="tool-pills">
           <span class="tool-pill"><strong>localdyno_rig_and_stack</strong> · GPU + 5-layer audit</span>
           <span class="tool-pill"><strong>localdyno_list_slots</strong> · O(1) Champion slots</span>
-          <span class="tool-pill"><strong>localdyno_validate_submission</strong> · McNemar + collisions</span>
+          <span class="tool-pill"><strong>localdyno_list_bounties</strong> · untested work queue</span>
+          <span class="tool-pill"><strong>localdyno_stack_sweep</strong> · 2..4× winner stacker</span>
+          <span class="tool-pill"><strong>localdyno_crunch_bounties</strong> · auto-crunch batch</span>
+          <span class="tool-pill"><strong>localdyno_validate_submission</strong> · 6-gate PR audit</span>
           <span class="tool-pill"><strong>localdyno_reproduce_champion</strong> · paired A/B run</span>
           <span class="tool-pill"><strong>localdyno_zombie_sweep</strong> · Kill+Kill hunter</span>
           <span class="tool-pill"><strong>localdyno_submit</strong> · stage + hub + PR</span>
@@ -1088,10 +1135,11 @@
           <button class="btn sm" type="button" onclick="copyFrom('agent-cli-json','Copied --json CLI workflow')">Copy</button>
         </div>
         <pre class="cmd" id="agent-cli-json">localdyno --json tune --upstream http://127.0.0.1:8890/v1
-localdyno --json slots
-localdyno --json lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github &lt;handle&gt;
-localdyno --json lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github &lt;handle&gt;
-localdyno --json submit --strategy my-win.yaml --receipt receipt.json --open-pr</pre>
+localdyno --json bounties
+localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --submitter-github &lt;handle&gt;
+localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --submitter-github &lt;handle&gt;
+localdyno --json submit --dir local_runs/crunch --check-only
+localdyno --json submit --dir local_runs/crunch --open-pr</pre>
         <div class="section-lbl" style="margin-top:11px;">Live Machine-Readable Specs &amp; Repo Agent Files</div>
         <div class="ep-links">
           <a class="ep-link" href="llms.txt" target="_blank" rel="noopener">GET /llms.txt ↗</a>
@@ -2328,10 +2376,91 @@ function updateZombieCmd() {
     '  --endpoint ' + url + ' \\\n' +
     '  --submitter-github ' + gh + ' \\\n' +
     '  --out-dir registry/receipts';
+  const stackEl = document.getElementById('stack-cmd');
+  if (stackEl) {
+    stackEl.textContent =
+      'localdyno lab stack-sweep \\\n' +
+      '  --endpoint ' + url + ' \\\n' +
+      '  --domain ' + dom + ' --max-depth 3 \\\n' +
+      '  --submitter-github ' + gh;
+  }
+  const acEl = document.getElementById('autocrunch-cmd');
+  if (acEl) {
+    acEl.textContent =
+      'localdyno serve --upstream ' + url + ' \\\n' +
+      '  --auto-crunch --crunch-idle-secs 60 \\\n' +
+      '  --crunch-github ' + gh;
+  }
+}
+
+async function runLiveCrunch(btn) {
+  const out = document.getElementById('crunch-live-out');
+  if (!LIVE) {
+    showToast('Run `localdyno serve` locally to crunch bounties live');
+    if (out) {
+      out.innerHTML = '<div class="alert warning">Static preview mode — start <code>localdyno serve --upstream http://127.0.0.1:8890/v1</code> or run <code>localdyno lab crunch</code> from CLI/MCP.</div>';
+    }
+    return;
+  }
+  const old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Crunching 1 Bounty…'; }
+  try {
+    const dom = (document.getElementById('z-dom') || {}).value || '';
+    const gh = ((document.getElementById('z-gh') || {}).value || 'community').trim();
+    const rep = await apiPost('dyno/crunch', { domain: dom || null, max_jobs: 1, submitter_github: gh });
+    const rows = (rep.outcomes || []).map(o =>
+      '<div class="alert" style="border-color:rgba(25,230,160,0.35);">' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">' +
+          '<span class="tag ' + (o.status === 'promoted_win' || o.status === 'reproduced' ? 'champion' : 'flame') + '">' + esc(o.status.toUpperCase()) + '</span>' +
+          '<strong>' + esc(o.title) + '</strong>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);">' + esc(o.note) + '</div>' +
+      '</div>').join('');
+    if (out) {
+      out.innerHTML = rows + '<div style="font-family:var(--mono);font-size:11.2px;color:var(--mint);">Batch PR ready: <code>' + esc(rep.batch_submit_command || '') + '</code></div>';
+    }
+    showToast('Crunched ' + fmtInt(rep.jobs_attempted) + ' bounty job(s)');
+  } catch (e) {
+    if (out) out.innerHTML = '<div class="alert blocker">Crunch failed: ' + esc(e.message) + '</div>';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
+}
+
+function copyBountyCmd(idx) {
+  const b = (HUB && HUB.bounties) ? HUB.bounties[idx] : null;
+  if (b && b.recommended_command) copyText(b.recommended_command, 'Copied bounty command');
+}
+
+function renderBounties() {
+  const list = (HUB && HUB.bounties) ? HUB.bounties : [];
+  const badge = document.getElementById('bounty-count-badge');
+  if (badge) badge.textContent = fmtInt(list.length) + ' OPEN';
+  const body = document.getElementById('bounties-body');
+  if (!body) return;
+  const kindTag = k => {
+    if (k === 'untested_stack') return '<span class="tag flame">UNTESTED STACK</span>';
+    if (k === 'needs_reproduction') return '<span class="tag win">NEEDS REPRO</span>';
+    if (k === 'untested_zombie') return '<span class="tag zombie">ZOMBIE HUNT</span>';
+    return '<span class="tag">' + esc(k) + '</span>';
+  };
+  body.innerHTML = list.length ? list.slice(0, 24).map((b, idx) =>
+    '<tr>' +
+      '<td class="num nowrap"><strong style="color:var(--flame-2);">P' + fmtInt(b.priority) + '</strong>' +
+        '<div style="font-size:10.5px;color:var(--text-mute);">' + esc(b.domain) + '</div></td>' +
+      '<td class="nowrap">' + kindTag(b.kind) +
+        '<div class="num" style="font-size:10.3px;color:var(--text-mute);margin-top:3px;">' + esc(b.mcp_tool) + '</div></td>' +
+      '<td><div style="font-weight:700;font-family:var(--display);font-size:12.8px;">' + esc(b.title) + '</div>' +
+        '<div style="font-size:11.8px;color:var(--text-dim);margin-top:2px;max-width:52ch;">' + esc(b.rationale) + '</div></td>' +
+      '<td class="num">' + (b.strategies || []).map(s => '<span class="domain-pill">' + esc(s) + '</span>').join('') + '</td>' +
+      '<td class="nowrap"><button class="btn sm" type="button" onclick="copyBountyCmd(' + idx + ')">Copy Run</button></td>' +
+    '</tr>'
+  ).join('') : '<tr><td colspan="5" class="empty-state">All stack, reproduction, and zombie bounties are tested!</td></tr>';
 }
 
 function renderZombieLab() {
   updateZombieCmd();
+  renderBounties();
   const seen = new Set();
   const cards = [];
   const byId = {};
@@ -3221,10 +3350,25 @@ function renderUploadAudit(a) {
   }).join('') || '<div class="empty-state">No cross-check collisions detected against active Champions.</div>';
 
   const st = a.receipt_stats || a;
+  const gatesHtml = (a.readiness_checklist || []).length
+    ? '<div class="section-lbl">6-Gate PR Readiness Checklist (Exact CI Requirements)</div>' +
+      (a.readiness_checklist || []).map(g =>
+        '<div class="layer-row" style="padding:8px 10px;">' +
+          '<div>' +
+            '<div class="ltitle">' + esc(g.gate) + '</div>' +
+            '<div class="ldesc">' + esc(g.detail) +
+              (g.fix_hint ? '<div class="num" style="color:var(--flame-2);margin-top:3px;">Next step: ' + esc(g.fix_hint) + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+          '<span class="tag ' + (g.passed ? 'champion' : 'kill') + '">' + (g.passed ? 'PASS' : 'FAIL') + '</span>' +
+        '</div>').join('')
+    : '';
   out.innerHTML =
     '<div class="card" style="border-color:' + (a.valid ? 'rgba(25,230,160,0.45)' : 'rgba(255,77,109,0.45)') + ';">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">' +
         (a.valid ? '<span class="tag champion">VALID</span>' : '<span class="tag kill">INVALID</span>') +
+        (a.pr_tier ? '<span class="tag zombie">' + esc(a.pr_tier) + '</span>' : '') +
+        (a.ready_to_merge ? '<span class="tag win">READY FOR PR GATE</span>' : '') +
         '<span class="tag flame">' + esc(a.strategy_slot || '—') + '</span>' +
         '<span class="tag">' + esc(a.source === 'client_side' ? 'CLIENT-SIDE CHECK' : 'PROXY-VALIDATED') + '</span>' +
         ((a.privacy_findings || []).length ? '<span class="tag zombie">' + (a.privacy_findings || []).length + ' PRIVACY FINDINGS</span>' : '<span class="tag win">PRIVACY CLEAN</span>') +
@@ -3235,6 +3379,7 @@ function renderUploadAudit(a) {
         '<div class="stat"><div class="k">McNemar p</div><div class="v">' + fmtP(st.mcnemar_p) + '</div></div>' +
         '<div class="stat"><div class="k">Paired Items</div><div class="v">' + fmtInt(st.n_items) + '</div></div>' +
       '</div>' +
+      gatesHtml +
       '<div class="kv"><span class="k">strategy_sha256</span><span class="v">' + esc(a.strategy_sha256) + '</span></div>' +
       '<div class="kv"><span class="k">strategy_slot</span><span class="v">' + esc(a.strategy_slot) + '</span></div>' +
       '<div class="kv"><span class="k">Discordant pairs</span><span class="v">+' + fmtInt(st.n01_improved) + ' / -' + fmtInt(st.n10_regressed) + '</span></div>' +

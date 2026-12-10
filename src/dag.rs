@@ -1,7 +1,9 @@
 use crate::openai::{CallOutcome, ChatCompletionRequest, ChatMessage, StreamWatchConfig, UpstreamClient};
 use crate::schema::{
-    CallParams, DagNode, DagOp, ExtractorKind, ExtractorSpec, FrameCatalog, JudgeTrigger,
-    StrategyManifest, UpstreamSlot,
+    CallParams, ComputeTier, ContributorRef, ContributorRole, ControlRequirements, DagNode, DagOp,
+    DagSpec, ExtractorKind, ExtractorSpec, FrameCatalog, JudgeTrigger, Layer, ModelClass,
+    SlotKey, StackMode, StrategyManifest, TaskDomain, UpstreamSlot, ZombieLineage,
+    STRATEGY_SCHEMA_VERSION,
 };
 use anyhow::{anyhow, Result};
 use futures_util::stream::FuturesUnordered;
@@ -64,10 +66,14 @@ struct NodeOutput {
     cancelled: bool,
 }
 
+const MAX_STACK_DEPTH: usize = 4;
+
 #[derive(Clone)]
 struct ExecEnv {
     client: Arc<UpstreamClient>,
     frames: Arc<FrameCatalog>,
+    manifests: Arc<BTreeMap<String, StrategyManifest>>,
+    depth: usize,
     req: Arc<ChatCompletionRequest>,
     nodes: Arc<HashMap<String, DagNode>>,
     cache: Arc<Mutex<HashMap<String, NodeOutput>>>,
@@ -84,6 +90,33 @@ pub async fn execute_strategy_dag(
     client: Arc<UpstreamClient>,
     req: &ChatCompletionRequest,
 ) -> Result<DagExecutionResult> {
+    execute_strategy_dag_in_registry(
+        manifest,
+        frames,
+        Arc::new(BTreeMap::new()),
+        client,
+        req,
+        0,
+    )
+    .await
+}
+
+/// Executes a declarative StrategyManifest DAG with access to sibling manifests
+/// so `call_strategy` and `stack` nodes can compose 2..4 verified strategies safely (max depth 4).
+pub async fn execute_strategy_dag_in_registry(
+    manifest: &StrategyManifest,
+    frames: Arc<FrameCatalog>,
+    manifests: Arc<BTreeMap<String, StrategyManifest>>,
+    client: Arc<UpstreamClient>,
+    req: &ChatCompletionRequest,
+    depth: usize,
+) -> Result<DagExecutionResult> {
+    if depth > MAX_STACK_DEPTH {
+        return Err(anyhow!(
+            "strategy '{}' exceeded maximum composition depth ({MAX_STACK_DEPTH})",
+            manifest.id
+        ));
+    }
     let dag = manifest
         .dag
         .as_ref()
@@ -97,6 +130,8 @@ pub async fn execute_strategy_dag(
     let env = ExecEnv {
         client,
         frames,
+        manifests,
+        depth,
         req: Arc::new(req.clone()),
         nodes: Arc::new(node_map),
         cache: Arc::new(Mutex::new(HashMap::new())),
@@ -591,6 +626,72 @@ fn eval_node<'a>(
             }
 
             DagOp::Select { source } => eval_node(env, source, cancel).await?,
+
+            DagOp::CallStrategy {
+                strategy_id,
+                input_node,
+                strip_reasoning,
+            } => {
+                let target = env
+                    .manifests
+                    .get(strategy_id)
+                    .ok_or_else(|| anyhow!("call_strategy references unknown strategy '{strategy_id}'"))?;
+                let sub_req = if let Some(in_id) = input_node {
+                    let prev = eval_node(env, in_id, cancel.clone()).await?;
+                    build_refined_request(&env.req, &prev.content, *strip_reasoning)
+                } else {
+                    (*env.req).clone()
+                };
+                let sub_res = Box::pin(execute_strategy_dag_in_registry(
+                    target,
+                    env.frames.clone(),
+                    env.manifests.clone(),
+                    env.client.clone(),
+                    &sub_req,
+                    env.depth + 1,
+                ))
+                .await?;
+                if sub_res.escalated {
+                    *env.escalated.lock().await = true;
+                }
+                *env.cancelled_branches.lock().await += sub_res.branches_cancelled;
+                {
+                    let mut tr = env.traces.lock().await;
+                    for mut t in sub_res.nodes {
+                        t.node_id = format!("{}.{}.{}", node.id, strategy_id, t.node_id);
+                        tr.push(t);
+                    }
+                }
+                NodeOutput {
+                    content: sub_res.content,
+                    reasoning: sub_res.reasoning,
+                    tool_calls: sub_res.tool_calls,
+                    extracted: sub_res.extracted_answer,
+                    model_used: sub_res.model_used,
+                    finish_reason: sub_res.finish_reason,
+                    threshold_exceeded: false,
+                    aborted_early: false,
+                    cancelled: false,
+                }
+            }
+
+            DagOp::Stack {
+                strategies,
+                mode,
+                extract,
+            } => {
+                if strategies.is_empty() {
+                    return Err(anyhow!("stack node '{}' has 0 strategies", node.id));
+                }
+                if strategies.len() > 4 {
+                    return Err(anyhow!(
+                        "stack node '{}' exceeds max 4 stacked strategies (got {})",
+                        node.id,
+                        strategies.len()
+                    ));
+                }
+                run_stack_op(env, &node.id, strategies, mode, extract.as_ref()).await?
+            }
         };
 
         env.cache.lock().await.insert(node.id.clone(), output.clone());
@@ -898,6 +999,379 @@ fn extract_code_block(text: &str) -> Option<String> {
     } else {
         Some(t.to_string())
     }
+}
+
+fn build_refined_request(
+    base: &ChatCompletionRequest,
+    prior_content: &str,
+    strip_reasoning: bool,
+) -> ChatCompletionRequest {
+    let mut next = base.clone();
+    let snippet = if strip_reasoning {
+        strip_rambling(prior_content)
+    } else {
+        prior_content.trim().to_string()
+    };
+    let orig_user = last_user_prompt(&base.messages);
+    next.messages = vec![ChatMessage::text(
+        "user",
+        format!(
+            "{orig_user}\n\n[Prior stage candidate — verify strictly from first principles and correct if flawed]:\n{snippet}"
+        ),
+    )];
+    next
+}
+
+async fn run_stack_op(
+    env: &ExecEnv,
+    node_id: &str,
+    strategies: &[String],
+    mode: &StackMode,
+    extract: Option<&ExtractorSpec>,
+) -> Result<NodeOutput> {
+    let mut targets: Vec<StrategyManifest> = Vec::with_capacity(strategies.len());
+    for sid in strategies {
+        let m = env
+            .manifests
+            .get(sid)
+            .ok_or_else(|| anyhow!("stack node '{node_id}' references unknown strategy '{sid}'"))?;
+        if m.dag.is_none() {
+            return Err(anyhow!(
+                "stack node '{node_id}' references non-proxy strategy '{sid}'"
+            ));
+        }
+        targets.push(m.clone());
+    }
+
+    match mode {
+        StackMode::SequentialRefine => {
+            let mut cur_req = (*env.req).clone();
+            let mut last_out: Option<NodeOutput> = None;
+            for (idx, m) in targets.iter().enumerate() {
+                let res = Box::pin(execute_strategy_dag_in_registry(
+                    m,
+                    env.frames.clone(),
+                    env.manifests.clone(),
+                    env.client.clone(),
+                    &cur_req,
+                    env.depth + 1,
+                ))
+                .await?;
+                if res.escalated {
+                    *env.escalated.lock().await = true;
+                }
+                *env.cancelled_branches.lock().await += res.branches_cancelled;
+                {
+                    let mut tr = env.traces.lock().await;
+                    for mut t in res.nodes {
+                        t.node_id = format!("{node_id}.s{}.{}.{}", idx + 1, m.id, t.node_id);
+                        tr.push(t);
+                    }
+                }
+                let ext = res
+                    .extracted_answer
+                    .clone()
+                    .or_else(|| extract_answer(&res.content, extract));
+                cur_req = build_refined_request(&env.req, &res.content, true);
+                last_out = Some(NodeOutput {
+                    content: res.content,
+                    reasoning: res.reasoning,
+                    tool_calls: res.tool_calls,
+                    extracted: ext,
+                    model_used: res.model_used,
+                    finish_reason: res.finish_reason,
+                    threshold_exceeded: false,
+                    aborted_early: false,
+                    cancelled: false,
+                });
+            }
+            let chosen = last_out.ok_or_else(|| anyhow!("empty stack execution"))?;
+            env.traces.lock().await.push(NodeTrace {
+                node_id: node_id.to_string(),
+                op: "stack(sequential_refine)".into(),
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                reasoning_tokens: 0,
+                wall_ms: 0,
+                extracted: chosen.extracted.clone(),
+                skipped: false,
+                cancelled: false,
+                threshold_exceeded: false,
+                aborted_early: false,
+            });
+            Ok(chosen)
+        }
+
+        StackMode::ParallelVote => {
+            let mut futs = FuturesUnordered::new();
+            for (idx, m) in targets.into_iter().enumerate() {
+                let frames = env.frames.clone();
+                let manifests = env.manifests.clone();
+                let client = env.client.clone();
+                let req = (*env.req).clone();
+                let depth = env.depth + 1;
+                futs.push(async move {
+                    let res = Box::pin(execute_strategy_dag_in_registry(
+                        &m, frames, manifests, client, &req, depth,
+                    ))
+                    .await;
+                    (idx, m.id, res)
+                });
+            }
+            let mut results: HashMap<String, NodeOutput> = HashMap::new();
+            let mut order: Vec<String> = Vec::new();
+            while let Some((idx, sid, res)) = futs.next().await {
+                let r = res?;
+                if r.escalated {
+                    *env.escalated.lock().await = true;
+                }
+                *env.cancelled_branches.lock().await += r.branches_cancelled;
+                {
+                    let mut tr = env.traces.lock().await;
+                    for mut t in r.nodes {
+                        t.node_id = format!("{node_id}.p{}.{sid}.{}", idx + 1, t.node_id);
+                        tr.push(t);
+                    }
+                }
+                let ext = r
+                    .extracted_answer
+                    .clone()
+                    .or_else(|| extract_answer(&r.content, extract));
+                let key = format!("p{idx}_{sid}");
+                order.push(key.clone());
+                results.insert(
+                    key,
+                    NodeOutput {
+                        content: r.content,
+                        reasoning: r.reasoning,
+                        tool_calls: r.tool_calls,
+                        extracted: ext,
+                        model_used: r.model_used,
+                        finish_reason: r.finish_reason,
+                        threshold_exceeded: false,
+                        aborted_early: false,
+                        cancelled: false,
+                    },
+                );
+            }
+            order.sort();
+            let winner_key = majority_branch_id(&order, &results)
+                .unwrap_or_else(|| order[0].clone());
+            let chosen = results
+                .get(&winner_key)
+                .cloned()
+                .ok_or_else(|| anyhow!("stack parallel_vote produced no winner"))?;
+            env.traces.lock().await.push(NodeTrace {
+                node_id: node_id.to_string(),
+                op: "stack(parallel_vote)".into(),
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                reasoning_tokens: 0,
+                wall_ms: 0,
+                extracted: chosen.extracted.clone(),
+                skipped: false,
+                cancelled: false,
+                threshold_exceeded: false,
+                aborted_early: false,
+            });
+            Ok(chosen)
+        }
+
+        StackMode::EscalateOnDisagree => {
+            let mut results: HashMap<String, NodeOutput> = HashMap::new();
+            let mut order: Vec<String> = Vec::new();
+
+            let initial_count = targets.len().min(2);
+            for (idx, m) in targets.iter().take(initial_count).enumerate() {
+                let r = Box::pin(execute_strategy_dag_in_registry(
+                    m,
+                    env.frames.clone(),
+                    env.manifests.clone(),
+                    env.client.clone(),
+                    &env.req,
+                    env.depth + 1,
+                ))
+                .await?;
+                if r.escalated {
+                    *env.escalated.lock().await = true;
+                }
+                *env.cancelled_branches.lock().await += r.branches_cancelled;
+                {
+                    let mut tr = env.traces.lock().await;
+                    for mut t in r.nodes {
+                        t.node_id = format!("{node_id}.e{}.{}.{}", idx + 1, m.id, t.node_id);
+                        tr.push(t);
+                    }
+                }
+                let ext = r
+                    .extracted_answer
+                    .clone()
+                    .or_else(|| extract_answer(&r.content, extract));
+                let key = format!("e{idx}_{}", m.id);
+                order.push(key.clone());
+                results.insert(
+                    key,
+                    NodeOutput {
+                        content: r.content,
+                        reasoning: r.reasoning,
+                        tool_calls: r.tool_calls,
+                        extracted: ext,
+                        model_used: r.model_used,
+                        finish_reason: r.finish_reason,
+                        threshold_exceeded: false,
+                        aborted_early: false,
+                        cancelled: false,
+                    },
+                );
+            }
+
+            let agreed = if order.len() == 2 {
+                let a = results.get(&order[0]).and_then(|o| o.extracted.as_deref());
+                let b = results.get(&order[1]).and_then(|o| o.extracted.as_deref());
+                a.is_some() && a == b
+            } else {
+                false
+            };
+
+            if !agreed && targets.len() > 2 {
+                *env.escalated.lock().await = true;
+                for (offset, m) in targets.iter().skip(2).enumerate() {
+                    let idx = offset + 2;
+                    let r = Box::pin(execute_strategy_dag_in_registry(
+                        m,
+                        env.frames.clone(),
+                        env.manifests.clone(),
+                        env.client.clone(),
+                        &env.req,
+                        env.depth + 1,
+                    ))
+                    .await?;
+                    *env.cancelled_branches.lock().await += r.branches_cancelled;
+                    {
+                        let mut tr = env.traces.lock().await;
+                        for mut t in r.nodes {
+                            t.node_id = format!("{node_id}.e{}.{}.{}", idx + 1, m.id, t.node_id);
+                            tr.push(t);
+                        }
+                    }
+                    let ext = r
+                        .extracted_answer
+                        .clone()
+                        .or_else(|| extract_answer(&r.content, extract));
+                    let key = format!("e{idx}_{}", m.id);
+                    order.push(key.clone());
+                    results.insert(
+                        key,
+                        NodeOutput {
+                            content: r.content,
+                            reasoning: r.reasoning,
+                            tool_calls: r.tool_calls,
+                            extracted: ext,
+                            model_used: r.model_used,
+                            finish_reason: r.finish_reason,
+                            threshold_exceeded: false,
+                            aborted_early: false,
+                            cancelled: false,
+                        },
+                    );
+                }
+            }
+
+            let winner_key = majority_branch_id(&order, &results)
+                .unwrap_or_else(|| order[0].clone());
+            let chosen = results
+                .get(&winner_key)
+                .cloned()
+                .ok_or_else(|| anyhow!("stack escalate_on_disagree produced no output"))?;
+            env.traces.lock().await.push(NodeTrace {
+                node_id: node_id.to_string(),
+                op: "stack(escalate_on_disagree)".into(),
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                reasoning_tokens: 0,
+                wall_ms: 0,
+                extracted: chosen.extracted.clone(),
+                skipped: false,
+                cancelled: false,
+                threshold_exceeded: !agreed && targets.len() > 2,
+                aborted_early: false,
+            });
+            Ok(chosen)
+        }
+    }
+}
+
+/// Synthesizes an in-memory composite `Stack` StrategyManifest from a live `stratA+stratB[+stratC]`
+/// request string so users & agents can test multi-strategy stacks live on the proxy!
+pub fn synthesize_adhoc_stack_manifest(
+    ids: &[String],
+    manifests: &BTreeMap<String, StrategyManifest>,
+    mode: StackMode,
+) -> Result<StrategyManifest> {
+    if ids.len() < 2 || ids.len() > 4 {
+        return Err(anyhow!(
+            "ad-hoc stack requires between 2 and 4 strategy IDs (got {})",
+            ids.len()
+        ));
+    }
+    let mut first_slot: Option<SlotKey> = None;
+    for sid in ids {
+        let m = manifests
+            .get(sid)
+            .ok_or_else(|| anyhow!("unknown strategy '{sid}' in stack"))?;
+        if m.dag.is_none() {
+            return Err(anyhow!("strategy '{sid}' is not a proxy-executable DAG"));
+        }
+        if first_slot.is_none() {
+            first_slot = Some(m.slot.clone());
+        }
+    }
+    let slot = first_slot.unwrap_or(SlotKey {
+        layer: Layer::ProxyDag,
+        model_class: ModelClass::Universal,
+        task_domain: TaskDomain::General,
+        compute_tier: ComputeTier::MultiCallHeavy,
+    });
+    let joined = ids.join("+");
+    Ok(StrategyManifest {
+        schema_version: STRATEGY_SCHEMA_VERSION.to_string(),
+        id: format!("stack-{joined}"),
+        version: "0.1.0".to_string(),
+        title: format!("Live Ad-Hoc Stack: {}", ids.join(" + ")),
+        plain_summary: format!("Live stacked pipeline combining {}.", ids.join(" + ")),
+        engineer_summary: format!("Ad-hoc Stack({mode:?}) over [{}].", ids.join(", ")),
+        slot,
+        subsystem: None,
+        authors: vec![ContributorRef {
+            name: "LocalDyno Live Stacker".into(),
+            github: "localdyno".into(),
+            x_handle: None,
+            role: ContributorRole::Author,
+        }],
+        inspired_by: Vec::new(),
+        lineage: ZombieLineage {
+            is_zombie_synergy: false,
+            derived_from: ids.to_vec(),
+            combinator: Some(format!("stack_{mode:?}").to_lowercase()),
+            mechanism: Some("Multi-strategy composite stack".into()),
+        },
+        conflicts_with: Vec::new(),
+        tags: vec!["composite_stack".into()],
+        controls: ControlRequirements::default(),
+        dag: Some(DagSpec {
+            output: "stacked".into(),
+            nodes: vec![DagNode {
+                id: "stacked".into(),
+                op: DagOp::Stack {
+                    strategies: ids.to_vec(),
+                    mode,
+                    extract: None,
+                },
+            }],
+        }),
+        layer_params: BTreeMap::new(),
+        declared_status: None,
+    })
 }
 
 #[cfg(test)]

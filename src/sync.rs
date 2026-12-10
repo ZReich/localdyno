@@ -2,8 +2,8 @@ use crate::composer::{cross_check_candidate_against_registry, StackCollisionFind
 use crate::privacy;
 use crate::registry::{validate_and_load, write_hub_index, HubIndex, LoadedRegistry};
 use crate::schema::{
-    ComputedReceiptStats, Layer, Receipt, StrategyManifest, RECEIPT_SCHEMA_VERSION,
-    STRATEGY_SCHEMA_VERSION,
+    ComputedReceiptStats, Layer, ReadinessCheck, Receipt, StrategyManifest,
+    RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
 };
 use crate::stats::compute_receipt_stats;
 use anyhow::{anyhow, Context, Result};
@@ -29,9 +29,13 @@ pub struct SyncOutcome {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UploadAuditResult {
     pub valid: bool,
+    pub ready_to_merge: bool,
+    pub pr_tier: String, // "tier:receipt-only" | "tier:new-strategy" | "tier:composite-champion"
+    pub beats_incumbent_champion: Option<bool>,
     pub errors: Vec<String>,
     pub warnings: Vec<String>,
     pub privacy_findings: Vec<String>,
+    pub readiness_checklist: Vec<ReadinessCheck>,
     pub strategy_id: Option<String>,
     pub strategy_sha256: Option<String>,
     pub strategy_slot: Option<String>,
@@ -40,6 +44,18 @@ pub struct UploadAuditResult {
     pub pr_title: String,
     pub pr_body_markdown: String,
     pub cli_submit_command: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PrGatekeeperReport {
+    pub pass: bool,
+    pub pr_tier: String,
+    pub requires_maintainer_review: bool,
+    pub changed_files: Vec<String>,
+    pub checklist: Vec<ReadinessCheck>,
+    pub errors: Vec<String>,
+    pub warnings: Vec<String>,
+    pub scorecard_markdown: String,
 }
 
 /// Validates and hot-reloads the LocalDyno registry either from local disk (e.g. after `git pull`)
@@ -320,11 +336,170 @@ pub fn audit_submission(
         _ => "localdyno submit --receipt local_runs/repro_*.json --open-pr".into(),
     };
 
+    // Determine if this candidate beats the current slot Champion & compute PR tier + explicit Gate Checklist
+    let beats_incumbent_champion = match (&parsed_strategy, &receipt_stats) {
+        (Some(m), Some(st)) => {
+            let slot_id = m.slot.canonical_id();
+            let inc_acc = registry
+                .hub
+                .slots
+                .iter()
+                .find(|s| s.slot_id == slot_id)
+                .and_then(|s| s.champion_acc)
+                .unwrap_or(0.0);
+            Some(st.candidate_acc > inc_acc + 1e-9 && st.delta_pp > 0.0)
+        }
+        _ => None,
+    };
+
+    let pr_tier = if parsed_strategy.is_none() && parsed_receipt.is_some() {
+        "tier:receipt-only".to_string()
+    } else if parsed_strategy
+        .as_ref()
+        .map(|s| s.lineage.derived_from.len() >= 2)
+        .unwrap_or(false)
+        && beats_incumbent_champion.unwrap_or(false)
+    {
+        "tier:composite-champion".to_string()
+    } else {
+        "tier:new-strategy".to_string()
+    };
+
+    let has_blocker_collision = cross_check_findings.iter().any(|c| c.severity == "blocker");
+    let schema_ok = errors
+        .iter()
+        .all(|e| !e.contains("schema_version") && !e.contains("Invalid ") && !e.contains("dag."));
+    let privacy_ok = privacy_findings.is_empty();
+    let paired_ok = receipt_stats.as_ref().map(|s| s.n_items > 0).unwrap_or(true);
+    let sample_30_ok = receipt_stats.as_ref().map(|s| s.n_items >= 30).unwrap_or(false);
+    let guards_ok = receipt_stats
+        .as_ref()
+        .map(|s| !s.cap_guard_failed && s.negative_controls_ok)
+        .unwrap_or(true);
+    let attribution_ok = parsed_strategy
+        .as_ref()
+        .map(|s| !s.authors.is_empty())
+        .or_else(|| parsed_receipt.as_ref().map(|r| !r.submitter.github.trim().is_empty()))
+        .unwrap_or(false);
+
+    let readiness_checklist = vec![
+        ReadinessCheck {
+            gate: "1. Schema & Declarative DAG Safety".into(),
+            passed: schema_ok && errors.is_empty(),
+            required: true,
+            detail: if schema_ok {
+                "Strictly typed YAML/JSON schema (zero executable scripts) verified.".into()
+            } else {
+                "Schema or DAG structural error detected — fix before PR.".into()
+            },
+            fix_hint: if schema_ok {
+                None
+            } else {
+                Some("Inspect GET /schemas/strategy-v1.json and GET /schemas/receipt-v1.json".into())
+            },
+        },
+        ReadinessCheck {
+            gate: "2. Privacy & Zero-PII Gate".into(),
+            passed: privacy_ok,
+            required: true,
+            detail: if privacy_ok {
+                "Zero local usernames, home paths, private LAN/Tailscale IPs, or tokens.".into()
+            } else {
+                format!("{} private strings detected and blocked.", privacy_findings.len())
+            },
+            fix_hint: if privacy_ok {
+                None
+            } else {
+                Some("Replace local host paths/IPs with generic hardware chip names before submitting.".into())
+            },
+        },
+        ReadinessCheck {
+            gate: "3. Paired A-vs-B McNemar Receipt".into(),
+            passed: paired_ok && parsed_receipt.is_some(),
+            required: true,
+            detail: match &receipt_stats {
+                Some(st) => format!(
+                    "n={} paired items recomputed (base {:.1}% -> cand {:.1}%, {:+.1} pp, p={:.4}).",
+                    st.n_items,
+                    st.baseline_acc * 100.0,
+                    st.candidate_acc * 100.0,
+                    st.delta_pp,
+                    st.mcnemar_p
+                ),
+                None => "No receipt.json attached yet — paired evidence required for leaderboard promotion.".into(),
+            },
+            fix_hint: if parsed_receipt.is_some() {
+                if !sample_30_ok {
+                    Some("Recommended: run >= 30 paired items for statistical power & Champion promotion.".into())
+                } else {
+                    None
+                }
+            } else {
+                Some("Run `localdyno lab reproduce --endpoint <URL>` or `localdyno lab stack-sweep` to generate a paired receipt.".into())
+            },
+        },
+        ReadinessCheck {
+            gate: "4. Negative-Control & Cap-Rate Guard".into(),
+            passed: guards_ok,
+            required: true,
+            detail: if guards_ok {
+                "Truncation cap-guard clean and negative controls passed.".into()
+            } else {
+                "Cap-guard or negative control failed — recorded honestly, blocked from Champion crown.".into()
+            },
+            fix_hint: if guards_ok {
+                None
+            } else {
+                Some("Check max_tokens truncation rate and paired control arm.".into())
+            },
+        },
+        ReadinessCheck {
+            gate: "5. Champion Cross-Check & Speed-vs-Quality Guard".into(),
+            passed: !has_blocker_collision,
+            required: true,
+            detail: if !has_blocker_collision {
+                "Zero blocking collisions against incumbent Champions; Speed-vs-Quality guard clean.".into()
+            } else {
+                "Collision or missing quality guard detected against an active Champion.".into()
+            },
+            fix_hint: if !has_blocker_collision {
+                None
+            } else {
+                Some("Declare `conflicts_with` or attach paired accuracy receipt to pass Speed-vs-Quality guard.".into())
+            },
+        },
+        ReadinessCheck {
+            gate: "6. Attribution & Co-Author Lineage".into(),
+            passed: attribution_ok,
+            required: true,
+            detail: if attribution_ok {
+                "Author/submitter GitHub attribution present (lineage co-credit auto-computed).".into()
+            } else {
+                "Missing author/submitter attribution.".into()
+            },
+            fix_hint: if attribution_ok {
+                None
+            } else {
+                Some("Add `authors: [{ name, github }]` and `lineage.derived_from` for composite stacks.".into())
+            },
+        },
+    ];
+
+    let ready_to_merge = errors.is_empty()
+        && readiness_checklist
+            .iter()
+            .filter(|c| c.required)
+            .all(|c| c.passed);
+
     UploadAuditResult {
         valid: errors.is_empty(),
+        ready_to_merge,
+        pr_tier,
+        beats_incumbent_champion,
         errors,
         warnings,
         privacy_findings,
+        readiness_checklist,
         strategy_id: sid,
         strategy_sha256: parsed_strategy.as_ref().map(|s| s.canonical_sha256()),
         strategy_slot: parsed_strategy.as_ref().map(|s| s.slot.canonical_id()),
@@ -487,4 +662,320 @@ pub fn execute_cli_submit(
     }
 
     Ok(audit)
+}
+
+/// Bundles an entire directory of validated crunch/lab outputs (`*.yaml` + `*.json` receipts,
+/// ignoring `crunch_batch_manifest.json`) into ONE clean staged PR instead of spamming separate PRs!
+pub fn execute_batch_dir_submit(
+    root: &Path,
+    dir: &Path,
+    check_only: bool,
+    open_pr: bool,
+) -> Result<UploadAuditResult> {
+    if !dir.exists() || !dir.is_dir() {
+        return Err(anyhow!("batch submit directory '{}' does not exist", dir.display()));
+    }
+    let (loaded, _) = validate_and_load(root)?;
+    let mut strat_files: Vec<PathBuf> = Vec::new();
+    let mut rec_files: Vec<PathBuf> = Vec::new();
+    for entry in fs::read_dir(dir)? {
+        let p = entry?.path();
+        if !p.is_file() {
+            continue;
+        }
+        let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("");
+        if name == "crunch_batch_manifest.json" {
+            continue;
+        }
+        match p.extension().and_then(|s| s.to_str()) {
+            Some("yaml") | Some("yml") => strat_files.push(p),
+            Some("json") => rec_files.push(p),
+            _ => {}
+        }
+    }
+    strat_files.sort();
+    rec_files.sort();
+    if strat_files.is_empty() && rec_files.is_empty() {
+        return Err(anyhow!("no .yaml strategies or .json receipts found in {}", dir.display()));
+    }
+
+    let mut all_errors = Vec::new();
+    let mut all_warnings = Vec::new();
+    let mut all_privacy = Vec::new();
+    let mut all_cross = Vec::new();
+    let mut last_audit: Option<UploadAuditResult> = None;
+
+    for sp in &strat_files {
+        let raw = fs::read_to_string(sp)?;
+        let a = audit_submission(&loaded, Some(&raw), None);
+        all_errors.extend(a.errors.iter().map(|e| format!("{}: {e}", sp.display())));
+        all_warnings.extend(a.warnings.clone());
+        all_privacy.extend(a.privacy_findings.clone());
+        all_cross.extend(a.cross_check_findings.clone());
+        last_audit = Some(a);
+    }
+    for rp in &rec_files {
+        let raw = fs::read_to_string(rp)?;
+        let a = audit_submission(&loaded, None, Some(&raw));
+        all_errors.extend(a.errors.iter().map(|e| format!("{}: {e}", rp.display())));
+        all_warnings.extend(a.warnings.clone());
+        all_privacy.extend(a.privacy_findings.clone());
+        last_audit = Some(a);
+    }
+
+    let mut summary = last_audit.unwrap();
+    summary.errors = all_errors;
+    summary.warnings = all_warnings;
+    summary.privacy_findings = all_privacy;
+    summary.cross_check_findings = all_cross;
+    summary.valid = summary.errors.is_empty();
+    summary.pr_tier = if strat_files.is_empty() {
+        "tier:receipt-only".into()
+    } else {
+        "tier:composite-champion".into()
+    };
+    summary.pr_title = format!(
+        "data(crunch): batch submit {} strategies + {} verified receipts",
+        strat_files.len(),
+        rec_files.len()
+    );
+    summary.cli_submit_command = format!("localdyno submit --dir {} --open-pr", dir.display());
+
+    if !summary.valid || check_only {
+        return Ok(summary);
+    }
+
+    for sp in &strat_files {
+        let dst = root.join("registry").join("strategies").join(sp.file_name().unwrap());
+        fs::create_dir_all(dst.parent().unwrap())?;
+        fs::copy(sp, dst)?;
+    }
+    for rp in &rec_files {
+        let dst = root.join("registry").join("receipts").join(rp.file_name().unwrap());
+        fs::create_dir_all(dst.parent().unwrap())?;
+        fs::copy(rp, dst)?;
+    }
+
+    let (reloaded, rep) = validate_and_load(root)?;
+    if !rep.is_ok() {
+        return Err(anyhow!(
+            "batch staging failed full registry validation: {}",
+            rep.errors.join("; ")
+        ));
+    }
+    let _ = write_hub_index(root, &reloaded.hub)?;
+
+    if open_pr {
+        let branch = format!("crunch/batch-{}", Utc::now().format("%Y%m%d-%H%M"));
+        let run_git = |args: &[&str]| -> Result<()> {
+            let st = Command::new("git").current_dir(root).args(args).status()?;
+            if !st.success() {
+                return Err(anyhow!("git {:?} exited with {st}", args));
+            }
+            Ok(())
+        };
+        run_git(&["checkout", "-b", &branch])?;
+        run_git(&["add", "registry/", "docs/data/hub.json"])?;
+        run_git(&["commit", "-m", &summary.pr_title])?;
+        let _ = Command::new("gh")
+            .current_dir(root)
+            .args([
+                "pr",
+                "create",
+                "--title",
+                &summary.pr_title,
+                "--body",
+                &summary.pr_body_markdown,
+                "--label",
+                &summary.pr_tier,
+            ])
+            .status();
+    }
+
+    Ok(summary)
+}
+
+/// Automated GitHub Actions PR Gatekeeper (`localdyno pr-check`):
+/// Classifies the PR risk tier from changed files, runs strict schema/privacy/McNemar/index checks,
+/// and generates a structured Scorecard comment for maintainers!
+pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<PrGatekeeperReport> {
+    let (loaded, report) = validate_and_load(root)?;
+    let changed_files: Vec<String> = if let Some(base) = base_ref {
+        Command::new("git")
+            .current_dir(root)
+            .args(["diff", "--name-only", &format!("{base}...HEAD")])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .map(|l| l.trim().replace('\\', "/"))
+                    .filter(|l| !l.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
+    let touches_core = changed_files.iter().any(|f| {
+        f.starts_with("src/")
+            || f.starts_with(".github/")
+            || f == "Cargo.toml"
+            || f == "Cargo.lock"
+            || f == "docs/index.html"
+    });
+    let touches_strategies = changed_files
+        .iter()
+        .any(|f| f.starts_with("registry/strategies/"));
+    let receipt_only = !changed_files.is_empty()
+        && !touches_core
+        && !touches_strategies
+        && changed_files
+            .iter()
+            .all(|f| f.starts_with("registry/receipts/") || f == "docs/data/hub.json");
+
+    let has_composite_win = changed_files.iter().any(|f| {
+        if let Some(stem) = f
+            .strip_prefix("registry/strategies/")
+            .and_then(|s| s.strip_suffix(".yaml"))
+        {
+            loaded
+                .hub
+                .strategies
+                .iter()
+                .any(|s| s.id == stem && s.derived_from.len() >= 2 && s.is_champion)
+        } else {
+            false
+        }
+    });
+
+    let pr_tier = if touches_core {
+        "tier:core-code".to_string()
+    } else if receipt_only {
+        "tier:receipt-only".to_string()
+    } else if has_composite_win {
+        "tier:composite-champion".to_string()
+    } else {
+        "tier:new-strategy".to_string()
+    };
+
+    // Check docs/data/hub.json sync
+    let hub_path = root.join("docs").join("data").join("hub.json");
+    let hub_in_sync = if hub_path.exists() {
+        let on_disk = fs::read_to_string(&hub_path)
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+        let fresh = serde_json::to_string_pretty(&loaded.hub)
+            .ok()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
+        match (on_disk, fresh) {
+            (Some(mut d), Some(mut f)) => {
+                if let Some(m) = d.get_mut("meta").and_then(|v| v.as_object_mut()) {
+                    m.remove("generated_at");
+                }
+                if let Some(m) = f.get_mut("meta").and_then(|v| v.as_object_mut()) {
+                    m.remove("generated_at");
+                }
+                d == f
+            }
+            _ => false,
+        }
+    } else {
+        false
+    };
+
+    let mut errors = report.errors.clone();
+    if !hub_in_sync {
+        errors.push("docs/data/hub.json is out of sync with registry/ — run `localdyno build-index`.".into());
+    }
+    let pass = errors.is_empty();
+    let requires_maintainer_review = pr_tier != "tier:receipt-only";
+
+    let checklist = vec![
+        ReadinessCheck {
+            gate: "Registry Schema, DAG & Privacy (`validate --strict`)".into(),
+            passed: report.is_ok(),
+            required: true,
+            detail: format!(
+                "{} strategies, {} receipts checked ({} errors, {} warnings)",
+                report.strategies_checked,
+                report.receipts_checked,
+                report.errors.len(),
+                report.warnings.len()
+            ),
+            fix_hint: if report.is_ok() {
+                None
+            } else {
+                Some("Run `localdyno validate --strict` locally to inspect errors.".into())
+            },
+        },
+        ReadinessCheck {
+            gate: "Hub Index Sync (`build-index --check`)".into(),
+            passed: hub_in_sync,
+            required: true,
+            detail: if hub_in_sync {
+                "docs/data/hub.json matches registry/ deterministically.".into()
+            } else {
+                "docs/data/hub.json drift detected.".into()
+            },
+            fix_hint: if hub_in_sync {
+                None
+            } else {
+                Some("Run `localdyno build-index` and commit docs/data/hub.json.".into())
+            },
+        },
+        ReadinessCheck {
+            gate: "PR Risk Tier & CODEOWNERS Gate".into(),
+            passed: true,
+            required: true,
+            detail: format!(
+                "Classified as `{pr_tier}` ({}).",
+                if requires_maintainer_review {
+                    "requires maintainer sign-off before merge"
+                } else {
+                    "receipt-only reproduction — lowest-risk fast-track review"
+                }
+            ),
+            fix_hint: None,
+        },
+    ];
+
+    let mut md = format!(
+        "## LocalDyno Automated PR Gatekeeper — {}\n\n- **PR Tier:** `{}`\n- **Maintainer Sign-Off:** {}\n- **Registry Totals:** {} strategies · {} active Champions across {} slots · {} receipts · {} open untested bounties\n\n### Gate Checks\n",
+        if pass { "PASS" } else { "BLOCKED" },
+        pr_tier,
+        if requires_maintainer_review { "Required (`CODEOWNERS`)" } else { "Fast-track receipt-only review" },
+        loaded.hub.meta.total_strategies,
+        loaded.hub.meta.active_champions,
+        loaded.hub.meta.total_slots,
+        loaded.hub.meta.total_receipts,
+        loaded.hub.meta.untested_bounties,
+    );
+    for c in &checklist {
+        md.push_str(&format!(
+            "- [{}] **{}** — {}\n",
+            if c.passed { "x" } else { " " },
+            c.gate,
+            c.detail
+        ));
+    }
+    if !errors.is_empty() {
+        md.push_str("\n### Blocking Errors\n");
+        for e in &errors {
+            md.push_str(&format!("- `{e}`\n"));
+        }
+    }
+
+    Ok(PrGatekeeperReport {
+        pass,
+        pr_tier,
+        requires_maintainer_review,
+        changed_files,
+        checklist,
+        errors,
+        warnings: report.warnings,
+        scorecard_markdown: md,
+    })
 }

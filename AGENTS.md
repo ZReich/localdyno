@@ -4,13 +4,15 @@ This repository is built **Agent-First**. Whether you are **Claude Code, Antigra
 
 ## Quick Start for Agents
 
-1. **MCP Server (Recommended):** Run `localdyno mcp --registry .` (pure-Rust stdio JSON-RPC 2.0, zero external runtimes). Exposes 7 tools (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
+1. **MCP Server (Recommended):** Run `localdyno mcp --registry .` (pure-Rust stdio JSON-RPC 2.0, zero external runtimes). Exposes **10 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_stack_sweep`, `localdyno_list_bounties`, `localdyno_crunch_bounties`, `localdyno_submit`, `localdyno_sync_hub`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
 2. **CLI with `--json`:** Every inspection/lab/submit command accepts global `--json` and emits clean JSON to stdout (logs go to stderr).
    - `localdyno --json slots`
+   - `localdyno --json bounties`
    - `localdyno --json tune --upstream <http://host:port/v1 | mock>`
-   - `localdyno --json validate --strict`
-   - `localdyno --json submit --strategy <yaml> --receipt <json> [--open-pr]`
-   - `localdyno --json agent-init`
+   - `localdyno --json lab stack-sweep --endpoint <URL> --domain <domain> --max-depth 3`
+   - `localdyno --json lab crunch --endpoint <URL> --max-jobs 3`
+   - `localdyno --json submit --dir local_runs/crunch --check-only` (6-Gate PR Readiness Checklist!)
+   - `localdyno --json pr-check --base origin/main`
 3. **Live Proxy Machine Endpoints:** When `localdyno serve` is running:
    - `GET /llms.txt` — concise machine playbook
    - `GET /schemas/strategy-v1.json` & `GET /schemas/receipt-v1.json` — exact JSON Schemas
