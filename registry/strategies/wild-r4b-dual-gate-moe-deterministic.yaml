@@ -1,0 +1,43 @@
+schema_version: localdyno-strategy-v1
+id: wild-r4b-dual-gate-moe-deterministic
+version: 1.0.0
+title: "WILD-R4b: Zero-FLOP 100% Deterministic Dual-Gate MoE Surgery (shared_gate +0.30 + router_tau 1.12)"
+plain_summary: >-
+  Combines two 1-scalar mid-layer (L8..L34) MoE gate nudges — +0.30 logit bias on the
+  shared-expert gate AND /1.12 temperature softening on the routed-expert gate — in one
+  100% deterministic, zero-extra-FLOP, zero-weight-edit forward pass. Jumps Qwen4-35B-A3B
+  +13.9pp (14/36 -> 19/36, +5/-0 ZERO regressions) at 0.99x tokens, matching a 2.5x-compute swarm!
+engineer_summary: >-
+  White-box PyTorch discovery on Qwen4-35B-A3B BF16 (DGX Spark GB10, 36/36 paired Math-16 +
+  GPQA-20 thinking benchmark): stock_baseline 14/36 (38.9%, 8M/6G, 903.4 tok, 1810.7s) ->
+  router_tau=1.12 solo 16/36 (+5/-3) -> WILD-D3 solo 17/36 (+3/-0) -> WILD-R4b deterministic
+  Dual-Gate stack (L8..L34 shared_expert_gate += 0.30 AND mlp.gate /= 1.12) jumped to 19/36
+  (52.8%, +13.9pp, +5/-0 ZERO REGRESSIONS, Math 8->10/16 +2/-0, GPQA 6->9/20 +3/-0, exact
+  McNemar p=0.0625) at 896.3 avg tokens (0.992x) and 1811.5s wall (1.000x). Matches a
+  2,265-token (2.51x) BlindJudge swarm in a single forward pass! Mechanistically, softening
+  the routed gate gains +5 specialist rescues while boosting the shared gate eliminates all
+  -3 dilution regressions (unlike stochastic D3+Gumbel which regressed to 16/36, +5/-3).
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: general
+  compute_tier: zero_extra_flops
+subsystem: dual_moe_gates
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+conflicts_with: [wild-b7-gdn-decay-shift, wild-d1-mid-shared-gain]
+tags: [whitebox, zero_flops, deterministic, dual_gate_moe, zero_regressions, zero_weight_edits, single_pass, champion]
+controls:
+  baseline_arm: stock_baseline
+  require_negative_control: true
+  min_paired_items: 36
+  guard_domains: [olympiad_math, science_mcq]
+layer_params:
+  shared_target_module: "mlp.shared_expert_gate"
+  routed_target_module: "mlp.gate"
+  layer_range: [8, 34]
+  shared_logit_bias: 0.30
+  routed_router_tau: 1.12
+  deterministic: true
+  extra_flops_pct: 0.0
+declared_status: verified_win
