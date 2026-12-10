@@ -1,6 +1,6 @@
 # AGENTS.md — AI Agent Operating Guide for LocalDyno
 
-This repository is built **Agent-First**. Whether you are **Claude Code, Antigravity, Codex, Cursor, Windsurf, or OpenCode**, use the structured Rust interfaces below instead of hand-editing generated files or scraping HTML.
+This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh My Pi), Pi, Antigravity, Codex, Cursor, Windsurf, or OpenCode**, use the structured Rust interfaces below instead of hand-editing generated files or scraping HTML.
 
 ## Quick Start for Agents
 

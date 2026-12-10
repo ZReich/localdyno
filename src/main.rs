@@ -41,7 +41,7 @@ struct Cli {
     #[arg(long, global = true, default_value = ".")]
     registry: PathBuf,
 
-    /// Emit pure machine-readable JSON to stdout (ideal for AI agents: Claude Code, Antigravity, Codex, OpenCode)
+    /// Emit pure machine-readable JSON to stdout (ideal for AI agents: Claude Code, OMP, Pi, Antigravity, Codex, OpenCode)
     #[arg(long, global = true, default_value_t = false)]
     json: bool,
 
@@ -188,7 +188,7 @@ enum Commands {
     /// Start the built-in pure-Rust MCP (Model Context Protocol) JSON-RPC 2.0 server over stdio
     Mcp,
 
-    /// Print ready-to-paste setup snippets & prompt to connect Claude Code, Antigravity, Codex, or OpenCode
+    /// Print ready-to-paste setup snippets & prompt to connect Claude Code, OMP, Pi, Antigravity, Codex, or OpenCode
     AgentInit,
 }
 
@@ -1239,10 +1239,10 @@ fn print_agent_init(registry_root: &PathBuf, json_out: bool) -> Result<()> {
             }))?
         );
     } else {
-        println!("=== LocalDyno AI Agent Setup (Claude Code · Antigravity · Codex · OpenCode) ===\n");
+        println!("=== LocalDyno AI Agent Setup (Claude Code · OMP · Pi · Antigravity · Codex · OpenCode) ===\n");
         println!("1) Claude Code MCP (1 command):");
         println!("   {claude_cmd}\n");
-        println!("2) Antigravity / Cursor / Windsurf MCP config (`mcp_config.json`):");
+        println!("2) OMP / Pi / Antigravity / Cursor / Windsurf MCP config (`mcp_config.json`):");
         println!("{}\n", serde_json::to_string_pretty(&antigravity_mcp)?);
         println!("3) Agent Skill & Machine Guide:");
         println!("   Skill:   skills/localdyno/SKILL.md");

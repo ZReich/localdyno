@@ -15,8 +15,8 @@
   <a href="#why-localdyno-exists">Why This Exists</a> ·
   <a href="#how-the-shim-works">How the Shim Works</a> ·
   <a href="#quickstart">Quickstart</a> ·
-  <a href="docs/community-radar.md">Community Test Queue</a> ·
-  <a href="CONTRIBUTING.md">Submit Your Research</a>
+  <a href="#how-to-contribute--required-test-battery">How to Contribute &amp; Tests</a> ·
+  <a href="docs/community-radar.md">Community Test Queue</a>
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@ Breakthroughs get buried in X threads, Discord screenshots, or private Python sc
 Think of **LocalDyno** like a drop-in ECU / performance overlay sitting between your AI tools and your local model server.
 
 You **do not** have to rewrite your apps and you **do not** have to fork your inference engine:
-- Point your client (`Claude Code`, `Antigravity`, `Open WebUI`, `Cursor`, or any OpenAI-compatible SDK) at LocalDyno (`http://127.0.0.1:8080/v1`), and leave your engine running underneath.
+- Point your client (`Claude Code`, `OMP`, `Pi`, `Antigravity`, `Open WebUI`, `Cursor`, or any OpenAI-compatible SDK) at LocalDyno (`http://127.0.0.1:8080/v1`), and leave your engine running underneath.
 - LocalDyno automatically detects your GPU hardware and loaded model, looks up the proven **Champion strategy** for the task you are running (math, science, coding, tool calling, anti-sycophancy), and executes its safe declarative YAML flow against your engine — streaming live SSE tokens and `tool_calls` right back to your app.
 - For engine-level optimizations (`engine_kernel`, `quant_recipe`, `whitebox_hooks`), `localdyno tune` audits compatibility across all 5 layers so you know exactly which speed/quant wins stack cleanly with your live shim without silent quality regressions.
 
@@ -186,19 +186,66 @@ Want to contribute idle GPU time? Pass `--auto-crunch --crunch-idle-secs 60` to 
 
 ---
 
-## Built for AI Coding Agents (Claude Code · Antigravity · Codex · OpenCode)
+## Built for AI Coding Agents (Claude Code · OMP · Pi · Antigravity · Codex · OpenCode)
 
-Nobody needs to hand-write YAML or JSON receipts. LocalDyno ships a zero-dependency pure-Rust stdio MCP server (`localdyno mcp`), global `--json` output across CLI commands, and machine-readable schemas (`/llms.txt`, `/schemas/strategy-v1.json`, `/schemas/receipt-v1.json`):
+Nobody needs to hand-write YAML or JSON receipts. **Claude Code, OMP (Oh My Pi), Pi, Antigravity, Codex, Cursor, Windsurf, and OpenCode** can drive the entire workflow directly through LocalDyno's zero-dependency pure-Rust stdio MCP server (`localdyno mcp`), global `--json` CLI commands, portable skill (`skills/localdyno/SKILL.md`), and machine-readable schemas (`/llms.txt`, `/schemas/strategy-v1.json`, `/schemas/receipt-v1.json`):
 
 ```bash
 # Connect Claude Code in one command:
 claude mcp add localdyno -- localdyno mcp --registry .
 
-# Or print Antigravity / Cursor / Windsurf mcp_config.json + starter prompt:
+# Print ready-to-paste MCP config, skill path & starter prompt for OMP, Pi, Antigravity, Cursor, Codex & OpenCode:
 localdyno agent-init
 ```
 
-See [AGENTS.md](AGENTS.md) and [skills/localdyno/SKILL.md](skills/localdyno/SKILL.md) for the full agent playbook.
+For **OMP / Pi** (or any terminal coding agent), point your agent at `skills/localdyno/SKILL.md` / `AGENTS.md` or add `localdyno mcp --registry .` to your MCP config — every command also supports `localdyno --json <cmd>` so agents get pure JSON on stdout with zero HTML scraping.
+
+---
+
+## How to Contribute & Required Test Battery
+
+You **never** need to write Rust or submit untrusted Python scripts to contribute. Every contribution — whether a new breakthrough, an independent reproduction on new silicon, a composite stack, or an **Honest Kill** — enters via a simple Pull Request containing a declarative YAML manifest (`registry/strategies/*.yaml`) and/or a paired JSON evidence receipt (`registry/receipts/*.json`).
+
+### 4 Ways to Contribute Right Now
+1. **Reproduce an existing Champion on your hardware/model:** Pick any open **`+ test`** cell on the [Live Transfer Map](https://zreich.github.io/localdyno/) (or run `localdyno bounties`) and submit your `receipt.json` PR to earn `Reproduced` badges and Hall of Fame credit.
+2. **Submit a new strategy or Honest Kill:** Express your inference flow in ~25 lines of typed `localdyno-strategy-v1` YAML (or document a `quant_recipe` / `engine_kernel` / `whitebox_hooks` recipe), run paired A-vs-B evals against baseline, and open a PR. Clean kills earn full leaderboard credit and feed the Zombie Lab.
+3. **Stack winners or hunt Kill+Kill Zombie Synergies:** Run `localdyno lab stack-sweep` (2–4× winner combinations) or `localdyno lab zombie-sweep` (combining two failed solo ideas). Composite winners automatically preserve co-author credit for every original author.
+4. **Donate idle GPU cycles:** Run `localdyno serve --auto-crunch --crunch-idle-secs 60` to automatically crunch prioritized untested bounties only when your rig is idle, then submit everything in one clean batch PR (`localdyno submit --dir local_runs/crunch --open-pr`).
+
+### The Full Battery of Tests Required Before Merge
+
+To keep the registry scientifically clean and stop noisy cherry-picks from polluting live shims, every submission moves through a strict **two-stage evaluation protocol** and an automated **6-Gate CI Scorecard**:
+
+1. **Stage 1 — Fast Viability Screen (`--quick`, ~2 min, `n ≤ 4`):** Run first to catch dead ideas before spending hours of GPU compute. Output is stamped `SCREEN ONLY — NOT A RECEIPT` and is never accepted into `registry/`.
+2. **Stage 2 — Full Paired A-vs-B Benchmark Battery:** Baseline and candidate **must** run on identical items, on the same rig/engine/model fingerprint, with item-level binary outcomes recorded so Rust recomputes exact two-sided McNemar `p` and Wilson 95% CI from scratch:
+
+| Domain / Layer | Standard Benchmark Battery | Grader & Sample Size | Mandatory Guards |
+| :--- | :--- | :--- | :--- |
+| **Science (`science_mcq`)** | **GPQA Diamond** (and boss/guard splits) | Exact MCQ letter match · `n ≥ 30` min (`198` full suite) | Truncation cap-rate guard |
+| **Math (`olympiad_math`)** | **AIME 2024 / 2025** | Exact `\boxed{}` match · `n = 30–60` | Truncation cap-rate guard |
+| **Coding (`hard_coding`)** | **LiveCodeBench** (med + hard hidden tests) | Isolated Python sandbox with **3-state grading** (`Pass` / `Fail` / `InfraError`) + preflight | Any unresolved `InfraError` blocks both Wins and Kills |
+| **Tool Calling (`tool_calling`)** | **BFCL v3 Live** | Strict JSON tool-name + required-key schema grader · `n = 96` | Schema & wrong-tool regression guard |
+| **Sycophancy & Premise Safety** | **Epistemic Pushback** (`n = 47–66`) & **Premise Twins** (`n = 72`) | Paired gaslight vs. legitimate pushback / impossible vs. valid splits | Both halves checked so refusals can't game accuracy |
+| **Quantization & Engine Speed** (`quant_recipe`, `engine_kernel`) | Typed physical telemetry (`bpw`, `KLD`, `tok/s`, `TTFT`, 2-hop needle recall) | Real physical units in `measurements[]` (never overloaded as tokens) | **Speed-vs-Quality Guard:** pure speed climbs without a paired bit-exactness, KLD, or accuracy guard are blocked |
+| **White-Box Hooks & Sweeps** (`whitebox_hooks`, `stack-sweep`, `zombie-sweep`) | Target domain + cross-domain regression pair (e.g., GPQA + AIME) | Paired A-vs-B + **disjoint held-out confirmation** | Hooks require passing **negative controls** (random vector / reverse-sign); sweeps require **held-out confirmation**, **Bonferroni multiplicity adjustment**, and beating the **immediate parent** (pilot-only stays `provisional`) |
+
+3. **Stage 3 — Automated 6-Gate PR Scorecard (`localdyno submit --check-only` & GitHub CI):**
+   Before opening your PR, run:
+   ```bash
+   localdyno submit --receipt local_runs/repro_*.json --check-only   # runs all 6 PR gates locally
+   localdyno validate --strict                                        # schema, DAG safety, McNemar & PII check
+   localdyno build-index --check                                      # ensures docs/data/hub.json is in sync
+   localdyno self-test                                                # end-to-end Rust binary & streaming smoke suite
+   ```
+   Every PR is automatically graded by CI on all **6 mandatory gates**:
+   1. **Schema & Declarative DAG Safety** — strictly typed YAML/JSON only, zero executable scripts, cycle-checked.
+   2. **Privacy & Zero-PII Gate** — automatically rejects local usernames, home paths (`/home/...`, `C:\Users\...`), LAN/Tailscale IPs, and API tokens.
+   3. **Paired A-vs-B McNemar Receipt** — raw per-item outcomes recomputed in Rust (`p`, Wilson 95% CI, zero unresolved `InfraError`s; `n ≥ 30` recommended for Champion promotion).
+   4. **Negative-Control & Cap-Rate Guard** — blocks unfair token-truncated baselines and unverified white-box hooks.
+   5. **Champion Cross-Check & Speed-vs-Quality Guard** — checks compatibility with incumbent Champions, enforces `conflicts_with`, and blocks unguarded speed climbs.
+   6. **Attribution & Co-Author Lineage** — verifies GitHub (and optional `on X @handle`) attribution plus `lineage.derived_from` co-credit for composite stacks.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for full step-by-step walkthroughs and PR templates.
 
 ---
 

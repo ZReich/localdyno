@@ -14,7 +14,7 @@ use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 
 /// Runs a zero-dependency pure-Rust MCP (Model Context Protocol) JSON-RPC 2.0 server over stdio
-/// so Claude Code, Antigravity, Codex, and OpenCode can natively inspect slots, compose 5-layer stacks,
+/// so Claude Code, OMP, Pi, Antigravity, Codex, and OpenCode can natively inspect slots, compose 5-layer stacks,
 /// validate submissions, reproduce Champions, hunt Zombie Synergies, and submit PRs.
 pub async fn run_mcp_stdio(registry_root: &Path) -> Result<()> {
     let stdin = io::stdin();

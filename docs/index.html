@@ -1245,7 +1245,7 @@
       <div class="fstage">
         <div class="fn">1</div>
         <div class="ft">Connect Your AI Agent</div>
-        <div class="fd">Claude Code, Antigravity, Codex, or OpenCode calls <code>localdyno mcp</code> or <code>--json</code> CLI directly.</div>
+        <div class="fd">Claude Code, OMP, Pi, Antigravity, Codex, or OpenCode calls <code>localdyno mcp</code> or <code>--json</code> CLI directly.</div>
       </div>
       <div class="fstage">
         <div class="fn">2</div>
@@ -1266,7 +1266,7 @@
 
     <div class="sec-head">
       <h2>Connect Your AI Agent</h2>
-      <span class="hint">Recommended · built for Claude Code, Antigravity, Codex &amp; OpenCode — zero manual form filling</span>
+      <span class="hint">Recommended · built for Claude Code, OMP, Pi, Antigravity, Codex &amp; OpenCode — zero manual form filling</span>
     </div>
     <div class="card agent-hero" id="agent-connect-card">
       <div class="agent-top">
@@ -1292,7 +1292,7 @@
 
       <div class="agent-pane active" id="apane-prompt">
         <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <span>Paste directly into Claude Code, Antigravity, Codex, or OpenCode</span>
+          <span>Paste directly into Claude Code, OMP, Pi, Antigravity, Codex, or OpenCode</span>
           <button class="btn sm ignite" type="button" onclick="copyFrom('agent-starter-prompt','Copied AI agent starter prompt')">Copy Prompt</button>
         </div>
         <pre class="cmd" id="agent-starter-prompt">Connect to the LocalDyno MCP server (`localdyno mcp --registry .`) or read `skills/localdyno/SKILL.md` and `docs/llms.txt`.
@@ -1313,7 +1313,7 @@
           </div>
           <div>
             <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <span>Antigravity / Cursor / Windsurf (<code>mcp_config.json</code>)</span>
+              <span>OMP / Pi / Antigravity / Cursor / Windsurf (<code>mcp_config.json</code>)</span>
               <button class="btn sm" type="button" onclick="copyFrom('mcp-json-cfg','Copied mcp_config.json snippet')">Copy</button>
             </div>
             <pre class="cmd" id="mcp-json-cfg">{
@@ -1956,7 +1956,7 @@ function renderPipeline() {
     : (hw.cpu_cores ? hw.cpu_cores + ' CPU cores (host fallback)' : 'detecting…');
   const champs = RIG ? (RIG.pairings || []).filter(p => p.active_strategy_id).length : 0;
   const stages = [
-    ['01 · client', 'Your App', 'Claude Code · Cursor · OpenCode · curl → <code>127.0.0.1:8080/v1</code>'],
+    ['01 · client', 'Your App', 'Claude Code · OMP · Pi · Cursor · curl → <code>127.0.0.1:8080/v1</code>'],
     ['02 · router', 'LocalDyno Proxy', 'OpenAI-compatible Rust shim · zero-copy stream passthrough'],
     ['03 · detect', 'Hardware &amp; Model Class', esc(gpuTxt) + ' → <code>' + esc((RIG && RIG.effective_model_class) || 'unknown') + '</code>'],
     ['04 · dispatch', 'O(1) Champion DAG', champs + ' domain slots armed · flat hash lookup, no scan'],
@@ -2215,7 +2215,7 @@ function renderEvents(d) {
   const evs = (d && d.events) || [];
   if (!evs.length) {
     feed.innerHTML = '<div class="empty-state">' + (LIVE
-      ? 'No routed requests yet. Point Claude Code / Cursor / curl at <code>http://127.0.0.1:8080/v1</code> or hit <strong>Fire Live Test</strong> above.'
+      ? 'No routed requests yet. Point Claude Code / OMP / Pi / Cursor / curl at <code>http://127.0.0.1:8080/v1</code> or hit <strong>Fire Live Test</strong> above.'
       : 'Live trace feed is served by <code>GET /dyno/events</code> when running <code>localdyno serve</code>. Every routed request reports its domain, matched strategy, DAG nodes, escalations, cancelled branches, tokens and wall-clock ms.') + '</div>';
     return;
   }
