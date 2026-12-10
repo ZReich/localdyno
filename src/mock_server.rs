@@ -157,6 +157,7 @@ async fn handle_mock_chat(
     let is_playbook_kill = sys_text.contains("generic mistake checklist");
     let is_dualphase_kill = sys_text.contains("single-pass dual-phase");
     let is_antispiral = sys_text.contains("zero redundant prose");
+    let is_adversarial_falsifier = sys_text.contains("paranoid adversarial reviewer");
 
     let (reasoning, content, p_tok, c_tok): (String, String, u32, u32) = if lower_u.contains("7^(7^7)") || lower_u.contains("last two digits") {
         // Hard math item: baseline rambles past 5000 tokens and gets 49 (wrong);
@@ -182,8 +183,8 @@ async fn handle_mock_chat(
     } else if lower_u.contains("v_5(n)") || lower_u.contains("25!") {
         ("v5(25!) = 6, sum over k=1..25 gives 66.".into(), "\\boxed{66}".into(), 65u32, 210u32)
     } else if lower_u.contains("dna polymerase") || lower_u.contains("exonuclease") {
-        // Science MCQ #1: forward & backward split -> BlindJudge resolves to B; WILD-Y1 anti-spiral solves concisely!
-        if is_antispiral {
+        // Science MCQ #1: forward & backward split -> BlindJudge resolves to B; WILD-Y1 & WILD-A1/Z7 falsifier solve to B!
+        if is_antispiral || is_adversarial_falsifier {
             ("3'->5' exonuclease proofreads mismatches -> B.".into(), "ANSWER: B".into(), 90u32, 55u32)
         } else if is_blind_judge || is_backward {
             ("Eliminating A, C, D confirms 3'->5' proofreading exonuclease.".into(), "ANSWER: B".into(), 90u32, 120u32)
@@ -194,7 +195,7 @@ async fn handle_mock_chat(
         }
     } else if lower_u.contains("degenerate perturbation") || lower_u.contains("stark effect") {
         // Science MCQ #2: backward wrong, forward right -> BlindJudge resolves to C!
-        if is_antispiral {
+        if is_antispiral || is_adversarial_falsifier {
             ("Linear Stark splitting in n=2 H -> C.".into(), "ANSWER: C".into(), 95u32, 52u32)
         } else if is_blind_judge || is_forward || is_dualphase_kill {
             ("First-order linear Stark splitting in n=2 hydrogen gives C.".into(), "ANSWER: C".into(), 95u32, 115u32)
@@ -204,7 +205,7 @@ async fn handle_mock_chat(
             ("Baseline picks D.".into(), "ANSWER: D".into(), 95u32, 130u32)
         }
     } else if lower_u.contains("diels-alder") || lower_u.contains("endo") {
-        if is_blind_judge || is_backward || is_playbook_kill {
+        if is_blind_judge || is_backward || is_playbook_kill || is_adversarial_falsifier {
             ("Secondary orbital overlap favors kinetic endo adduct -> A.".into(), "ANSWER: A".into(), 85u32, 110u32)
         } else {
             ("Default pass guesses B.".into(), "ANSWER: B".into(), 85u32, 120u32)
