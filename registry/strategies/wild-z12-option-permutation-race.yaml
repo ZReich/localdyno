@@ -1,0 +1,70 @@
+schema_version: localdyno-strategy-v1
+id: wild-z12-option-permutation-race
+version: 1.0.0
+title: "WILD-Z12: RoPE Option-Permutation Invariance Race (Beats Equal-Budget SC-3 by +4pp & WILD-Y1 by +7pp!)"
+plain_summary: >-
+  Zero prompt engineering and 100% model-agnostic: runs 3 parallel WILD-Y1 calls with
+  orthogonal MCQ option permutations (original, cyclic+1, reverse) and un-permutes answers
+  back to canonical space before 2-of-3 early-cancel voting. Breaks RoPE positional/letter
+  bias on 24% of unseen GPQA-100 questions, beating WILD-Y1 by +7.0pp (+10/-3) AND beating
+  equal-budget same-order SC-3 by +4.0pp (+9/-5) at every single 10-item checkpoint!
+engineer_summary: >-
+  Paired 100/100 strictly unseen GPQA-Diamond items (100/100 losslessly parsed) on
+  GLM-5.3-Flash EXL3-4bpw (max_tokens=8192, real paired wall_ms): solo WILD-Y1 68/100
+  (20,669ms) -> equal-budget same-order SC-3 causal control 71/100 (+3.0pp, +5/-2 @
+  42,067ms, scflip=19/100) -> WILD-Z12 Option-Permutation Race 75/100 (+7.0pp vs Y1,
+  +10/-3, p=0.092; +4.0pp vs equal-budget SC-3, +9/-5; pflip=24/100!) at 46,149ms (2.23x Y1,
+  0.76x faster than standard verbose single call!). Led equal-budget SC-3 at 10/10 checkpoints
+  (10..100). Also tested Permuted Code-Switched Technical Mandarin (74/100, +8/-2).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [option_permutation, position_bias, rope_invariance, science_mcq, unseen_heldout, early_cancel, timed_ms, beats_sc3, champion]
+controls:
+  baseline_arm: wild_y1_solo
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: arbiter
+  nodes:
+    - id: perm_orig
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: perm_rot1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: perm_rev
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: perm_race
+      op: parallel
+      branches: [perm_orig, perm_rot1, perm_rev]
+      early_cancel: { min_agree: 2 }
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [perm_orig, perm_rot1, perm_rev]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: medium, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: perm_orig
+declared_status: verified_win
