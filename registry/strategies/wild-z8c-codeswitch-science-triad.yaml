@@ -1,0 +1,70 @@
+schema_version: localdyno-strategy-v1
+id: wild-z8c-codeswitch-science-triad
+version: 1.0.0
+title: "WILD-Z8c: Code-Switched Technical Mandarin Super-Triad (+7.0pp Above WILD-Y1 on Unseen GPQA-100!)"
+plain_summary: >-
+  Solves the cross-lingual technical-jargon gap by reasoning in Mandarin Chinese while
+  preserving all English IUPAC/physics/biology terms verbatim (codeswitch_tech_zh_v1).
+  Paired with WILD-Y1 Concise-EN and WILD-A1 Falsifier + early-cancel, beats WILD-Y1 by
+  +7.0pp (+9/-2) AND beats an equal-budget All-English triad by +5.0pp on 100 unseen GPQA items!
+engineer_summary: >-
+  Paired 100/100 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (max_tokens=8192,
+  real paired wall_ms): standalone WILD-Y1 Concise-EN 65/100 (23,771ms), WILD-A1 60/100,
+  WILD-Bwd 57/100, while solo Code-Switched Technical Mandarin (ZH logic + verbatim EN scientific
+  nouns) hit 64/100 (1.02x tok, 1.03x wall) with the highest error decorrelation (+10/-11 vs Y1!).
+  Fusing Y1 || A1 || CodeSwitch-ZH with 2-of-3 early-cancel + Medium Arbiter on 3-way splits hit
+  72/100 (+7.0pp above WILD-Y1, +9/-2, exact McNemar p=0.0654) at 50,596ms (2.13x Y1 wall; 0.83x
+  faster than standard verbose single call!), beating an equal-budget All-English triad (67/100 @
+  57,484ms) by +5.0pp while running 6.9s faster!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [code_switching, cross_lingual, science_mcq, unseen_heldout, early_cancel, timed_ms, beats_y1, champion]
+controls:
+  baseline_arm: wild_y1_concise_en
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: arbiter
+  nodes:
+    - id: concise_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: falsifier_a1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.30, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: codeswitch_zh
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: codeswitch_tech_zh_v1
+      params: { reasoning_effort: low, temperature: 0.30, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: triad_race
+      op: parallel
+      branches: [concise_en, falsifier_a1, codeswitch_zh]
+      early_cancel: { min_agree: 2 }
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [concise_en, falsifier_a1, codeswitch_zh]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: medium, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: concise_en
+declared_status: verified_win

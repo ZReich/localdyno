@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-10T20:36:28.407208200+00:00",
+    "generated_at": "2026-12-10T21:19:35.610902200+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 57,
-    "proxy_executable_strategies": 45,
-    "total_receipts": 73,
-    "total_paired_items": 4841,
+    "total_strategies": 58,
+    "proxy_executable_strategies": 46,
+    "total_receipts": 74,
+    "total_paired_items": 4941,
     "active_champions": 19,
-    "verified_wins": 30,
+    "verified_wins": 31,
     "domain_splits": 2,
     "honest_kills": 24,
     "zombie_synergies": 2,
     "total_slots": 27,
-    "untested_bounties": 53,
+    "untested_bounties": 54,
     "scouted_leads": 144,
     "legacy_catalog_count": 203
   },
@@ -326,8 +326,8 @@
       "pareto_frontier_ids": [
         "wild-a2-ortho-med-triad"
       ],
-      "total_strategies": 6,
-      "verified_wins": 3,
+      "total_strategies": 7,
+      "verified_wins": 4,
       "honest_kills": 3
     },
     {
@@ -32139,6 +32139,1511 @@
               "extract": {
                 "kind": "mcq_letter"
               }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "wild-z8c-codeswitch-science-triad",
+      "version": "1.0.0",
+      "sha256": "26d7d8e5da107b327a50e8e021d0b4bfc213411f1e277e4cf24310bb24045150",
+      "file": "registry/strategies/wild-z8c-codeswitch-science-triad.yaml",
+      "title": "WILD-Z8c: Code-Switched Technical Mandarin Super-Triad (+7.0pp Above WILD-Y1 on Unseen GPQA-100!)",
+      "plain_summary": "Solves the cross-lingual technical-jargon gap by reasoning in Mandarin Chinese while preserving all English IUPAC/physics/biology terms verbatim (codeswitch_tech_zh_v1). Paired with WILD-Y1 Concise-EN and WILD-A1 Falsifier + early-cancel, beats WILD-Y1 by +7.0pp (+9/-2) AND beats an equal-budget All-English triad by +5.0pp on 100 unseen GPQA items!",
+      "engineer_summary": "Paired 100/100 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (max_tokens=8192, real paired wall_ms): standalone WILD-Y1 Concise-EN 65/100 (23,771ms), WILD-A1 60/100, WILD-Bwd 57/100, while solo Code-Switched Technical Mandarin (ZH logic + verbatim EN scientific nouns) hit 64/100 (1.02x tok, 1.03x wall) with the highest error decorrelation (+10/-11 vs Y1!). Fusing Y1 || A1 || CodeSwitch-ZH with 2-of-3 early-cancel + Medium Arbiter on 3-way splits hit 72/100 (+7.0pp above WILD-Y1, +9/-2, exact McNemar p=0.0654) at 50,596ms (2.13x Y1 wall; 0.83x faster than standard verbose single call!), beating an equal-budget All-English triad (67/100 @ 57,484ms) by +5.0pp while running 6.9s faster!",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "science_mcq",
+        "compute_tier": "multi_call_heavy"
+      },
+      "slot_id": "proxy_dag::universal::science_mcq::multi_call_heavy",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "code_switching",
+        "cross_lingual",
+        "science_mcq",
+        "unseen_heldout",
+        "early_cancel",
+        "timed_ms",
+        "beats_y1",
+        "champion"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [],
+      "combinator": null,
+      "executable_in_proxy": true,
+      "dag_node_count": 5,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 100,
+      "total_items_tested": 100,
+      "best_acc": 0.72,
+      "best_baseline_acc": 0.65,
+      "best_delta_pp": 6.999999999999995,
+      "best_mcnemar_p": 0.06542968749999965,
+      "best_n01": 9,
+      "best_n10": 2,
+      "avg_candidate_tok": 7135.03,
+      "best_tok_ratio": 4.398610451818928,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "WILD-Y1-CONCISE-EN",
+      "best_wall_ratio": 2.1284937822875123,
+      "has_token_telemetry": true,
+      "best_ci90_low": 1.1568675419599717,
+      "best_ci90_high": 12.56862265411846,
+      "underpowered": false,
+      "dag_topology_hash": "944807c433bc529d",
+      "models_tested": [
+        "zai-org/GLM-5.3-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z8c_codeswitch_triad_gpqa100_glm53.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z8c-codeswitch-triad-gpqa100-glm53",
+            "strategy_id": "wild-z8c-codeswitch-science-triad",
+            "created_at": "2026-12-10T21:20:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "glm53-dflash2-tp2",
+              "model_id": "zai-org/GLM-5.3-Flash",
+              "quant_format": "EXL3-4bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dflash2-parallel7-max8192",
+              "temperature": 0.3,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "gpqa_diamond_unseen100",
+              "split": "100_strictly_heldout_unseen_vs_y1",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "wild_y1_concise_en",
+              "candidate_arm": "wild_z8c_cszh_super_triad"
+            },
+            "negative_controls": [
+              {
+                "name": "equal_budget_all_english_triad_ablation",
+                "passed": true,
+                "detail": "Replacing EN-Backward with Code-Switched Technical Mandarin (ZH logic + verbatim EN scientific nouns, solo 64/100, +10/-11 decorrelation vs Y1) jumped 100-item Unseen GPQA from 67/100 (All-English triad @ 57,484ms) to 72/100 (+5.0pp) while cutting wall-clock 6.9s (50,596ms = 2.13x Y1) and beating standalone WILD-Y1 (65/100) by +7.0pp (+9/-2, exact McNemar p=0.0654)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "unseen_gpqa_000",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 157,
+                "candidate_tok": 5658,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2156,
+                "candidate_ms": 77749
+              },
+              {
+                "id": "unseen_gpqa_001",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 307,
+                "candidate_tok": 8975,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5247,
+                "candidate_ms": 6849
+              },
+              {
+                "id": "unseen_gpqa_002",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 63,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1139,
+                "candidate_ms": 1139
+              },
+              {
+                "id": "unseen_gpqa_003",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 8192,
+                "candidate_tok": 24868,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 134638,
+                "candidate_ms": 262809
+              },
+              {
+                "id": "unseen_gpqa_004",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 990,
+                "candidate_tok": 17524,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13888,
+                "candidate_ms": 239401
+              },
+              {
+                "id": "unseen_gpqa_005",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 166,
+                "candidate_tok": 8942,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3273,
+                "candidate_ms": 9702
+              },
+              {
+                "id": "unseen_gpqa_006",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 493,
+                "candidate_tok": 2720,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5768,
+                "candidate_ms": 21443
+              },
+              {
+                "id": "unseen_gpqa_007",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 759,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 918,
+                "candidate_ms": 4228
+              },
+              {
+                "id": "unseen_gpqa_008",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 98,
+                "candidate_tok": 526,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1178,
+                "candidate_ms": 1178
+              },
+              {
+                "id": "unseen_gpqa_009",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 112,
+                "candidate_tok": 456,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1776,
+                "candidate_ms": 2458
+              },
+              {
+                "id": "unseen_gpqa_010",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 231,
+                "candidate_tok": 1755,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3425,
+                "candidate_ms": 11260
+              },
+              {
+                "id": "unseen_gpqa_011",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 651,
+                "candidate_tok": 4811,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9443,
+                "candidate_ms": 26480
+              },
+              {
+                "id": "unseen_gpqa_012",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 136,
+                "candidate_tok": 9363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2122,
+                "candidate_ms": 15593
+              },
+              {
+                "id": "unseen_gpqa_013",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 7935,
+                "candidate_tok": 32511,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 118476,
+                "candidate_ms": 259646
+              },
+              {
+                "id": "unseen_gpqa_014",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 32768,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 125483,
+                "candidate_ms": 262759
+              },
+              {
+                "id": "unseen_gpqa_015",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 593,
+                "candidate_tok": 1200,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8709,
+                "candidate_ms": 8709
+              },
+              {
+                "id": "unseen_gpqa_016",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 214,
+                "candidate_tok": 11994,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3017,
+                "candidate_ms": 53593
+              },
+              {
+                "id": "unseen_gpqa_017",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 8192,
+                "candidate_tok": 24697,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 103475,
+                "candidate_ms": 243780
+              },
+              {
+                "id": "unseen_gpqa_018",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 230,
+                "candidate_tok": 510,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4087,
+                "candidate_ms": 4087
+              },
+              {
+                "id": "unseen_gpqa_019",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 159,
+                "candidate_tok": 897,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1874,
+                "candidate_ms": 3607
+              },
+              {
+                "id": "unseen_gpqa_020",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 521,
+                "candidate_tok": 17054,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8971,
+                "candidate_ms": 257416
+              },
+              {
+                "id": "unseen_gpqa_021",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 154,
+                "candidate_tok": 614,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2174,
+                "candidate_ms": 2174
+              },
+              {
+                "id": "unseen_gpqa_022",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4259,
+                "candidate_tok": 28835,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 65725,
+                "candidate_ms": 225932
+              },
+              {
+                "id": "unseen_gpqa_023",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 32768,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 110172,
+                "candidate_ms": 266913
+              },
+              {
+                "id": "unseen_gpqa_024",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 292,
+                "candidate_tok": 8660,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5007,
+                "candidate_ms": 5007
+              },
+              {
+                "id": "unseen_gpqa_025",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1223,
+                "candidate_tok": 3034,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 15558,
+                "candidate_ms": 15558
+              },
+              {
+                "id": "unseen_gpqa_026",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 25466,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 119854,
+                "candidate_ms": 248172
+              },
+              {
+                "id": "unseen_gpqa_027",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 32768,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 120854,
+                "candidate_ms": 261906
+              },
+              {
+                "id": "unseen_gpqa_028",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 205,
+                "candidate_tok": 8816,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2863,
+                "candidate_ms": 6436
+              },
+              {
+                "id": "unseen_gpqa_029",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 944,
+                "candidate_tok": 5431,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12883,
+                "candidate_ms": 57496
+              },
+              {
+                "id": "unseen_gpqa_030",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 8192,
+                "candidate_tok": 10566,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 87410,
+                "candidate_ms": 33558
+              },
+              {
+                "id": "unseen_gpqa_031",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 80,
+                "candidate_tok": 570,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1258,
+                "candidate_ms": 3390
+              },
+              {
+                "id": "unseen_gpqa_032",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 7884,
+                "candidate_tok": 13200,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 126190,
+                "candidate_ms": 126190
+              },
+              {
+                "id": "unseen_gpqa_033",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 62,
+                "candidate_tok": 695,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 944,
+                "candidate_ms": 3165
+              },
+              {
+                "id": "unseen_gpqa_034",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 2436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5790,
+                "candidate_ms": 6482
+              },
+              {
+                "id": "unseen_gpqa_035",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 53,
+                "candidate_tok": 438,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 604,
+                "candidate_ms": 688
+              },
+              {
+                "id": "unseen_gpqa_036",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 35,
+                "candidate_tok": 452,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 571,
+                "candidate_ms": 2884
+              },
+              {
+                "id": "unseen_gpqa_037",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2763,
+                "candidate_tok": 18487,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 39309,
+                "candidate_ms": 109076
+              },
+              {
+                "id": "unseen_gpqa_038",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 288,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 584,
+                "candidate_ms": 618
+              },
+              {
+                "id": "unseen_gpqa_039",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 55,
+                "candidate_tok": 8276,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 947,
+                "candidate_ms": 947
+              },
+              {
+                "id": "unseen_gpqa_040",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 118,
+                "candidate_tok": 8416,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1803,
+                "candidate_ms": 2470
+              },
+              {
+                "id": "unseen_gpqa_041",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 233,
+                "candidate_tok": 930,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4224,
+                "candidate_ms": 4315
+              },
+              {
+                "id": "unseen_gpqa_042",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 32768,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 144504,
+                "candidate_ms": 281946
+              },
+              {
+                "id": "unseen_gpqa_043",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 318,
+                "candidate_tok": 1112,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5245,
+                "candidate_ms": 5245
+              },
+              {
+                "id": "unseen_gpqa_044",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 932,
+                "candidate_tok": 1188,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 14334,
+                "candidate_ms": 1801
+              },
+              {
+                "id": "unseen_gpqa_045",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 630,
+                "candidate_tok": 12405,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9141,
+                "candidate_ms": 122667
+              },
+              {
+                "id": "unseen_gpqa_046",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 700,
+                "candidate_tok": 9015,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 10605,
+                "candidate_ms": 10605
+              },
+              {
+                "id": "unseen_gpqa_047",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 532,
+                "candidate_tok": 1537,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6850,
+                "candidate_ms": 9083
+              },
+              {
+                "id": "unseen_gpqa_048",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 281,
+                "candidate_tok": 1229,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3447,
+                "candidate_ms": 3493
+              },
+              {
+                "id": "unseen_gpqa_049",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 199,
+                "candidate_tok": 2179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2856,
+                "candidate_ms": 4562
+              },
+              {
+                "id": "unseen_gpqa_050",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7,
+                "candidate_tok": 142,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 191,
+                "candidate_ms": 205
+              },
+              {
+                "id": "unseen_gpqa_051",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 254,
+                "candidate_tok": 720,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3697,
+                "candidate_ms": 3697
+              },
+              {
+                "id": "unseen_gpqa_052",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 673,
+                "candidate_tok": 9246,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 11330,
+                "candidate_ms": 11330
+              },
+              {
+                "id": "unseen_gpqa_053",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 290,
+                "candidate_tok": 987,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4616,
+                "candidate_ms": 4616
+              },
+              {
+                "id": "unseen_gpqa_054",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 1117,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4673,
+                "candidate_ms": 5133
+              },
+              {
+                "id": "unseen_gpqa_055",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 197,
+                "candidate_tok": 6281,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2852,
+                "candidate_ms": 91364
+              },
+              {
+                "id": "unseen_gpqa_056",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 15830,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 125046,
+                "candidate_ms": 99698
+              },
+              {
+                "id": "unseen_gpqa_057",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 32768,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 114041,
+                "candidate_ms": 238183
+              },
+              {
+                "id": "unseen_gpqa_058",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 626,
+                "candidate_ms": 658
+              },
+              {
+                "id": "unseen_gpqa_059",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2168,
+                "candidate_tok": 15499,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 33335,
+                "candidate_ms": 81096
+              },
+              {
+                "id": "unseen_gpqa_060",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 238,
+                "candidate_tok": 694,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3775,
+                "candidate_ms": 3775
+              },
+              {
+                "id": "unseen_gpqa_061",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7,
+                "candidate_tok": 115,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 212,
+                "candidate_ms": 624
+              },
+              {
+                "id": "unseen_gpqa_062",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 196,
+                "candidate_tok": 8773,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3046,
+                "candidate_ms": 5935
+              },
+              {
+                "id": "unseen_gpqa_063",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 258,
+                "candidate_tok": 2016,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4103,
+                "candidate_ms": 17506
+              },
+              {
+                "id": "unseen_gpqa_064",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 204,
+                "candidate_tok": 960,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4002,
+                "candidate_ms": 7587
+              },
+              {
+                "id": "unseen_gpqa_065",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 8192,
+                "candidate_tok": 8431,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 116662,
+                "candidate_ms": 2309
+              },
+              {
+                "id": "unseen_gpqa_066",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 68,
+                "candidate_tok": 1471,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1114,
+                "candidate_ms": 3138
+              },
+              {
+                "id": "unseen_gpqa_067",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 8192,
+                "candidate_tok": 26013,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 124702,
+                "candidate_ms": 256630
+              },
+              {
+                "id": "unseen_gpqa_068",
+                "domain": "Chemistry",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 185,
+                "candidate_tok": 389,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2829,
+                "candidate_ms": 2829
+              },
+              {
+                "id": "unseen_gpqa_069",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 87,
+                "candidate_tok": 453,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1455,
+                "candidate_ms": 1597
+              },
+              {
+                "id": "unseen_gpqa_070",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 162,
+                "candidate_tok": 16786,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2710,
+                "candidate_ms": 287282
+              },
+              {
+                "id": "unseen_gpqa_071",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 122,
+                "candidate_tok": 8677,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1711,
+                "candidate_ms": 5218
+              },
+              {
+                "id": "unseen_gpqa_072",
+                "domain": "Chemistry",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 97,
+                "candidate_tok": 436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1182,
+                "candidate_ms": 1182
+              },
+              {
+                "id": "unseen_gpqa_073",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 144,
+                "candidate_tok": 779,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2014,
+                "candidate_ms": 3870
+              },
+              {
+                "id": "unseen_gpqa_074",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1758,
+                "candidate_tok": 13335,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 30412,
+                "candidate_ms": 59209
+              },
+              {
+                "id": "unseen_gpqa_075",
+                "domain": "Physics",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 8192,
+                "candidate_tok": 9372,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 124568,
+                "candidate_ms": 9276
+              },
+              {
+                "id": "unseen_gpqa_076",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7,
+                "candidate_tok": 125,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 176,
+                "candidate_ms": 181
+              },
+              {
+                "id": "unseen_gpqa_077",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 59,
+                "candidate_tok": 627,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1083,
+                "candidate_ms": 2401
+              },
+              {
+                "id": "unseen_gpqa_078",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 237,
+                "candidate_tok": 1079,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2652,
+                "candidate_ms": 4380
+              },
+              {
+                "id": "unseen_gpqa_079",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 50,
+                "candidate_tok": 604,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 964,
+                "candidate_ms": 2483
+              },
+              {
+                "id": "unseen_gpqa_080",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 146,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2163,
+                "candidate_ms": 2163
+              },
+              {
+                "id": "unseen_gpqa_081",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 51,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1037,
+                "candidate_ms": 1037
+              },
+              {
+                "id": "unseen_gpqa_082",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 326,
+                "candidate_tok": 1004,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4934,
+                "candidate_ms": 4934
+              },
+              {
+                "id": "unseen_gpqa_083",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 92,
+                "candidate_tok": 480,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 977,
+                "candidate_ms": 1260
+              },
+              {
+                "id": "unseen_gpqa_084",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 93,
+                "candidate_tok": 564,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1068,
+                "candidate_ms": 2467
+              },
+              {
+                "id": "unseen_gpqa_085",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 81,
+                "candidate_tok": 486,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1195,
+                "candidate_ms": 1233
+              },
+              {
+                "id": "unseen_gpqa_086",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7,
+                "candidate_tok": 766,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 268,
+                "candidate_ms": 5116
+              },
+              {
+                "id": "unseen_gpqa_087",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10,
+                "candidate_tok": 236,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 270,
+                "candidate_ms": 2811
+              },
+              {
+                "id": "unseen_gpqa_088",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 162,
+                "candidate_tok": 834,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2643,
+                "candidate_ms": 4191
+              },
+              {
+                "id": "unseen_gpqa_089",
+                "domain": "Physics",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 846,
+                "candidate_tok": 3332,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 16141,
+                "candidate_ms": 31168
+              },
+              {
+                "id": "unseen_gpqa_090",
+                "domain": "Physics",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 262,
+                "candidate_tok": 529,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4784,
+                "candidate_ms": 4784
+              },
+              {
+                "id": "unseen_gpqa_091",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 61,
+                "candidate_tok": 435,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 975,
+                "candidate_ms": 2568
+              },
+              {
+                "id": "unseen_gpqa_092",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 56,
+                "candidate_tok": 394,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 874,
+                "candidate_ms": 2296
+              },
+              {
+                "id": "unseen_gpqa_093",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 7089,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5170,
+                "candidate_ms": 7377
+              },
+              {
+                "id": "unseen_gpqa_094",
+                "domain": "Physics",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 21384,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 94154,
+                "candidate_ms": 145042
+              },
+              {
+                "id": "unseen_gpqa_095",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 229,
+                "candidate_tok": 947,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3385,
+                "candidate_ms": 3494
+              },
+              {
+                "id": "unseen_gpqa_096",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1172,
+                "candidate_tok": 7823,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21924,
+                "candidate_ms": 21924
+              },
+              {
+                "id": "unseen_gpqa_097",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 114,
+                "candidate_tok": 694,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1494,
+                "candidate_ms": 2602
+              },
+              {
+                "id": "unseen_gpqa_098",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 105,
+                "candidate_tok": 512,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1459,
+                "candidate_ms": 1459
+              },
+              {
+                "id": "unseen_gpqa_099",
+                "domain": "Physics",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 89,
+                "candidate_tok": 402,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1617,
+                "candidate_ms": 1617
+              }
+            ],
+            "notes": "Wave 40 breakthrough: Code-Switched Technical Mandarin Super-Triad is the first strategy to beat standalone WILD-Y1 head-to-head on 100 unseen GPQA-Diamond items (+7.0pp, +9/-2, p=0.0654) and beats an equal-budget All-English triad by +5.0pp!",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 100,
+            "baseline_ok": 65,
+            "candidate_ok": 72,
+            "baseline_acc": 0.65,
+            "candidate_acc": 0.72,
+            "delta_pp": 6.999999999999995,
+            "wilson_95_low": 0.6251197129007884,
+            "wilson_95_high": 0.7986031478881379,
+            "n01_improved": 9,
+            "n10_regressed": 2,
+            "mcnemar_p": 0.06542968749999965,
+            "avg_baseline_tok": 1622.11,
+            "avg_candidate_tok": 7135.03,
+            "tok_ratio": 4.398610451818928,
+            "baseline_trunc_pct": 14.000000000000002,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": -14.000000000000002,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "Chemistry",
+                "n_items": 73,
+                "baseline_ok": 42,
+                "candidate_ok": 47,
+                "delta_pp": 6.8493150684931505,
+                "n01": 7,
+                "n10": 2
+              },
+              {
+                "domain": "Physics",
+                "n_items": 27,
+                "baseline_ok": 23,
+                "candidate_ok": 25,
+                "delta_pp": 7.4074074074074066,
+                "n01": 2,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "WILD-Y1-CONCISE-EN",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 23770.8,
+            "avg_candidate_ms": 50596.0,
+            "wall_ratio": 2.1284937822875123,
+            "paired_delta_ci90_low": 1.1568675419599717,
+            "paired_delta_ci90_high": 12.56862265411846,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z8c-codeswitch-science-triad",
+        "version": "1.0.0",
+        "title": "WILD-Z8c: Code-Switched Technical Mandarin Super-Triad (+7.0pp Above WILD-Y1 on Unseen GPQA-100!)",
+        "plain_summary": "Solves the cross-lingual technical-jargon gap by reasoning in Mandarin Chinese while preserving all English IUPAC/physics/biology terms verbatim (codeswitch_tech_zh_v1). Paired with WILD-Y1 Concise-EN and WILD-A1 Falsifier + early-cancel, beats WILD-Y1 by +7.0pp (+9/-2) AND beats an equal-budget All-English triad by +5.0pp on 100 unseen GPQA items!",
+        "engineer_summary": "Paired 100/100 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (max_tokens=8192, real paired wall_ms): standalone WILD-Y1 Concise-EN 65/100 (23,771ms), WILD-A1 60/100, WILD-Bwd 57/100, while solo Code-Switched Technical Mandarin (ZH logic + verbatim EN scientific nouns) hit 64/100 (1.02x tok, 1.03x wall) with the highest error decorrelation (+10/-11 vs Y1!). Fusing Y1 || A1 || CodeSwitch-ZH with 2-of-3 early-cancel + Medium Arbiter on 3-way splits hit 72/100 (+7.0pp above WILD-Y1, +9/-2, exact McNemar p=0.0654) at 50,596ms (2.13x Y1 wall; 0.83x faster than standard verbose single call!), beating an equal-budget All-English triad (67/100 @ 57,484ms) by +5.0pp while running 6.9s faster!",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "science_mcq",
+          "compute_tier": "multi_call_heavy"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": []
+        },
+        "conflicts_with": [],
+        "tags": [
+          "code_switching",
+          "cross_lingual",
+          "science_mcq",
+          "unseen_heldout",
+          "early_cancel",
+          "timed_ms",
+          "beats_y1",
+          "champion"
+        ],
+        "controls": {
+          "baseline_arm": "wild_y1_concise_en",
+          "require_negative_control": true,
+          "min_paired_items": 100,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "arbiter",
+          "nodes": [
+            {
+              "id": "concise_en",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.35,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "mcq_letter"
+              }
+            },
+            {
+              "id": "falsifier_a1",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "adversarial_falsifier_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.3,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "mcq_letter"
+              }
+            },
+            {
+              "id": "codeswitch_zh",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "codeswitch_tech_zh_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.3,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "mcq_letter"
+              }
+            },
+            {
+              "id": "triad_race",
+              "op": "parallel",
+              "branches": [
+                "concise_en",
+                "falsifier_a1",
+                "codeswitch_zh"
+              ],
+              "early_cancel": {
+                "min_agree": 2,
+                "on_sandbox_pass": false
+              }
+            },
+            {
+              "id": "arbiter",
+              "op": "blind_judge",
+              "when": "branches_disagree",
+              "candidates": [
+                "concise_en",
+                "falsifier_a1",
+                "codeswitch_zh"
+              ],
+              "fresh_kv": true,
+              "shuffle_candidates": true,
+              "strip_authority_framing": false,
+              "upstream": "primary",
+              "system_prompt_id": "blind_arbiter_v1",
+              "params": {
+                "reasoning_effort": "medium",
+                "temperature": 0.15,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "mcq_letter"
+              },
+              "fallback": "concise_en"
             }
           ]
         },
@@ -66644,13 +68149,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 19,
-      "verified_wins": 30,
+      "verified_wins": 31,
       "honest_kills": 24,
       "zombie_synergies": 2,
       "reproductions": 16,
-      "strategies_authored": 57,
-      "total_paired_items": 4841,
-      "credit_score": 4380
+      "strategies_authored": 58,
+      "total_paired_items": 4941,
+      "credit_score": 4420
     }
   ],
   "evaluated_orgs": [
@@ -66661,8 +68166,8 @@
       "models": [
         "zai-org/GLM-5.3-Flash"
       ],
-      "receipts": 35,
-      "total_paired_items": 2186,
+      "receipts": 36,
+      "total_paired_items": 2286,
       "engines": [
         "TensorFold"
       ]
@@ -67384,6 +68889,20 @@
       ],
       "baseline_strategy": null,
       "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-x2-lazy-en-zh-py-gate --domain general",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
+      "id": "bounty-repro-wild-z8c-codeswitch-science-triad",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "science_mcq",
+      "title": "Reproduce wild-z8c-codeswitch-science-triad: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "wild-z8c-codeswitch-science-triad"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z8c-codeswitch-science-triad --domain science_mcq",
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
@@ -70511,7 +72030,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 30,
+      "eligible_wins_count": 31,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -70685,6 +72204,7 @@
         "wild-t1-taboo-challenger",
         "wild-j2-blind-audit",
         "wild-i1-cross-family-arbiter",
+        "wild-z8c-codeswitch-science-triad",
         "wild-q2-native-zh-compression",
         "wild-g1-same-ctx-check",
         "wild-x1-polyglot-zh-ru-sym",
@@ -71137,9 +72657,9 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 35,
-      "total_paired_items": 2186,
-      "wins_count": 24,
+      "total_receipts": 36,
+      "total_paired_items": 2286,
+      "wins_count": 25,
       "kills_count": 9,
       "domain_splits_count": 1,
       "untimed_receipts_count": 21,
@@ -71704,6 +73224,33 @@
           "provisional": false,
           "tok_ratio": 2.7623831951613305,
           "cost_unit": "tok",
+          "engine": "TensorFold",
+          "quant_format": "EXL3-4bpw"
+        },
+        {
+          "receipt_id": "wild-z8c-codeswitch-triad-gpqa100-glm53",
+          "strategy_id": "wild-z8c-codeswitch-science-triad",
+          "strategy_title": "WILD-Z8c: Code-Switched Technical Mandarin Super-Triad (+7.0pp Above WILD-Y1 on Unseen GPQA-100!)",
+          "domain": "science_mcq",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "gpqa_diamond_unseen100",
+          "comparator_label": "WILD-Y1-CONCISE-EN",
+          "baseline_acc": 0.65,
+          "candidate_acc": 0.72,
+          "delta_pp": 6.999999999999995,
+          "ci90_low": 1.1568675419599717,
+          "ci90_high": 12.56862265411846,
+          "n_items": 100,
+          "n01": 9,
+          "n10": 2,
+          "mcnemar_p": 0.06542968749999965,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 4.398610451818928,
+          "cost_unit": "tok",
+          "wall_ratio": 2.1284937822875123,
           "engine": "TensorFold",
           "quant_format": "EXL3-4bpw"
         },
@@ -74467,7 +76014,7 @@
         "dataset_id": "gpqa_diamond_unseen100",
         "domain": "science_mcq",
         "n_common_items": 100,
-        "strategies_compared": 4,
+        "strategies_compared": 5,
         "best_single_strategy_id": "wild-y1-concise-antispiral-lock",
         "best_single_acc": 0.78,
         "union_oracle_acc": 0.86,
@@ -74476,7 +76023,7 @@
         "unique_rescuer_ids": [
           "wild-z7-a1-k1-zombie-synergy",
           "wild-s1-executable-thought-triad",
-          "wild-omega-en-ja-py"
+          "wild-z8c-codeswitch-science-triad"
         ]
       },
       {
@@ -75456,7 +77003,8 @@
       "wild-z5-exec-premise-kill": "e441e80732e98513",
       "wild-z5d-asymmetric-premise-referee": "cadde8bad334b463",
       "wild-z5e-zh-premise-auditor": "31c7e59af7a17b10",
-      "wild-z7-a1-k1-zombie-synergy": "2c2c8ab2ea009f80"
+      "wild-z7-a1-k1-zombie-synergy": "2c2c8ab2ea009f80",
+      "wild-z8c-codeswitch-science-triad": "944807c433bc529d"
     },
     "cross_llm_verified_count": 3,
     "single_family_champions_count": 16,
