@@ -1,0 +1,63 @@
+schema_version: localdyno-strategy-v1
+id: wild-z4-codeforces-hacker-kill
+version: 1.0.0
+title: "WILD-Z4: Single-Prompt Codeforces Red-Team Hacker on Public-Passing Hard Code (Honest Kill)"
+plain_summary: >-
+  Tried spawning a single-prompt Red-Team Hacker to synthesize brute-force oracles and
+  12 adversarial corner-case inputs to hack already public-passing Hard code solutions.
+  Tied WILD-P1 19/32 vs 19/32 (+0/-0) at 1.32x tokens while a simple static code-review
+  negative control nudged 20/32 (+1/-0) — drawing a crisp boundary vs WILD-X4 AlphaEvolve!
+engineer_summary: >-
+  Paired 32/32 Hard LiveCodeBench (16 classic + 16 unseen Hard) on GLM-5.3-Flash
+  EXL3-4bpw + DFlash2: WILD-P1 baseline 19/32 (59.4%, 7,301 tok) -> WILD-Z4 Codeforces
+  Hacker 19/32 (59.4%, +0/-0, 9,642 tok = 1.32x, only 5 hacks triggered, 2 repaired with
+  0 net private-test gain), losing to static code-review negative control (20/32 = 62.5%,
+  +1/-0 @ 8,774 tok). Proves brute-force distillation rescues public-FAILING Hard problems
+  (WILD-X4 +12.5pp), whereas single-prompt hacking of already public-PASSING Hard code stalls.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, hard_coding, adversarial_hacking, red_team, boundary]
+controls:
+  baseline_arm: wild_p1_baseline
+  require_negative_control: true
+  min_paired_items: 32
+dag:
+  output: hack_repair
+  nodes:
+    - id: fast_sol
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: hacker_suite
+      op: detox_relay
+      input: fast_sol
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: diff_fuzzer_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: hack_exec
+      op: sandbox_exec
+      input: fast_sol
+      test_node: hacker_suite
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: hack_repair
+      op: detox_relay
+      input: hack_exec
+      strip_reasoning: false
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+declared_status: kill
