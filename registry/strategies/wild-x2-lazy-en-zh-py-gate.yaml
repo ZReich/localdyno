@@ -1,0 +1,72 @@
+schema_version: localdyno-strategy-v1
+id: wild-x2-lazy-en-zh-py-gate
+version: 1.0.0
+title: "WILD-X2: Lazy EN+ZH Disagreement-Gated Sandboxed Python Escalation"
+plain_summary: >-
+  Runs English and Chinese solvers first in fresh contexts; only launches the
+  sandboxed Python verification oracle + blind arbiter when EN and ZH disagree.
+  Matches full 3-way Tri-Modal accuracy (65/89 = 73.0%, +8/-4 vs English) while
+  skipping 66.3% of Python executions cleanly.
+engineer_summary: >-
+  Wave 31 Adaptive Trap Router on 89/89 paired items (59 GPQA + 30 AIME-25,
+  zai-org/GLM-5.3-Flash, TensorFold EXL3-4bpw). single_en 61/89 (68.5%) ->
+  route_en_zh_gate_py 65/89 (73.0%, +8/-4, +4.5pp), matching full_s2_trimodal
+  65/89 (73.0%, +0/-0) while escalating to sandboxed Python on only 30/89 items
+  (skipping 59/89 = 66.3% of sandbox runs and cutting tokens 9.4% vs full S2).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [adaptive_routing, cross_lingual, python_oracle, sandbox_exec, lazy_escalation]
+controls:
+  baseline_arm: single_en
+  min_paired_items: 50
+dag:
+  output: arbiter
+  nodes:
+    - id: en_fwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: zh_olympiad
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: zh_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: en_zh_gate
+      op: parallel
+      branches: [en_fwd, zh_olympiad]
+      early_cancel: { min_agree: 2 }
+    - id: py_draft
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: py_oracle
+      op: sandbox_exec
+      input: py_draft
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: boxed }
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [en_fwd, zh_olympiad, py_oracle]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 8192 }
+      extract: { kind: boxed }
+      fallback: en_fwd
+declared_status: verified_win

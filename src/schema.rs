@@ -217,7 +217,31 @@ pub struct ExtractorSpec {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EarlyCancelSpec {
     /// Cancel remaining in-flight SSE branches once at least `min_agree` branches agree on an extracted answer.
+    #[serde(default)]
     pub min_agree: usize,
+    /// Cancel remaining in-flight branches immediately once a branch finishes with `sandbox_passed == Some(true)`.
+    #[serde(default)]
+    pub on_sandbox_pass: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SandboxMode {
+    /// Execute extracted Python script and ground downstream judges/answers with stdout/stderr/passed.
+    StdoutVerify,
+    /// Execute extracted Python code (optionally with a companion `test_node` fuzzer/unit-test suite)
+    /// and gate downstream repair or parallel `early_cancel: { on_sandbox_pass: true }` on zero errors.
+    UnitTestGate,
+}
+
+impl Default for SandboxMode {
+    fn default() -> Self {
+        SandboxMode::StdoutVerify
+    }
+}
+
+fn default_sandbox_timeout_ms() -> u64 {
+    5000
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -294,6 +318,9 @@ pub enum DagOp {
         input: String,
         #[serde(default = "default_true")]
         strip_reasoning: bool,
+        /// When true and `input` already passed `sandbox_exec`, skip the relay LLM call cleanly (0 extra tokens).
+        #[serde(default)]
+        skip_if_input_passed: bool,
         #[serde(default)]
         upstream: UpstreamSlot,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -360,6 +387,21 @@ pub enum DagOp {
         strategies: Vec<String>,
         #[serde(default)]
         mode: StackMode,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        extract: Option<ExtractorSpec>,
+    },
+    /// Execute an extracted Python block in a hardened zero-network, zero-filesystem sandbox.
+    SandboxExec {
+        /// Upstream node ID whose ```python``` block will be executed.
+        input: String,
+        /// Optional node ID providing unit tests / differential fuzzer checks (`unit_test_gate`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        test_node: Option<String>,
+        #[serde(default)]
+        mode: SandboxMode,
+        /// Hard wall-clock timeout in milliseconds (default 5000, allowed 100..=30000).
+        #[serde(default = "default_sandbox_timeout_ms")]
+        timeout_ms: u64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         extract: Option<ExtractorSpec>,
     },
@@ -821,7 +863,7 @@ pub fn strategy_v1_json_schema() -> serde_json::Value {
             },
             "dag": {
                 "type": "object",
-                "description": "Required when slot.layer == 'proxy_dag'. Typed 8-op declarative DAG executed natively in Rust.",
+                "description": "Required when slot.layer == 'proxy_dag'. Typed 11-op declarative DAG executed natively in Rust.",
                 "required": ["output", "nodes"],
                 "properties": {
                     "output": { "type": "string" },
@@ -832,7 +874,7 @@ pub fn strategy_v1_json_schema() -> serde_json::Value {
                             "required": ["id", "op"],
                             "properties": {
                                 "id": { "type": "string" },
-                                "op": { "enum": ["chat_call", "parallel", "stream_watch", "detox_relay", "blind_judge", "same_ctx_verify", "vote", "select", "call_strategy", "stack"] }
+                                "op": { "enum": ["chat_call", "parallel", "stream_watch", "detox_relay", "blind_judge", "same_ctx_verify", "vote", "select", "call_strategy", "stack", "sandbox_exec"] }
                             }
                         }
                     }

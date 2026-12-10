@@ -53,8 +53,26 @@ dag:
       system_prompt_id: ortho_code_alg_a_v1
       params: { reasoning_effort: low, temperature: 0.45, max_tokens: 8192 }
       extract: { kind: code_block }
+    - id: verify_a
+      op: sandbox_exec
+      input: alg_a
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: verify_b
+      op: sandbox_exec
+      input: alg_b
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: verify_c
+      op: sandbox_exec
+      input: alg_c
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
     - id: code_race
       op: parallel
-      branches: [alg_a, alg_b, alg_c]
-      early_cancel: { min_agree: 1 }
+      branches: [verify_a, verify_b, verify_c]
+      early_cancel: { min_agree: 1, on_sandbox_pass: true }
 declared_status: verified_win

@@ -1,0 +1,51 @@
+schema_version: localdyno-strategy-v1
+id: wild-x2-logprob-probe-kill
+version: 1.0.0
+title: "WILD-X2 (HONEST KILL): 1-Token Logprob Difficulty & Entropy Trap Router"
+plain_summary: >-
+  Tests using a cheap 1-token prefill logprob/entropy probe before generation to
+  predict hard trap questions and trigger escalation. Cleanly killed: probe AUROC
+  was 0.548 (near coin-flip), routing 42/89 items at 3.66x tokens for negligible gain
+  (61/89 -> 63/89, +9/-7) while losing to lazy EN+ZH disagreement gating.
+engineer_summary: >-
+  Wave 31 Adaptive Trap Fingerprint Router on 89/89 paired items (59 GPQA + 30 AIME-25,
+  zai-org/GLM-5.3-Flash, TensorFold EXL3-4bpw). 1-token difficulty/entropy logprob
+  probing achieved AUROC=0.548 — models cannot reliably introspect traps before
+  generating reasoning tokens. route_hybrid_probe scored 63/89 (70.8% @ 3,561 tok,
+  42/89 escalations) vs single_en 61/89 (68.5% @ 973 tok, +9/-7), beaten by lazy
+  EN+ZH disagreement gating (65/89 @ 3,524 tok, only 30/89 Python runs).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [routing, logprobs, entropy_probe, honest_kill]
+controls:
+  baseline_arm: single_en
+  min_paired_items: 50
+dag:
+  output: probe_watch
+  nodes:
+    - id: fast_probe
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: esc_zh
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: zh_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: probe_watch
+      op: stream_watch
+      source: fast_probe
+      max_reasoning_tokens: 1000
+      abort_on_exceed: false
+      on_exceed: esc_zh
+declared_status: kill

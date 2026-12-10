@@ -1,0 +1,58 @@
+schema_version: localdyno-strategy-v1
+id: wild-v1-longctx-sharding-kill
+version: 1.0.0
+title: "WILD-V1 (HONEST KILL): 4-Shard Map-Reduce Long-Context Compression"
+plain_summary: >-
+  Splits ~12K-token multi-hop temporal dossiers into 4 isolated map-reduce shards
+  to cut peak KV cache 3.60x (3,352t vs 12,054t), then reduces the notes in a fresh
+  context. Cleanly killed inside native GPU KV capacity: native full-context attention
+  scored 40/40 (100.0% @ 1.39s) while sharding dropped to 34/40 (85.0%, +0/-6 @ 3.48s).
+engineer_summary: >-
+  Paired 40/40 synthetic ~12K-token temporal-override multi-hop dossiers on
+  zai-org/GLM-5.3-Flash (TensorFold EXL3-4bpw, 2x RTX PRO 6000 Blackwell).
+  raw_18k_high 40/40 (100.0%, 75 tok, 1.39s) and raw_18k_low 39/40 (97.5%, 27 tok,
+  1.24s) crushed wild_v1_shard4 34/40 (85.0%, +0/-6, 499 tok, 3.48s). Sharding cut
+  peak KV 3.60x (3,352t vs 12,054t) but lost temporal cross-references whenever
+  superseding updates spanned chunk boundaries. Use native attention inside KV capacity;
+  reserve sharding strictly for OOM overflow beyond physical context limits.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [long_context, sharding, map_reduce, kv_cache, honest_kill]
+controls:
+  baseline_arm: raw_18k_high
+  require_negative_control: false
+  min_paired_items: 40
+dag:
+  output: reducer
+  nodes:
+    - id: shard_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: longctx_shard_map_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 2048 }
+    - id: shard_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: longctx_shard_map_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 2048 }
+    - id: map_fanout
+      op: parallel
+      branches: [shard_a, shard_b]
+    - id: reducer
+      op: blind_judge
+      when: always
+      candidates: [shard_a, shard_b]
+      fresh_kv: true
+      shuffle_candidates: false
+      upstream: primary
+      system_prompt_id: longctx_shard_reduce_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      fallback: shard_a
+declared_status: kill

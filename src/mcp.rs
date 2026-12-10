@@ -1,5 +1,8 @@
 use crate::composer::compose_model_stack;
-use crate::lab::{run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig};
+use crate::lab::{
+    run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig,
+    DEFAULT_LAB_MAX_TOKENS,
+};
 use crate::mock_server::start_mock_openai_server;
 use crate::openai::{UpstreamClient, UpstreamEndpoint};
 use crate::proxy::parse_domain;
@@ -389,6 +392,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 submitter_name: args.get("submitter_name").and_then(|v| v.as_str()).unwrap_or("AI Agent Contributor").into(),
                 submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
                 submitter_x: None,
+                max_tokens: args.get("max_tokens").and_then(|v| v.as_u64()).unwrap_or(DEFAULT_LAB_MAX_TOKENS as u64) as u32,
                 out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs")),
             };
             let res = run_reproduce(&loaded, &cfg, strategy_id, dom.as_ref(), None).await?;
@@ -433,6 +437,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 submitter_name: "AI Agent Contributor".into(),
                 submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
                 submitter_x: None,
+                max_tokens: args.get("max_tokens").and_then(|v| v.as_u64()).unwrap_or(DEFAULT_LAB_MAX_TOKENS as u64) as u32,
                 out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs/zombies")),
             };
             let rep = run_zombie_sweep(
@@ -533,6 +538,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 submitter_name: "AI Agent Contributor".into(),
                 submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
                 submitter_x: None,
+                max_tokens: args.get("max_tokens").and_then(|v| v.as_u64()).unwrap_or(DEFAULT_LAB_MAX_TOKENS as u64) as u32,
                 out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs/stacks")),
             };
             let rep = run_stack_sweep(
@@ -571,6 +577,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 submitter_name: "AI Agent Auto-Crunch".into(),
                 submitter_github: args.get("submitter_github").and_then(|v| v.as_str()).unwrap_or("community").into(),
                 submitter_x: None,
+                max_tokens: args.get("max_tokens").and_then(|v| v.as_u64()).unwrap_or(DEFAULT_LAB_MAX_TOKENS as u64) as u32,
                 out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs/crunch")),
             };
             let rep = run_bounty_crunch(&loaded, &cfg, dom.as_ref(), max_jobs, None).await?;

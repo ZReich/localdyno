@@ -1,0 +1,66 @@
+schema_version: localdyno-strategy-v1
+id: wild-x1-polyglot-zh-ru-sym
+version: 1.0.0
+title: "WILD-X1: Polyglot Non-English Orthogonal Triad (ZH || RU || Pure-Symbolic LaTeX)"
+plain_summary: >-
+  Replaces English reasoning entirely with three maximally decorrelated symbolic
+  representations in fresh contexts: Mandarin Olympiad, Russian Olympiad, and
+  zero-prose Pure Symbolic LaTeX, resolved by a blind arbiter on splits. Lifts
+  overall accuracy +6.7pp (67.4% -> 74.2%) and jumps AIME-25 +23.3pp (43.3% -> 66.7%).
+engineer_summary: >-
+  Wave 30 Polyglot Spectrum on 89/89 paired items (59 GPQA + 30 AIME-25,
+  zai-org/GLM-5.3-Flash, TensorFold EXL3-4bpw): solo_en 60/89 (67.4%; GPQA 47/59,
+  AIME 13/30) -> poly_zh_ru_sym 66/89 (74.2%, +10/-4, +6.7pp; GPQA 46/59, AIME
+  20/30 = 66.7% [+8/-1]). Matches full 5-language majority (66/89) at 40% fewer
+  tokens (4,306 vs 7,125).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [polyglot, cross_lingual, symbolic_latex, fresh_kv, blind_judge]
+controls:
+  baseline_arm: solo_en
+  min_paired_items: 50
+dag:
+  output: arbiter
+  nodes:
+    - id: zh_branch
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: zh_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: ru_branch
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ru_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: sym_branch
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: pure_symbolic_latex_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: poly_race
+      op: parallel
+      branches: [zh_branch, ru_branch, sym_branch]
+      early_cancel: { min_agree: 2 }
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [zh_branch, ru_branch, sym_branch]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 8192 }
+      extract: { kind: boxed }
+      fallback: zh_branch
+declared_status: verified_win

@@ -10,6 +10,7 @@ pub mod proxy;
 mod proxy_stream;
 pub mod registry;
 pub mod rig;
+pub mod sandbox;
 pub mod schema;
 pub mod share;
 pub mod sse;

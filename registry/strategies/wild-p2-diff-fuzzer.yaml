@@ -32,12 +32,28 @@ dag:
       system_prompt_id: ortho_code_alg_a_v1
       params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
       extract: { kind: code_block }
-    - id: diff_repair
+    - id: fuzzer_script
       op: detox_relay
       input: fast_sol
       strip_reasoning: true
       upstream: primary
       system_prompt_id: diff_fuzzer_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: fuzz_exec
+      op: sandbox_exec
+      input: fast_sol
+      test_node: fuzzer_script
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: diff_repair
+      op: detox_relay
+      input: fuzz_exec
+      strip_reasoning: false
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
       params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
       extract: { kind: code_block }
 declared_status: verified_win

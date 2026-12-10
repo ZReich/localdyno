@@ -58,11 +58,11 @@ localdyno --json submit --strategy path/to/strategy.yaml --receipt path/to/recei
 # Inspect prioritized Untested Bounties (stacks, reproductions, zombies)
 localdyno --json bounties
 
-# Greedy Winner-Stacker: test stacking 2..4 strategies head-to-head against the incumbent Champion
-localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --submitter-github <handle>
+# Greedy Winner-Stacker: test stacking 2..4 strategies head-to-head against the incumbent Champion (default --max-tokens 8192; add --quick for fast n<=4 screen)
+localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --max-tokens 8192 --submitter-github <handle>
 
-# Auto-crunch untested bounties and batch-submit all validated outputs in ONE clean PR
-localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --submitter-github <handle>
+# Auto-crunch untested bounties (optional --bounty-id / --eval-pack / --quick / --max-tokens 8192) and batch-submit in ONE clean PR
+localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --max-tokens 8192 --submitter-github <handle>
 localdyno --json submit --dir local_runs/crunch --check-only
 localdyno --json submit --dir local_runs/crunch --open-pr
 
@@ -93,5 +93,5 @@ localdyno --json sync --hub-url https://raw.githubusercontent.com/ZReich/localdy
 - **ModelClass (`slot.model_class`):** `universal` | `moe_500b_plus` | `moe_30b_a3b` | `dense_7b_32b` | `dual_rig_heterogeneous`
 - **TaskDomain (`slot.task_domain`):** `science_mcq` | `olympiad_math` | `hard_coding` | `tool_calling` | `anti_sycophancy` | `premise_safety` | `long_context` | `general`
 - **ComputeTier (`slot.compute_tier`):** `zero_extra_flops` | `single_low` | `two_to_three_x` | `multi_call_heavy` | `dual_rig`
-- **Typed 10-Op DAG (`dag.nodes[].op`):** `chat_call` | `parallel` | `stream_watch` | `detox_relay` | `blind_judge` | `same_ctx_verify` | `vote` | `select` | `call_strategy` | `stack`
+- **Typed 11-Op DAG (`dag.nodes[].op`):** `chat_call` | `parallel` (with `early_cancel: { min_agree, on_sandbox_pass }`) | `stream_watch` | `detox_relay` (with `skip_if_input_passed`) | `blind_judge` | `same_ctx_verify` | `vote` | `select` | `call_strategy` | `stack` | `sandbox_exec` (hardened zero-network Python sandbox: `mode: stdout_verify | unit_test_gate`, `timeout_ms: 100..=30000`, optional `test_node`)
 - **Orthogonal Subsystem Key (`subsystem`):** Optional string for non-proxy layers (`prefill_attn`, `moe_gemm`, `kv_cache`, `sampling_temp`) allowing multiple disjoint speed/quant/hook Champions to stack simultaneously.

@@ -1,10 +1,11 @@
 use crate::openai::{
     CallOutcome, ChatCompletionRequest, ChatMessage, DeltaSink, StreamWatchConfig, UpstreamClient,
 };
+use crate::sandbox;
 use crate::schema::{
     CallParams, ComputeTier, ContributorRef, ContributorRole, ControlRequirements, DagNode, DagOp,
     DagSpec, ExtractorKind, ExtractorSpec, FrameCatalog, JudgeTrigger, Layer, ModelClass,
-    SlotKey, StackMode, StrategyManifest, TaskDomain, UpstreamSlot, ZombieLineage,
+    SandboxMode, SlotKey, StackMode, StrategyManifest, TaskDomain, UpstreamSlot, ZombieLineage,
     STRATEGY_SCHEMA_VERSION,
 };
 use anyhow::{anyhow, Result};
@@ -35,6 +36,12 @@ pub struct NodeTrace {
     pub cancelled: bool,
     pub threshold_exceeded: bool,
     pub aborted_early: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox_passed: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox_stdout: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sandbox_stderr: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -66,6 +73,7 @@ struct NodeOutput {
     threshold_exceeded: bool,
     aborted_early: bool,
     cancelled: bool,
+    sandbox_passed: Option<bool>,
 }
 
 const MAX_STACK_DEPTH: usize = 4;
@@ -295,13 +303,27 @@ fn eval_node<'a>(
                         Ok(out) => {
                             if out.cancelled {
                                 *env.cancelled_branches.lock().await += 1;
-                            } else if let Some(ans) = &out.extracted {
-                                let c = counts.entry(ans.clone()).or_insert(0);
-                                *c += 1;
+                            } else {
                                 if let Some(ec) = early_cancel {
-                                    if *c >= ec.min_agree && winning_bid.is_none() {
+                                    if ec.on_sandbox_pass
+                                        && out.sandbox_passed == Some(true)
+                                        && winning_bid.is_none()
+                                    {
                                         winning_bid = Some(bid.clone());
                                         branch_cancel.cancel();
+                                    }
+                                }
+                                if let Some(ans) = &out.extracted {
+                                    let c = counts.entry(ans.clone()).or_insert(0);
+                                    *c += 1;
+                                    if let Some(ec) = early_cancel {
+                                        if ec.min_agree > 0
+                                            && *c >= ec.min_agree
+                                            && winning_bid.is_none()
+                                        {
+                                            winning_bid = Some(bid.clone());
+                                            branch_cancel.cancel();
+                                        }
                                     }
                                 }
                             }
@@ -324,8 +346,21 @@ fn eval_node<'a>(
                     }
                 }
 
+                let first_sandbox_pass = branches.iter().find(|b| {
+                    results
+                        .get(*b)
+                        .map(|o| !o.cancelled && o.sandbox_passed == Some(true))
+                        .unwrap_or(false)
+                });
                 let chosen_id = winning_bid
+                    .or_else(|| first_sandbox_pass.cloned())
                     .or_else(|| majority_branch_id(branches, &results))
+                    .or_else(|| {
+                        branches
+                            .iter()
+                            .find(|b| results.get(*b).map(|o| !o.cancelled).unwrap_or(false))
+                            .cloned()
+                    })
                     .unwrap_or_else(|| branches[0].clone());
                 let chosen = results
                     .get(&chosen_id)
@@ -344,6 +379,9 @@ fn eval_node<'a>(
                     cancelled: false,
                     threshold_exceeded: false,
                     aborted_early: false,
+                    sandbox_passed: chosen.sandbox_passed,
+                    sandbox_stdout: None,
+                    sandbox_stderr: None,
                 });
                 chosen
             }
@@ -417,6 +455,9 @@ fn eval_node<'a>(
                         cancelled: false,
                         threshold_exceeded: true,
                         aborted_early: src_out.aborted_early,
+                        sandbox_passed: esc_out.sandbox_passed,
+                        sandbox_stdout: None,
+                        sandbox_stderr: None,
                     });
                     esc_out
                 } else {
@@ -432,6 +473,9 @@ fn eval_node<'a>(
                         cancelled: false,
                         threshold_exceeded: false,
                         aborted_early: false,
+                        sandbox_passed: src_out.sandbox_passed,
+                        sandbox_stdout: None,
+                        sandbox_stderr: None,
                     });
                     src_out
                 }
@@ -440,6 +484,7 @@ fn eval_node<'a>(
             DagOp::DetoxRelay {
                 input,
                 strip_reasoning,
+                skip_if_input_passed,
                 upstream,
                 system_prompt_id,
                 system_prompt,
@@ -447,42 +492,63 @@ fn eval_node<'a>(
                 extract,
             } => {
                 let prev = eval_node(env, input, cancel.clone()).await?;
-                let user_q = last_user_prompt(&env.req.messages);
-                let prev_clean = if *strip_reasoning {
-                    strip_rambling(&prev.content)
+                if *skip_if_input_passed && prev.sandbox_passed == Some(true) {
+                    env.traces.lock().await.push(NodeTrace {
+                        node_id: node.id.clone(),
+                        op: "detox_relay".into(),
+                        prompt_tokens: 0,
+                        completion_tokens: 0,
+                        reasoning_tokens: 0,
+                        wall_ms: 0,
+                        extracted: prev.extracted.clone(),
+                        skipped: true,
+                        cancelled: false,
+                        threshold_exceeded: false,
+                        aborted_early: false,
+                        sandbox_passed: Some(true),
+                        sandbox_stdout: None,
+                        sandbox_stderr: None,
+                    });
+                    prev
                 } else {
-                    prev.content.clone()
-                };
-                let sys = resolve_prompt(
-                    &env.frames,
-                    system_prompt_id.as_deref(),
-                    system_prompt.as_deref(),
-                )
-                .unwrap_or_else(|| {
-                    "You are a fresh-context verification solver. A prior draft produced a tentative conclusion. Independently verify the core steps from scratch without inheriting any confusion, fix any error, and give the clean final answer.".to_string()
-                });
-                let relay_user = format!(
-                    "Original Problem:\n{user_q}\n\nPrior Draft Summary (verify independently; discard if wrong):\n{prev_clean}"
-                );
-                let msgs = vec![
-                    ChatMessage::text("system", sys),
-                    ChatMessage::text("user", relay_user),
-                ];
-                let merged = merge_params(&env.req, params);
-                let outcome = env
-                    .client
-                    .call_chat(
-                        matches!(upstream, UpstreamSlot::Secondary),
-                        Some(&env.req.model),
-                        msgs,
-                        &merged,
-                        None,
-                        None,
-                        None,
-                        cancel,
+                    let user_q = last_user_prompt(&env.req.messages);
+                    let prev_clean = if *strip_reasoning {
+                        strip_rambling(&prev.content)
+                    } else {
+                        prev.content.clone()
+                    };
+                    let sys = resolve_prompt(
+                        &env.frames,
+                        system_prompt_id.as_deref(),
+                        system_prompt.as_deref(),
                     )
-                    .await?;
-                record_call_outcome(env, &node.id, "detox_relay", outcome, extract.as_ref()).await
+                    .unwrap_or_else(|| {
+                        "You are a fresh-context verification solver. A prior draft produced a tentative conclusion. Independently verify the core steps from scratch without inheriting any confusion, fix any error, and give the clean final answer.".to_string()
+                    });
+                    let relay_user = format!(
+                        "Original Problem:\n{user_q}\n\nPrior Draft Summary (verify independently; discard if wrong):\n{prev_clean}"
+                    );
+                    let msgs = vec![
+                        ChatMessage::text("system", sys),
+                        ChatMessage::text("user", relay_user),
+                    ];
+                    let merged = merge_params(&env.req, params);
+                    let outcome = env
+                        .client
+                        .call_chat(
+                            matches!(upstream, UpstreamSlot::Secondary),
+                            Some(&env.req.model),
+                            msgs,
+                            &merged,
+                            None,
+                            None,
+                            None,
+                            cancel,
+                        )
+                        .await?;
+                    record_call_outcome(env, &node.id, "detox_relay", outcome, extract.as_ref())
+                        .await
+                }
             }
 
             DagOp::BlindJudge {
@@ -498,6 +564,85 @@ fn eval_node<'a>(
                 extract,
                 fallback,
             } => {
+                // If a sibling `parallel` node covers this candidate set (e.g. `fanout` / `race`
+                // with `early_cancel`), evaluate it first so all candidates run truly concurrently
+                // with live SSE cancellation and populate `env.cache` for zero-cost reads below.
+                // If instead a sibling `parallel` covers a strict prefix of `candidates` (e.g.
+                // Wave 31 lazy `en_zh_gate` gating a trailing `py_oracle` escalation) and
+                // `when == BranchesDisagree`, run the gate first and skip the trailing escalation
+                // whenever all gate branches already agree!
+                let matching_parallel = env.nodes.values().find_map(|n| match &n.op {
+                    DagOp::Parallel { branches, .. }
+                        if branches.len() == candidates.len()
+                            && candidates.iter().all(|c| branches.contains(c)) =>
+                    {
+                        Some((n.id.clone(), true, branches.clone()))
+                    }
+                    _ => None,
+                });
+                let gate_parallel = if matching_parallel.is_none()
+                    && matches!(when, JudgeTrigger::BranchesDisagree)
+                {
+                    env.nodes.values().find_map(|n| match &n.op {
+                        DagOp::Parallel { branches, .. }
+                            if branches.len() >= 2
+                                && branches.len() < candidates.len()
+                                && branches.iter().all(|b| candidates.contains(b)) =>
+                        {
+                            Some((n.id.clone(), false, branches.clone()))
+                        }
+                        _ => None,
+                    })
+                } else {
+                    None
+                };
+
+                let mut lazy_gate_agreed: Option<NodeOutput> = None;
+                if let Some((pid, exact, gate_branches)) = matching_parallel.or(gate_parallel) {
+                    let gate_out = eval_node(env, &pid, cancel.clone()).await?;
+                    if !exact {
+                        let cache = env.cache.lock().await;
+                        let mut gate_answers: Vec<String> = Vec::new();
+                        let mut all_valid = true;
+                        for b in &gate_branches {
+                            match cache.get(b).and_then(|o| (!o.cancelled).then_some(o)).and_then(|o| o.extracted.clone()) {
+                                Some(ans) => {
+                                    if !gate_answers.contains(&ans) {
+                                        gate_answers.push(ans);
+                                    }
+                                }
+                                None => {
+                                    all_valid = false;
+                                    break;
+                                }
+                            }
+                        }
+                        drop(cache);
+                        if all_valid && gate_answers.len() == 1 {
+                            lazy_gate_agreed = Some(gate_out);
+                        }
+                    }
+                }
+
+                if let Some(chosen) = lazy_gate_agreed {
+                    env.traces.lock().await.push(NodeTrace {
+                        node_id: node.id.clone(),
+                        op: "blind_judge".into(),
+                        prompt_tokens: 0,
+                        completion_tokens: 0,
+                        reasoning_tokens: 0,
+                        wall_ms: 0,
+                        extracted: chosen.extracted.clone(),
+                        skipped: true,
+                        cancelled: false,
+                        threshold_exceeded: false,
+                        aborted_early: false,
+                        sandbox_passed: chosen.sandbox_passed,
+                        sandbox_stdout: None,
+                        sandbox_stderr: None,
+                    });
+                    chosen
+                } else {
                 let mut cand_outputs: Vec<(String, NodeOutput)> = Vec::new();
                 for cid in candidates {
                     let out = eval_node(env, cid, cancel.clone()).await?;
@@ -543,6 +688,9 @@ fn eval_node<'a>(
                         cancelled: false,
                         threshold_exceeded: false,
                         aborted_early: false,
+                        sandbox_passed: chosen.sandbox_passed,
+                        sandbox_stdout: None,
+                        sandbox_stderr: None,
                     });
                     chosen
                 } else {
@@ -604,6 +752,7 @@ fn eval_node<'a>(
                         )
                         .await?;
                     record_call_outcome(env, &node.id, "blind_judge", outcome, extract.as_ref()).await
+                }
                 }
             }
 
@@ -680,6 +829,9 @@ fn eval_node<'a>(
                     cancelled: false,
                     threshold_exceeded: false,
                     aborted_early: false,
+                    sandbox_passed: chosen.sandbox_passed,
+                    sandbox_stdout: None,
+                    sandbox_stderr: None,
                 });
                 chosen
             }
@@ -731,6 +883,7 @@ fn eval_node<'a>(
                     threshold_exceeded: false,
                     aborted_early: false,
                     cancelled: false,
+                    sandbox_passed: None,
                 }
             }
 
@@ -750,6 +903,26 @@ fn eval_node<'a>(
                     ));
                 }
                 run_stack_op(env, &node.id, strategies, mode, extract.as_ref()).await?
+            }
+
+            DagOp::SandboxExec {
+                input,
+                test_node,
+                mode,
+                timeout_ms,
+                extract,
+            } => {
+                run_sandbox_exec_node(
+                    env,
+                    &node.id,
+                    input,
+                    test_node.as_deref(),
+                    mode,
+                    *timeout_ms,
+                    extract.as_ref(),
+                    cancel,
+                )
+                .await?
             }
         };
 
@@ -850,6 +1023,9 @@ async fn record_call_outcome(
         cancelled: outcome.cancelled,
         threshold_exceeded: outcome.threshold_exceeded,
         aborted_early: outcome.aborted_early,
+        sandbox_passed: None,
+        sandbox_stdout: None,
+        sandbox_stderr: None,
     });
     NodeOutput {
         content: outcome.content,
@@ -861,6 +1037,272 @@ async fn record_call_outcome(
         threshold_exceeded: outcome.threshold_exceeded,
         aborted_early: outcome.aborted_early,
         cancelled: outcome.cancelled,
+        sandbox_passed: None,
+    }
+}
+
+fn trunc_opt(s: &str, max_chars: usize) -> Option<String> {
+    let t = s.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if t.chars().count() <= max_chars {
+        Some(t.to_string())
+    } else {
+        Some(format!("{}...", t.chars().take(max_chars).collect::<String>()))
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn run_sandbox_exec_node(
+    env: &ExecEnv,
+    node_id: &str,
+    input: &str,
+    test_node: Option<&str>,
+    mode: &SandboxMode,
+    timeout_ms: u64,
+    extract: Option<&ExtractorSpec>,
+    cancel: CancellationToken,
+) -> Result<NodeOutput> {
+    let prev = eval_node(env, input, cancel.clone()).await?;
+    if prev.cancelled || cancel.is_cancelled() {
+        env.traces.lock().await.push(NodeTrace {
+            node_id: node_id.to_string(),
+            op: "sandbox_exec".into(),
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            reasoning_tokens: 0,
+            wall_ms: 0,
+            extracted: None,
+            skipped: false,
+            cancelled: true,
+            threshold_exceeded: false,
+            aborted_early: false,
+            sandbox_passed: None,
+            sandbox_stdout: None,
+            sandbox_stderr: None,
+        });
+        return Ok(NodeOutput {
+            cancelled: true,
+            sandbox_passed: None,
+            ..prev
+        });
+    }
+
+    let tests = if let Some(tn) = test_node {
+        let test_out = eval_node(env, tn, cancel.clone()).await?;
+        if test_out.cancelled || cancel.is_cancelled() {
+            return Ok(NodeOutput {
+                cancelled: true,
+                sandbox_passed: None,
+                ..prev
+            });
+        }
+        sandbox::extract_python_block(&test_out.content).or(test_out.extracted)
+    } else {
+        None
+    };
+
+    let code = sandbox::extract_python_block(&prev.content).unwrap_or_default();
+    if code.trim().is_empty() {
+        // No Python block was emitted by the upstream model.
+        // In `stdout_verify`, degrade gracefully while flagging sandbox_passed=false so blind_judge sees it.
+        // In `unit_test_gate`, fail the gate so early_cancel never promotes a non-code answer.
+        let (content, extracted) = match mode {
+            SandboxMode::StdoutVerify => (
+                format!(
+                    "{}\n\n[Sandboxed Python Verification: SKIPPED — no ```python block found]",
+                    prev.content.trim()
+                ),
+                prev.extracted.clone(),
+            ),
+            SandboxMode::UnitTestGate => (
+                format!(
+                    "{}\n\n[Sandbox Unit-Test Gate: FAILED — no ```python block found]",
+                    prev.content.trim()
+                ),
+                None,
+            ),
+        };
+        env.traces.lock().await.push(NodeTrace {
+            node_id: node_id.to_string(),
+            op: "sandbox_exec".into(),
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            reasoning_tokens: 0,
+            wall_ms: 0,
+            extracted: extracted.clone(),
+            skipped: true,
+            cancelled: false,
+            threshold_exceeded: false,
+            aborted_early: false,
+            sandbox_passed: Some(false),
+            sandbox_stdout: None,
+            sandbox_stderr: Some("No ```python code block found.".into()),
+        });
+        return Ok(NodeOutput {
+            content,
+            extracted,
+            sandbox_passed: Some(false),
+            ..prev
+        });
+    }
+
+    let res = sandbox::run_python_sandbox(code.clone(), tests, mode.clone(), timeout_ms, cancel).await;
+
+    if res.cancelled {
+        env.traces.lock().await.push(NodeTrace {
+            node_id: node_id.to_string(),
+            op: "sandbox_exec".into(),
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            reasoning_tokens: 0,
+            wall_ms: res.wall_ms,
+            extracted: None,
+            skipped: false,
+            cancelled: true,
+            threshold_exceeded: false,
+            aborted_early: false,
+            sandbox_passed: None,
+            sandbox_stdout: None,
+            sandbox_stderr: None,
+        });
+        return Ok(NodeOutput {
+            cancelled: true,
+            sandbox_passed: None,
+            ..prev
+        });
+    }
+
+    let stdout_trim = res.stdout.trim();
+    let stderr_trim = res.stderr.trim();
+
+    let (content, extracted) = match mode {
+        SandboxMode::StdoutVerify => {
+            if res.passed {
+                let from_stdout = extract_from_sandbox_stdout(stdout_trim, extract);
+                let final_ans = from_stdout.clone().or_else(|| prev.extracted.clone());
+                let grounded_tail = match (&final_ans, extract.map(|e| &e.kind)) {
+                    (Some(ans), Some(ExtractorKind::McqLetter)) => format!("\nANSWER: {ans}"),
+                    (Some(ans), Some(ExtractorKind::Boxed)) => format!("\n\\boxed{{{ans}}}"),
+                    (Some(ans), _) => format!("\nVerified Result: {ans}"),
+                    (None, _) => String::new(),
+                };
+                let body = format!(
+                    "{}\n\n[Sandboxed Python Verification: PASSED ({} ms)]\nstdout:\n{}{}",
+                    prev.content.trim(),
+                    res.wall_ms,
+                    if stdout_trim.is_empty() {
+                        "(empty stdout)"
+                    } else {
+                        stdout_trim
+                    },
+                    grounded_tail
+                );
+                (body, final_ans)
+            } else {
+                let body = format!(
+                    "{}\n\n[Sandboxed Python Verification: FAILED ({} ms)]\nstdout:\n{}\nstderr:\n{}",
+                    prev.content.trim(),
+                    res.wall_ms,
+                    if stdout_trim.is_empty() {
+                        "(empty)"
+                    } else {
+                        stdout_trim
+                    },
+                    if stderr_trim.is_empty() {
+                        "(empty)"
+                    } else {
+                        stderr_trim
+                    }
+                );
+                // Do not let a crashed or blocked Python oracle falsely trigger `min_agree` early cancel.
+                (body, None)
+            }
+        }
+        SandboxMode::UnitTestGate => {
+            if res.passed {
+                // Keep the clean candidate solution verbatim so coding graders / IDE clients receive pure code!
+                let ext = prev
+                    .extracted
+                    .clone()
+                    .or_else(|| Some(code.clone()));
+                (prev.content.clone(), ext)
+            } else {
+                let body = format!(
+                    "{}\n\n[Sandbox Unit-Test / Fuzzer Gate: FAILED ({} ms)]\nstdout:\n{}\nstderr:\n{}",
+                    prev.content.trim(),
+                    res.wall_ms,
+                    if stdout_trim.is_empty() {
+                        "(empty)"
+                    } else {
+                        stdout_trim
+                    },
+                    if stderr_trim.is_empty() {
+                        "(empty)"
+                    } else {
+                        stderr_trim
+                    }
+                );
+                (body, None)
+            }
+        }
+    };
+
+    env.traces.lock().await.push(NodeTrace {
+        node_id: node_id.to_string(),
+        op: "sandbox_exec".into(),
+        prompt_tokens: 0,
+        completion_tokens: 0,
+        reasoning_tokens: 0,
+        wall_ms: res.wall_ms,
+        extracted: extracted.clone(),
+        skipped: false,
+        cancelled: false,
+        threshold_exceeded: false,
+        aborted_early: res.timed_out,
+        sandbox_passed: Some(res.passed),
+        sandbox_stdout: trunc_opt(&res.stdout, 512),
+        sandbox_stderr: trunc_opt(&res.stderr, 512),
+    });
+
+    Ok(NodeOutput {
+        content,
+        extracted,
+        sandbox_passed: Some(res.passed),
+        ..prev
+    })
+}
+
+fn extract_from_sandbox_stdout(stdout: &str, extract: Option<&ExtractorSpec>) -> Option<String> {
+    let trimmed = stdout.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if let Some(ans) = extract_answer(trimmed, extract) {
+        return Some(ans);
+    }
+    // Python verification scripts commonly end with `print(204)` or `print("B")` without `\boxed{}`.
+    let last_line = trimmed
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|l| !l.is_empty())?;
+    if last_line.len() > 64 {
+        return None;
+    }
+    match extract.map(|e| &e.kind) {
+        Some(ExtractorKind::McqLetter) => {
+            if last_line.len() == 1
+                && matches!(last_line, "A" | "B" | "C" | "D" | "a" | "b" | "c" | "d")
+            {
+                Some(last_line.to_uppercase())
+            } else {
+                None
+            }
+        }
+        Some(ExtractorKind::Boxed) | None => Some(last_line.to_string()),
+        _ => None,
     }
 }
 
@@ -1148,6 +1590,7 @@ async fn run_stack_op(
                     threshold_exceeded: false,
                     aborted_early: false,
                     cancelled: false,
+                    sandbox_passed: None,
                 });
             }
             let chosen = last_out.ok_or_else(|| anyhow!("empty stack execution"))?;
@@ -1163,6 +1606,9 @@ async fn run_stack_op(
                 cancelled: false,
                 threshold_exceeded: false,
                 aborted_early: false,
+                sandbox_passed: chosen.sandbox_passed,
+                sandbox_stdout: None,
+                sandbox_stderr: None,
             });
             Ok(chosen)
         }
@@ -1216,6 +1662,7 @@ async fn run_stack_op(
                         threshold_exceeded: false,
                         aborted_early: false,
                         cancelled: false,
+                        sandbox_passed: None,
                     },
                 );
             }
@@ -1238,6 +1685,9 @@ async fn run_stack_op(
                 cancelled: false,
                 threshold_exceeded: false,
                 aborted_early: false,
+                sandbox_passed: chosen.sandbox_passed,
+                sandbox_stdout: None,
+                sandbox_stderr: None,
             });
             Ok(chosen)
         }
@@ -1276,57 +1726,6 @@ async fn run_stack_op(
                 order.push(key.clone());
                 results.insert(
                     key,
-                    NodeOutput {
-                        content: r.content,
-                        reasoning: r.reasoning,
-                        tool_calls: r.tool_calls,
-                        extracted: ext,
-                        model_used: r.model_used,
-                        finish_reason: r.finish_reason,
-                        threshold_exceeded: false,
-                        aborted_early: false,
-                        cancelled: false,
-                    },
-                );
-            }
-
-            let agreed = if order.len() == 2 {
-                let a = results.get(&order[0]).and_then(|o| o.extracted.as_deref());
-                let b = results.get(&order[1]).and_then(|o| o.extracted.as_deref());
-                a.is_some() && a == b
-            } else {
-                false
-            };
-
-            if !agreed && targets.len() > 2 {
-                *env.escalated.lock().await = true;
-                for (offset, m) in targets.iter().skip(2).enumerate() {
-                    let idx = offset + 2;
-                    let r = Box::pin(execute_strategy_dag_in_registry(
-                        m,
-                        env.frames.clone(),
-                        env.manifests.clone(),
-                        env.client.clone(),
-                        &env.req,
-                        env.depth + 1,
-                    ))
-                    .await?;
-                    *env.cancelled_branches.lock().await += r.branches_cancelled;
-                    {
-                        let mut tr = env.traces.lock().await;
-                        for mut t in r.nodes {
-                            t.node_id = format!("{node_id}.e{}.{}.{}", idx + 1, m.id, t.node_id);
-                            tr.push(t);
-                        }
-                    }
-                    let ext = r
-                        .extracted_answer
-                        .clone()
-                        .or_else(|| extract_answer(&r.content, extract));
-                    let key = format!("e{idx}_{}", m.id);
-                    order.push(key.clone());
-                    results.insert(
-                        key,
                         NodeOutput {
                             content: r.content,
                             reasoning: r.reasoning,
@@ -1337,30 +1736,86 @@ async fn run_stack_op(
                             threshold_exceeded: false,
                             aborted_early: false,
                             cancelled: false,
+                            sandbox_passed: None,
                         },
                     );
                 }
-            }
 
-            let winner_key = majority_branch_id(&order, &results)
-                .unwrap_or_else(|| order[0].clone());
-            let chosen = results
-                .get(&winner_key)
-                .cloned()
-                .ok_or_else(|| anyhow!("stack escalate_on_disagree produced no output"))?;
-            env.traces.lock().await.push(NodeTrace {
-                node_id: node_id.to_string(),
-                op: "stack(escalate_on_disagree)".into(),
-                prompt_tokens: 0,
-                completion_tokens: 0,
-                reasoning_tokens: 0,
-                wall_ms: 0,
-                extracted: chosen.extracted.clone(),
-                skipped: false,
-                cancelled: false,
-                threshold_exceeded: !agreed && targets.len() > 2,
-                aborted_early: false,
-            });
+                let agreed = if order.len() == 2 {
+                    let a = results.get(&order[0]).and_then(|o| o.extracted.as_deref());
+                    let b = results.get(&order[1]).and_then(|o| o.extracted.as_deref());
+                    a.is_some() && a == b
+                } else {
+                    false
+                };
+
+                if !agreed && targets.len() > 2 {
+                    *env.escalated.lock().await = true;
+                    for (offset, m) in targets.iter().skip(2).enumerate() {
+                        let idx = offset + 2;
+                        let r = Box::pin(execute_strategy_dag_in_registry(
+                            m,
+                            env.frames.clone(),
+                            env.manifests.clone(),
+                            env.client.clone(),
+                            &env.req,
+                            env.depth + 1,
+                        ))
+                        .await?;
+                        *env.cancelled_branches.lock().await += r.branches_cancelled;
+                        {
+                            let mut tr = env.traces.lock().await;
+                            for mut t in r.nodes {
+                                t.node_id = format!("{node_id}.e{}.{}.{}", idx + 1, m.id, t.node_id);
+                                tr.push(t);
+                            }
+                        }
+                        let ext = r
+                            .extracted_answer
+                            .clone()
+                            .or_else(|| extract_answer(&r.content, extract));
+                        let key = format!("e{idx}_{}", m.id);
+                        order.push(key.clone());
+                        results.insert(
+                            key,
+                            NodeOutput {
+                                content: r.content,
+                                reasoning: r.reasoning,
+                                tool_calls: r.tool_calls,
+                                extracted: ext,
+                                model_used: r.model_used,
+                                finish_reason: r.finish_reason,
+                                threshold_exceeded: false,
+                                aborted_early: false,
+                                cancelled: false,
+                                sandbox_passed: None,
+                            },
+                        );
+                    }
+                }
+
+                let winner_key = majority_branch_id(&order, &results)
+                    .unwrap_or_else(|| order[0].clone());
+                let chosen = results
+                    .get(&winner_key)
+                    .cloned()
+                    .ok_or_else(|| anyhow!("stack escalate_on_disagree produced no output"))?;
+                env.traces.lock().await.push(NodeTrace {
+                    node_id: node_id.to_string(),
+                    op: "stack(escalate_on_disagree)".into(),
+                    prompt_tokens: 0,
+                    completion_tokens: 0,
+                    reasoning_tokens: 0,
+                    wall_ms: 0,
+                    extracted: chosen.extracted.clone(),
+                    skipped: false,
+                    cancelled: false,
+                    threshold_exceeded: !agreed && targets.len() > 2,
+                    aborted_early: false,
+                    sandbox_passed: chosen.sandbox_passed,
+                    sandbox_stdout: None,
+                    sandbox_stderr: None,
+                });
             Ok(chosen)
         }
     }
@@ -1490,6 +1945,7 @@ mod tests {
             "output: watch\nnodes:\n  - {id: a, op: chat_call}\n  - {id: watch, op: stream_watch, source: a, on_exceed: a}\n",
             "output: verify\nnodes:\n  - {id: a, op: chat_call}\n  - {id: verify, op: same_ctx_verify, input: a}\n",
             "output: stacked\nnodes:\n  - {id: stacked, op: stack, strategies: [a, b]}\n",
+            "output: sbx\nnodes:\n  - {id: a, op: chat_call}\n  - {id: sbx, op: sandbox_exec, input: a}\n",
             "output: loop_a\nnodes:\n  - {id: loop_a, op: select, source: loop_b}\n  - {id: loop_b, op: select, source: loop_a}\n",
         ] {
             assert_eq!(streamable_terminal_node(&manifest_with_dag(dag)), None, "{dag}");

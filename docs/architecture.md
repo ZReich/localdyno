@@ -45,20 +45,21 @@ The registry can hold thousands of community strategies and honest kills, while 
 
 ---
 
-## 3. Declarative 10-Op Strategy YAML (`localdyno-strategy-v1`)
+## 3. Declarative 11-Op Strategy YAML (`localdyno-strategy-v1`)
 
-Contributors never write Rust or untrusted Python to add proxy strategies. Every `proxy_dag` manifest composes 10 strictly typed primitives (`GET /schemas/strategy-v1.json`):
+Contributors never write Rust or untrusted Python to add proxy strategies. Every `proxy_dag` manifest composes 11 strictly typed primitives (`GET /schemas/strategy-v1.json`):
 
 1. `chat_call` — Fresh-KV or stateful upstream call with reusable frame from `prompts/frames.yaml`
-2. `parallel` — Concurrent fan-out with optional `early_cancel: { min_agree: k }` SSE/TCP abort
+2. `parallel` — Concurrent fan-out with optional `early_cancel: { min_agree: k, on_sandbox_pass: true }` SSE/TCP abort
 3. `stream_watch` — Monitor live `<think>` / completion tokens and escalate on threshold crossing
-4. `detox_relay` — Strip rambling reasoning trace and hand off clean state to a fresh-KV solver
-5. `blind_judge` — Randomized-order fresh-KV arbiter (optional authority-framing strip)
+4. `detox_relay` — Strip rambling reasoning trace and hand off clean state to a fresh-KV solver (optional `skip_if_input_passed: true` skips repair when upstream `sandbox_exec` passed)
+5. `blind_judge` — Randomized-order fresh-KV arbiter (optional authority-framing strip; auto-pairs with sibling `parallel` fan-out or prefix disagreement gate)
 6. `same_ctx_verify` — In-context schema/constraint self-audit (`fresh_kv: false`)
 7. `vote` — Majority vote across named branch nodes
 8. `select` — Route a specific node output
 9. `call_strategy` — Invoke another registered declarative strategy by ID (max depth 4, cycle-checked)
 10. `stack` — Compose 2–4 registered strategies (`sequential_refine` | `parallel_vote` | `escalate_on_disagree`)
+11. `sandbox_exec` — Hardened zero-network, zero-filesystem isolated Python verification subprocess (`mode: stdout_verify | unit_test_gate`, `timeout_ms` `100..=30000` default `5000`, optional `test_node` for differential fuzzing, AST + allowlist import guard + clean `CancellationToken` kill)
 
 ---
 
@@ -91,17 +92,17 @@ localdyno slots
 localdyno bounties
 
 # Fast n<=4 viability screen (prints SCREEN ONLY — NOT A RECEIPT; never writes to registry)
-localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --quick
+localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --quick --max-tokens 8192
 
-# Full paired reproduction -> PR-ready receipt.json
-localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github <handle> --submitter-x @<xhandle>
+# Full paired reproduction -> PR-ready receipt.json (default --max-tokens 8192)
+localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-tokens 8192 --submitter-github <handle> --submitter-x @<xhandle>
 
-# Greedy 2..4-way multi-strategy stacker & Kill+Kill Zombie-Synergy sweep
-localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --submitter-github <handle>
-localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github <handle>
+# Greedy 2..4-way multi-strategy stacker & Kill+Kill Zombie-Synergy sweep (--quick supported on stack-sweep)
+localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --max-tokens 8192 --submitter-github <handle>
+localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-tokens 8192 --submitter-github <handle>
 
-# Crunch untested bounties and batch-submit all validated outputs in ONE PR
-localdyno lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --submitter-github <handle>
+# Crunch untested bounties (optionally target a specific --bounty-id / --eval-pack / --quick) and batch-submit in ONE PR
+localdyno lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --max-tokens 8192 --submitter-github <handle>
 localdyno submit --dir local_runs/crunch --check-only
 localdyno submit --dir local_runs/crunch --open-pr
 

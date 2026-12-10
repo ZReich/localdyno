@@ -1,0 +1,37 @@
+schema_version: localdyno-strategy-v1
+id: wild-x1-ja-olympiad-frame
+version: 1.0.0
+title: "WILD-X1 (DOMAIN SPLIT): Japanese Olympiad Single-Call Frame (ja_first_principles_v1)"
+plain_summary: >-
+  Single-call Japanese Olympiad derivation jumps AIME-25 math by +16.7pp over
+  English (43.3% -> 60.0%, +7/-2) and is the #1 error decorrelator (9/29 unique
+  saves), but drops -15.3pp on English GPQA science (79.7% -> 64.4%). Use only for
+  olympiad math or as an orthogonal swarm branch, never as a universal replacement.
+engineer_summary: >-
+  Wave 30 Polyglot Spectrum on 89/89 paired items (59 GPQA + 30 AIME-25,
+  zai-org/GLM-5.3-Flash, TensorFold EXL3-4bpw). Clean DomainSplit: AIME-25
+  13/30 (43.3%) -> 18/30 (60.0%, +7/-2, +16.7pp @ 1.52x tok); GPQA-59 47/59 (79.7%)
+  -> 38/59 (64.4%, +2/-11, -15.3pp). Top single-language error decorrelator across
+  all 5 tested representations (9/29 unique saves vs English baseline).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [japanese, polyglot, olympiad_math, domain_split, single_call]
+controls:
+  baseline_arm: solo_en
+  min_paired_items: 50
+  guard_domains: [science_mcq]
+dag:
+  output: ja_solver
+  nodes:
+    - id: ja_solver
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ja_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }

@@ -39,6 +39,7 @@ async fn lab_config(tag: &str) -> LabConfig {
         submitter_name: "Test Bot".into(),
         submitter_github: "localdyno-bot".into(),
         submitter_x: None,
+        max_tokens: localdyno::lab::DEFAULT_LAB_MAX_TOKENS,
         out_dir: std::env::temp_dir().join(format!("localdyno_lab_{tag}_{}", std::process::id())),
     }
 }

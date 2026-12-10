@@ -33,12 +33,18 @@ dag:
       system_prompt_id: ortho_forward_v1
       params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
       extract: { kind: boxed }
-    - id: py_oracle
+    - id: py_draft
       op: chat_call
       fresh_kv: true
       upstream: primary
       system_prompt_id: exec_python_oracle_v1
       params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: py_oracle
+      op: sandbox_exec
+      input: py_draft
+      mode: stdout_verify
+      timeout_ms: 5000
       extract: { kind: boxed }
     - id: fanout
       op: parallel

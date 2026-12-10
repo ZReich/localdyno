@@ -287,7 +287,7 @@ LocalDyno is an **early open registry**. Seed entries come primarily from multi-
 
 - **Live Hub & Charts:** [zreich.github.io/localdyno](https://zreich.github.io/localdyno/)
 - **Testing, Ranking & Always-On Stacking Playbook:** [docs/testing-and-promotion.md](docs/testing-and-promotion.md)
-- **Architecture, 5 Layers, 10 DAG Ops & Full CLI:** [docs/architecture.md](docs/architecture.md)
+- **Architecture, 5 Layers, 11 DAG Ops & Full CLI:** [docs/architecture.md](docs/architecture.md)
 - **Scouted Community Repos & Test Queue:** [docs/community-radar.md](docs/community-radar.md)
 - **Contributing & 6-Gate PR Process:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Security & Proxy Threat Model:** [SECURITY.md](SECURITY.md)

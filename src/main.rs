@@ -2,8 +2,8 @@ use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
 use localdyno::composer::compose_model_stack;
 use localdyno::lab::{
-    run_bounty_crunch, run_reproduce, run_reproduce_opts, run_stack_sweep, run_zombie_sweep,
-    LabConfig,
+    run_bounty_crunch, run_bounty_crunch_opts, run_reproduce, run_reproduce_opts, run_stack_sweep,
+    run_stack_sweep_opts, run_zombie_sweep, LabConfig, DEFAULT_LAB_MAX_TOKENS,
 };
 use localdyno::mcp::{handle_mcp_request, run_mcp_stdio};
 use localdyno::mock_server::{
@@ -230,6 +230,9 @@ enum LabAction {
         /// Fast n<=4 viability screen only (fails fast before full eval; stamped SCREEN ONLY — NOT A RECEIPT and never writes a registry receipt)
         #[arg(long, default_value_t = false)]
         quick: bool,
+        /// Per-call completion token ceiling (default 8192 for reasoning models)
+        #[arg(long, default_value_t = DEFAULT_LAB_MAX_TOKENS)]
+        max_tokens: u32,
         #[arg(long, default_value = "local_runs")]
         out_dir: PathBuf,
     },
@@ -271,6 +274,9 @@ enum LabAction {
         submitter_github: String,
         #[arg(long)]
         submitter_x: Option<String>,
+        /// Per-call completion token ceiling (default 8192 for reasoning models)
+        #[arg(long, default_value_t = DEFAULT_LAB_MAX_TOKENS)]
+        max_tokens: u32,
         #[arg(long, default_value = "local_runs/zombies")]
         out_dir: PathBuf,
     },
@@ -306,6 +312,12 @@ enum LabAction {
         submitter_github: String,
         #[arg(long)]
         submitter_x: Option<String>,
+        /// Fast n<=4 viability screen only (never writes PR files to disk)
+        #[arg(long, default_value_t = false)]
+        quick: bool,
+        /// Per-call completion token ceiling (default 8192 for reasoning models)
+        #[arg(long, default_value_t = DEFAULT_LAB_MAX_TOKENS)]
+        max_tokens: u32,
         #[arg(long, default_value = "local_runs/stacks")]
         out_dir: PathBuf,
     },
@@ -320,9 +332,21 @@ enum LabAction {
         api_key: Option<String>,
         #[arg(long)]
         domain: Option<String>,
+        /// Optional exact bounty ID from `localdyno bounties` to crunch directly
+        #[arg(long)]
+        bounty_id: Option<String>,
+        /// Optional custom JSONL eval pack path (defaults to domain smoke pack)
+        #[arg(long)]
+        eval_pack: Option<PathBuf>,
         /// Maximum number of untested bounties to crunch in this run
         #[arg(long, default_value_t = 3)]
         max_jobs: usize,
+        /// Fast n<=4 viability screen only (never writes PR files to disk)
+        #[arg(long, default_value_t = false)]
+        quick: bool,
+        /// Per-call completion token ceiling (default 8192 for reasoning models)
+        #[arg(long, default_value_t = DEFAULT_LAB_MAX_TOKENS)]
+        max_tokens: u32,
         #[arg(long, default_value = "OpenAI-Compatible")]
         engine: String,
         #[arg(long, default_value = "Local GPU")]
@@ -813,6 +837,7 @@ async fn main() -> Result<()> {
                             submitter_name: "LocalDyno Idle Auto-Crunch".into(),
                             submitter_github: gh_handle.clone(),
                             submitter_x: None,
+                            max_tokens: DEFAULT_LAB_MAX_TOKENS,
                             out_dir: root_dir.join("local_runs").join("crunch"),
                         };
                         let tok = CancellationToken::new();
@@ -876,6 +901,7 @@ async fn main() -> Result<()> {
                 submitter_github,
                 submitter_x,
                 quick,
+                max_tokens,
                 out_dir,
             } => {
                 let (loaded, _) = validate_and_load(&cli.registry)?;
@@ -892,6 +918,7 @@ async fn main() -> Result<()> {
                     submitter_name,
                     submitter_github,
                     submitter_x,
+                    max_tokens,
                     out_dir,
                 };
                 let results = run_reproduce_opts(
@@ -965,6 +992,7 @@ async fn main() -> Result<()> {
                 submitter_name,
                 submitter_github,
                 submitter_x,
+                max_tokens,
                 out_dir,
             } => {
                 let (loaded, _) = validate_and_load(&cli.registry)?;
@@ -982,6 +1010,7 @@ async fn main() -> Result<()> {
                     submitter_name,
                     submitter_github,
                     submitter_x,
+                    max_tokens,
                     out_dir,
                 };
                 let report = run_zombie_sweep(
@@ -1074,6 +1103,8 @@ async fn main() -> Result<()> {
                 submitter_name,
                 submitter_github,
                 submitter_x,
+                quick,
+                max_tokens,
                 out_dir,
             } => {
                 let (loaded, _) = validate_and_load(&cli.registry)?;
@@ -1091,9 +1122,10 @@ async fn main() -> Result<()> {
                     submitter_name,
                     submitter_github,
                     submitter_x,
+                    max_tokens,
                     out_dir,
                 };
-                let rep = run_stack_sweep(
+                let rep = run_stack_sweep_opts(
                     &loaded,
                     &cfg,
                     &dom,
@@ -1101,6 +1133,7 @@ async fn main() -> Result<()> {
                     max_depth,
                     pilot_n,
                     max_tok_ratio,
+                    quick,
                 )
                 .await?;
                 if json_out {
@@ -1141,7 +1174,11 @@ async fn main() -> Result<()> {
                 model,
                 api_key,
                 domain,
+                bounty_id,
+                eval_pack,
                 max_jobs,
+                quick,
+                max_tokens,
                 engine,
                 chip,
                 quant,
@@ -1164,9 +1201,20 @@ async fn main() -> Result<()> {
                     submitter_name,
                     submitter_github,
                     submitter_x,
+                    max_tokens,
                     out_dir,
                 };
-                let rep = run_bounty_crunch(&loaded, &cfg, dom.as_ref(), max_jobs, None).await?;
+                let rep = run_bounty_crunch_opts(
+                    &loaded,
+                    &cfg,
+                    dom.as_ref(),
+                    bounty_id.as_deref(),
+                    eval_pack.as_deref(),
+                    max_jobs,
+                    quick,
+                    None,
+                )
+                .await?;
                 if json_out {
                     println!("{}", serde_json::to_string_pretty(&rep)?);
                 } else {
@@ -1710,6 +1758,7 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         submitter_name: "SelfTest Bot".into(),
         submitter_github: "localdyno-bot".into(),
         submitter_x: None,
+        max_tokens: DEFAULT_LAB_MAX_TOKENS,
         out_dir: tmp_dir.join("repro"),
     };
     let repro = run_reproduce(

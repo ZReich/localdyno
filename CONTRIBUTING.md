@@ -9,7 +9,7 @@ For the full lifecycle — from a 2-minute `--quick` screen to full paired bench
 1. Add a declarative strategy file in `registry/strategies/<your-slug>.yaml`:
    - Pick a unique kebab-case `id` and its 4-axis `slot` (`layer`, `model_class`, `task_domain`, `compute_tier`).
    - Add your `authors` entry (`name`, `github`, optional `x_handle` displayed as `on X @handle`) and any `inspired_by` citations so the Leaderboard and SVG Dyno Cards give full credit.
-   - For `layer: proxy_dag`, express your inference graph strictly using LocalDyno's 10 typed declarative primitives (`chat_call`, `parallel`, `stream_watch`, `detox_relay`, `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack`).
+   - For `layer: proxy_dag`, express your inference graph strictly using LocalDyno's 11 typed declarative primitives (`chat_call`, `parallel`, `stream_watch`, `detox_relay`, `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack`, `sandbox_exec`).
    - Declare any known negative collisions in `conflicts_with: [...]` so `localdyno tune`, `stack-sweep`, and the Zombie-Synergy auto-lab avoid stacking anti-synergies.
 
 2. Run a fast `--quick` viability screen first (~2 min, `n <= 4`, stamped `SCREEN ONLY — NOT A RECEIPT`), then run the full paired A-vs-B battery against your local server (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`, etc.) and drop the generated receipt into `registry/receipts/<slug>.json`:

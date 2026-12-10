@@ -21,6 +21,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 
+pub const DEFAULT_LAB_MAX_TOKENS: u32 = 8192;
+
 #[derive(Debug, Clone)]
 pub struct LabConfig {
     pub endpoint: String,
@@ -34,7 +36,18 @@ pub struct LabConfig {
     pub submitter_name: String,
     pub submitter_github: String,
     pub submitter_x: Option<String>,
+    pub max_tokens: u32,
     pub out_dir: PathBuf,
+}
+
+impl LabConfig {
+    pub fn effective_max_tokens(&self) -> u32 {
+        if self.max_tokens == 0 {
+            DEFAULT_LAB_MAX_TOKENS
+        } else {
+            self.max_tokens
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -190,13 +203,14 @@ async fn run_baseline_arm(
     client: &UpstreamClient,
     model: &str,
     items: &[EvalItem],
+    max_tokens: u32,
 ) -> Result<Vec<BaselineItemRun>> {
     let mut out = Vec::with_capacity(items.len());
     let params = CallParams {
         reasoning_effort: Some("low".into()),
         temperature: Some(0.0),
         top_p: None,
-        max_tokens: Some(4096),
+        max_tokens: Some(max_tokens),
         seed: Some(42),
     };
     for item in items {
@@ -226,6 +240,7 @@ async fn run_baseline_arm(
     Ok(out)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn run_strategy_on_slice(
     root: &Path,
     registry: &LoadedRegistry,
@@ -234,6 +249,7 @@ async fn run_strategy_on_slice(
     manifest: &StrategyManifest,
     items: &[EvalItem],
     baseline: &[BaselineItemRun],
+    max_tokens: u32,
 ) -> Result<Vec<PairedItem>> {
     let frames = Arc::new(registry.frames.clone());
     let manifests = Arc::new(registry.manifests.clone());
@@ -244,7 +260,7 @@ async fn run_strategy_on_slice(
             messages: item.messages.clone(),
             temperature: Some(0.0),
             top_p: None,
-            max_tokens: Some(4096),
+            max_tokens: Some(max_tokens),
             stream: Some(false),
             seed: Some(42),
             reasoning_effort: Some("low".into()),
@@ -385,7 +401,14 @@ pub async fn run_reproduce_opts(
             if quick_screen && items.len() > 4 {
                 items.truncate(4);
             }
-            let base = run_baseline_arm(&registry.root, &client, &model, &items).await?;
+            let base = run_baseline_arm(
+                &registry.root,
+                &client,
+                &model,
+                &items,
+                cfg.effective_max_tokens(),
+            )
+            .await?;
             cached_baselines.insert(pack_path.clone(), (items, base));
         }
         let (items, baseline) = cached_baselines.get(&pack_path).unwrap();
@@ -397,6 +420,7 @@ pub async fn run_reproduce_opts(
             &manifest,
             items,
             baseline,
+            cfg.effective_max_tokens(),
         )
         .await?;
 
@@ -468,8 +492,9 @@ pub async fn run_zombie_sweep(
         .unwrap_or_else(|| default_pack_path(&registry.root, domain));
     let items = load_checked_pack(&registry.root, &pack_path)?;
 
-    // Gather compatible killed (and optionally proven) proxy strategies
-    let kills: Vec<StrategyManifest> = registry
+    // Gather compatible killed (and optionally proven) proxy strategies,
+    // prioritizing exact-domain strategies ahead of `general` fallbacks.
+    let mut kills: Vec<StrategyManifest> = registry
         .hub
         .strategies
         .iter()
@@ -483,17 +508,23 @@ pub async fn run_zombie_sweep(
         })
         .map(|s| s.manifest.clone())
         .collect();
+    kills.sort_by_key(|m| (&m.slot.task_domain != domain) as u8);
 
     let mut partners: Vec<StrategyManifest> = kills.clone();
     if include_proven_partners {
-        for s in &registry.hub.strategies {
-            if s.executable_in_proxy
-                && s.verdict == Verdict::VerifiedWin
-                && (&s.slot.task_domain == domain || s.slot.task_domain == TaskDomain::General)
-            {
-                partners.push(s.manifest.clone());
-            }
-        }
+        let mut proven: Vec<StrategyManifest> = registry
+            .hub
+            .strategies
+            .iter()
+            .filter(|s| {
+                s.executable_in_proxy
+                    && s.verdict == Verdict::VerifiedWin
+                    && (&s.slot.task_domain == domain || s.slot.task_domain == TaskDomain::General)
+            })
+            .map(|s| s.manifest.clone())
+            .collect();
+        proven.sort_by_key(|m| (&m.slot.task_domain != domain) as u8);
+        partners.extend(proven);
     }
 
     if kills.is_empty() || partners.len() < 2 {
@@ -504,7 +535,14 @@ pub async fn run_zombie_sweep(
         ));
     }
 
-    let baseline = run_baseline_arm(&registry.root, &client, &model, &items).await?;
+    let baseline = run_baseline_arm(
+        &registry.root,
+        &client,
+        &model,
+        &items,
+        cfg.effective_max_tokens(),
+    )
+    .await?;
     let eff_pilot = pilot_n.max(2).min(items.len());
     let has_heldout = eff_pilot < items.len();
 
@@ -553,6 +591,7 @@ pub async fn run_zombie_sweep(
                     &candidate_manifest,
                     &items[..eff_pilot],
                     &baseline[..eff_pilot],
+                    cfg.effective_max_tokens(),
                 )
                 .await?;
                 let pilot_stats = compute_receipt_stats(
@@ -586,6 +625,7 @@ pub async fn run_zombie_sweep(
                         &candidate_manifest,
                         &items[eff_pilot..],
                         &baseline[eff_pilot..],
+                        cfg.effective_max_tokens(),
                     )
                     .await?;
                     (heldout, SPLIT_HELDOUT)
@@ -721,7 +761,7 @@ fn compose_zombie_candidates(
                         reasoning_effort: Some("low".into()),
                         temperature: Some(0.0),
                         top_p: None,
-                        max_tokens: Some(2048),
+                        max_tokens: Some(cfg.effective_max_tokens()),
                         seed: Some(42),
                     },
                     extract: Some(ext.clone()),
@@ -760,6 +800,7 @@ fn compose_zombie_candidates(
                 op: DagOp::DetoxRelay {
                     input: "seed".into(),
                     strip_reasoning: true,
+                    skip_if_input_passed: false,
                     upstream: UpstreamSlot::Primary,
                     system_prompt_id: Some("detox_relay_v1".into()),
                     system_prompt: None,
@@ -767,7 +808,7 @@ fn compose_zombie_candidates(
                         reasoning_effort: Some("low".into()),
                         temperature: Some(0.0),
                         top_p: None,
-                        max_tokens: Some(2048),
+                        max_tokens: Some(cfg.effective_max_tokens()),
                         seed: Some(42),
                     },
                     extract: Some(ext),
@@ -1022,6 +1063,30 @@ pub async fn run_stack_sweep(
     pilot_n: usize,
     max_tok_ratio: f64,
 ) -> Result<StackSweepReport> {
+    run_stack_sweep_opts(
+        registry,
+        cfg,
+        domain,
+        eval_pack,
+        max_depth,
+        pilot_n,
+        max_tok_ratio,
+        false,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn run_stack_sweep_opts(
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+    domain: &TaskDomain,
+    eval_pack: Option<&Path>,
+    max_depth: usize,
+    pilot_n: usize,
+    max_tok_ratio: f64,
+    quick_screen: bool,
+) -> Result<StackSweepReport> {
     let depth_cap = max_depth.clamp(2, 4);
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
@@ -1029,7 +1094,10 @@ pub async fn run_stack_sweep(
     let pack_path = eval_pack
         .map(PathBuf::from)
         .unwrap_or_else(|| default_pack_path(&registry.root, domain));
-    let items = load_checked_pack(&registry.root, &pack_path)?;
+    let mut items = load_checked_pack(&registry.root, &pack_path)?;
+    if quick_screen && items.len() > 4 {
+        items.truncate(4);
+    }
 
     // Find incumbent active proxy Champion (or best verified proxy win) for this domain
     let incumbent_summary = registry
@@ -1070,7 +1138,8 @@ pub async fn run_stack_sweep(
     };
 
     // Run raw baseline + incumbent head-to-head on exact same items
-    let baseline = run_baseline_arm(&registry.root, &client, &model, &items).await?;
+    let max_tok = cfg.effective_max_tokens();
+    let baseline = run_baseline_arm(&registry.root, &client, &model, &items, max_tok).await?;
     let inc_paired = run_strategy_on_slice(
         &registry.root,
         registry,
@@ -1079,6 +1148,7 @@ pub async fn run_stack_sweep(
         &incumbent,
         &items,
         &baseline,
+        max_tok,
     )
     .await?;
 
@@ -1161,6 +1231,7 @@ pub async fn run_stack_sweep(
                     &cand,
                     &items[..pilot_len],
                     &baseline[..pilot_len],
+                    max_tok,
                 )
                 .await?;
                 let p_acc = candidate_acc(&pilot_paired);
@@ -1204,6 +1275,7 @@ pub async fn run_stack_sweep(
                 &cand,
                 &items[pilot_len..],
                 &baseline[pilot_len..],
+                max_tok,
             )
             .await?
         } else {
@@ -1246,12 +1318,22 @@ pub async fn run_stack_sweep(
         set_parent_comparator(&mut receipt, &parent_id, &parent_confirm);
         let stats = compute_receipt_stats(&receipt, Some(&cand));
 
-        let spath = cfg.out_dir.join(format!("{}.yaml", cand.id));
-        let rpath = cfg
-            .out_dir
-            .join(format!("{}_{}.json", cand.id.replace('-', "_"), slugify(&model)));
-        fs::write(&spath, serde_yaml::to_string(&cand)?)?;
-        fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+        let spath = if quick_screen {
+            PathBuf::from("(screen-only — not written)")
+        } else {
+            let p = cfg.out_dir.join(format!("{}.yaml", cand.id));
+            fs::write(&p, serde_yaml::to_string(&cand)?)?;
+            p
+        };
+        let rpath = if quick_screen {
+            PathBuf::from("(screen-only — not written)")
+        } else {
+            let p = cfg
+                .out_dir
+                .join(format!("{}_{}.json", cand.id.replace('-', "_"), slugify(&model)));
+            fs::write(&p, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+            p
+        };
 
         discoveries.push(StackDiscovery {
             strategy_id: cand.id.clone(),
@@ -1412,9 +1494,36 @@ pub async fn run_bounty_crunch_targeted(
     max_jobs: usize,
     cancel: Option<CancellationToken>,
 ) -> Result<CrunchReport> {
+    run_bounty_crunch_opts(
+        registry,
+        cfg,
+        domain_filter,
+        bounty_id,
+        None,
+        max_jobs,
+        false,
+        cancel,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn run_bounty_crunch_opts(
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+    domain_filter: Option<&TaskDomain>,
+    bounty_id: Option<&str>,
+    eval_pack: Option<&Path>,
+    max_jobs: usize,
+    quick_screen: bool,
+    cancel: Option<CancellationToken>,
+) -> Result<CrunchReport> {
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
-    fs::create_dir_all(&cfg.out_dir)?;
+    let max_tok = cfg.effective_max_tokens();
+    if !quick_screen {
+        fs::create_dir_all(&cfg.out_dir)?;
+    }
 
     let queue: Vec<_> = registry
         .hub
@@ -1440,11 +1549,13 @@ pub async fn run_bounty_crunch_targeted(
         if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) {
             break;
         }
-        let pack_path = default_pack_path(&registry.root, &bounty.domain);
+        let pack_path = eval_pack
+            .map(PathBuf::from)
+            .unwrap_or_else(|| default_pack_path(&registry.root, &bounty.domain));
         if !cached_baselines.contains_key(&pack_path) {
             // A missing pack or a grader that fails preflight skips the bounty; it must never
             // be scored as a model failure.
-            let items = match load_checked_pack(&registry.root, &pack_path) {
+            let mut items = match load_checked_pack(&registry.root, &pack_path) {
                 Ok(items) => items,
                 Err(err) => {
                     outcomes.push(CrunchedBountyOutcome {
@@ -1464,7 +1575,10 @@ pub async fn run_bounty_crunch_targeted(
                     continue;
                 }
             };
-            let base = run_baseline_arm(&registry.root, &client, &model, &items).await?;
+            if quick_screen && items.len() > 4 {
+                items.truncate(4);
+            }
+            let base = run_baseline_arm(&registry.root, &client, &model, &items, max_tok).await?;
             cached_baselines.insert(pack_path.clone(), (items, base));
         }
         let (items, baseline) = cached_baselines.get(&pack_path).unwrap();
@@ -1489,6 +1603,7 @@ pub async fn run_bounty_crunch_targeted(
                     &cand,
                     items,
                     baseline,
+                    max_tok,
                 )
                 .await?;
                 // Head-to-head parent: the incumbent Champion the bounty names, on the same items.
@@ -1507,6 +1622,7 @@ pub async fn run_bounty_crunch_targeted(
                             bm,
                             items,
                             baseline,
+                            max_tok,
                         )
                         .await?,
                     )),
@@ -1541,9 +1657,11 @@ pub async fn run_bounty_crunch_targeted(
                     slugify(&model)
                 ));
                 let beat = stats.candidate_acc > inc_acc + 1e-9 && stats.delta_pp > 0.0;
-                if beat {
+                if beat && !quick_screen {
                     fs::write(&spath, serde_yaml::to_string(&cand)?)?;
                     fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+                    wins_or_repros += 1;
+                } else if beat {
                     wins_or_repros += 1;
                 }
                 outcomes.push(CrunchedBountyOutcome {
@@ -1556,9 +1674,17 @@ pub async fn run_bounty_crunch_targeted(
                     candidate_acc: Some(stats.candidate_acc),
                     delta_pp: Some(stats.delta_pp),
                     tok_ratio: Some(stats.tok_ratio),
-                    strategy_path: if beat { Some(spath) } else { None },
-                    receipt_path: if beat { Some(rpath) } else { None },
-                    note: if beat {
+                    strategy_path: if beat && !quick_screen { Some(spath) } else { None },
+                    receipt_path: if beat && !quick_screen { Some(rpath) } else { None },
+                    note: if quick_screen {
+                        format!(
+                            "SCREEN ONLY — NOT A RECEIPT (n={}): {:.1}% vs incumbent {:.1}% ({:+.1} pp vs baseline).",
+                            items.len(),
+                            stats.candidate_acc * 100.0,
+                            inc_acc * 100.0,
+                            stats.delta_pp
+                        )
+                    } else if beat {
                         format!(
                             "NEW STACK WIN: {:.1}% beat incumbent {:.1}% ({:+.1} pp vs baseline)!",
                             stats.candidate_acc * 100.0,
@@ -1593,6 +1719,7 @@ pub async fn run_bounty_crunch_targeted(
                     m,
                     items,
                     baseline,
+                    max_tok,
                 )
                 .await?;
                 let receipt = build_receipt(
@@ -1610,7 +1737,9 @@ pub async fn run_bounty_crunch_targeted(
                     m.id.replace('-', "_"),
                     slugify(&model)
                 ));
-                fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+                if !quick_screen {
+                    fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+                }
                 wins_or_repros += 1;
                 outcomes.push(CrunchedBountyOutcome {
                     bounty_id: bounty.id,
@@ -1623,13 +1752,23 @@ pub async fn run_bounty_crunch_targeted(
                     delta_pp: Some(stats.delta_pp),
                     tok_ratio: Some(stats.tok_ratio),
                     strategy_path: None,
-                    receipt_path: Some(rpath),
-                    note: format!(
-                        "PR-ready reproduction receipt written ({:.1}% -> {:.1}%, {:+.1} pp).",
-                        stats.baseline_acc * 100.0,
-                        stats.candidate_acc * 100.0,
-                        stats.delta_pp
-                    ),
+                    receipt_path: if quick_screen { None } else { Some(rpath) },
+                    note: if quick_screen {
+                        format!(
+                            "SCREEN ONLY — NOT A RECEIPT (n={}): {:.1}% -> {:.1}% ({:+.1} pp).",
+                            items.len(),
+                            stats.baseline_acc * 100.0,
+                            stats.candidate_acc * 100.0,
+                            stats.delta_pp
+                        )
+                    } else {
+                        format!(
+                            "PR-ready reproduction receipt written ({:.1}% -> {:.1}%, {:+.1} pp).",
+                            stats.baseline_acc * 100.0,
+                            stats.candidate_acc * 100.0,
+                            stats.delta_pp
+                        )
+                    },
                 });
             }
 

@@ -1071,11 +1071,22 @@ fn validate_strategy(
                 } => {
                     check_frame(rel, system_prompt_id.as_deref(), frames, report);
                 }
-                DagOp::Parallel { branches, .. } => {
+                DagOp::Parallel {
+                    branches,
+                    early_cancel,
+                } => {
                     if branches.is_empty() {
                         report
                             .errors
                             .push(format!("{rel}: parallel node '{}' has 0 branches", n.id));
+                    }
+                    if let Some(ec) = early_cancel {
+                        if ec.min_agree == 0 && !ec.on_sandbox_pass {
+                            report.errors.push(format!(
+                                "{rel}: parallel node '{}' early_cancel must set min_agree >= 1 or on_sandbox_pass: true",
+                                n.id
+                            ));
+                        }
                     }
                     for b in branches {
                         check_node_ref(rel, &n.id, b, &node_ids, report);
@@ -1163,6 +1174,30 @@ fn validate_strategy(
                             "{rel}: stack node '{}' must list 2..4 strategy IDs (got {})",
                             n.id,
                             strategies.len()
+                        ));
+                    }
+                }
+                DagOp::SandboxExec {
+                    input,
+                    test_node,
+                    timeout_ms,
+                    ..
+                } => {
+                    check_node_ref(rel, &n.id, input, &node_ids, report);
+                    n_deps.push(input.as_str());
+                    if let Some(tn) = test_node {
+                        check_node_ref(rel, &n.id, tn, &node_ids, report);
+                        n_deps.push(tn.as_str());
+                    }
+                    if *timeout_ms < crate::sandbox::MIN_TIMEOUT_MS
+                        || *timeout_ms > crate::sandbox::MAX_TIMEOUT_MS
+                    {
+                        report.errors.push(format!(
+                            "{rel}: sandbox_exec node '{}' timeout_ms must be {}..={} (got {})",
+                            n.id,
+                            crate::sandbox::MIN_TIMEOUT_MS,
+                            crate::sandbox::MAX_TIMEOUT_MS,
+                            timeout_ms
                         ));
                     }
                 }

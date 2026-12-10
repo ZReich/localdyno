@@ -262,6 +262,7 @@ async fn crunch_handler(
             .submitter_github
             .unwrap_or_else(|| "community".into()),
         submitter_x: None,
+        max_tokens: crate::lab::DEFAULT_LAB_MAX_TOKENS,
         out_dir,
     };
     let cancel = CancellationToken::new();
