@@ -830,6 +830,66 @@
   .dom-bar .dn { font-family: var(--mono); font-size: 10.8px; color: #e2e9f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dom-bar .dn small { color: var(--text-mute); font-size: 9.6px; }
   .dom-bar .dd { font-size: 10.8px; text-align: right; }
+
+  /* ───────── goal profile ribbon (v0.3) ───────── */
+  .profile-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 14px; margin-bottom: 16px; border-radius: 13px;
+    background: linear-gradient(180deg, #12151c, #0b0d12);
+    border: 1px solid rgba(255,146,43,0.22);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset;
+  }
+  .profile-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .profile-kicker {
+    font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--flame-2); margin-right: 4px;
+  }
+  .prof-pill {
+    padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line-hi);
+    background: var(--sunk); color: var(--text-dim); font-family: var(--sans);
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all .22s var(--ease);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .prof-pill:hover { color: var(--text); border-color: rgba(255,255,255,0.28); }
+  .prof-pill.active {
+    color: #1b0803; border-color: rgba(255,94,43,0.65);
+    background: linear-gradient(180deg, var(--flame-2), var(--flame));
+    box-shadow: 0 0 18px -6px var(--flame-aura);
+  }
+  .prof-pill .pbadge { font-family: var(--mono); font-size: 9.2px; opacity: 0.78; text-transform: uppercase; }
+  .profile-meta {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--text-dim);
+  }
+
+  /* ───────── paired before->after dumbbell (v0.3) ───────── */
+  .db-box { min-width: 146px; }
+  .db-svg { display: block; width: 140px; height: 22px; overflow: visible; }
+  .db-svg.wide { width: 220px; height: 24px; }
+  .db-meta { font-family: var(--mono); font-size: 10.4px; color: var(--text-mute); line-height: 1.45; margin-top: 2px; }
+  .tag.underpowered {
+    border-style: dashed; border-color: rgba(246,196,69,0.45);
+    background: rgba(246,196,69,0.08); color: var(--gold);
+  }
+  .tag.profile-champ {
+    border-color: rgba(255,146,43,0.62); background: rgba(255,94,43,0.16); color: var(--flame-2);
+  }
+
+  /* ───────── model dyno sheet & wild frontier (v0.3) ───────── */
+  .model-pill-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .frontier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .headroom-card {
+    background: linear-gradient(180deg, var(--card-hi), var(--card-lo));
+    border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px;
+  }
+  .headroom-card.selector { border-color: rgba(25,230,160,0.38); }
+  .headroom-card.newinfo { border-color: rgba(255,146,43,0.40); }
+  .wild-prompt-box {
+    background: #05060a; border: 1px solid rgba(255,146,43,0.34); border-radius: 12px;
+    padding: 13px 15px; max-height: 360px; overflow: auto;
+    font-family: var(--mono); font-size: 11.4px; line-height: 1.58; color: #e6eefc;
+    white-space: pre-wrap; word-break: break-word;
+  }
 </style>
 </head>
 <body>
@@ -863,6 +923,8 @@
 
   <section class="kpi-grid" id="kpi-grid"></section>
 
+  <section class="profile-bar" id="profile-bar" aria-label="Goal Profile Tune Selector"></section>
+
   <nav class="nav-bar">
     <div class="tabs">
       <button class="tab active" type="button" data-tab="rig" onclick="switchTab('rig')">
@@ -873,6 +935,9 @@
       </button>
       <button class="tab" type="button" data-tab="slots" onclick="switchTab('slots')">
         O(1) Slot Matrix <span class="cnt" id="cnt-slots">0</span>
+      </button>
+      <button class="tab" type="button" data-tab="frontier" onclick="switchTab('frontier')">
+        Wild Frontier <span class="cnt" id="cnt-frontier">0</span>
       </button>
       <button class="tab" type="button" data-tab="zombie" onclick="switchTab('zombie')">
         Zombie-Synergy Lab <span class="cnt" id="cnt-zombie">0</span>
@@ -1002,6 +1067,7 @@
         </h2>
         <div class="deck-pills" role="tablist" aria-label="Visual dyno chart views">
           <button class="deck-pill active" type="button" role="tab" data-view="pareto" onclick="setDeckView('pareto')">Pareto Frontier</button>
+          <button class="deck-pill" type="button" role="tab" data-view="models" onclick="setDeckView('models')">Model Dyno Sheet</button>
           <button class="deck-pill" type="button" role="tab" data-view="forest" onclick="setDeckView('forest')">Benchmarks</button>
           <button class="deck-pill" type="button" role="tab" data-view="curves" onclick="setDeckView('curves')">Quant &amp; Speed</button>
           <button class="deck-pill" type="button" role="tab" data-view="stack" onclick="setDeckView('stack')">Stack Staircase</button>
@@ -1024,6 +1090,7 @@
           <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 980 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pareto frontier of accuracy versus cost multiplier"></svg>
         </div>
       </div>
+      <div class="dyno-view" id="dv-models"></div>
       <div class="dyno-view" id="dv-forest"></div>
       <div class="dyno-view" id="dv-curves"></div>
       <div class="dyno-view" id="dv-stack"></div>
@@ -1300,6 +1367,97 @@
       </table>
     </div>
     <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="scout-count"></div>
+  </section>
+
+  <!-- ══════════ TAB 6C: CROSS-LLM WILD RESEARCH FRONTIER & AGENT MISSIONS ══════════ -->
+  <section id="panel-frontier" class="panel">
+    <div class="card" style="margin-bottom:14px;padding:15px 17px;border-color:rgba(255,146,43,0.42);background:radial-gradient(640px 220px at 90% 0%,rgba(255,94,43,0.12),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--flame-2);margin-bottom:4px;">CROSS-LLM WILD RESEARCH FRONTIER · ZERO-LLM DETERMINISTIC RADAR</div>
+          <h2 style="margin:0 0 6px;font-size:18px;">Think Outside the Box — Grounded in Real Oracle Headroom &amp; Graveyard Flips</h2>
+          <p style="margin:0;max-width:82ch;font-size:12.6px;color:var(--text-dim);">
+            Instead of letting AI agents suggest tired clichés that already died, LocalDyno computes <strong>Oracle Headroom</strong>,
+            <strong>Pairwise Error Correlation</strong>, <strong>Cold Slots</strong>, and <strong>Graveyard Changed-Condition Rules</strong>
+            straight from paired per-item receipts — then generates a live <strong>Contrarian Wild-Ideation Prompt</strong> for
+            <code>Claude Code</code>, <code>Antigravity</code>, <code>OMP</code>, <code>Pi</code>, or <code>Codex</code>.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn ignite" type="button" onclick="copyFrom('wild-prompt-pre','Copied Cross-LLM Wild Research Prompt for your AI agent')">Copy Wild-Idea Agent Prompt</button>
+          <button class="btn" type="button" onclick="copyText('localdyno frontier --wild-prompt','Copied `localdyno frontier --wild-prompt`')">Copy CLI Command</button>
+        </div>
+      </div>
+      <div class="stat-strip" id="frontier-kpis" style="margin-top:12px;margin-bottom:0;"></div>
+    </div>
+
+    <div class="sec-head">
+      <h2>1-Click Contrarian Wild-Ideation Prompt Studio</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="fr-dom" class="pick" onchange="renderFrontierPrompt()">
+          <option value="all">All Frontier Domains</option>
+          <option value="science_mcq">science_mcq</option>
+          <option value="olympiad_math">olympiad_math</option>
+          <option value="hard_coding">hard_coding</option>
+          <option value="tool_calling">tool_calling</option>
+          <option value="anti_sycophancy">anti_sycophancy</option>
+          <option value="premise_safety">premise_safety</option>
+          <option value="long_context">long_context</option>
+          <option value="general">general</option>
+        </select>
+        <button class="btn sm ignite" type="button" onclick="copyFrom('wild-prompt-pre','Copied tailored Wild-Idea Agent Prompt')">Copy Prompt</button>
+      </div>
+    </div>
+    <pre class="wild-prompt-box" id="wild-prompt-pre">Loading frontier…</pre>
+
+    <div class="sec-head">
+      <h2>Deterministic Oracle Headroom (Where Selector vs. New Information Wins)</h2>
+      <span class="hint">union of all tested strategies minus best single strategy on identical items</span>
+    </div>
+    <div class="frontier-grid" id="frontier-headroom"></div>
+
+    <div class="sec-head">
+      <h2>Pairwise Error-Correlation Radar (Stack &amp; Kill+Kill Zombie Predictor)</h2>
+      <span class="hint">lowest error overlap (phi) · highest mutual-rescue union ceiling</span>
+    </div>
+    <div class="table-wrap" style="margin-bottom:16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Pair &amp; Domain</th>
+            <th>Error Phi</th>
+            <th>Mutual Saves</th>
+            <th>Union Ceiling</th>
+            <th>Signal</th>
+          </tr>
+        </thead>
+        <tbody id="frontier-corr-body"></tbody>
+      </table>
+    </div>
+
+    <div class="sec-head">
+      <h2>Prioritized Idle-GPU Agent Missions (Safe Structured Queue)</h2>
+      <span class="hint">ordered by decision value per GPU-minute · raw untrusted repo prose stripped · instant-yield on user traffic</span>
+    </div>
+    <div class="table-wrap" style="margin-bottom:16px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Score / ETA</th>
+            <th>Mission Type</th>
+            <th>Target &amp; Decision Unblocked</th>
+            <th>Quick Screen (n≤12)</th>
+          </tr>
+        </thead>
+        <tbody id="frontier-missions-body"></tbody>
+      </table>
+    </div>
+
+    <div class="sec-head">
+      <h2>Cold Slots &amp; Cross-LLM Transfer Gaps</h2>
+      <span class="hint">open frontiers with 0 Champions, single-family-only proof, or missing fast-agent timing</span>
+    </div>
+    <div class="frontier-grid" id="frontier-cold"></div>
   </section>
 
   <!-- ══════════ TAB 7: SUBMIT & SYNC ══════════ -->
@@ -2429,14 +2587,26 @@ function getFilteredStrategies() {
     const r = { verified_win: 0, domain_split: 1, inconclusive: 2, saturated: 3, honest_kill: 4, control_rejected: 5 };
     return (v in r) ? r[v] : 9;
   };
+  const pb = activeProfileBoard();
+  const profOrder = {};
+  if (pb && pb.ranked_strategy_ids) {
+    pb.ranked_strategy_ids.forEach((id, idx) => { profOrder[id] = idx; });
+  }
+  const profChampIds = new Set(Object.values((pb && pb.domain_champions) || {}).map(p => p.strategy_id));
   list.sort((a, b) => {
     if (sortBy === 'delta') return num(b.best_delta_pp) - num(a.best_delta_pp);
     if (sortBy === 'samples') return num(b.total_items_tested) - num(a.total_items_tested);
     if (sortBy === 'cost') return (a.best_tok_ratio === null || a.best_tok_ratio === undefined ? 99 : a.best_tok_ratio)
       - (b.best_tok_ratio === null || b.best_tok_ratio === undefined ? 99 : b.best_tok_ratio);
-    return ((b.is_champion ? 1 : 0) - (a.is_champion ? 1 : 0))
+    const pa = profChampIds.has(a.id) ? 1 : 0;
+    const pbC = profChampIds.has(b.id) ? 1 : 0;
+    const ra = (a.id in profOrder) ? profOrder[a.id] : 9999;
+    const rb = (b.id in profOrder) ? profOrder[b.id] : 9999;
+    return (pbC - pa)
+      || (ra - rb)
+      || ((b.is_champion ? 1 : 0) - (a.is_champion ? 1 : 0))
       || (vRank(a.verdict) - vRank(b.verdict))
-      || (num(b.best_acc) - num(a.best_acc))
+      || (num(b.best_ci90_low) - num(a.best_ci90_low))
       || (num(b.total_items_tested) - num(a.total_items_tested));
   });
   return list;
@@ -2655,9 +2825,10 @@ document.addEventListener('mousemove', e => {
 document.addEventListener('mouseleave', hideTip);
 document.addEventListener('scroll', hideTip, true);
 document.addEventListener('click', e => {
-  const t = (e.target && e.target.closest) ? e.target.closest('[data-copy],[data-open],[data-ledger]') : null;
+  const t = (e.target && e.target.closest) ? e.target.closest('[data-copy],[data-open],[data-ledger],[data-model]') : null;
   if (!t) return;
   if (t.hasAttribute('data-copy')) { copyText(t.getAttribute('data-copy'), t.getAttribute('data-copy-label') || 'Copied'); return; }
+  if (t.hasAttribute('data-model')) { setModelSheet(t.dataset.model || ''); return; }
   hideTip();
   if (t.hasAttribute('data-open')) { openDrawer(t.getAttribute('data-open')); return; }
   openLedger(t.getAttribute('data-ledger'));
@@ -2677,27 +2848,44 @@ function renderLeaderboard() {
     body.innerHTML = '<tr><td colspan="6" class="empty-state">No strategies match the selected 4-axis filters.</td></tr>';
     return;
   }
+  const pb = activeProfileBoard();
+  const profChampIds = new Set(Object.values((pb && pb.domain_champions) || {}).map(p => p.strategy_id));
+  const untimedIds = new Set((pb && pb.unranked_missing_timing_ids) || []);
   body.innerHTML = list.map(s => {
     const authors = (s.authors || []).map(a =>
       '@' + esc(a.github) + (a.role ? '<span style="color:var(--text-mute);"> · ' + esc(a.role) + '</span>' : '')).join('<br>');
     const ci = costInfo(s);
+    const wallChip = (s.best_wall_ratio !== null && s.best_wall_ratio !== undefined)
+      ? '<div style="font-size:10.8px;color:var(--cyan);">wall ' + Number(s.best_wall_ratio).toFixed(2) + '×</div>'
+      : '<div style="font-size:10.8px;color:var(--text-mute);">wall —</div>';
     const avg = ci.sub.map(t => '<div style="font-size:10.8px;color:var(--text-mute);">' + esc(t) + '</div>').join('');
+    const extraBadges =
+      (profChampIds.has(s.id) ? '<span class="tag profile-champ">' + esc(ACTIVE_PROFILE) + ' ★</span>' : '') +
+      (untimedIds.has(s.id) ? '<span class="tag underpowered">needs wall_ms</span>' : '') +
+      (s.underpowered ? '<span class="tag underpowered">low-n / p&gt;0.1</span>' : '');
+    const comp = esc(s.best_baseline_label || 'Stock');
+    const ciLine = (s.best_ci90_low !== null && s.best_ci90_low !== undefined)
+      ? '<div style="font-size:10.2px;color:var(--text-mute);">CI90 [' + Number(s.best_ci90_low).toFixed(1) + ', ' + Number(s.best_ci90_high).toFixed(1) + ']</div>'
+      : '';
     return '<tr class="clickable" onclick="openDrawer(\'' + esc(s.id) + '\')">' +
       '<td><div class="strat-title">' + esc(s.title) + '</div>' +
         '<div class="strat-desc">' + esc(summaryOf(s)) + '</div>' +
-        '<div class="badge-row">' + verdictBadges(s) + '</div></td>' +
+        '<div class="badge-row">' + verdictBadges(s) + extraBadges + '</div></td>' +
       '<td class="num" style="font-size:11.2px;">' +
         '<div style="color:var(--flame-2);">' + esc(s.slot.layer) + '</div>' +
         '<div>' + esc(s.slot.task_domain) + '</div>' +
         '<div style="color:var(--text-mute);">' + esc(s.slot.model_class) + '</div>' +
         '<div style="color:var(--text-mute);">' + esc(s.slot.compute_tier) + '</div></td>' +
-      '<td class="num nowrap"><div style="font-weight:700;font-size:14.5px;">' + fmtPct2(s.best_acc) + '</div>' +
-        '<div style="font-size:10.8px;color:var(--text-mute);">base ' + fmtPct2(s.best_baseline_acc) + '</div>' +
-        '<div style="font-size:10.8px;color:var(--text-mute);">n=' + fmtInt(s.total_items_tested) + '</div></td>' +
+      '<td class="num nowrap db-box">' +
+        '<div style="font-weight:700;font-size:14.2px;">' + fmtPct2(s.best_acc) +
+          ' <span style="font-size:10.8px;font-weight:400;color:var(--text-mute);">vs ' + fmtPct2(s.best_baseline_acc) + '</span></div>' +
+        renderDumbbellSvg(s.best_baseline_acc, s.best_acc, s.best_delta_pp, s.underpowered, false) +
+        '<div class="db-meta">vs. ' + comp + ' · n=' + fmtInt(s.primary_n_items || s.total_items_tested) +
+          (num(s.receipt_count) > 1 ? ' (' + fmtInt(s.total_items_tested) + ' tot)' : '') + '</div></td>' +
       '<td class="num nowrap"><div>' + fmtDelta(s.best_delta_pp) + '</div>' +
-        '<div style="font-size:10.8px;color:var(--text-dim);">+' + fmtInt(s.best_n01) + '/-' + fmtInt(s.best_n10) + '</div>' +
-        '<div style="font-size:10.8px;color:var(--text-mute);">p=' + fmtP(s.best_mcnemar_p) + '</div></td>' +
-      '<td class="num nowrap"><div style="font-weight:700;">' + esc(ci.main) + '</div>' + avg + '</td>' +
+        '<div style="font-size:10.8px;color:var(--text-dim);">+' + fmtInt(s.best_n01) + '/-' + fmtInt(s.best_n10) + ' · p=' + fmtP(s.best_mcnemar_p) + '</div>' +
+        ciLine + '</td>' +
+      '<td class="num nowrap"><div style="font-weight:700;">' + esc(ci.main) + '</div>' + wallChip + avg + '</td>' +
       '<td style="font-size:11.5px;"><div class="num">' + authors + '</div>' +
         '<div style="font-size:10.8px;color:var(--text-mute);margin-top:4px;">' + fmtInt(s.receipt_count) +
         ' receipt' + (num(s.receipt_count) === 1 ? '' : 's') + ' · v' + esc(s.version) + '</div>' +
@@ -3069,11 +3257,13 @@ function openDrawer(id) {
         fpBits + (fpBits ? ' · ' : '') + 'by @' + esc((rec.submitter || {}).github || 'anon') +
         (r.file ? ' · ' + esc(r.file) : '') + '</div>' +
       '<div class="num" style="font-size:12.2px;line-height:1.75;">' +
-        fmtInt(c.baseline_ok) + '/' + fmtInt(c.n_items) + ' (' + fmtPct2(c.baseline_acc) + ') → ' +
+        fmtInt(c.baseline_ok) + '/' + fmtInt(c.n_items) + ' (' + fmtPct2(c.baseline_acc) + ' ' + esc(c.baseline_label || 'Stock') + ') → ' +
         '<strong>' + fmtInt(c.candidate_ok) + '/' + fmtInt(c.n_items) + ' (' + fmtPct2(c.candidate_acc) + ')</strong><br>' +
-        fmtDelta(c.delta_pp) + ' · +' + fmtInt(c.n01_improved) + '/-' + fmtInt(c.n10_regressed) +
-        ' · McNemar p=' + fmtP(c.mcnemar_p) + '<br>' +
-        'Wilson 95% [' + fmtPct2(c.wilson_95_low) + ', ' + fmtPct2(c.wilson_95_high) + '] · ' + costLine + '</div>' +
+        renderDumbbellSvg(c.baseline_acc, c.candidate_acc, c.delta_pp, c.is_underpowered, true) +
+        fmtDelta(c.delta_pp) + ' · 90% CI ' + ((c.paired_delta_ci90_low !== null && c.paired_delta_ci90_low !== undefined && c.paired_delta_ci90_high !== null && c.paired_delta_ci90_high !== undefined) ? '[' + Number(c.paired_delta_ci90_low).toFixed(1) + ', ' + Number(c.paired_delta_ci90_high).toFixed(1) + ' pp]' : '—') + ' · +' + fmtInt(c.n01_improved) + '/-' + fmtInt(c.n10_regressed) +
+        ' · p=' + fmtP(c.mcnemar_p) + '<br>' +
+        costLine + ' · wall ' + ((c.wall_ratio !== null && c.wall_ratio !== undefined) ? Number(c.wall_ratio).toFixed(2) + '×' : '—') +
+        ((c.avg_tool_ready_ms !== null && c.avg_tool_ready_ms !== undefined) ? ' · tool_ready ' + Math.round(c.avg_tool_ready_ms) + 'ms' : '') + '</div>' +
       meas + doms + ctrls +
       (rec.notes ? '<div style="font-size:12px;color:var(--text-dim);margin-top:7px;">' + esc(rec.notes) + '</div>' : '') +
     '</div>';
@@ -3355,7 +3545,7 @@ async function syncProxyChampions(btn, useRemoteInput) {
       if (r.ok) HUB = await r.json();
     } catch (e) { /* keep current hub */ }
     renderKpis(); buildFacets(); renderLeaderboard(); renderSlots();
-    renderZombieLab(); renderContributors(); renderLegacy(); renderScout();
+    renderProfileBar(); renderFrontier(); renderZombieLab(); renderContributors(); renderLegacy(); renderScout();
     try {
       const snap = await apiGet('dyno/rig');
       LIVE = !!snap.live_proxy;
@@ -3398,7 +3588,7 @@ async function syncHubNow(btn) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     HUB = await r.json();
     renderKpis(); buildFacets(); renderLeaderboard(); renderSlots();
-    renderZombieLab(); renderContributors(); renderLegacy(); renderScout();
+    renderProfileBar(); renderFrontier(); renderZombieLab(); renderContributors(); renderLegacy(); renderScout();
     if (!LIVE) RIG = buildSimSnapshot();
     renderRig();
     await loadStack();
@@ -3905,7 +4095,8 @@ function setDeckView(v) {
 function renderDeck(list) {
   if (list) DECK_LIST = list;
   if (!HUB) return;
-  if (DECK_VIEW === 'forest') renderForestView();
+  if (DECK_VIEW === 'models') renderModelsView();
+  else if (DECK_VIEW === 'forest') renderForestView();
   else if (DECK_VIEW === 'curves') renderCurvesView();
   else if (DECK_VIEW === 'stack') renderStackView();
   else if (DECK_VIEW === 'transfer') renderTransferMaps();
@@ -5264,18 +5455,31 @@ function clientDynoCard(s) {
   if (c) {
     const d = Math.abs(c.delta_pp) < 0.05 ? 0 : c.delta_pp;
     const dcol = c.delta_pp > 0.05 ? K.good : c.delta_pp < -0.05 ? K.bad : K.neutral;
+    const compLbl = cut(String(c.baseline_label || 'Stock'), 14);
+    const tx = M, tw = 256, ty = 313;
+    const bx = tx + Math.max(0, Math.min(1, num(c.baseline_acc))) * tw;
+    const cx = tx + Math.max(0, Math.min(1, num(c.candidate_acc))) * tw;
+    const sx = Math.min(bx, cx), sw = Math.max(1.5, Math.abs(cx - bx));
     svg += label(M, 200, 'CANDIDATE ACCURACY') +
       t(M - 3, 262, (c.candidate_acc * 100).toFixed(1) + '%', 'font-family="' + SANS + '" font-size="64" font-weight="800" letter-spacing="-1.5" fill="' + K.ink + '"') +
-      '<text x="' + M + '" y="292" font-family="' + SANS + '" font-size="22" font-weight="700" fill="' + dcol + '">' + (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pp' +
-      '<tspan dx="10" font-size="12.5" font-weight="400" fill="' + K.muted + '">vs ' + (c.baseline_acc * 100).toFixed(1) + '% baseline</tspan></text>';
+      '<text x="' + M + '" y="290" font-family="' + SANS + '" font-size="22" font-weight="700" fill="' + dcol + '">' + (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pp' +
+      '<tspan dx="10" font-size="12" font-weight="400" fill="' + K.muted + '">vs ' + (c.baseline_acc * 100).toFixed(1) + '% (' + esc(compLbl) + ')</tspan></text>' +
+      '<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="5" rx="2.5" fill="#ffffff" fill-opacity="0.09"/>' +
+      '<rect x="' + sx.toFixed(1) + '" y="' + ty + '" width="' + sw.toFixed(1) + '" height="5" rx="2.5" fill="' + dcol + '" opacity="0.88"/>' +
+      '<circle cx="' + bx.toFixed(1) + '" cy="' + (ty + 2.5) + '" r="4.5" fill="#171412" stroke="' + K.muted + '" stroke-width="2"/>' +
+      '<circle cx="' + cx.toFixed(1) + '" cy="' + (ty + 2.5) + '" r="5.5" fill="' + dcol + '" stroke="#09090b" stroke-width="1.5"/>';
 
     const bw = measOf(c, 'bpw');
     const cost = (c.cost_unit === 'bpw' && bw) ? bw.baseline + ' → ' + bw.candidate + ' bpw'
       : num(c.avg_baseline_tok) <= 0 ? 'n/a' : Number(c.tok_ratio).toFixed(2) + '× tok';
+    const wall = (c.wall_ratio !== null && c.wall_ratio !== undefined) ? Number(c.wall_ratio).toFixed(2) + '×' : '—';
     const adj = c.multiplicity_adjusted_p;
-    [['95% WILSON CI', '[' + (c.wilson_95_low * 100).toFixed(1) + '%, ' + (c.wilson_95_high * 100).toFixed(1) + '%]'],
+    const ciTxt = (c.paired_delta_ci90_low !== null && c.paired_delta_ci90_low !== undefined && c.paired_delta_ci90_high !== null && c.paired_delta_ci90_high !== undefined)
+      ? '[' + Number(c.paired_delta_ci90_low).toFixed(1) + ', ' + Number(c.paired_delta_ci90_high).toFixed(1) + ' pp]'
+      : '—';
+    [['90% DELTA CI', ciTxt],
      ['McNEMAR p', fmtP(c.mcnemar_p) + ((adj !== null && adj !== undefined) ? ' (adj ' + fmtP(adj) + ')' : '')],
-     ['PAIRED ITEMS', 'n = ' + c.n_items], ['COST', cost]].forEach((row, i) => {
+     ['PAIRED ITEMS', 'n = ' + c.n_items], ['COST · WALL', cost + ' · ' + wall]].forEach((row, i) => {
       const ry = 204 + i * 29;
       svg += label(318, ry, row[0]) +
         t(556, ry, row[1], 'text-anchor="end" font-family="' + MONO + '" font-size="13.5" fill="' + K.ink + '"') +
@@ -5361,6 +5565,277 @@ function toggleShareCard() {
   if (b) b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
 }
 
+/* ═══════════════════ v0.3 Goal Profiles, Paired Dumbbells, Model Dyno Sheet & Wild Frontier ═══════════════════ */
+let ACTIVE_PROFILE = 'balanced';
+let ACTIVE_MODEL_SHEET = '';
+let SHOW_SHEET_KILLS = true;
+
+function activeProfileBoard() {
+  if (!HUB || !HUB.profile_boards) return null;
+  return HUB.profile_boards.find(b => b.slug === ACTIVE_PROFILE) || HUB.profile_boards[0] || null;
+}
+
+function setProfile(slug) {
+  ACTIVE_PROFILE = slug;
+  renderProfileBar();
+  renderLeaderboard();
+  renderFrontier();
+}
+
+function renderDumbbellSvg(baseAcc, candAcc, deltaPp, underpowered, wide) {
+  if (baseAcc === null || baseAcc === undefined || candAcc === null || candAcc === undefined) return '';
+  const W = wide ? 220 : 140;
+  const H = wide ? 24 : 22;
+  const pad = 7;
+  const uw = W - pad * 2;
+  const bx = pad + Math.max(0, Math.min(1, Number(baseAcc))) * uw;
+  const cx = pad + Math.max(0, Math.min(1, Number(candAcc))) * uw;
+  const cy = H / 2;
+  const col = deltaPp > 0.05 ? '#19e6a0' : (deltaPp < -0.05 ? '#ff4d6d' : '#94a3b8');
+  const sx = Math.min(bx, cx);
+  const sw = Math.max(1.5, Math.abs(cx - bx));
+  const dash = underpowered ? ' stroke-dasharray="3,2"' : '';
+  return '<svg class="db-svg' + (wide ? ' wide' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Before vs after paired score">' +
+    '<line x1="' + pad + '" y1="' + cy + '" x2="' + (W - pad) + '" y2="' + cy + '" stroke="rgba(255,255,255,0.12)" stroke-width="3" stroke-linecap="round"/>' +
+    '<line x1="' + (pad + uw * 0.5).toFixed(1) + '" y1="' + (cy - 4) + '" x2="' + (pad + uw * 0.5).toFixed(1) + '" y2="' + (cy + 4) + '" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>' +
+    '<line x1="' + sx.toFixed(1) + '" y1="' + cy + '" x2="' + (sx + sw).toFixed(1) + '" y2="' + cy + '" stroke="' + col + '" stroke-width="3.5" stroke-linecap="round"' + dash + '/>' +
+    '<circle cx="' + bx.toFixed(1) + '" cy="' + cy + '" r="3.6" fill="#0b0d12" stroke="#8a93a5" stroke-width="1.8"/>' +
+    '<circle cx="' + cx.toFixed(1) + '" cy="' + cy + '" r="4.4" fill="' + col + '" stroke="#05060a" stroke-width="1.3"/>' +
+  '</svg>';
+}
+
+function renderProfileBar() {
+  const host = document.getElementById('profile-bar');
+  if (!host || !HUB || !HUB.profile_boards || !HUB.profile_boards.length) return;
+  const pb = activeProfileBoard();
+  const pills = HUB.profile_boards.map(b => {
+    const active = b.slug === ACTIVE_PROFILE ? ' active' : '';
+    const sub = b.slug === 'balanced' ? 'default' : (b.is_core_ranking ? 'core' : 'preset');
+    return '<button type="button" class="prof-pill' + active + '" onclick="setProfile(\'' + esc(b.slug) + '\')">' +
+      '<span>' + esc(b.label.split(' (')[0]) + '</span><span class="pbadge">' + esc(sub) + '</span></button>';
+  }).join('');
+  const caps = [];
+  if (pb.max_tok_ratio) caps.push('tok ≤ ' + Number(pb.max_tok_ratio).toFixed(2) + '×');
+  if (pb.max_wall_ratio) caps.push('wall ≤ ' + Number(pb.max_wall_ratio).toFixed(2) + '×');
+  if (pb.requires_wall_timing_for_proxy) caps.push('timing required');
+  if (!caps.length) caps.push('accuracy first · unbounded budget');
+  const untimedNote = (pb.unranked_missing_timing_ids || []).length
+    ? ' · <span style="color:var(--gold);">' + pb.unranked_missing_timing_ids.length + ' untimed</span>'
+    : '';
+  const cmd = 'localdyno serve --upstream http://127.0.0.1:8890/v1 --profile ' + pb.slug;
+  host.innerHTML =
+    '<div class="profile-left"><span class="profile-kicker">Goal Profile</span>' + pills + '</div>' +
+    '<div class="profile-meta">' +
+      '<span class="num">' + esc(caps.join(' · ')) + ' · ' + Object.keys(pb.domain_champions || {}).length + ' domain crowns' + untimedNote + '</span>' +
+      '<button class="btn sm" type="button" data-copy="' + esc(cmd) + '" data-copy-label="Copied `' + esc(cmd) + '`">Copy <code>--profile ' + esc(pb.slug) + '</code></button>' +
+    '</div>';
+}
+
+function setModelSheet(m) { ACTIVE_MODEL_SHEET = m; renderModelsView(); }
+function toggleSheetKills() { SHOW_SHEET_KILLS = !SHOW_SHEET_KILLS; renderModelsView(); }
+
+function renderModelsView() {
+  const host = document.getElementById('dv-models');
+  if (!host || !HUB) return;
+  const sheets = HUB.model_dyno_sheets || [];
+  if (!sheets.length) {
+    host.innerHTML = '<div class="empty-state">No model dyno sheets available yet.</div>';
+    return;
+  }
+  if (!ACTIVE_MODEL_SHEET || !sheets.some(s => s.model_id === ACTIVE_MODEL_SHEET)) {
+    ACTIVE_MODEL_SHEET = sheets[0].model_id;
+  }
+  const sheet = sheets.find(s => s.model_id === ACTIVE_MODEL_SHEET) || sheets[0];
+  const pb = activeProfileBoard();
+  const profSlug = pb ? pb.slug : 'balanced';
+  const asServed = (sheet.as_served_by_profile && sheet.as_served_by_profile[profSlug]) || [];
+
+  const pills = sheets.map(s =>
+    '<button type="button" class="prof-pill' + (s.model_id === sheet.model_id ? ' active' : '') + '" data-model="' + esc(s.model_id) + '">' +
+      '<span>' + esc(s.model_id) + '</span><span class="pbadge">' + fmtInt(s.total_receipts) + 'r</span></button>'
+  ).join('');
+
+  const rows = (sheet.rows || []).filter(r => SHOW_SHEET_KILLS || r.verdict === 'verified_win' || r.verdict === 'domain_split');
+  const rowsHtml = rows.map(r => {
+    const vTag = r.verdict === 'verified_win' ? 'win' : (r.verdict === 'domain_split' ? 'split' : 'kill');
+    const wall = (r.wall_ratio !== null && r.wall_ratio !== undefined) ? Number(r.wall_ratio).toFixed(2) + '×' : '—';
+    const cost = r.cost_unit === 'bpw' ? Number(r.tok_ratio).toFixed(2) + '× bpw' : Number(r.tok_ratio).toFixed(2) + '× tok';
+    return '<tr class="clickable" onclick="openDrawer(\'' + esc(r.strategy_id) + '\')">' +
+      '<td><strong>' + esc(r.strategy_title) + '</strong><div class="num" style="font-size:10.5px;color:var(--text-mute);">' +
+        esc(r.domain) + ' · ' + esc(r.dataset_id) + ' · <span class="tag ' + vTag + '">' + esc(r.verdict) + '</span>' +
+        (r.underpowered ? ' <span class="tag underpowered">low-n</span>' : '') + '</div></td>' +
+      '<td class="num nowrap">' + esc(r.comparator_label) + '</td>' +
+      '<td class="num nowrap">' +
+        '<div>' + fmtPct2(r.baseline_acc) + ' → <strong>' + fmtPct2(r.candidate_acc) + '</strong></div>' +
+        renderDumbbellSvg(r.baseline_acc, r.candidate_acc, r.delta_pp, r.underpowered, true) + '</td>' +
+      '<td class="num nowrap">' + fmtDelta(r.delta_pp) +
+        '<div style="font-size:10.3px;color:var(--text-mute);">CI90 [' + Number(r.ci90_low).toFixed(1) + ', ' + Number(r.ci90_high).toFixed(1) + '] · +' + fmtInt(r.n01) + '/-' + fmtInt(r.n10) + ' (n=' + fmtInt(r.n_items) + ')</div></td>' +
+      '<td class="num nowrap">' + esc(cost) + '<div style="font-size:10.5px;color:var(--cyan);">wall ' + esc(wall) + '</div></td>' +
+    '</tr>';
+  }).join('') || '<tr><td colspan="5" class="empty-state">No receipts match current toggle.</td></tr>';
+
+  const servedHtml = asServed.map(d => {
+    const statusTag = d.verified_on_this_model
+      ? '<span class="tag win">verified on model</span>'
+      : (d.strategy_id ? '<span class="tag underpowered">untested on model</span>' : '<span class="tag">passthrough</span>');
+    const score = d.verified_on_this_model
+      ? fmtPct2(d.baseline_acc) + ' → <strong>' + fmtPct2(d.candidate_acc) + '</strong> (' + fmtDeltaRaw(d.delta_pp) + ', n=' + fmtInt(d.n_items) + ')'
+      : '<span class="neu">' + esc(d.note) + '</span>';
+    return '<tr>' +
+      '<td class="num">' + esc(d.domain) + '</td>' +
+      '<td class="num">' + (d.strategy_id ? '<code>' + esc(d.strategy_id) + '</code>' : '<span class="neu">passthrough</span>') + ' ' + statusTag + '</td>' +
+      '<td class="num">' + score + '</td>' +
+    '</tr>';
+  }).join('');
+
+  host.innerHTML =
+    '<div class="deck-sub">' +
+      '<div class="deck-cap"><strong>Model Dyno Sheet (zero extra GPU time).</strong> Aggregated directly from matched paired receipts with exact comparator labels, 90% delta CIs, separate token &amp; wall ratios (<code>—</code> when untimed), and visible Honest Kills.</div>' +
+      '<button type="button" class="toggle-pill' + (SHOW_SHEET_KILLS ? ' on' : '') + '" onclick="toggleSheetKills()"><i class="led"></i>Show Honest Kills (' + fmtInt(sheet.kills_count) + ')</button>' +
+    '</div>' +
+    '<div class="model-pill-row">' + pills + '</div>' +
+    '<div class="stat-strip">' +
+      '<div class="stat"><div class="k">Model Family</div><div class="v">' + esc(sheet.model_family) + '</div></div>' +
+      '<div class="stat"><div class="k">Wins / Kills</div><div class="v"><span class="pos">' + fmtInt(sheet.wins_count) + '</span> / <span class="neg">' + fmtInt(sheet.kills_count) + '</span></div></div>' +
+      '<div class="stat"><div class="k">Paired Items</div><div class="v">' + fmtInt(sheet.total_paired_items) + '</div></div>' +
+      '<div class="stat"><div class="k">Untimed Receipts</div><div class="v">' + fmtInt(sheet.untimed_receipts_count) + '</div></div>' +
+    '</div>' +
+    '<div class="section-lbl">Matched Paired Receipts on ' + esc(sheet.model_id) + ' (Before ●──▶● After)</div>' +
+    '<div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr>' +
+      '<th>Strategy &amp; Benchmark</th><th>Comparator</th><th>Paired Dumbbell (0–100%)</th><th>Delta &amp; 90% CI</th><th>Cost · Wall</th>' +
+    '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+    '<div class="section-lbl">As-Served Live Routing Preview under <code>--profile ' + esc(profSlug) + '</code></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Domain</th><th>Routed Strategy</th><th>Verified Lift on ' + esc(sheet.model_id) + '</th></tr></thead><tbody>' + servedHtml + '</tbody></table></div>';
+}
+
+function renderFrontierPrompt() {
+  const pre = document.getElementById('wild-prompt-pre');
+  if (!pre || !HUB || !HUB.research_frontier) return;
+  const f = HUB.research_frontier;
+  const domSel = (document.getElementById('fr-dom') || {}).value || 'all';
+  if (domSel === 'all' && ACTIVE_PROFILE === 'balanced' && f.default_wild_prompt) {
+    pre.textContent = f.default_wild_prompt;
+    return;
+  }
+  const pb = activeProfileBoard();
+  const domLine = domSel === 'all' ? 'Any high-headroom or cold slot' : domSel;
+  const hrs = (f.oracle_headroom || []).filter(h => domSel === 'all' || h.domain === domSel).slice(0, 4);
+  const corrs = (f.error_correlations || []).filter(c => domSel === 'all' || c.domain === domSel).slice(0, 4);
+  const cards = (f.constraint_cards || []).filter(c => domSel === 'all' || c.target_domain === domSel).slice(0, 4);
+  const kills = (f.graveyard_digest || []).filter(g => domSel === 'all' || g.domain === domSel).slice(0, 4);
+  const lines = [
+    '# LocalDyno Cross-LLM Contrarian Wild-Research Mission',
+    '',
+    'Goal Profile: `' + (pb ? pb.slug : ACTIVE_PROFILE) + '` — ' + (pb ? pb.tagline : ''),
+    'Target Domain: `' + domLine + '`',
+    'Cross-LLM Gap: ' + fmtInt(f.cross_llm_verified_count) + ' multi-family Champions vs. ' + fmtInt(f.single_family_champions_count) + ' single-family Champions needing transfer.',
+    '',
+    '## Live Oracle Headroom (Deterministic)'
+  ];
+  hrs.forEach(h => lines.push('- ' + h.domain + ' / ' + h.dataset_id + ' (n=' + h.n_common_items + '): best `' + h.best_single_strategy_id + '` ' + (h.best_single_acc*100).toFixed(1) + '% vs union ' + (h.union_oracle_acc*100).toFixed(1) + '% -> +' + h.headroom_pp.toFixed(1) + ' pp [' + h.diagnosis + ']'));
+  if (corrs.length) {
+    lines.push('', '## Low-Correlation / Zombie Synergy Pairs');
+    corrs.forEach(c => lines.push('- `' + c.strategy_a + '` + `' + c.strategy_b + '` (' + c.domain + ', phi=' + c.error_correlation.toFixed(2) + ', +' + c.union_lift_pp.toFixed(1) + ' pp union' + (c.both_killed ? ' [ZOMBIE]' : '') + ')'));
+  }
+  if (cards.length) {
+    lines.push('', '## Frontier Constraint Cards (Pick ONE & Invert Status Quo)');
+    cards.forEach(c => {
+      lines.push('### [' + c.id + '] ' + c.title, '- Budget: ' + c.budget_rule, '- Evidence: ' + c.diagnosis, '- Falsifier: ' + c.required_falsifier);
+    });
+  }
+  if (kills.length) {
+    lines.push('', '## Graveyard Changed-Condition Rules (Do NOT Repeat Clichés)');
+    kills.forEach(g => lines.push('- ' + g.domain + ' (' + g.kill_count + ' kills): ' + g.changed_condition_rule));
+  }
+  lines.push('', '## Required Output: 3 genuinely contrarian, cross-LLM ideas — each with (1) Mechanism & cross-family transfer rationale, (2) Changed condition vs graveyard, (3) 12-item `--quick` falsifier, and (4) valid `localdyno-strategy-v1` YAML using only the 11 safe proxy ops (or whitebox/kernel recipe).');
+  pre.textContent = lines.join('\n');
+}
+
+function renderFrontier() {
+  if (!HUB || !HUB.research_frontier) return;
+  const f = HUB.research_frontier;
+  const cntEl = document.getElementById('cnt-frontier');
+  if (cntEl) cntEl.textContent = fmtInt((f.constraint_cards || []).length);
+
+  const kpis = document.getElementById('frontier-kpis');
+  if (kpis) {
+    kpis.innerHTML =
+      '<div class="stat"><div class="k">Cross-LLM Champions</div><div class="v pos">' + fmtInt(f.cross_llm_verified_count) + '</div></div>' +
+      '<div class="stat"><div class="k">Single-Family Transfer Gaps</div><div class="v" style="color:var(--gold);">' + fmtInt(f.single_family_champions_count) + '</div></div>' +
+      '<div class="stat"><div class="k">Oracle Headroom Cohorts</div><div class="v" style="color:var(--cyan);">' + fmtInt((f.oracle_headroom || []).length) + '</div></div>' +
+      '<div class="stat"><div class="k">Uncorrelated Pairs Found</div><div class="v" style="color:var(--flame-2);">' + fmtInt((f.error_correlations || []).length) + '</div></div>';
+  }
+
+  renderFrontierPrompt();
+
+  const hrHost = document.getElementById('frontier-headroom');
+  if (hrHost) {
+    hrHost.innerHTML = (f.oracle_headroom || []).map(h => {
+      const isSel = h.diagnosis === 'selector_or_crossover_opportunity';
+      return '<div class="headroom-card ' + (isSel ? 'selector' : 'newinfo') + '">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;">' +
+          '<strong class="num" style="font-size:12.5px;">' + esc(h.domain) + ' · ' + esc(h.dataset_id) + '</strong>' +
+          '<span class="tag ' + (isSel ? 'win' : 'flame') + '">' + (isSel ? 'Selector / Crossover' : 'New Info Needed') + '</span>' +
+        '</div>' +
+        '<div class="num" style="font-size:11.6px;color:var(--text-dim);line-height:1.6;">' +
+          'Best single <code>' + esc(h.best_single_strategy_id) + '</code>: <strong>' + fmtPct2(h.best_single_acc) + '</strong> → Union Oracle: <strong class="pos">' + fmtPct2(h.union_oracle_acc) + '</strong> (+' + h.headroom_pp.toFixed(1) + ' pp)<br>' +
+          esc(h.model_id) + ' · n=' + fmtInt(h.n_common_items) + ' common items · ' + fmtInt(h.strategies_compared) + ' strategies' +
+          (h.unique_rescuer_ids && h.unique_rescuer_ids.length ? '<br>Unique rescuers: ' + h.unique_rescuer_ids.map(r => '<code>' + esc(r) + '</code>').join(', ') : '') +
+        '</div></div>';
+    }).join('') || '<div class="empty-state">Add >=2 item-verified receipts on the same dataset &amp; model to unlock Oracle Headroom.</div>';
+  }
+
+  const corrBody = document.getElementById('frontier-corr-body');
+  if (corrBody) {
+    corrBody.innerHTML = (f.error_correlations || []).slice(0, 12).map(c =>
+      '<tr>' +
+        '<td><div class="num"><code>' + esc(c.strategy_a) + '</code> + <code>' + esc(c.strategy_b) + '</code></div>' +
+          '<div class="num" style="font-size:10.6px;color:var(--text-mute);">' + esc(c.domain) + ' · ' + esc(c.dataset_id) + ' (n=' + fmtInt(c.n_overlap) + ')</div></td>' +
+        '<td class="num nowrap">' + (c.error_correlation <= 0.15 ? '<span class="pos">' : '<span>') + Number(c.error_correlation).toFixed(2) + '</span></td>' +
+        '<td class="num nowrap">+' + fmtInt(c.a_saves_b) + ' / +' + fmtInt(c.b_saves_a) + '</td>' +
+        '<td class="num nowrap"><span class="pos">+' + Number(c.union_lift_pp).toFixed(1) + ' pp</span><div style="font-size:10.4px;color:var(--text-mute);">' + fmtPct2(c.best_solo_acc) + ' → ' + fmtPct2(c.union_acc) + '</div></td>' +
+        '<td style="font-size:11.8px;color:var(--text-dim);">' +
+          (c.both_killed ? '<span class="tag zombie" style="margin-right:6px;">ZOMBIE PAIR</span>' : '') +
+          esc(c.recommendation) + '</td>' +
+      '</tr>'
+    ).join('') || '<tr><td colspan="5" class="empty-state">No overlapping pairs with >= +2 pp union lift yet.</td></tr>';
+  }
+
+  const mBody = document.getElementById('frontier-missions-body');
+  if (mBody) {
+    const byProf = (HUB.missions_by_profile && HUB.missions_by_profile[ACTIVE_PROFILE]) || null;
+    const renderMissionRows = list => {
+      mBody.innerHTML = (list || []).slice(0, 14).map(m =>
+        '<tr>' +
+          '<td class="num nowrap"><strong>' + Math.round(num(m.priority_score)) + '</strong><div style="font-size:10.5px;color:var(--text-mute);">~' + fmtInt(m.est_gpu_mins) + 'm</div></td>' +
+          '<td class="num nowrap"><span class="tag ' + (m.kind === 'timing_repro' ? 'flame' : (m.kind === 'wild_frontier_challenge' ? 'zombie' : 'split')) + '">' + esc(m.kind) + '</span><div style="font-size:10.4px;color:var(--text-mute);margin-top:3px;">' + esc(m.domain) + '</div></td>' +
+          '<td><strong>' + esc(m.title) + '</strong><div style="font-size:11.8px;color:var(--text-dim);margin-top:2px;">' + esc(m.decision_unblocked) + '</div></td>' +
+          '<td class="nowrap"><button class="btn sm ignite" type="button" data-copy="' + esc(m.quick_screen_command) + '" data-copy-label="Copied quick-screen mission command">Copy Quick</button></td>' +
+        '</tr>'
+      ).join('') || '<tr><td colspan="4" class="empty-state">No missions queued for this profile.</td></tr>';
+    };
+    renderMissionRows(byProf || HUB.agent_missions || []);
+    if (LIVE) {
+      apiGet('dyno/missions?profile=' + encodeURIComponent(ACTIVE_PROFILE) + '&limit=14')
+        .then(res => { if (res && res.missions) renderMissionRows(res.missions); })
+        .catch(() => {});
+    }
+  }
+
+  const coldHost = document.getElementById('frontier-cold');
+  if (coldHost) {
+    coldHost.innerHTML = (f.cold_slots || []).map(c =>
+      '<div class="headroom-card">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px;">' +
+          '<strong class="num">' + esc(c.domain) + ' · ' + esc(c.layer) + '</strong>' +
+          '<span class="tag ' + (c.gap_kind === 'zero_champions' ? 'kill' : (c.gap_kind === 'missing_fast_agent_timing' ? 'flame' : 'underpowered')) + '">' + esc(c.gap_kind) + '</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);">' + esc(c.detail) + '</div>' +
+      '</div>'
+    ).join('');
+  }
+}
+
 /* ═══════════════════ boot ═══════════════════ */
 async function boot() {
   setMode(MODE);
@@ -5383,12 +5858,15 @@ async function boot() {
   }
 
   renderKpis();
+  renderProfileBar();
   buildFacets();
   renderLeaderboard();
   renderSlots();
+  renderFrontier();
   renderZombieLab();
   renderContributors();
   renderLegacy();
+  renderScout();
 
   // probe the live rig; fall back to the local simulator on 404 / static Pages
   try {

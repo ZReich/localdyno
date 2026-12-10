@@ -1,3 +1,4 @@
+use crate::frontier::check_profile_eligibility;
 use crate::registry::{LoadedRegistry, StrategySummary};
 use crate::rig::RigSnapshot;
 use crate::schema::{ComputeTier, Layer, ModelClass, TaskDomain, Verdict};
@@ -120,8 +121,13 @@ pub fn compose_model_stack(registry: &LoadedRegistry, rig: &RigSnapshot) -> Comp
         if !matching_classes.contains(&s.slot.model_class) {
             continue;
         }
-        // Only surface Winners, Champions, and honest Domain Splits in the active stack prescription
+        // Only surface Winners and honest Domain Splits compatible with the active GoalProfile
         if !matches!(s.verdict, Verdict::VerifiedWin | Verdict::DomainSplit) {
+            continue;
+        }
+        if s.verdict == Verdict::VerifiedWin
+            && check_profile_eligibility(&rig.active_profile, s).is_err()
+        {
             continue;
         }
         selected_summaries.push(s);
@@ -178,9 +184,10 @@ pub fn compose_model_stack(registry: &LoadedRegistry, rig: &RigSnapshot) -> Comp
         .map(|s| format!(" --secondary {}", s.base_url))
         .unwrap_or_default();
     let recommended_cli_launch = format!(
-        "localdyno serve --upstream {}{} --default-tier {} --bind 127.0.0.1:8080",
+        "localdyno serve --upstream {}{} --profile {} --default-tier {} --bind 127.0.0.1:8080",
         rig.primary.base_url,
         sec_flag,
+        rig.active_profile.slug(),
         tier_str(&rig.default_tier)
     );
 

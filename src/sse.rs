@@ -87,7 +87,7 @@ pub fn buffered_sse(
     sse_response(stream::iter(events.into_iter().map(Ok)))
 }
 
-struct LiveState {
+struct LiveState<G = ()> {
     meta: ChunkMeta,
     rx: UnboundedReceiver<StreamDelta>,
     task: Option<StreamTask>,
@@ -95,9 +95,11 @@ struct LiveState {
     role_sent: bool,
     /// Cancels the upstream request when the downstream client drops this stream.
     _cancel_on_drop: DropGuard,
+    /// Optional RAII foreground guard held until downstream EOF or client drop.
+    _stream_guard: G,
 }
 
-impl LiveState {
+impl<G> LiveState<G> {
     fn push_delta(&mut self, delta: StreamDelta) {
         let (key, value) = match delta {
             StreamDelta::Reasoning(text) => ("reasoning_content", Value::String(text)),
@@ -133,9 +135,21 @@ impl LiveState {
 /// `cancel_on_drop` fires when the client disconnects, at any point from this call onward.
 pub async fn live_sse(
     meta: ChunkMeta,
+    rx: UnboundedReceiver<StreamDelta>,
+    task: StreamTask,
+    cancel_on_drop: DropGuard,
+) -> Result<Response, String> {
+    live_sse_with_guard(meta, rx, task, cancel_on_drop, ()).await
+}
+
+/// Live SSE variant that retains an RAII guard until the downstream HTTP response stream
+/// finishes draining `[DONE]` or the client drops the connection.
+pub async fn live_sse_with_guard<G: Send + 'static>(
+    meta: ChunkMeta,
     mut rx: UnboundedReceiver<StreamDelta>,
     task: StreamTask,
     cancel_on_drop: DropGuard,
+    stream_guard: G,
 ) -> Result<Response, String> {
     let first = rx.recv().await;
     let mut state = LiveState {
@@ -145,6 +159,7 @@ pub async fn live_sse(
         queue: VecDeque::new(),
         role_sent: false,
         _cancel_on_drop: cancel_on_drop,
+        _stream_guard: stream_guard,
     };
     match first {
         Some(delta) => state.push_delta(delta),
@@ -166,7 +181,9 @@ async fn join_task(task: Option<StreamTask>) -> Result<StreamFinal, String> {
     }
 }
 
-async fn next_live_event(mut state: LiveState) -> Option<(Result<Event, Infallible>, LiveState)> {
+async fn next_live_event<G>(
+    mut state: LiveState<G>,
+) -> Option<(Result<Event, Infallible>, LiveState<G>)> {
     loop {
         if let Some(event) = state.queue.pop_front() {
             return Some((Ok(event), state));

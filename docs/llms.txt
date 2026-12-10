@@ -9,11 +9,11 @@
 - `/schemas/strategy-v1.json`: JSON Schema for declarative `localdyno-strategy-v1` YAML/JSON strategy manifests.
 - `/schemas/receipt-v1.json`: JSON Schema for paired A-vs-B `localdyno-receipt-v1` JSON receipts.
 - `/data/hub.json`: Full verified registry index (active Champions, Verified Wins, Domain Splits, Honest Kills, Zombie Synergies, 4-axis O(1) slots, Contributors, 203-entry Silicon Ledger).
-- `/dyno/rig`, `/dyno/stack`, `/dyno/bounties` & `/dyno/intake`: Live detected GPUs, 5-layer cross-checked stack, prioritized Untested Bounties Queue, and quarantined Community Scout leads (`registry/scout_intake.json`).
-- `GET /dyno/card/:id` (optional `.svg` suffix): Shareable 800x420 SVG Dyno Card (`image/svg+xml`) for any registered strategy ID: verdict / Champion / Zombie badges, accuracy and signed delta, Wilson 95% CI, McNemar p, `+n01 / -n10` flips, typed cost, and an `UNREPLICATED · SINGLE RIG` pill when `reproduction_count == 0`.
+- `/dyno/rig`, `/dyno/stack`, `/dyno/profiles`, `/dyno/models`, `/dyno/missions`, `/dyno/frontier`, `/dyno/bounties` & `/dyno/intake`: Live detected GPUs, 5-layer cross-checked stack, Goal Profile Champion boards, Before-vs-After Model Dyno Sheets, prioritized prompt-injection-safe Agent Missions, deterministic Cross-LLM Research Frontier + Contrarian Wild-Ideation Prompt, Untested Bounties Queue, and quarantined Community Scout leads (`registry/scout_intake.json`).
+- `GET /dyno/card/:id` (optional `.svg` suffix): Shareable 800x420 SVG Dyno Card (`image/svg+xml`) for any registered strategy ID: verdict / Champion / Zombie badges, accuracy and signed delta with exact named comparator (`vs. Stock` / `vs. WILD-P1`), Before->After paired dumbbell bar, 90% paired delta CI, McNemar p, `+n01 / -n10` flips, typed cost + wall timing (`—` when untimed), and an `UNREPLICATED · SINGLE RIG` pill when `reproduction_count == 0`.
 - `POST /dyno/crunch`: Run bounded untested bounty job(s) on demand against the connected upstream.
 - `POST /dyno/validate-upload`: JSON `{ "strategy_yaml"?, "receipt_json"? }` -> instant 6-Gate PR Readiness Checklist, `pr_tier`, McNemar p, Wilson 95% CI, privacy, and Champion cross-check audit.
-- `POST /v1/chat/completions`: Drop-in OpenAI-compatible smart inference proxy (layers active `sampling` Champion underneath `proxy_dag`, supports `X-Dyno-Domain`, `X-Dyno-Strategy` including live multi-stacks like `stratA+stratB`, `X-Dyno-Tier`, `X-Dyno-Trace: 1`, `X-Dyno-Bypass: 1`, and `model@strategy_id`). With `stream: true`, passthrough and single-`chat_call` terminal strategies forward upstream `content`, `reasoning_content`, and `tool_calls` deltas incrementally (`x-dyno-stream: live`, totals in the closing chunk's `usage`, client disconnect cancels the upstream request); judged / voted / stacked strategies stay buffered until a winner exists (`x-dyno-stream: buffered`) and still emit `tool_calls` chunks.
+- `POST /v1/chat/completions`: Drop-in OpenAI-compatible smart inference proxy (layers active `sampling` Champion underneath `proxy_dag`, supports `X-Dyno-Profile`, `X-Dyno-Domain`, `X-Dyno-Strategy` including live multi-stacks like `stratA+stratB`, `X-Dyno-Tier`, `X-Dyno-Trace: 1`, `X-Dyno-Bypass: 1`, and `model@strategy_id`). With `stream: true`, passthrough and single-`chat_call` terminal strategies forward upstream `content`, `reasoning_content`, and `tool_calls` deltas incrementally (`x-dyno-stream: live`, totals in the closing chunk's `usage`, client disconnect cancels the upstream request); judged / voted / stacked strategies stay buffered until a winner exists (`x-dyno-stream: buffered`) and still emit `tool_calls` chunks.
 
 ## Native MCP Server (Zero External Dependencies)
 
@@ -22,9 +22,9 @@ Start via stdio JSON-RPC 2.0:
 localdyno mcp --registry .
 ```
 
-Tools (11):
+Tools (13):
 - `localdyno_list_slots(layer?, domain?)`
-- `localdyno_rig_and_stack(upstream, model?, secondary?, secondary_model?)`
+- `localdyno_rig_and_stack(upstream, model?, secondary?, secondary_model?, profile?)`
 - `localdyno_validate_submission(strategy_yaml?, receipt_json?)`
 - `localdyno_reproduce_champion(endpoint, strategy_id?, domain?, model?, engine?, chip?, quant?, submitter_github?, submitter_name?, out_dir?)`
 - `localdyno_zombie_sweep(endpoint, domain, include_proven?, pilot_n?, max_combos?, submitter_github?, out_dir?)`
@@ -34,6 +34,8 @@ Tools (11):
 - `localdyno_submit(strategy_path?, receipt_path?, open_pr?)`
 - `localdyno_sync_hub(hub_url?)`
 - `localdyno_scout_repos(repo?, path?, watchlist?, max_repos?, write?, draft_lead_id?, out_dir?)`
+- `localdyno_next_mission(profile?, model?, domain?, limit?)`
+- `localdyno_research_frontier(profile?, domain?, model?)`
 
 Resources:
 - `localdyno://llms.txt`
@@ -43,8 +45,10 @@ Resources:
 
 ## CLI Commands (All Support Global `--json`)
 
-- `localdyno --json slots`
-- `localdyno --json tune --upstream <http://host:port/v1 | mock>`
+- `localdyno --json slots [--profile balanced|max-iq|fast-agent|coding-agent|low-vram]`
+- `localdyno --json tune --upstream <http://host:port/v1 | mock> [--profile balanced|max-iq|fast-agent|coding-agent|low-vram]`
+- `localdyno --json missions [--profile <profile>] [--model <id>] [--domain <domain>] [--limit 12]`
+- `localdyno --json frontier [--profile <profile>] [--domain <domain>] [--wild-prompt]`
 - `localdyno --json validate --strict`
 - `localdyno --json lab reproduce --endpoint <URL> --domain <domain> --submitter-github <handle>`
 - `localdyno --json lab zombie-sweep --endpoint <URL> --domain <domain> --submitter-github <handle>`
@@ -66,7 +70,7 @@ Resources:
 
 ## Receipt Rigor Fields (`localdyno-receipt-v1`, all optional)
 
-- `measurements[]`: typed physical measurements `{ kind, unit, label, baseline, candidate, lower_is_better, workload? }`. Allowed `kind` -> `unit`: `kv_bitwidth_bpw` / `weight_bitwidth_bpw` -> `bpw`, `kl_divergence` -> `kld`, `throughput_tok_s` -> `tok/s`, `ttft_ms` -> `ms`, `speedup_pct` -> `%`. Never put bit-widths, KL, or throughput in token fields; a receipt with no token counts and a `bpw` measurement reports `cost_unit: "bpw"`.
+- `measurements[]`: typed physical measurements `{ kind, unit, label, baseline, candidate, lower_is_better, workload? }`. Allowed `kind` -> `unit`: `kv_bitwidth_bpw` / `weight_bitwidth_bpw` -> `bpw`, `kl_divergence` -> `kld`, `throughput_tok_s` -> `tok/s`, `ttft_ms` -> `ms`, `tool_ready_ms` -> `ms`, `speedup_pct` -> `%`. Never put bit-widths, KL, or throughput in token fields; a receipt with no token counts and a `bpw` measurement reports `cost_unit: "bpw"`.
 - `items[].infra_error` / `infra_error_detail`: the grader could not run (setup error, not a model failure). Such items stay in the denominator, never count as a flip, and force the verdict to `inconclusive`. `hard_coding` runs preflight the sandbox grader (known-pass + known-fail) before any model call.
 - `provisional`, `sweep_trials_count`, `benchmark.split`: sweeps select on pilot items and confirm on disjoint held-out items (`split: "heldout_confirmation"`). A pack with no held-out items yields `provisional: true` (`split: "pilot_provisional"`), which can never dethrone a confirmed Champion. `sweep_trials_count > 1` adds a Bonferroni `multiplicity_adjusted_p`.
 - `parent_comparator`, `parent_acc`, `parent_delta_pp`, `parent_tok_ratio`: head-to-head against the immediate parent stack on the same items (written by `lab stack-sweep` and stack bounties).

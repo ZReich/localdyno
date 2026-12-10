@@ -59,6 +59,81 @@ pub fn wilson_ci_95(ok: usize, n: usize) -> (f64, f64) {
     ((center - half).max(0.0), (center + half).min(1.0))
 }
 
+/// Calibrated 90% paired confidence interval on `delta_pp = (n01 - n10) / n * 100`.
+/// Uses Agresti-Min (+1/+1) discordant pseudocounts (`n' = n + 2`) so sparse discordances
+/// (including `0/0` flips at `n = 12`) preserve >= 90% coverage while staying sharp at larger `n`.
+pub fn paired_delta_ci90(n01: usize, n10: usize, n: usize) -> (f64, f64) {
+    if n == 0 {
+        return (0.0, 0.0);
+    }
+    let nf = (n as f64) + 2.0;
+    let p01 = ((n01 as f64) + 1.0) / nf;
+    let p10 = ((n10 as f64) + 1.0) / nf;
+    let d = p01 - p10;
+    let var_d = ((p01 + p10) - d * d).max(1.0 / (nf * nf));
+    let se = (var_d / nf).sqrt();
+    let z90 = 1.6448536269514722;
+    let lo = ((d - z90 * se) * 100.0).clamp(-100.0, 100.0);
+    let hi = ((d + z90 * se) * 100.0).clamp(-100.0, 100.0);
+    (lo, hi)
+}
+
+/// Human-readable comparator label derived strictly from `benchmark.baseline_arm`.
+/// Never overwrites stock-baseline paired stats with `parent_comparator` (which applies only to `parent_*` fields),
+/// and never mislabels non-stock arms like `wild_p1_baseline` as "Stock".
+pub fn format_baseline_label(baseline_arm: &str) -> String {
+    let raw = baseline_arm.trim();
+    if raw.is_empty() {
+        return "Stock".to_string();
+    }
+    let lower = raw.to_ascii_lowercase();
+    let references_named_strategy = lower.contains("wild_")
+        || lower.contains("wild-")
+        || lower.contains("exp_")
+        || lower.contains("exp-")
+        || lower.contains("stack_")
+        || lower.contains("stack-");
+    if !references_named_strategy
+        && (lower == "stock"
+            || lower == "baseline"
+            || lower == "default"
+            || lower == "raw"
+            || lower == "direct"
+            || lower == "single"
+            || lower == "std_chat"
+            || lower.starts_with("stock_")
+            || lower.starts_with("stock-")
+            || lower.starts_with("single_")
+            || lower.starts_with("single-")
+            || lower.starts_with("std_")
+            || lower.starts_with("verbose_")
+            || lower.starts_with("baseline_")
+            || lower.starts_with("unmodified")
+            || lower.starts_with("standard")
+            || lower.starts_with("bare_")
+            || lower.contains("stock_baseline")
+            || lower.contains("single_pass")
+            || lower.contains("single_low")
+            || lower.contains("single_high")
+            || lower.contains("single_med")
+            || lower.contains("greedy")
+            || lower.contains("bf16")
+            || lower.contains("fp8")
+            || lower.contains("exl3"))
+    {
+        return "Stock".to_string();
+    }
+    // Pretty-print named strategy comparators like `wild_p1_baseline` -> `WILD-P1`
+    let stripped = lower
+        .strip_suffix("_baseline")
+        .or_else(|| lower.strip_suffix("-baseline"))
+        .unwrap_or(&lower);
+    if stripped.starts_with("wild_") || stripped.starts_with("exp_") {
+        return stripped.to_ascii_uppercase().replace('_', "-");
+    }
+    raw.to_string()
+}
+
 /// Raw paired counts gathered from either item-level evidence or a legacy summary block.
 struct Tally {
     n: usize,
@@ -70,6 +145,11 @@ struct Tally {
     avg_candidate_tok: f64,
     baseline_trunc_pct: f64,
     candidate_trunc_pct: f64,
+    has_wall_timing: bool,
+    avg_baseline_ms: Option<f64>,
+    avg_candidate_ms: Option<f64>,
+    wall_ratio: Option<f64>,
+    avg_tool_ready_ms: Option<f64>,
     infra_error_count: usize,
     domain_breakdown: Vec<DomainStat>,
 }
@@ -85,6 +165,11 @@ fn tally_legacy_summary(s: &SummaryMetrics) -> Tally {
         avg_candidate_tok: s.avg_candidate_tok,
         baseline_trunc_pct: s.baseline_trunc_pct,
         candidate_trunc_pct: s.candidate_trunc_pct,
+        has_wall_timing: false,
+        avg_baseline_ms: None,
+        avg_candidate_ms: None,
+        wall_ratio: None,
+        avg_tool_ready_ms: None,
         infra_error_count: 0,
         domain_breakdown: Vec::new(),
     }
@@ -104,6 +189,11 @@ fn tally_items(items: &[PairedItem]) -> Tally {
         avg_candidate_tok: 0.0,
         baseline_trunc_pct: 0.0,
         candidate_trunc_pct: 0.0,
+        has_wall_timing: false,
+        avg_baseline_ms: None,
+        avg_candidate_ms: None,
+        wall_ratio: None,
+        avg_tool_ready_ms: None,
         infra_error_count: 0,
         domain_breakdown: Vec::new(),
     };
@@ -111,6 +201,12 @@ fn tally_items(items: &[PairedItem]) -> Tally {
     let mut sum_c_tok = 0u64;
     let mut b_trunc = 0usize;
     let mut c_trunc = 0usize;
+    let mut sum_b_ms = 0u128;
+    let mut sum_c_ms = 0u128;
+    let mut timed_items = 0usize;
+    let mut non_infra_items = 0usize;
+    let mut sum_tool_ready_ms = 0u128;
+    let mut tool_ready_count = 0usize;
     let mut domains: BTreeMap<String, DomainStat> = BTreeMap::new();
 
     for it in items {
@@ -133,6 +229,18 @@ fn tally_items(items: &[PairedItem]) -> Tally {
             t.infra_error_count += 1;
             continue;
         }
+        non_infra_items += 1;
+        if it.baseline_ms > 0 && it.candidate_ms > 0 {
+            sum_b_ms += it.baseline_ms as u128;
+            sum_c_ms += it.candidate_ms as u128;
+            timed_items += 1;
+        }
+        if let Some(tr) = it.tool_ready_ms {
+            if tr > 0 {
+                sum_tool_ready_ms += tr as u128;
+                tool_ready_count += 1;
+            }
+        }
         let improved = !it.baseline_ok && it.candidate_ok;
         let regressed = it.baseline_ok && !it.candidate_ok;
         t.baseline_ok += it.baseline_ok as usize;
@@ -151,6 +259,18 @@ fn tally_items(items: &[PairedItem]) -> Tally {
         t.avg_candidate_tok = sum_c_tok as f64 / nf;
         t.baseline_trunc_pct = (b_trunc as f64 / nf) * 100.0;
         t.candidate_trunc_pct = (c_trunc as f64 / nf) * 100.0;
+    }
+    // Require complete positive timing across all non-infra items so missing `0ms` fields are NEVER imputed as fast.
+    if non_infra_items > 0 && timed_items == non_infra_items && sum_b_ms > 0 {
+        let avg_b = sum_b_ms as f64 / timed_items as f64;
+        let avg_c = sum_c_ms as f64 / timed_items as f64;
+        t.has_wall_timing = true;
+        t.avg_baseline_ms = Some(avg_b);
+        t.avg_candidate_ms = Some(avg_c);
+        t.wall_ratio = Some(avg_c / avg_b);
+    }
+    if tool_ready_count > 0 {
+        t.avg_tool_ready_ms = Some(sum_tool_ready_ms as f64 / tool_ready_count as f64);
     }
     t.domain_breakdown = domains
         .into_values()
@@ -245,6 +365,22 @@ pub fn compute_receipt_stats(
         classified
     };
 
+    let (paired_delta_ci90_low, paired_delta_ci90_high) = paired_delta_ci90(t.n01, t.n10, t.n);
+    let baseline_label = format_baseline_label(&receipt.benchmark.baseline_arm);
+    // Derive `wall_ratio` EXCLUSIVELY from paired end-to-end item wall times (`baseline_ms`/`candidate_ms`).
+    // Keep TTFT, tool_ready_ms, and throughput deltas cleanly separate so an untimed proxy never fakes speed!
+    let has_wall_timing = t.has_wall_timing;
+    let wall_ratio = t.wall_ratio;
+    let has_token_telemetry = t.avg_baseline_tok > 0.0 && t.avg_candidate_tok > 0.0;
+    let avg_tool_ready_ms = t.avg_tool_ready_ms.or_else(|| {
+        receipt
+            .measurements
+            .iter()
+            .find(|m| m.kind == "tool_ready_ms" && m.candidate > 0.0)
+            .map(|m| m.candidate)
+    });
+    let is_underpowered = t.n < 20 || ((t.n01 + t.n10) < 4 && mcnemar_p > 0.10) || mcnemar_p > 0.15;
+
     ComputedReceiptStats {
         n_items: t.n,
         baseline_ok: t.baseline_ok,
@@ -276,6 +412,16 @@ pub fn compute_receipt_stats(
         infra_error_count: t.infra_error_count,
         provisional: receipt.provisional,
         multiplicity_adjusted_p: multiplicity_adjusted_p(mcnemar_p, receipt.sweep_trials_count),
+        baseline_label,
+        has_wall_timing,
+        has_token_telemetry,
+        avg_baseline_ms: t.avg_baseline_ms,
+        avg_candidate_ms: t.avg_candidate_ms,
+        wall_ratio,
+        avg_tool_ready_ms,
+        paired_delta_ci90_low,
+        paired_delta_ci90_high,
+        is_underpowered,
     }
 }
 

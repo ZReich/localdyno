@@ -1,6 +1,7 @@
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
 use localdyno::composer::compose_model_stack;
+use localdyno::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use localdyno::lab::{
     run_bounty_crunch, run_bounty_crunch_opts, run_reproduce, run_reproduce_opts, run_stack_sweep,
     run_stack_sweep_opts, run_zombie_sweep, LabConfig, DEFAULT_LAB_MAX_TOKENS,
@@ -12,8 +13,10 @@ use localdyno::mock_server::{
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
 use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyState};
 use localdyno::registry::{validate_and_load, write_hub_index};
-use localdyno::rig::{build_rig_snapshot, detect_local_hardware};
-use localdyno::schema::{ComputeTier, TaskDomain};
+use localdyno::rig::{
+    build_rig_snapshot_with_profile, detect_local_hardware, is_gpu_idle_for_crunch,
+};
+use localdyno::schema::{ComputeTier, GoalProfile, TaskDomain};
 use localdyno::share::{card_for_target, signed_delta};
 use localdyno::sse::{probe_sse_timing, tool_calls_from_sse};
 use localdyno::sync::{
@@ -71,12 +74,15 @@ enum Commands {
         /// Bind address for LocalDyno proxy
         #[arg(long, default_value = "127.0.0.1:8080")]
         bind: String,
+        /// Goal profile tune (balanced [default] | max-iq | fast-agent | coding-agent | low-vram)
+        #[arg(long, default_value = "balanced")]
+        profile: String,
         /// Optional default strategy ID when request has no domain/strategy header
         #[arg(long)]
         default_strategy: Option<String>,
-        /// Default compute tier for O(1) Champion lookup (single_low | two_to_three_x | dual_rig)
-        #[arg(long, default_value = "two_to_three_x")]
-        default_tier: String,
+        /// Optional compute tier override (defaults to active --profile tier: single_low | two_to_three_x | multi_call_heavy | dual_rig)
+        #[arg(long)]
+        default_tier: Option<String>,
         /// Optional remote GitHub/HTTP hub URL for live Champion syncing (e.g. https://raw.githubusercontent.com/ZReich/localdyno/main)
         #[arg(long)]
         hub_url: Option<String>,
@@ -148,6 +154,9 @@ enum Commands {
         secondary: Option<String>,
         #[arg(long)]
         secondary_model: Option<String>,
+        /// Goal profile tune (balanced [default] | max-iq | fast-agent | coding-agent | low-vram)
+        #[arg(long, default_value = "balanced")]
+        profile: String,
     },
 
     /// Validate all strategy YAML manifests, JSON receipts, McNemar stats, and privacy gates
@@ -164,8 +173,44 @@ enum Commands {
         check: bool,
     },
 
-    /// Print the O(1) 4-Axis King-of-the-Hill Champion dispatch table
-    Slots,
+    /// Print the O(1) 4-Axis King-of-the-Hill Champion dispatch table (optionally filtered by --profile)
+    Slots {
+        /// Optional Goal Profile view (balanced | max-iq | fast-agent | coding-agent | low-vram)
+        #[arg(long)]
+        profile: Option<String>,
+    },
+
+    /// Prioritized, prompt-injection-safe Agent Mission Queue tailored to your model, GPU, and Goal Profile
+    Missions {
+        /// Goal profile (balanced [default] | max-iq | fast-agent | coding-agent | low-vram)
+        #[arg(long, default_value = "balanced")]
+        profile: String,
+        /// Optional local model ID to prioritize missing baselines & cross-LLM transfer receipts
+        #[arg(long)]
+        model: Option<String>,
+        /// Optional task domain filter
+        #[arg(long)]
+        domain: Option<String>,
+        /// Maximum missions to display (default 12)
+        #[arg(long, default_value_t = 12)]
+        limit: usize,
+    },
+
+    /// Live Cross-LLM Research Frontier: Oracle Headroom, Error Correlation, Cold Slots & Contrarian Wild-Idea Prompt
+    Frontier {
+        /// Goal profile lens (balanced [default] | max-iq | fast-agent | coding-agent | low-vram)
+        #[arg(long, default_value = "balanced")]
+        profile: String,
+        /// Optional task domain focus
+        #[arg(long)]
+        domain: Option<String>,
+        /// Optional connected local model hint for tailored ideation
+        #[arg(long)]
+        model: Option<String>,
+        /// Emit the full ready-to-paste Contrarian Wild-Ideation Cross-LLM Agent Prompt
+        #[arg(long, default_value_t = false)]
+        wild_prompt: bool,
+    },
 
     /// Export a shareable SVG Dyno Card for a strategy ID or a receipt JSON file
     Share {
@@ -252,7 +297,7 @@ enum LabAction {
         submitter_github: String,
         #[arg(long)]
         submitter_x: Option<String>,
-        /// Fast n<=4 viability screen only (fails fast before full eval; stamped SCREEN ONLY — NOT A RECEIPT and never writes a registry receipt)
+        /// Fast n<=12 viability screen only (fails fast before full eval; stamped SCREEN ONLY — NOT A RECEIPT and never writes a registry receipt)
         #[arg(long, default_value_t = false)]
         quick: bool,
         /// Per-call completion token ceiling (default 8192 for reasoning models)
@@ -340,7 +385,7 @@ enum LabAction {
         submitter_github: String,
         #[arg(long)]
         submitter_x: Option<String>,
-        /// Fast n<=4 viability screen only (never writes PR files to disk)
+        /// Fast n<=12 viability screen only (never writes PR files to disk)
         #[arg(long, default_value_t = false)]
         quick: bool,
         /// Per-call completion token ceiling (default 8192 for reasoning models)
@@ -369,7 +414,7 @@ enum LabAction {
         /// Maximum number of untested bounties to crunch in this run
         #[arg(long, default_value_t = 3)]
         max_jobs: usize,
-        /// Fast n<=4 viability screen only (never writes PR files to disk)
+        /// Fast n<=12 viability screen only (never writes PR files to disk)
         #[arg(long, default_value_t = false)]
         quick: bool,
         /// Per-call completion token ceiling (default 8192 for reasoning models)
@@ -533,18 +578,62 @@ async fn async_main() -> Result<()> {
             }
         }
 
-        Commands::Slots => {
+        Commands::Slots { profile } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
                 return Err(anyhow!("registry has {} validation errors", report.errors.len()));
             }
-            if json_out {
+            if let Some(ref prof_str) = profile {
+                let prof = GoalProfile::parse_str(prof_str)
+                    .ok_or_else(|| anyhow!("unknown profile '{prof_str}' (expected balanced | max-iq | fast-agent | coding-agent | low-vram)"))?;
+                let board = loaded
+                    .hub
+                    .profile_boards
+                    .iter()
+                    .find(|b| b.profile == prof)
+                    .ok_or_else(|| anyhow!("profile board missing for {prof}"))?;
+                if json_out {
+                    println!("{}", serde_json::to_string_pretty(board)?);
+                } else {
+                    println!("LocalDyno Goal Profile Board: {} ({})", board.label, board.slug);
+                    println!("{}\n", board.tagline);
+                    println!(
+                        "{:<18} | {:<32} | {:<10} | {:>7} | {:>9} | {:>7} | {:>7}",
+                        "DOMAIN", "PROFILE CHAMPION", "VS", "DELTA", "CI90 LOW", "TOKx", "WALLx"
+                    );
+                    println!("{}", "-".repeat(106));
+                    for (dom, pick) in &board.domain_champions {
+                        let wall = pick
+                            .wall_ratio
+                            .map(|w| format!("{w:.2}x"))
+                            .unwrap_or_else(|| "—".into());
+                        println!(
+                            "{:<18} | {:<32} | {:<10} | {:>+6.1}pp | {:>+8.1}pp | {:>6.2}x | {:>7}",
+                            dom,
+                            pick.strategy_id,
+                            pick.baseline_label,
+                            pick.delta_pp,
+                            pick.ci90_low,
+                            pick.tok_ratio,
+                            wall
+                        );
+                    }
+                    if !board.unranked_missing_timing_ids.is_empty() {
+                        println!(
+                            "\nUnranked (missing wall_ms timing — run `localdyno missions --profile {}`): {}",
+                            board.slug,
+                            board.unranked_missing_timing_ids.join(", ")
+                        );
+                    }
+                }
+            } else if json_out {
                 println!(
                     "{}",
                     serde_json::to_string_pretty(&serde_json::json!({
                         "dispatch_complexity": "O(1)",
                         "meta": loaded.hub.meta,
                         "slots": loaded.hub.slots,
+                        "profiles": loaded.hub.profile_boards,
                     }))?
                 );
             } else {
@@ -725,11 +814,15 @@ async fn async_main() -> Result<()> {
             model,
             secondary,
             secondary_model,
+            profile,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
                 return Err(anyhow!("registry has {} validation errors", report.errors.len()));
             }
+            let active_profile = GoalProfile::parse_str(&profile).ok_or_else(|| {
+                anyhow!("unknown profile '{profile}' (expected balanced | max-iq | fast-agent | coding-agent | low-vram)")
+            })?;
             let (u_url, u_mod, s_url, s_mod) = if upstream.eq_ignore_ascii_case("mock") {
                 let p_name = model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
                 let s_name = secondary_model.unwrap_or_else(|| "Qwen4-35B-A3B-Mock".into());
@@ -749,18 +842,32 @@ async fn async_main() -> Result<()> {
                 s_url.map(|u| UpstreamEndpoint { base_url: u, model: s_mod, api_key: None }),
             )?;
             let hw = detect_local_hardware();
-            let rig = build_rig_snapshot(&loaded, &client, &hw, &ComputeTier::TwoToThreeX, &HashMap::new()).await;
+            let rig = build_rig_snapshot_with_profile(
+                &loaded,
+                &client,
+                &hw,
+                &active_profile,
+                &active_profile.default_tier(),
+                &HashMap::new(),
+            )
+            .await;
             let stack = compose_model_stack(&loaded, &rig);
             if json_out {
                 println!(
                     "{}",
                     serde_json::to_string_pretty(&serde_json::json!({
+                        "profile": active_profile.slug(),
                         "rig": rig,
                         "stack": stack,
                     }))?
                 );
             } else {
-                println!("LocalDyno 5-Layer Composed Stack for {} ({}):", stack.model_id, stack.engine);
+                println!(
+                    "LocalDyno 5-Layer Composed Stack for {} ({}) [Profile: {}]:",
+                    stack.model_id,
+                    stack.engine,
+                    active_profile.label()
+                );
                 println!("Summary: {}\n", stack.cross_check_summary);
                 println!("[LIVE IN PROXY — executed automatically by `localdyno serve`]");
                 for r in &stack.live_proxy_layers {
@@ -787,6 +894,7 @@ async fn async_main() -> Result<()> {
             secondary_model,
             api_key,
             bind,
+            profile,
             default_strategy,
             default_tier,
             hub_url,
@@ -803,6 +911,9 @@ async fn async_main() -> Result<()> {
                 }
                 return Err(anyhow!("registry validation failed"));
             }
+            let active_profile = GoalProfile::parse_str(&profile).ok_or_else(|| {
+                anyhow!("unknown profile '{profile}' (expected balanced | max-iq | fast-agent | coding-agent | low-vram)")
+            })?;
             let (resolved_upstream, resolved_model, resolved_secondary, resolved_sec_model) =
                 if upstream.eq_ignore_ascii_case("mock") {
                     let pri_name = model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
@@ -833,15 +944,24 @@ async fn async_main() -> Result<()> {
                     api_key,
                 }),
             )?;
-            let tier = parse_tier(&default_tier).unwrap_or(ComputeTier::TwoToThreeX);
+            let tier = default_tier
+                .as_deref()
+                .and_then(parse_tier)
+                .unwrap_or_else(|| active_profile.default_tier());
             let mut state = ProxyState::new(
                 Arc::new(loaded),
                 Arc::new(client),
                 default_strategy,
                 tier,
             );
+            state.active_profile = active_profile.clone();
             state.hub_url = hub_url.clone();
             state.auto_crunch_armed = auto_crunch;
+            println!(
+                "LocalDyno Goal Profile active: {} ({})",
+                active_profile.label(),
+                active_profile.slug()
+            );
 
             // Optional zero-interference idle GPU `--auto-crunch` worker
             if auto_crunch {
@@ -853,16 +973,36 @@ async fn async_main() -> Result<()> {
                     ticker.tick().await;
                     loop {
                         ticker.tick().await;
-                        let now_ms = chrono::Utc::now().timestamp_millis().max(0) as u64;
-                        let last_ms = c_state.last_user_req_ms.load(Ordering::Relaxed);
-                        if now_ms.saturating_sub(last_ms) < crunch_idle_secs * 1000 {
+                        // Hard guard 1 + 2: check GPU utilization before taking the crunch slot lock
+                        let has_nvidia = c_state.hardware.detection_source == "nvidia-smi"
+                            && c_state.hardware.gpu_count > 0;
+                        let (gpu_idle, gpu_reason) = is_gpu_idle_for_crunch(25, has_nvidia);
+                        if !gpu_idle {
+                            tracing::debug!("Skipping --auto-crunch cycle: {gpu_reason}");
                             continue;
                         }
-                        if c_state.active_crunch_cancel.read().await.is_some() {
-                            continue;
-                        }
+                        // Atomic TOCTOU-free admission under write lock: re-check active foreground count,
+                        // idle deadline, and slot vacancy before registering the background cancellation token!
+                        let tok = {
+                            let mut slot = c_state.active_crunch_cancel.write().await;
+                            if slot.is_some() {
+                                continue;
+                            }
+                            if c_state.active_foreground_requests.load(Ordering::Acquire) > 0 {
+                                continue;
+                            }
+                            let now_ms = chrono::Utc::now().timestamp_millis().max(0) as u64;
+                            let last_ms = c_state.last_user_req_ms.load(Ordering::Relaxed);
+                            if now_ms.saturating_sub(last_ms) < crunch_idle_secs * 1000 {
+                                continue;
+                            }
+                            let t = CancellationToken::new();
+                            *slot = Some(t.clone());
+                            t
+                        };
                         let reg = c_state.registry.read().await.clone();
                         if reg.hub.bounties.is_empty() {
+                            *c_state.active_crunch_cancel.write().await = None;
                             continue;
                         }
                         let cfg = LabConfig {
@@ -885,8 +1025,6 @@ async fn async_main() -> Result<()> {
                             max_tokens: DEFAULT_LAB_MAX_TOKENS,
                             out_dir: root_dir.join("local_runs").join("crunch"),
                         };
-                        let tok = CancellationToken::new();
-                        *c_state.active_crunch_cancel.write().await = Some(tok.clone());
                         if let Ok(rep) = run_bounty_crunch(&reg, &cfg, None, crunch_max_jobs, Some(tok)).await {
                             tracing::info!(
                                 "LocalDyno idle --auto-crunch finished {} bounty job(s) ({} wins/repros -> {})",
@@ -995,7 +1133,10 @@ async fn async_main() -> Result<()> {
                     println!("{}", serde_json::to_string_pretty(&serde_json::json!({ "screen_only": quick, "runs": rows }))?);
                 } else {
                     if quick {
-                        println!("\n=== SCREEN ONLY — NOT A RECEIPT (quick n<=4 viability check; run without --quick for a PR-ready receipt) ===");
+                        println!(
+                            "\n=== SCREEN ONLY — NOT A RECEIPT (quick n<={} viability check; run without --quick for a PR-ready receipt) ===",
+                            localdyno::lab::QUICK_SCREEN_ITEMS
+                        );
                     } else {
                         println!("\nLocalDyno Reproduction Dyno Sheet ({} runs):", results.len());
                     }
@@ -1403,6 +1544,144 @@ async fn async_main() -> Result<()> {
                 }
             }
         }
+
+        Commands::Missions {
+            profile,
+            model,
+            domain,
+            limit,
+        } => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            if !report.is_ok() {
+                return Err(anyhow!("registry has {} validation errors", report.errors.len()));
+            }
+            let active_profile = GoalProfile::parse_str(&profile).ok_or_else(|| {
+                anyhow!("unknown profile '{profile}' (expected balanced | max-iq | fast-agent | coding-agent | low-vram)")
+            })?;
+            let frontier = loaded
+                .hub
+                .research_frontier
+                .as_ref()
+                .ok_or_else(|| anyhow!("research frontier unavailable"))?;
+            let missions = build_agent_missions(
+                &loaded.hub.strategies,
+                &loaded.hub.profile_boards,
+                frontier,
+                &loaded.hub.scout_intake,
+                &active_profile,
+                model.as_deref(),
+                domain.as_deref(),
+                limit,
+            );
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "profile": active_profile.slug(),
+                        "model": model,
+                        "total": missions.len(),
+                        "missions": missions,
+                    }))?
+                );
+            } else {
+                println!(
+                    "LocalDyno Prioritized Agent Missions [Profile: {} · {} shown]:\n",
+                    active_profile.label(),
+                    missions.len()
+                );
+                for (idx, m) in missions.iter().enumerate() {
+                    println!(
+                        "  #{} [score={:.0} · ~{}m · {:?}] ({}) — {}\n      Why:   {}\n      Quick: {}",
+                        idx + 1,
+                        m.priority_score,
+                        m.est_gpu_mins,
+                        m.kind,
+                        m.domain,
+                        m.title,
+                        m.decision_unblocked,
+                        m.quick_screen_command
+                    );
+                }
+            }
+        }
+
+        Commands::Frontier {
+            profile,
+            domain,
+            model,
+            wild_prompt,
+        } => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            if !report.is_ok() {
+                return Err(anyhow!("registry has {} validation errors", report.errors.len()));
+            }
+            let active_profile = GoalProfile::parse_str(&profile).ok_or_else(|| {
+                anyhow!("unknown profile '{profile}' (expected balanced | max-iq | fast-agent | coding-agent | low-vram)")
+            })?;
+            let frontier = loaded
+                .hub
+                .research_frontier
+                .as_ref()
+                .ok_or_else(|| anyhow!("research frontier unavailable"))?;
+            let prompt_md = render_wild_ideation_prompt(
+                frontier,
+                domain.as_deref(),
+                &active_profile,
+                model.as_deref(),
+            );
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "profile": active_profile.slug(),
+                        "domain": domain,
+                        "wild_prompt": prompt_md,
+                        "frontier": frontier,
+                    }))?
+                );
+            } else if wild_prompt {
+                println!("{prompt_md}");
+            } else {
+                println!(
+                    "LocalDyno Cross-LLM Research Frontier [Profile: {}]\n  Cross-LLM verified Champions (>=2 families): {} | Single-family Champions needing transfer: {}\n",
+                    active_profile.label(),
+                    frontier.cross_llm_verified_count,
+                    frontier.single_family_champions_count
+                );
+                println!("== Deterministic Oracle Headroom (Zero-LLM) ==");
+                for h in frontier.oracle_headroom.iter().take(6) {
+                    println!(
+                        "  {:<15} | {:<24} | best={:.1}% ({}) vs union={:.1}% -> +{:.1} pp [{}]",
+                        h.domain,
+                        h.dataset_id,
+                        h.best_single_acc * 100.0,
+                        h.best_single_strategy_id,
+                        h.union_oracle_acc * 100.0,
+                        h.headroom_pp,
+                        h.diagnosis
+                    );
+                }
+                println!("\n== Top Uncorrelated Error Pairs (Stack & Zombie Radar) ==");
+                for c in frontier.error_correlations.iter().take(6) {
+                    println!(
+                        "  {:<15} | {} + {} | phi={:+.2} | +{:.1} pp union ({}/{} saves){}",
+                        c.domain,
+                        c.strategy_a,
+                        c.strategy_b,
+                        c.error_correlation,
+                        c.union_lift_pp,
+                        c.a_saves_b,
+                        c.b_saves_a,
+                        if c.both_killed { " [ZOMBIE]" } else { "" }
+                    );
+                }
+                println!("\n== Open Constraint Cards ==");
+                for card in &frontier.constraint_cards {
+                    println!("  [{}] {} ({})", card.id, card.title, card.target_domain);
+                }
+                println!("\nRun `localdyno frontier --wild-prompt` to print the full ready-to-paste Cross-LLM Contrarian Agent Prompt.");
+            }
+        }
     }
 
     Ok(())
@@ -1577,6 +1856,42 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         .await?;
     if stack_live["live_proxy_layers"].as_array().map(|a| a.len()).unwrap_or(0) == 0 {
         return Err(anyhow!("GET /dyno/stack returned 0 live_proxy_layers"));
+    }
+    let profiles_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/profiles"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if profiles_live["profiles"].as_array().map(|a| a.len()).unwrap_or(0) < 5 {
+        return Err(anyhow!("GET /dyno/profiles expected 5 Goal Profiles"));
+    }
+    let models_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/models"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if models_live["models"].as_array().map(|a| a.len()).unwrap_or(0) == 0 {
+        return Err(anyhow!("GET /dyno/models returned 0 Model Dyno Sheets"));
+    }
+    let missions_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/missions?profile=fast-agent"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if missions_live["missions"].as_array().map(|a| a.len()).unwrap_or(0) == 0 {
+        return Err(anyhow!("GET /dyno/missions returned 0 agent missions"));
+    }
+    let frontier_live: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/frontier"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if frontier_live["wild_prompt"].as_str().unwrap_or("").is_empty() {
+        return Err(anyhow!("GET /dyno/frontier returned empty wild_prompt"));
     }
     let sync_live: serde_json::Value = http
         .post(format!("http://{proxy_addr}/dyno/sync"))

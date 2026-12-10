@@ -1,6 +1,6 @@
 use crate::openai::UpstreamClient;
 use crate::registry::LoadedRegistry;
-use crate::schema::{ComputeTier, Layer, ModelClass, SlotKey, TaskDomain};
+use crate::schema::{ComputeTier, GoalProfile, ModelClass, TaskDomain};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::process::Command;
@@ -64,6 +64,8 @@ pub struct StrategyOption {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RigSnapshot {
     pub live_proxy: bool,
+    #[serde(default)]
+    pub active_profile: GoalProfile,
     pub default_tier: ComputeTier,
     pub hardware: HardwareProfile,
     pub primary: UpstreamProbeInfo,
@@ -71,6 +73,63 @@ pub struct RigSnapshot {
     pub effective_model_class: ModelClass,
     pub dual_rig_active: bool,
     pub pairings: Vec<DomainPairingRow>,
+}
+
+/// Checks via lightweight read-only `nvidia-smi` whether local GPU compute utilization is idle enough
+/// for `--auto-crunch` (prevents background crunching from colliding with games or parallel lab sweeps).
+/// Fails CLOSED if NVIDIA GPUs were detected and telemetry fails or returns `N/A`; preserves CPU/mock rigs.
+pub fn is_gpu_idle_for_crunch(max_util_pct: u32, has_nvidia_gpu: bool) -> (bool, String) {
+    if !has_nvidia_gpu {
+        return (true, "cpu-or-mock-rig".into());
+    }
+    let Ok(out) = Command::new("nvidia-smi")
+        .args([
+            "--query-gpu=index,utilization.gpu,memory.used,memory.total",
+            "--format=csv,noheader,nounits",
+        ])
+        .output()
+    else {
+        return (false, "nvidia-smi-exec-failed-on-nvidia-rig".into());
+    };
+    if !out.status.success() {
+        return (false, "nvidia-smi-non-zero-exit-on-nvidia-rig".into());
+    }
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let mut peak_util = 0u32;
+    let mut parsed_rows = 0usize;
+    for line in stdout.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let parts: Vec<&str> = trimmed.split(',').map(|s| s.trim()).collect();
+        if parts.len() < 2 {
+            return (false, "nvidia-smi-malformed-row".into());
+        }
+        let Ok(util) = parts[1].parse::<u32>() else {
+            return (
+                false,
+                format!("gpu-{} unreadable utilization '{}'", parts[0], parts[1]),
+            );
+        };
+        parsed_rows += 1;
+        if util > peak_util {
+            peak_util = util;
+        }
+        if util >= max_util_pct {
+            return (
+                false,
+                format!(
+                    "gpu-{} busy at {}% compute utilization (threshold {}%)",
+                    parts[0], util, max_util_pct
+                ),
+            );
+        }
+    }
+    if parsed_rows == 0 {
+        return (false, "nvidia-smi-empty-output-on-nvidia-rig".into());
+    }
+    (true, format!("idle (peak gpu util {}%)", peak_util))
 }
 
 /// Auto-detects local GPU / silicon hardware without interfering with running GPU workloads.
@@ -191,11 +250,31 @@ pub fn guess_engine_from_url_and_models(url: &str, models: &[String]) -> String 
 }
 
 /// Probes primary (and optional secondary) upstream endpoints and computes the exact
-/// live 4-axis pairing matrix for every task domain.
+/// live 4-axis pairing matrix for every task domain under the default Balanced profile.
 pub async fn build_rig_snapshot(
     registry: &LoadedRegistry,
     upstream: &UpstreamClient,
     hardware: &HardwareProfile,
+    default_tier: &ComputeTier,
+    overrides: &HashMap<TaskDomain, String>,
+) -> RigSnapshot {
+    build_rig_snapshot_with_profile(
+        registry,
+        upstream,
+        hardware,
+        &GoalProfile::Balanced,
+        default_tier,
+        overrides,
+    )
+    .await
+}
+
+/// Profile-aware live rig probe & pairing matrix computation.
+pub async fn build_rig_snapshot_with_profile(
+    registry: &LoadedRegistry,
+    upstream: &UpstreamClient,
+    hardware: &HardwareProfile,
+    profile: &GoalProfile,
     default_tier: &ComputeTier,
     overrides: &HashMap<TaskDomain, String>,
 ) -> RigSnapshot {
@@ -237,47 +316,37 @@ pub async fn build_rig_snapshot(
             default_tier.clone()
         };
 
-        let (resolved, match_reason) = if let Some(ref pid) = pinned {
+        let (resolved_owned, match_reason) = if let Some(ref pid) = pinned {
             if pid == "passthrough" {
                 (None, "pinned_passthrough".to_string())
             } else {
                 (
-                    registry.manifests.get(pid),
+                    registry.manifests.get(pid).cloned(),
                     "pinned_override".to_string(),
                 )
             }
-        } else {
-            let exact_slot = SlotKey {
-                layer: Layer::ProxyDag,
-                model_class: effective_model_class.clone(),
-                task_domain: dom.clone(),
-                compute_tier: eff_tier.clone(),
-            }
-            .canonical_id();
-            if let Some(m) = registry.slot_champions.get(&exact_slot) {
-                let reason = if dual_rig_active {
-                    "dual_rig_champion"
-                } else {
-                    "exact_model_class_champion"
-                };
-                (Some(m), reason.to_string())
+        } else if let Some(m) = registry.resolve_strategy_for_profile(
+            profile,
+            None,
+            Some(&dom),
+            Some(&eff_tier),
+            Some(&effective_model_class),
+        ) {
+            let reason = if dual_rig_active && dom == TaskDomain::OlympiadMath {
+                "dual_rig_champion".to_string()
             } else {
-                let univ_slot = SlotKey {
-                    layer: Layer::ProxyDag,
-                    model_class: ModelClass::Universal,
-                    task_domain: dom.clone(),
-                    compute_tier: default_tier.clone(),
-                }
-                .canonical_id();
-                if let Some(m) = registry.slot_champions.get(&univ_slot) {
-                    (Some(m), "universal_champion".to_string())
-                } else if let Some(m) = registry.domain_default_champions.get(&dom) {
-                    (Some(m), "domain_champion_fallback".to_string())
-                } else {
-                    (None, "passthrough_no_champion".to_string())
-                }
-            }
+                format!("profile_{}_champion", profile.slug().replace('-', "_"))
+            };
+            (Some(m), reason)
+        } else {
+            let reason = if matches!(profile, GoalProfile::FastAgent | GoalProfile::LowVram) {
+                format!("passthrough_{}_guardrail", profile.slug().replace('-', "_"))
+            } else {
+                "passthrough_no_champion".to_string()
+            };
+            (None, reason)
         };
+        let resolved = resolved_owned.as_ref();
 
         let summary = resolved.and_then(|m| registry.hub.strategies.iter().find(|s| s.id == m.id));
         let verified_on_active_model = summary
@@ -321,6 +390,7 @@ pub async fn build_rig_snapshot(
 
     RigSnapshot {
         live_proxy: true,
+        active_profile: profile.clone(),
         default_tier: default_tier.clone(),
         hardware: hardware.clone(),
         primary,

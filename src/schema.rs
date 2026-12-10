@@ -107,6 +107,142 @@ impl fmt::Display for ComputeTier {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GoalProfile {
+    /// All-around default: best verified capability gain per unit cost under sensible latency/token caps.
+    Balanced,
+    /// Hard math, science, and deep reasoning: maximizes paired accuracy lower bound across heavier compute tiers.
+    MaxIq,
+    /// Always-on autonomous & tool-calling agents: strict latency/token ceilings, timing required, tool-ready speed first.
+    FastAgent,
+    /// Preset view tuned for autonomous coding loops (`hard_coding`, `tool_calling`, concise anti-spiral).
+    CodingAgent,
+    /// Preset view tuned for tight VRAM / single-card rigs (`quant_recipe`, `zero_extra_flops`, `single_low`).
+    LowVram,
+}
+
+impl Default for GoalProfile {
+    fn default() -> Self {
+        GoalProfile::Balanced
+    }
+}
+
+impl GoalProfile {
+    pub fn all() -> [GoalProfile; 5] {
+        [
+            GoalProfile::Balanced,
+            GoalProfile::MaxIq,
+            GoalProfile::FastAgent,
+            GoalProfile::CodingAgent,
+            GoalProfile::LowVram,
+        ]
+    }
+
+    pub fn parse_str(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "balanced" | "all" | "all-around" | "default" => Some(GoalProfile::Balanced),
+            "max-iq" | "max_iq" | "maxiq" | "iq" | "math" | "science" => Some(GoalProfile::MaxIq),
+            "fast-agent" | "fast_agent" | "fastagent" | "fast" | "agent" | "speed" => {
+                Some(GoalProfile::FastAgent)
+            }
+            "coding-agent" | "coding_agent" | "codingagent" | "coding" | "code" => {
+                Some(GoalProfile::CodingAgent)
+            }
+            "low-vram" | "low_vram" | "lowvram" | "vram" | "compact" => Some(GoalProfile::LowVram),
+            _ => None,
+        }
+    }
+
+    pub fn slug(&self) -> &'static str {
+        match self {
+            GoalProfile::Balanced => "balanced",
+            GoalProfile::MaxIq => "max-iq",
+            GoalProfile::FastAgent => "fast-agent",
+            GoalProfile::CodingAgent => "coding-agent",
+            GoalProfile::LowVram => "low-vram",
+        }
+    }
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            GoalProfile::Balanced => "Balanced (All-Around)",
+            GoalProfile::MaxIq => "Max IQ (Math & Science)",
+            GoalProfile::FastAgent => "Fast Agent (Speed + Tools)",
+            GoalProfile::CodingAgent => "Coding Agent (Dev Loops)",
+            GoalProfile::LowVram => "Low VRAM (Zero-FLOP + Quant)",
+        }
+    }
+
+    pub fn tagline(&self) -> &'static str {
+        match self {
+            GoalProfile::Balanced => {
+                "Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps."
+            }
+            GoalProfile::MaxIq => {
+                "Hard math & science tune: maximizes paired accuracy lower bound across heavy & dual-rig tiers."
+            }
+            GoalProfile::FastAgent => {
+                "Autonomous tool-calling tune: strict <= 1.25x wall & <= 1.15x token ceilings; requires measured timing."
+            }
+            GoalProfile::CodingAgent => {
+                "Preset view for coding agents: prioritizes sandbox-verified code wins, tool checks, and anti-spiral speed."
+            }
+            GoalProfile::LowVram => {
+                "Preset view for tight VRAM rigs: prioritizes KV/weight quant recipes and zero-extra-FLOP single-pass wins."
+            }
+        }
+    }
+
+    pub fn is_core_ranking(&self) -> bool {
+        matches!(
+            self,
+            GoalProfile::Balanced | GoalProfile::MaxIq | GoalProfile::FastAgent
+        )
+    }
+
+    pub fn default_tier(&self) -> ComputeTier {
+        match self {
+            GoalProfile::Balanced => ComputeTier::TwoToThreeX,
+            GoalProfile::MaxIq => ComputeTier::MultiCallHeavy,
+            GoalProfile::FastAgent => ComputeTier::SingleLow,
+            GoalProfile::CodingAgent => ComputeTier::TwoToThreeX,
+            GoalProfile::LowVram => ComputeTier::ZeroExtraFlops,
+        }
+    }
+
+    pub fn max_tok_ratio(&self) -> Option<f64> {
+        match self {
+            GoalProfile::Balanced => Some(2.50),
+            GoalProfile::MaxIq => None,
+            GoalProfile::FastAgent => Some(1.15),
+            GoalProfile::CodingAgent => Some(2.50),
+            GoalProfile::LowVram => Some(1.15),
+        }
+    }
+
+    pub fn max_wall_ratio(&self) -> Option<f64> {
+        match self {
+            GoalProfile::Balanced => Some(2.50),
+            GoalProfile::MaxIq => None,
+            GoalProfile::FastAgent => Some(1.25),
+            GoalProfile::CodingAgent => Some(2.50),
+            GoalProfile::LowVram => Some(1.50),
+        }
+    }
+
+    /// True when proxy_dag strategies MUST carry measured wall-clock timing to be ranked (never impute 0ms!).
+    pub fn requires_wall_timing_for_proxy(&self) -> bool {
+        matches!(self, GoalProfile::FastAgent)
+    }
+}
+
+impl fmt::Display for GoalProfile {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.slug())
+    }
+}
+
 /// 4-axis slot key used for O(1) King-of-the-Hill Champion lookup at proxy runtime.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct SlotKey {
@@ -548,6 +684,12 @@ pub struct PairedItem {
     pub baseline_ms: u64,
     #[serde(default)]
     pub candidate_ms: u64,
+    /// Optional time from proxy ingress until a complete, schema-valid tool call is ready to dispatch (ms).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_ready_ms: Option<u64>,
+    /// Optional time-to-first-token (TTFT) measured on streaming execution (ms).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ttft_ms: Option<u64>,
     /// True when the grader itself could not run for either arm (missing interpreter, broken sandbox helper).
     /// Such items stay in the denominator but never count as a model pass, fail, or flip.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -578,12 +720,13 @@ impl Default for VerificationLevel {
 }
 
 /// Canonical `(kind, unit)` pairs accepted for `TypedMeasurement`.
-pub const MEASUREMENT_KINDS: [(&str, &str); 6] = [
+pub const MEASUREMENT_KINDS: [(&str, &str); 7] = [
     ("kv_bitwidth_bpw", "bpw"),
     ("weight_bitwidth_bpw", "bpw"),
     ("kl_divergence", "kld"),
     ("throughput_tok_s", "tok/s"),
     ("ttft_ms", "ms"),
+    ("tool_ready_ms", "ms"),
     ("speedup_pct", "%"),
 ];
 
@@ -761,6 +904,36 @@ pub struct ComputedReceiptStats {
     /// Bonferroni upper bound `min(1, mcnemar_p * sweep_trials_count)` when the receipt came from a sweep.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub multiplicity_adjusted_p: Option<f64>,
+    /// Human-readable comparator label derived strictly from `benchmark.baseline_arm` / `parent_comparator`
+    /// (e.g., `"Stock"` vs. `"WILD-P1"` — never mislabels non-stock baselines as Stock!).
+    #[serde(default = "default_baseline_label")]
+    pub baseline_label: String,
+    /// True only when real positive wall-clock timing was recorded (missing `0ms` fields are NEVER treated as fast!).
+    #[serde(default)]
+    pub has_wall_timing: bool,
+    /// True only when positive completion token counts exist for both baseline and candidate arms.
+    #[serde(default)]
+    pub has_token_telemetry: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avg_baseline_ms: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avg_candidate_ms: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wall_ratio: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avg_tool_ready_ms: Option<f64>,
+    /// Honest 90% paired confidence interval on `delta_pp` (lower bound = conservative ranking floor).
+    #[serde(default)]
+    pub paired_delta_ci90_low: f64,
+    #[serde(default)]
+    pub paired_delta_ci90_high: f64,
+    /// True when sample size (`n < 20`) or discordant flips (`n01 + n10 < 4` or `mcnemar_p > 0.10`) are underpowered.
+    #[serde(default)]
+    pub is_underpowered: bool,
+}
+
+fn default_baseline_label() -> String {
+    "Stock".to_string()
 }
 
 fn default_cost_unit() -> String {
@@ -967,8 +1140,10 @@ pub fn receipt_v1_json_schema() -> serde_json::Value {
                         "candidate_tok": { "type": "integer" },
                         "baseline_trunc": { "type": "boolean" },
                         "candidate_trunc": { "type": "boolean" },
-                        "baseline_ms": { "type": "integer" },
-                        "candidate_ms": { "type": "integer" },
+                        "baseline_ms": { "type": "integer", "minimum": 0 },
+                        "candidate_ms": { "type": "integer", "minimum": 0 },
+                        "tool_ready_ms": { "type": ["integer", "null"], "minimum": 0, "description": "Optional elapsed ms until a schema-valid tool call is ready for dispatch." },
+                        "ttft_ms": { "type": ["integer", "null"], "minimum": 0, "description": "Optional streaming time-to-first-token (ms)." },
                         "infra_error": { "type": "boolean", "description": "Grader could not run for this item (setup error, not a model failure)." },
                         "infra_error_detail": { "type": "string" }
                     }

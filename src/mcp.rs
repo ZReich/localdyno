@@ -1,4 +1,5 @@
 use crate::composer::compose_model_stack;
+use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{
     run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig,
     DEFAULT_LAB_MAX_TOKENS,
@@ -7,8 +8,10 @@ use crate::mock_server::start_mock_openai_server;
 use crate::openai::{UpstreamClient, UpstreamEndpoint};
 use crate::proxy::parse_domain;
 use crate::registry::validate_and_load;
-use crate::rig::{build_rig_snapshot, detect_local_hardware};
-use crate::schema::{receipt_v1_json_schema, strategy_v1_json_schema, ComputeTier, TaskDomain};
+use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware};
+use crate::schema::{
+    receipt_v1_json_schema, strategy_v1_json_schema, GoalProfile, TaskDomain,
+};
 use crate::sync::{audit_submission, execute_cli_submit, sync_registry};
 use anyhow::Result;
 use serde_json::{json, Value};
@@ -191,7 +194,8 @@ fn tool_definitions() -> Value {
                     "upstream": { "type": "string", "description": "Primary OpenAI-compatible URL (e.g. http://127.0.0.1:8890/v1) or 'mock'" },
                     "model": { "type": "string", "description": "Optional model override" },
                     "secondary": { "type": "string", "description": "Optional secondary rig URL for dual-rig strategies (e.g. WILD-I1)" },
-                    "secondary_model": { "type": "string" }
+                    "secondary_model": { "type": "string" },
+                    "profile": { "type": "string", "enum": ["balanced", "max-iq", "fast-agent", "coding-agent", "low-vram"], "description": "Goal profile tune (default: balanced)" }
                 },
                 "required": ["upstream"]
             }
@@ -324,6 +328,31 @@ fn tool_definitions() -> Value {
                     "out_dir": { "type": "string", "description": "Output directory for draft YAML (default local_runs/drafts)" }
                 }
             }
+        },
+        {
+            "name": "localdyno_next_mission",
+            "description": "Return the highest-impact, prompt-injection-safe research mission queue tailored to the user's connected model, GPU, and Goal Profile (`balanced` | `max-iq` | `fast-agent` | `coding-agent` | `low-vram`). Ranks missing fast-agent timing repros, cross-LLM transfer gaps, error-correlated stacks/zombies, and wild frontier challenges.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "profile": { "type": "string", "description": "Goal profile (default: balanced)" },
+                    "model": { "type": "string", "description": "Optional loaded local model ID" },
+                    "domain": { "type": "string", "description": "Optional task domain filter" },
+                    "limit": { "type": "integer", "description": "Max missions to return (default 8)" }
+                }
+            }
+        },
+        {
+            "name": "localdyno_research_frontier",
+            "description": "Compute deterministic Cross-LLM Research Frontier data (Oracle Headroom per dataset, Pairwise Error-Correlation Matrix for stack/zombie synergy, Cold Slots, Graveyard Changed-Condition Digest, DAG Topology Hashes) plus a ready-to-use Contrarian Wild-Ideation Agent Prompt.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "profile": { "type": "string", "description": "Goal profile lens (default: balanced)" },
+                    "domain": { "type": "string", "description": "Optional task domain focus" },
+                    "model": { "type": "string", "description": "Optional connected model hint" }
+                }
+            }
         }
     ])
 }
@@ -372,9 +401,22 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 s_url.map(|u| UpstreamEndpoint { base_url: u, model: s_mod, api_key: None }),
             )?;
             let hw = detect_local_hardware();
-            let rig = build_rig_snapshot(&loaded, &client, &hw, &ComputeTier::TwoToThreeX, &HashMap::new()).await;
+            let profile = args
+                .get("profile")
+                .and_then(|v| v.as_str())
+                .and_then(GoalProfile::parse_str)
+                .unwrap_or(GoalProfile::Balanced);
+            let rig = build_rig_snapshot_with_profile(
+                &loaded,
+                &client,
+                &hw,
+                &profile,
+                &profile.default_tier(),
+                &HashMap::new(),
+            )
+            .await;
             let stack = compose_model_stack(&loaded, &rig);
-            Ok(json!({ "rig": rig, "stack": stack }))
+            Ok(json!({ "profile": profile.slug(), "rig": rig, "stack": stack }))
         }
 
         "localdyno_validate_submission" => {
@@ -643,6 +685,76 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             Ok(serde_json::to_value(rep)?)
         }
 
+        "localdyno_next_mission" => {
+            let (loaded, report) = validate_and_load(root)?;
+            if !report.is_ok() {
+                return Err(anyhow::anyhow!(
+                    "registry validation failed ({} error(s)): {}",
+                    report.errors.len(),
+                    report.errors.first().cloned().unwrap_or_default()
+                ));
+            }
+            let profile = args
+                .get("profile")
+                .and_then(|v| v.as_str())
+                .and_then(GoalProfile::parse_str)
+                .unwrap_or(GoalProfile::Balanced);
+            let model = args.get("model").and_then(|v| v.as_str());
+            let domain = args.get("domain").and_then(|v| v.as_str());
+            let limit = args.get("limit").and_then(|v| v.as_u64()).unwrap_or(8) as usize;
+            let frontier = loaded
+                .hub
+                .research_frontier
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("research frontier unavailable"))?;
+            let missions = build_agent_missions(
+                &loaded.hub.strategies,
+                &loaded.hub.profile_boards,
+                frontier,
+                &loaded.hub.scout_intake,
+                &profile,
+                model,
+                domain,
+                limit,
+            );
+            Ok(json!({
+                "profile": profile.slug(),
+                "top_mission": missions.first(),
+                "total": missions.len(),
+                "missions": missions,
+            }))
+        }
+
+        "localdyno_research_frontier" => {
+            let (loaded, report) = validate_and_load(root)?;
+            if !report.is_ok() {
+                return Err(anyhow::anyhow!(
+                    "registry validation failed ({} error(s)): {}",
+                    report.errors.len(),
+                    report.errors.first().cloned().unwrap_or_default()
+                ));
+            }
+            let profile = args
+                .get("profile")
+                .and_then(|v| v.as_str())
+                .and_then(GoalProfile::parse_str)
+                .unwrap_or(GoalProfile::Balanced);
+            let domain = args.get("domain").and_then(|v| v.as_str());
+            let model = args.get("model").and_then(|v| v.as_str());
+            let frontier = loaded
+                .hub
+                .research_frontier
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("research frontier unavailable"))?;
+            let wild_prompt = render_wild_ideation_prompt(frontier, domain, &profile, model);
+            Ok(json!({
+                "profile": profile.slug(),
+                "domain": domain,
+                "wild_prompt": wild_prompt,
+                "frontier": frontier,
+            }))
+        }
+
         _ => Err(anyhow::anyhow!("unknown MCP tool '{name}'")),
     }
 }
@@ -657,6 +769,6 @@ mod tests {
         let init = handle_mcp_request(root, "initialize", &json!({})).await.unwrap();
         assert_eq!(init["serverInfo"]["name"], "localdyno");
         let list = handle_mcp_request(root, "tools/list", &json!({})).await.unwrap();
-        assert_eq!(list["tools"].as_array().unwrap().len(), 11);
+        assert_eq!(list["tools"].as_array().unwrap().len(), 13);
     }
 }

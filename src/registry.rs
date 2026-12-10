@@ -1,9 +1,14 @@
 use crate::dag::synthesize_adhoc_stack_manifest;
+use crate::frontier::{
+    build_agent_missions, build_model_dyno_sheets, build_profile_boards, build_research_frontier,
+    check_profile_eligibility, dag_topology_hash, profile_score, AgentMission, ModelDynoSheet,
+    ProfileBoard, ResearchFrontier,
+};
 use crate::privacy;
 use crate::schema::{
     BountyItem, BountyKind, ComputedReceiptStats, ComputeTier, ContributorRef, DagOp, FrameCatalog,
-    Layer, LegacyCatalogEntry, ModelClass, Receipt, SlotKey, StackMode, StrategyManifest,
-    TaskDomain, TypedMeasurement, Verdict, VerificationLevel, MEASUREMENT_KINDS,
+    GoalProfile, Layer, LegacyCatalogEntry, ModelClass, Receipt, SlotKey, StackMode,
+    StrategyManifest, TaskDomain, TypedMeasurement, Verdict, VerificationLevel, MEASUREMENT_KINDS,
     RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
 };
 use crate::stats::{compute_receipt_stats, pareto_dominates};
@@ -48,6 +53,8 @@ pub struct StrategySummary {
     pub on_pareto_frontier: bool,
     pub reproduction_count: usize,
     pub receipt_count: usize,
+    #[serde(default)]
+    pub primary_n_items: usize,
     pub total_items_tested: usize,
     pub best_acc: Option<f64>,
     pub best_baseline_acc: Option<f64>,
@@ -66,6 +73,22 @@ pub struct StrategySummary {
     /// True when every receipt reuses its sweep-selection items: such a strategy cannot dethrone a confirmed Champion.
     #[serde(default)]
     pub provisional: bool,
+    /// Exact named comparator of the primary receipt (`"Stock"`, `"WILD-P1"`, etc.).
+    #[serde(default = "default_baseline_label_summary")]
+    pub best_baseline_label: String,
+    /// Wall-clock latency ratio (`candidate_ms / baseline_ms`) ONLY when actually measured (`None` = untimed, renders `—`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub best_wall_ratio: Option<f64>,
+    #[serde(default)]
+    pub has_token_telemetry: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub best_ci90_low: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub best_ci90_high: Option<f64>,
+    #[serde(default)]
+    pub underpowered: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dag_topology_hash: Option<String>,
     pub models_tested: Vec<String>,
     pub receipts: Vec<VerifiedReceiptRecord>,
     pub manifest: StrategyManifest,
@@ -73,6 +96,10 @@ pub struct StrategySummary {
 
 fn default_cost_unit() -> String {
     "tok".to_string()
+}
+
+fn default_baseline_label_summary() -> String {
+    "Stock".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -150,6 +177,16 @@ pub struct HubIndex {
     pub bounties: Vec<BountyItem>,
     #[serde(default)]
     pub scout_intake: Vec<crate::scout::ScoutLead>,
+    #[serde(default)]
+    pub profile_boards: Vec<ProfileBoard>,
+    #[serde(default)]
+    pub model_dyno_sheets: Vec<ModelDynoSheet>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub research_frontier: Option<ResearchFrontier>,
+    #[serde(default)]
+    pub agent_missions: Vec<AgentMission>,
+    #[serde(default)]
+    pub missions_by_profile: BTreeMap<String, Vec<AgentMission>>,
     pub legacy_catalog: Vec<LegacyCatalogEntry>,
 }
 
@@ -587,6 +624,37 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
     // Load quarantined community scout leads (`registry/scout_intake.json`) if present
     let scout_intake = crate::scout::load_scout_intake(root);
 
+    // Pure-Rust Goal Profile Boards, Model Dyno Sheets, Research Frontier, and Safe Agent Missions
+    let profile_boards = build_profile_boards(&summaries);
+    let model_dyno_sheets = build_model_dyno_sheets(&summaries, &profile_boards);
+    let research_frontier = build_research_frontier(&summaries, &manifests, &profile_boards);
+    let agent_missions = build_agent_missions(
+        &summaries,
+        &profile_boards,
+        &research_frontier,
+        &scout_intake,
+        &GoalProfile::Balanced,
+        None,
+        None,
+        24,
+    );
+    let mut missions_by_profile: BTreeMap<String, Vec<AgentMission>> = BTreeMap::new();
+    for prof in GoalProfile::all() {
+        missions_by_profile.insert(
+            prof.slug().to_string(),
+            build_agent_missions(
+                &summaries,
+                &profile_boards,
+                &research_frontier,
+                &scout_intake,
+                &prof,
+                None,
+                None,
+                14,
+            ),
+        );
+    }
+
     let total_receipts: usize = summaries.iter().map(|s| s.receipt_count).sum();
     let total_paired_items: usize = summaries.iter().map(|s| s.total_items_tested).sum();
     let active_champions = summaries.iter().filter(|s| s.is_champion).count();
@@ -634,6 +702,11 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
         evaluated_orgs,
         bounties,
         scout_intake,
+        profile_boards,
+        model_dyno_sheets,
+        research_frontier: Some(research_frontier),
+        agent_missions,
+        missions_by_profile,
         legacy_catalog,
     };
 
@@ -743,6 +816,98 @@ impl LoadedRegistry {
             .cloned()
     }
 
+    /// Profile-aware O(1) runtime strategy resolution honoring explicit tier/model_class AND hard
+    /// latency/token guardrails on EVERY automatic return path. Returns `None` (clean passthrough)
+    /// whenever no profile-eligible strategy exists.
+    pub fn resolve_strategy_for_profile(
+        &self,
+        profile: &GoalProfile,
+        explicit_id: Option<&str>,
+        domain: Option<&TaskDomain>,
+        tier: Option<&ComputeTier>,
+        model_class: Option<&ModelClass>,
+    ) -> Option<StrategyManifest> {
+        if explicit_id.is_some() {
+            return self.resolve_strategy_owned(explicit_id, domain, tier, model_class);
+        }
+        let is_eligible = |m: &StrategyManifest| -> bool {
+            self.hub
+                .strategies
+                .iter()
+                .find(|s| s.id == m.id)
+                .map(|s| check_profile_eligibility(profile, s).is_ok())
+                .unwrap_or(false)
+        };
+        // 1. Honor explicit tier + compatible model class FIRST among profile-eligible slot Champions
+        if let (Some(dom), Some(tr)) = (domain, tier) {
+            if let Some(mc) = model_class {
+                let exact = SlotKey {
+                    layer: Layer::ProxyDag,
+                    model_class: mc.clone(),
+                    task_domain: dom.clone(),
+                    compute_tier: tr.clone(),
+                }
+                .canonical_id();
+                if let Some(m) = self.slot_champions.get(&exact).filter(|m| is_eligible(m)) {
+                    return Some(m.clone());
+                }
+            }
+            let univ = SlotKey {
+                layer: Layer::ProxyDag,
+                model_class: ModelClass::Universal,
+                task_domain: dom.clone(),
+                compute_tier: tr.clone(),
+            }
+            .canonical_id();
+            if let Some(m) = self.slot_champions.get(&univ).filter(|m| is_eligible(m)) {
+                return Some(m.clone());
+            }
+            if let Some(m) = self
+                .domain_tier_champions
+                .get(&(dom.clone(), tr.clone()))
+                .filter(|m| is_eligible(m))
+            {
+                return Some(m.clone());
+            }
+        }
+        // 2. Domain Champion under this GoalProfile's precomputed Pareto board
+        if let Some(dom) = domain {
+            let dom_str = dom.to_string();
+            if let Some(board) = self.hub.profile_boards.iter().find(|b| &b.profile == profile) {
+                if let Some(pick) = board.domain_champions.get(&dom_str) {
+                    if let Some(m) = self.manifests.get(&pick.strategy_id) {
+                        if m.dag.is_some() && is_eligible(m) {
+                            return Some(m.clone());
+                        }
+                    }
+                }
+            }
+        }
+        // 3. No profile-eligible candidate -> clean passthrough (never violate profile caps!)
+        None
+    }
+
+    /// O(1) lookup for an active `sampling` Champion preset eligible under the selected GoalProfile.
+    pub fn resolve_sampling_champion_for_profile(
+        &self,
+        profile: &GoalProfile,
+        domain: Option<&TaskDomain>,
+    ) -> Option<&StrategyManifest> {
+        let cand = self.resolve_sampling_champion(domain)?;
+        let ok = self
+            .hub
+            .strategies
+            .iter()
+            .find(|s| s.id == cand.id)
+            .map(|s| check_profile_eligibility(profile, s).is_ok())
+            .unwrap_or(false);
+        if ok {
+            Some(cand)
+        } else {
+            None
+        }
+    }
+
     /// O(1) lookup for an active `sampling` Champion preset to layer underneath a live `proxy_dag`.
     pub fn resolve_sampling_champion(&self, domain: Option<&TaskDomain>) -> Option<&StrategyManifest> {
         if let Some(dom) = domain {
@@ -754,13 +919,9 @@ impl LoadedRegistry {
     }
 }
 
+/// Honest lower-bound Champion utility (replaces raw `acc*100` where +1 item at n=12 dominated large-N wins).
 fn champion_utility(s: &StrategySummary) -> f64 {
-    let acc = s.best_acc.unwrap_or(0.0) * 100.0;
-    let delta = s.best_delta_pp.unwrap_or(0.0);
-    let tok_penalty = (s.best_tok_ratio.unwrap_or(1.0) - 1.0).max(0.0) * 0.45;
-    let repro_bonus = (s.reproduction_count as f64) * 0.3;
-    let sample_bonus = ((s.total_items_tested as f64).ln_1p()) * 0.15;
-    acc + delta * 0.2 + repro_bonus + sample_bonus - tok_penalty
+    profile_score(&GoalProfile::Balanced, s)
 }
 
 fn verdict_rank(v: &Verdict) -> u8 {
@@ -882,6 +1043,7 @@ fn build_strategy_summary(
         on_pareto_frontier: false,
         reproduction_count,
         receipt_count: receipts.len(),
+        primary_n_items: primary.map(|r| r.computed.n_items).unwrap_or(0),
         total_items_tested,
         best_acc: primary.map(|r| r.computed.candidate_acc),
         best_baseline_acc: primary.map(|r| r.computed.baseline_acc),
@@ -898,6 +1060,17 @@ fn build_strategy_summary(
             .map(|r| r.computed.measurements.clone())
             .unwrap_or_default(),
         provisional,
+        best_baseline_label: primary
+            .map(|r| r.computed.baseline_label.clone())
+            .unwrap_or_else(default_baseline_label_summary),
+        best_wall_ratio: primary.and_then(|r| r.computed.wall_ratio),
+        has_token_telemetry: primary
+            .map(|r| r.computed.has_token_telemetry)
+            .unwrap_or(false),
+        best_ci90_low: primary.map(|r| r.computed.paired_delta_ci90_low),
+        best_ci90_high: primary.map(|r| r.computed.paired_delta_ci90_high),
+        underpowered: primary.map(|r| r.computed.is_underpowered).unwrap_or(false),
+        dag_topology_hash: dag_topology_hash(manifest),
         models_tested,
         receipts,
         manifest: manifest.clone(),

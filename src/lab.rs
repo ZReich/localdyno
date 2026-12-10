@@ -1,6 +1,7 @@
 use crate::dag::execute_strategy_dag_in_registry;
 use crate::evals::{
     default_pack_path, grade_item_outcome, load_eval_pack, preflight_eval_pack, EvalItem,
+    GraderKind,
 };
 use crate::openai::{ChatCompletionRequest, UpstreamClient, UpstreamEndpoint};
 use crate::registry::LoadedRegistry;
@@ -200,12 +201,16 @@ async fn resolve_model_name(client: &UpstreamClient, explicit: Option<&str>) -> 
     "unknown-local-model".to_string()
 }
 
+/// Standardized smoke-screen item cap for `--quick` runs across reproduce, stack-sweep, and crunch.
+pub const QUICK_SCREEN_ITEMS: usize = 12;
+
 async fn run_baseline_arm(
     root: &Path,
     client: &UpstreamClient,
     model: &str,
     items: &[EvalItem],
     max_tokens: u32,
+    cancel: Option<&CancellationToken>,
 ) -> Result<Vec<BaselineItemRun>> {
     let mut out = Vec::with_capacity(items.len());
     let params = CallParams {
@@ -216,18 +221,31 @@ async fn run_baseline_arm(
         seed: Some(42),
     };
     for item in items {
-        let res = client
-            .call_chat(
-                false,
-                Some(model),
-                item.messages.clone(),
-                &params,
-                None,
-                None,
-                None,
-                CancellationToken::new(),
-            )
-            .await?;
+        if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+            return Err(anyhow!("cancelled_by_foreground_traffic"));
+        }
+        let call_tok = cancel.cloned().unwrap_or_default();
+        let call_fut = client.call_chat(
+            false,
+            Some(model),
+            item.messages.clone(),
+            &params,
+            None,
+            None,
+            None,
+            call_tok,
+        );
+        let res = if let Some(tok) = cancel {
+            tokio::select! {
+                _ = tok.cancelled() => return Err(anyhow!("cancelled_by_foreground_traffic")),
+                r = call_fut => r?,
+            }
+        } else {
+            call_fut.await?
+        };
+        if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+            return Err(anyhow!("cancelled_by_foreground_traffic"));
+        }
         let grade = grade_item_outcome(root, item, &res.content);
         out.push(BaselineItemRun {
             id: item.id.clone(),
@@ -252,11 +270,15 @@ async fn run_strategy_on_slice(
     items: &[EvalItem],
     baseline: &[BaselineItemRun],
     max_tokens: u32,
+    cancel: Option<&CancellationToken>,
 ) -> Result<Vec<PairedItem>> {
     let frames = Arc::new(registry.frames.clone());
     let manifests = Arc::new(registry.manifests.clone());
     let mut paired = Vec::with_capacity(items.len());
     for (item, base) in items.iter().zip(baseline.iter()) {
+        if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+            return Err(anyhow!("cancelled_by_foreground_traffic"));
+        }
         let req = ChatCompletionRequest {
             model: model.to_string(),
             messages: item.messages.clone(),
@@ -270,20 +292,34 @@ async fn run_strategy_on_slice(
             tool_choice: None,
             extra: BTreeMap::new(),
         };
-        let res = execute_strategy_dag_in_registry(
+        let dag_fut = execute_strategy_dag_in_registry(
             manifest,
             frames.clone(),
             manifests.clone(),
             client.clone(),
             &req,
             0,
-        )
-        .await?;
+        );
+        let res = if let Some(tok) = cancel {
+            tokio::select! {
+                _ = tok.cancelled() => return Err(anyhow!("cancelled_by_foreground_traffic")),
+                r = dag_fut => r?,
+            }
+        } else {
+            dag_fut.await?
+        };
         let grade = grade_item_outcome(root, item, &res.content);
         let infra_error_detail = base
             .infra_error
             .clone()
             .or_else(|| grade.infra_detail().map(String::from));
+        let is_tool_case = matches!(item.grader, GraderKind::JsonSchemaFields)
+            || item.domain == "tool_calling";
+        let tool_ready_ms = if is_tool_case && grade.is_pass() && res.wall_ms > 0 {
+            Some(res.wall_ms)
+        } else {
+            None
+        };
         paired.push(PairedItem {
             id: item.id.clone(),
             domain: item.domain.clone(),
@@ -295,6 +331,8 @@ async fn run_strategy_on_slice(
             candidate_trunc: res.finish_reason == "length",
             baseline_ms: base.ms,
             candidate_ms: res.wall_ms,
+            tool_ready_ms,
+            ttft_ms: None,
             infra_error: infra_error_detail.is_some(),
             infra_error_detail,
         });
@@ -400,8 +438,8 @@ pub async fn run_reproduce_opts(
             .unwrap_or_else(|| default_pack_path(&registry.root, &manifest.slot.task_domain));
         if !cached_baselines.contains_key(&pack_path) {
             let mut items = load_checked_pack(&registry.root, &pack_path)?;
-            if quick_screen && items.len() > 4 {
-                items.truncate(4);
+            if quick_screen && items.len() > QUICK_SCREEN_ITEMS {
+                items.truncate(QUICK_SCREEN_ITEMS);
             }
             let base = run_baseline_arm(
                 &registry.root,
@@ -409,6 +447,7 @@ pub async fn run_reproduce_opts(
                 &model,
                 &items,
                 cfg.effective_max_tokens(),
+                None,
             )
             .await?;
             cached_baselines.insert(pack_path.clone(), (items, base));
@@ -423,6 +462,7 @@ pub async fn run_reproduce_opts(
             items,
             baseline,
             cfg.effective_max_tokens(),
+            None,
         )
         .await?;
 
@@ -486,13 +526,45 @@ pub async fn run_zombie_sweep(
     max_combos: usize,
     max_tok_ratio: f64,
 ) -> Result<ZombieSweepReport> {
+    run_zombie_sweep_opts(
+        registry,
+        cfg,
+        domain,
+        eval_pack,
+        include_proven_partners,
+        pilot_n,
+        max_combos,
+        max_tok_ratio,
+        false,
+        None,
+    )
+    .await
+}
+
+/// Cancellable & quick-screen-aware variant of `run_zombie_sweep` (used by `--auto-crunch` & `crunch --quick`).
+#[allow(clippy::too_many_arguments)]
+pub async fn run_zombie_sweep_opts(
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+    domain: &TaskDomain,
+    eval_pack: Option<&Path>,
+    include_proven_partners: bool,
+    pilot_n: usize,
+    max_combos: usize,
+    max_tok_ratio: f64,
+    quick_screen: bool,
+    cancel: Option<&CancellationToken>,
+) -> Result<ZombieSweepReport> {
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
 
     let pack_path = eval_pack
         .map(PathBuf::from)
         .unwrap_or_else(|| default_pack_path(&registry.root, domain));
-    let items = load_checked_pack(&registry.root, &pack_path)?;
+    let mut items = load_checked_pack(&registry.root, &pack_path)?;
+    if quick_screen && items.len() > QUICK_SCREEN_ITEMS {
+        items.truncate(QUICK_SCREEN_ITEMS);
+    }
 
     // Gather compatible killed (and optionally proven) proxy strategies,
     // prioritizing exact-domain strategies ahead of `general` fallbacks.
@@ -543,12 +615,15 @@ pub async fn run_zombie_sweep(
         &model,
         &items,
         cfg.effective_max_tokens(),
+        cancel,
     )
     .await?;
     let eff_pilot = pilot_n.max(2).min(items.len());
     let has_heldout = eff_pilot < items.len();
 
-    fs::create_dir_all(&cfg.out_dir)?;
+    if !quick_screen {
+        fs::create_dir_all(&cfg.out_dir)?;
+    }
 
     let mut combos_considered = 0usize;
     let mut skipped_conflicts = 0usize;
@@ -584,8 +659,11 @@ pub async fn run_zombie_sweep(
                 }
                 combos_considered += 1;
 
+                if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+                    break 'outer;
+                }
                 // Stage 1: Fast paired pilot with futility pruning
-                let pilot_paired = run_strategy_on_slice(
+                let pilot_paired = match run_strategy_on_slice(
                     &registry.root,
                     registry,
                     client.clone(),
@@ -594,8 +672,14 @@ pub async fn run_zombie_sweep(
                     &items[..eff_pilot],
                     &baseline[..eff_pilot],
                     cfg.effective_max_tokens(),
+                    cancel,
                 )
-                .await?;
+                .await
+                {
+                    Ok(p) => p,
+                    Err(_) if cancel.map(|c| c.is_cancelled()).unwrap_or(false) => break 'outer,
+                    Err(e) => return Err(e),
+                };
                 let pilot_stats = compute_receipt_stats(
                     &build_receipt(
                         cfg,
@@ -619,7 +703,7 @@ pub async fn run_zombie_sweep(
                 // Stage 2: confirm strictly on the disjoint held-out slice, so the pilot that
                 // selected this candidate never also certifies it.
                 let (confirm_paired, split) = if has_heldout {
-                    let heldout = run_strategy_on_slice(
+                    let heldout = match run_strategy_on_slice(
                         &registry.root,
                         registry,
                         client.clone(),
@@ -628,8 +712,16 @@ pub async fn run_zombie_sweep(
                         &items[eff_pilot..],
                         &baseline[eff_pilot..],
                         cfg.effective_max_tokens(),
+                        cancel,
                     )
-                    .await?;
+                    .await
+                    {
+                        Ok(p) => p,
+                        Err(_) if cancel.map(|c| c.is_cancelled()).unwrap_or(false) => {
+                            break 'outer
+                        }
+                        Err(e) => return Err(e),
+                    };
                     (heldout, SPLIT_HELDOUT)
                 } else {
                     (pilot_paired, SPLIT_PILOT_PROVISIONAL)
@@ -673,11 +765,13 @@ pub async fn run_zombie_sweep(
         let rec_path = cfg
             .out_dir
             .join(format!("receipt_{}.json", manifest.id.replace('-', "_")));
-        fs::write(&strat_path, serde_yaml::to_string(&manifest)?)?;
-        fs::write(
-            &rec_path,
-            format!("{}\n", serde_json::to_string_pretty(&receipt)?),
-        )?;
+        if !quick_screen {
+            fs::write(&strat_path, serde_yaml::to_string(&manifest)?)?;
+            fs::write(
+                &rec_path,
+                format!("{}\n", serde_json::to_string_pretty(&receipt)?),
+            )?;
+        }
         discoveries.push(ZombieDiscovery {
             strategy_id: manifest.id.clone(),
             parent_a,
@@ -1100,8 +1194,8 @@ pub async fn run_stack_sweep_opts(
         .map(PathBuf::from)
         .unwrap_or_else(|| default_pack_path(&registry.root, domain));
     let mut items = load_checked_pack(&registry.root, &pack_path)?;
-    if quick_screen && items.len() > 4 {
-        items.truncate(4);
+    if quick_screen && items.len() > QUICK_SCREEN_ITEMS {
+        items.truncate(QUICK_SCREEN_ITEMS);
     }
 
     // Find incumbent active proxy Champion (or best verified proxy win) for this domain
@@ -1144,7 +1238,7 @@ pub async fn run_stack_sweep_opts(
 
     // Run raw baseline + incumbent head-to-head on exact same items
     let max_tok = cfg.effective_max_tokens();
-    let baseline = run_baseline_arm(&registry.root, &client, &model, &items, max_tok).await?;
+    let baseline = run_baseline_arm(&registry.root, &client, &model, &items, max_tok, None).await?;
     let inc_paired = run_strategy_on_slice(
         &registry.root,
         registry,
@@ -1154,6 +1248,7 @@ pub async fn run_stack_sweep_opts(
         &items,
         &baseline,
         max_tok,
+        None,
     )
     .await?;
 
@@ -1244,6 +1339,7 @@ pub async fn run_stack_sweep_opts(
                     &items[..pilot_len],
                     &baseline[..pilot_len],
                     max_tok,
+                    None,
                 )
                 .await?;
                 let p_acc = candidate_acc(&pilot_paired);
@@ -1286,6 +1382,7 @@ pub async fn run_stack_sweep_opts(
                 &items[pilot_len..],
                 &baseline[pilot_len..],
                 max_tok,
+                None,
             )
             .await?
         } else {
@@ -1635,10 +1732,23 @@ pub async fn run_bounty_crunch_opts(
                     continue;
                 }
             };
-            if quick_screen && items.len() > 4 {
-                items.truncate(4);
+            if quick_screen && items.len() > QUICK_SCREEN_ITEMS {
+                items.truncate(QUICK_SCREEN_ITEMS);
             }
-            let base = run_baseline_arm(&registry.root, &client, &model, &items, max_tok).await?;
+            let base = match run_baseline_arm(
+                &registry.root,
+                &client,
+                &model,
+                &items,
+                max_tok,
+                cancel.as_ref(),
+            )
+            .await
+            {
+                Ok(b) => b,
+                Err(_) if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) => break,
+                Err(err) => return Err(err),
+            };
             cached_baselines.insert(pack_path.clone(), (items, base));
         }
         let (items, baseline) = cached_baselines.get(&pack_path).unwrap();
@@ -1655,7 +1765,7 @@ pub async fn run_bounty_crunch_opts(
                     registry,
                     cfg,
                 );
-                let paired = run_strategy_on_slice(
+                let paired = match run_strategy_on_slice(
                     &registry.root,
                     registry,
                     client.clone(),
@@ -1664,17 +1774,22 @@ pub async fn run_bounty_crunch_opts(
                     items,
                     baseline,
                     max_tok,
+                    cancel.as_ref(),
                 )
-                .await?;
+                .await
+                {
+                    Ok(p) => p,
+                    Err(_) if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) => break,
+                    Err(err) => return Err(err),
+                };
                 // Head-to-head parent: the incumbent Champion the bounty names, on the same items.
                 let parent_run = match bounty
                     .baseline_strategy
                     .as_deref()
                     .and_then(|sid| registry.manifests.get(sid))
                 {
-                    Some(bm) => Some((
-                        bm.id.clone(),
-                        run_strategy_on_slice(
+                    Some(bm) => {
+                        let bp = match run_strategy_on_slice(
                             &registry.root,
                             registry,
                             client.clone(),
@@ -1683,9 +1798,18 @@ pub async fn run_bounty_crunch_opts(
                             items,
                             baseline,
                             max_tok,
+                            cancel.as_ref(),
                         )
-                        .await?,
-                    )),
+                        .await
+                        {
+                            Ok(p) => p,
+                            Err(_) if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) => {
+                                break
+                            }
+                            Err(err) => return Err(err),
+                        };
+                        Some((bm.id.clone(), bp))
+                    }
                     None => None,
                 };
                 let inc_acc = parent_run
@@ -1771,7 +1895,7 @@ pub async fn run_bounty_crunch_opts(
                 if m.dag.is_none() {
                     continue;
                 }
-                let paired = run_strategy_on_slice(
+                let paired = match run_strategy_on_slice(
                     &registry.root,
                     registry,
                     client.clone(),
@@ -1780,8 +1904,14 @@ pub async fn run_bounty_crunch_opts(
                     items,
                     baseline,
                     max_tok,
+                    cancel.as_ref(),
                 )
-                .await?;
+                .await
+                {
+                    Ok(p) => p,
+                    Err(_) if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) => break,
+                    Err(err) => return Err(err),
+                };
                 let receipt = build_receipt(
                     cfg,
                     &model,
@@ -1833,7 +1963,7 @@ pub async fn run_bounty_crunch_opts(
             }
 
             BountyKind::UntestedZombie => {
-                let zrep = run_zombie_sweep(
+                let zrep = match run_zombie_sweep_opts(
                     registry,
                     cfg,
                     &bounty.domain,
@@ -1842,8 +1972,15 @@ pub async fn run_bounty_crunch_opts(
                     2.min(items.len()),
                     2,
                     3.8,
+                    quick_screen,
+                    cancel.as_ref(),
                 )
-                .await?;
+                .await
+                {
+                    Ok(z) => z,
+                    Err(_) if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) => break,
+                    Err(e) => return Err(e),
+                };
                 if let Some(d) = zrep.discoveries.into_iter().next() {
                     wins_or_repros += 1;
                     outcomes.push(CrunchedBountyOutcome {
@@ -1856,12 +1993,19 @@ pub async fn run_bounty_crunch_opts(
                         candidate_acc: Some(d.candidate_acc),
                         delta_pp: Some(d.delta_pp),
                         tok_ratio: Some(d.tok_ratio),
-                        strategy_path: Some(d.strategy_path),
-                        receipt_path: Some(d.receipt_path),
-                        note: format!(
-                            "ZOMBIE SYNERGY DISCOVERED ({} + {}): {:+.1} pp!",
-                            d.parent_a, d.parent_b, d.delta_pp
-                        ),
+                        strategy_path: if quick_screen { None } else { Some(d.strategy_path) },
+                        receipt_path: if quick_screen { None } else { Some(d.receipt_path) },
+                        note: if quick_screen {
+                            format!(
+                                "SCREEN ONLY — NOT A RECEIPT: Zombie candidate ({} + {}) {:+.1} pp!",
+                                d.parent_a, d.parent_b, d.delta_pp
+                            )
+                        } else {
+                            format!(
+                                "ZOMBIE SYNERGY DISCOVERED ({} + {}): {:+.1} pp!",
+                                d.parent_a, d.parent_b, d.delta_pp
+                            )
+                        },
                     });
                 } else {
                     outcomes.push(CrunchedBountyOutcome {

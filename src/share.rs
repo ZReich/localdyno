@@ -236,8 +236,8 @@ fn accuracy_block(svg: &mut String, s: &ComputedReceiptStats) {
     let _ = write!(
         svg,
         concat!(
-            r##"<text x="{x}" y="292" font-family="{sans}" font-size="22" font-weight="700" fill="{color}">{delta} pp"##,
-            r##"<tspan dx="10" font-size="12.5" font-weight="400" fill="{muted}">vs {base:.1}% baseline</tspan></text>"##,
+            r##"<text x="{x}" y="290" font-family="{sans}" font-size="22" font-weight="700" fill="{color}">{delta} pp"##,
+            r##"<tspan dx="10" font-size="12" font-weight="400" fill="{muted}">vs {base:.1}% ({comp})</tspan></text>"##,
         ),
         x = MARGIN,
         sans = SANS,
@@ -245,6 +245,45 @@ fn accuracy_block(svg: &mut String, s: &ComputedReceiptStats) {
         delta = signed_delta(s.delta_pp),
         muted = MUTED,
         base = s.baseline_acc * 100.0,
+        comp = esc(&truncate(&s.baseline_label, 14)),
+    );
+    // Crisp paired Before -> After dumbbell track on shared 0-100% scale
+    let track_x = MARGIN;
+    let track_w = 256.0;
+    let track_y = 313.0;
+    let bx = track_x + (s.baseline_acc.clamp(0.0, 1.0) * track_w);
+    let cx = track_x + (s.candidate_acc.clamp(0.0, 1.0) * track_w);
+    let (seg_x, seg_w) = if cx >= bx {
+        (bx, (cx - bx).max(1.5))
+    } else {
+        (cx, (bx - cx).max(1.5))
+    };
+    let _ = write!(
+        svg,
+        concat!(
+            r##"<rect x="{tx}" y="{ty}" width="{tw}" height="5" rx="2.5" fill="#ffffff" fill-opacity="0.09"/>"##,
+            r##"<rect x="{sx:.1}" y="{ty}" width="{sw:.1}" height="5" rx="2.5" fill="{color}" opacity="0.88"/>"##,
+            r##"<circle cx="{bx:.1}" cy="{cy:.1}" r="4.5" fill="#171412" stroke="{muted}" stroke-width="2"/>"##,
+            r##"<circle cx="{cx:.1}" cy="{cy:.1}" r="5.5" fill="{color}" stroke="#09090b" stroke-width="1.5"/>"##,
+            r##"<text x="{tx}" y="{ly:.1}" font-family="{mono}" font-size="9.5" fill="{dim}">0%</text>"##,
+            r##"<text x="{mx:.1}" y="{ly:.1}" text-anchor="middle" font-family="{mono}" font-size="9.5" fill="{dim}">50%</text>"##,
+            r##"<text x="{rx:.1}" y="{ly:.1}" text-anchor="end" font-family="{mono}" font-size="9.5" fill="{dim}">100%</text>"##,
+        ),
+        tx = track_x,
+        ty = track_y,
+        tw = track_w,
+        sx = seg_x,
+        sw = seg_w,
+        color = delta_color,
+        bx = bx,
+        cx = cx,
+        cy = track_y + 2.5,
+        muted = MUTED,
+        ly = track_y + 18.0,
+        mx = track_x + track_w * 0.5,
+        rx = track_x + track_w,
+        mono = MONO,
+        dim = DIM,
     );
 }
 
@@ -258,14 +297,18 @@ fn stat_rows(svg: &mut String, s: &ComputedReceiptStats) {
         Some(adj) => format!("{} (adj {})", fmt_p(s.mcnemar_p), fmt_p(adj)),
         None => fmt_p(s.mcnemar_p),
     };
+    let wall_str = s
+        .wall_ratio
+        .map(|w| format!("{w:.2}×"))
+        .unwrap_or_else(|| "—".to_string());
     let rows = [
         (
-            "95% WILSON CI",
-            format!("[{:.1}%, {:.1}%]", s.wilson_95_low * 100.0, s.wilson_95_high * 100.0),
+            "90% DELTA CI",
+            format!("[{:+.1}, {:+.1} pp]", s.paired_delta_ci90_low, s.paired_delta_ci90_high),
         ),
         ("McNEMAR p", p_value),
         ("PAIRED ITEMS", format!("n = {}", s.n_items)),
-        ("COST", cost_text(s)),
+        ("COST · WALL", format!("{} · {}", cost_text(s), wall_str)),
     ];
     let (x0, x1) = (318.0, 556.0);
     for (i, (name, value)) in rows.iter().enumerate() {
@@ -602,7 +645,8 @@ mod tests {
         assert!(svg.contains(&format!("n = {}", stats.n_items)));
         assert!(svg.contains(&format!("+{}", stats.n01_improved)));
         assert!(svg.contains(&format!("-{}", stats.n10_regressed)));
-        assert!(svg.contains("95% WILSON CI") && svg.contains("McNEMAR p"));
+        assert!(svg.contains("90% DELTA CI") && svg.contains("McNEMAR p") && svg.contains("COST · WALL"));
+        assert!(svg.contains("<circle") && svg.contains("vs "));
         assert!(svg.contains("localdyno lab reproduce --endpoint &lt;URL&gt; --strategy wild-a6-ortho-triad"));
         assert!(svg.contains("CHAMPION") == summary.is_champion);
         // Self-contained: no external fetches of any kind.

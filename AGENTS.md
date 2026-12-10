@@ -4,11 +4,13 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
 
 ## Quick Start for Agents
 
-1. **MCP Server (Recommended):** Run `localdyno mcp --registry .` (pure-Rust stdio JSON-RPC 2.0, zero external runtimes). Exposes **11 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_stack_sweep`, `localdyno_list_bounties`, `localdyno_crunch_bounties`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_scout_repos`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
+1. **MCP Server (Recommended):** Run `localdyno mcp --registry .` (pure-Rust stdio JSON-RPC 2.0, zero external runtimes). Exposes **13 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_stack_sweep`, `localdyno_list_bounties`, `localdyno_crunch_bounties`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_scout_repos`, `localdyno_next_mission`, `localdyno_research_frontier`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
 2. **CLI with `--json`:** Every inspection/lab/submit command accepts global `--json` and emits clean JSON to stdout (logs go to stderr).
-   - `localdyno --json slots`
+   - `localdyno --json slots [--profile balanced|max-iq|fast-agent|coding-agent|low-vram]`
+   - `localdyno --json missions [--profile balanced|max-iq|fast-agent] [--model <id>]`
+   - `localdyno --json frontier [--profile balanced|max-iq|fast-agent] [--wild-prompt]`
    - `localdyno --json bounties`
-   - `localdyno --json tune --upstream <http://host:port/v1 | mock>`
+   - `localdyno --json tune --upstream <http://host:port/v1 | mock> [--profile <profile>]`
    - `localdyno --json lab stack-sweep --endpoint <URL> --domain <domain> --max-depth 3`
    - `localdyno --json lab crunch --endpoint <URL> --max-jobs 3`
    - `localdyno --json submit --dir local_runs/crunch --check-only` (6-Gate PR Readiness Checklist!)
@@ -17,7 +19,7 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
    - `GET /llms.txt` — concise machine playbook
    - `GET /schemas/strategy-v1.json` & `GET /schemas/receipt-v1.json` — exact JSON Schemas
    - `GET /data/hub.json` — full verified registry index
-   - `GET /dyno/rig` & `GET /dyno/stack` — live GPU/model auto-detection & 5-layer cross-checked stack
+   - `GET /dyno/rig`, `GET /dyno/stack`, `GET /dyno/profiles`, `GET /dyno/models`, `GET /dyno/missions`, `GET /dyno/frontier` — live GPU/model auto-detection, 5-layer stack, Goal Profile Champion boards, Model Dyno Sheets, prioritized prompt-injection-safe Agent Missions, and Cross-LLM Research Frontier + Contrarian Wild-Ideation Prompt
    - `POST /dyno/validate-upload` — instant schema + McNemar + collision + privacy audit
    - `POST /dyno/sync` — zero-downtime hot-reload of verified Champions
 

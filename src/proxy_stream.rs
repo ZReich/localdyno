@@ -3,9 +3,9 @@
 
 use crate::dag::{execute_strategy_dag_streaming, DagExecutionResult};
 use crate::openai::{CallOutcome, ChatCompletionRequest, StreamDelta, Usage};
-use crate::proxy::{record_live_event, LiveRouteEvent, ProxyState};
+use crate::proxy::{record_live_event, ForegroundGuard, LiveRouteEvent, ProxyState};
 use crate::schema::{CallParams, FrameCatalog, StrategyManifest};
-use crate::sse::{live_sse, ChunkMeta, StreamFinal, StreamTask};
+use crate::sse::{live_sse_with_guard, ChunkMeta, StreamFinal, StreamTask};
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -121,6 +121,7 @@ pub(crate) async fn stream_passthrough_live(
     state: ProxyState,
     req: ChatCompletionRequest,
     ctx: RouteCtx,
+    fg_guard: ForegroundGuard,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -149,7 +150,7 @@ pub(crate) async fn stream_passthrough_live(
             finish_reason: out.finish_reason,
         })
     });
-    live_response(meta, rx, task, cancel_on_drop, "passthrough", "upstream_error").await
+    live_response(meta, rx, task, cancel_on_drop, fg_guard, "passthrough", "upstream_error").await
 }
 
 /// True incremental streaming for a strategy whose output is one terminal `chat_call`.
@@ -160,6 +161,7 @@ pub(crate) async fn stream_strategy_live(
     manifests: Arc<BTreeMap<String, StrategyManifest>>,
     req: ChatCompletionRequest,
     ctx: RouteCtx,
+    fg_guard: ForegroundGuard,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -184,7 +186,7 @@ pub(crate) async fn stream_strategy_live(
             finish_reason: res.finish_reason,
         })
     });
-    live_response(meta, rx, task, cancel_on_drop, &strategy_id, "dyno_dag_error").await
+    live_response(meta, rx, task, cancel_on_drop, fg_guard, &strategy_id, "dyno_dag_error").await
 }
 
 /// Token and wall-time totals are unknown when a live stream's headers go out; they arrive in the
@@ -194,10 +196,11 @@ async fn live_response(
     rx: UnboundedReceiver<StreamDelta>,
     task: StreamTask,
     cancel_on_drop: DropGuard,
+    fg_guard: ForegroundGuard,
     strategy_id: &str,
     error_kind: &str,
 ) -> Response {
-    match live_sse(meta, rx, task, cancel_on_drop).await {
+    match live_sse_with_guard(meta, rx, task, cancel_on_drop, fg_guard).await {
         Ok(resp) => {
             let mut resp = mark_stream_mode(resp, "live");
             if let Ok(v) = HeaderValue::from_str(strategy_id) {

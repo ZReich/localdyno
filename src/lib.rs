@@ -1,6 +1,7 @@
 pub mod composer;
 pub mod dag;
 pub mod evals;
+pub mod frontier;
 pub mod lab;
 pub mod mcp;
 pub mod mock_server;

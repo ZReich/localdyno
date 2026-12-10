@@ -14,9 +14,10 @@
   <a href="https://zreich.github.io/localdyno/"><b>Live Hub &amp; Charts</b></a> ·
   <a href="#why-localdyno-exists">Why This Exists</a> ·
   <a href="#how-the-shim-works">How the Shim Works</a> ·
+  <a href="#choose-your-goal-profile">Goal Profiles</a> ·
+  <a href="#cross-llm-wild-research-frontier">Wild Frontier</a> ·
   <a href="#quickstart">1-Paste Agent Setup</a> ·
-  <a href="#how-to-contribute--required-test-battery">How Testing &amp; Stacking Work</a> ·
-  <a href="docs/community-radar.md">Community Test Queue</a>
+  <a href="#how-to-contribute--required-test-battery">How Testing &amp; Stacking Work</a>
 </p>
 
 <p align="center">
@@ -66,6 +67,46 @@ You **do not** have to rewrite your apps and you **do not** have to fork your in
 
 ---
 
+## Choose Your Goal Profile
+
+Not everyone wants the same tradeoff. A math/science researcher gladly trades 2× tokens for `+15 pp`, while an always-on autonomous tool-calling agent needs low latency, zero thinking spirals, and fast schema-valid tool dispatch.
+
+LocalDyno keeps the **same 5 layers and paired receipts**, and lets you pick a **Goal Profile** (`--profile` in the CLI, `X-Dyno-Profile` per request, or one click at the top of the [Live Hub](https://zreich.github.io/localdyno/)):
+
+| Profile | Best For | Hard Guardrails & Champion Objective |
+| :--- | :--- | :--- |
+| **`balanced`** *(Default)* | All-around daily local AI | Maximizes conservative 90% paired lower-bound gain under `≤ 2.5×` token & wall-time caps |
+| **`max-iq`** | Hard math, science, deep reasoning | Maximizes paired accuracy lower bound across heavy `2–3×`, `multi_call_heavy`, and `dual_rig` stacks |
+| **`fast-agent`** | Always-on autonomous & tool-calling agents | Strict **`≤ 1.25×` wall time** & **`≤ 1.15×` tokens**; requires **measured timing** (untimed receipts show `—`, stay unranked, and auto-queue timing missions); rewards speedup, `tool_ready_ms`, and anti-spiral savings (`WILD-Y1`) |
+| **`coding-agent`** | Autonomous dev loops (`OMP`, `Pi`, `Claude Code`) | Preset view emphasizing sandbox-verified code wins (`WILD-P1`, `WILD-X4`), `tool_calling`, and concise output |
+| **`low-vram`** | Tight VRAM / single-card rigs | Preset view emphasizing `quant_recipe` / KV compression (`EXP-165`) and zero-extra-FLOP single-pass wins (`WILD-R3a`, `WILD-D3`) |
+
+```bash
+# Default all-around balanced shim:
+localdyno serve --upstream http://127.0.0.1:8890/v1 --profile balanced
+
+# Fast autonomous tool-calling agent mode (strict <=1.25x latency & timing guardrails):
+localdyno serve --upstream http://127.0.0.1:8890/v1 --profile fast-agent
+
+# Hard math & science mode:
+localdyno serve --upstream http://127.0.0.1:8890/v1 --profile max-iq
+```
+
+---
+
+## Cross-LLM Wild Research Frontier & Idle-GPU Agent Missions
+
+Most AI agents asked to *"improve a local LLM"* suggest boring status-quo clichés (plain CoT, naive majority vote, single-pass self-critique) that already failed with receipts.
+
+LocalDyno computes a live **Zero-LLM Research Frontier** straight from per-item paired receipts (`localdyno frontier`, `GET /dyno/frontier`, MCP tool `localdyno_research_frontier`, and the **Wild Frontier** tab on the Hub):
+
+- **Deterministic Oracle Headroom:** Measures `(union of all tested strategies) − (best single strategy)` on identical items. High headroom diagnoses a **Selector / Crossover Opportunity**; near-zero headroom tells agents **no judge/vote can help** and forces a **New Information Source** (sandbox execution, bilingual/symbolic frame shift, white-box perturbation, or dual-rig verification).
+- **Pairwise Error-Correlation Radar:** Computes binary error overlap (`phi`) across strategies (including **Honest Kills**) to surface high-probability **Stack & Kill+Kill Zombie Synergy** pairs mathematically instead of blind brute force.
+- **1-Click Contrarian Wild-Ideation Prompt (`localdyno frontier --wild-prompt`):** Feeds live Constraint Cards, Oracle Headroom, uncorrelated pairs, and Graveyard changed-condition rules straight into `Claude Code`, `Antigravity`, `OMP`, `Pi`, or `Codex` so your agent outputs falsifiable, cross-LLM `strategy.yaml` proposals ready for a 12-item smoke screen.
+- **Prioritized Idle-GPU Agent Missions (`localdyno missions` & hardened `--auto-crunch`):** Ranks runnable work by decision value per GPU-minute (missing `fast-agent` timing repros → Cross-LLM second-family transfers → Model Dyno Sheet gaps → uncorrelated stacks/zombies → prompt-injection-safe structured Scout leads). Opt-in `--auto-crunch` tracks active in-flight requests/streams, checks `nvidia-smi` GPU utilization so it never collides with games or parallel lab sweeps, and propagates cancellation into both baseline and candidate upstream calls the instant foreground traffic arrives.
+
+---
+
 ## Why Upload Your Research Here?
 
 Whether you're hacking CUDA kernels, tuning KV quantization, testing reasoning loops, or running Claude Code / Antigravity benchmarks on a home rig, uploading your experiments to LocalDyno pays off immediately:
@@ -103,7 +144,7 @@ Every claim in LocalDyno is backed by a paired A-vs-B JSON receipt run on identi
 
 ## Explore Visual Charts & Claim an Open Experiment
 
-Open the **[Live Hub](https://zreich.github.io/localdyno/)** to browse five interactive visual views — **Pareto Frontier**, **Per-Benchmark Forest Plots + Diverging Flip Bars**, **Quantization `bpw` vs. KLD & Speed Curves**, **Stack Staircase**, and the **Cross-Model Transfer Map**. Click any empty **`+ test`** cell to copy the exact reproduction command for your rig:
+Open the **[Live Hub](https://zreich.github.io/localdyno/)** to switch **Goal Profiles** (`Balanced`, `Max IQ`, `Fast Agent`, `Coding Agent`, `Low VRAM`), inspect six interactive **Visual Dyno** views — **Pareto Frontier**, **Before-vs-After Model Dyno Sheet** (paired dumbbell charts built directly from paired receipts with exact comparator labels, `90% CI`, `—` for untimed runs, and visible Honest Kills — zero extra GPU time!), **Per-Benchmark Forest Plots**, **Quantization `bpw` vs. KLD & Speed Curves**, **Stack Staircase**, and the **Cross-Model Transfer Map** — plus the **Wild Frontier** tab:
 
 <p align="center">
   <a href="https://zreich.github.io/localdyno/">
@@ -124,8 +165,8 @@ Set up LocalDyno (https://github.com/ZReich/localdyno) on this machine:
 1) Clone https://github.com/ZReich/localdyno, build with `cargo build --release`, and run `./target/release/localdyno self-test`.
 2) Read `AGENTS.md`, `skills/localdyno/SKILL.md`, and `docs/testing-and-promotion.md` (and wire up `localdyno mcp --registry .` if this client supports MCP).
 3) Detect my GPUs and probe my local OpenAI-compatible model server (ask me for the URL if none is running on localhost, or use `--upstream mock` for a zero-GPU preview).
-4) Run `localdyno --json tune --upstream <URL>` and show me which verified Champions and 5-layer stack match my rig.
-5) Start `localdyno serve --upstream <URL> --bind 127.0.0.1:8080`, give me the exact `BASE_URL` for my apps, and list the top 3 open bounties (`localdyno --json bounties`) — ask before running any full benchmark or opening a PR.
+4) Ask whether I want `--profile balanced` (default), `max-iq`, `fast-agent`, `coding-agent`, or `low-vram`, run `localdyno --json tune --upstream <URL> --profile <PROFILE>`, and show my matched 5-layer stack.
+5) Start `localdyno serve --upstream <URL> --profile <PROFILE> --bind 127.0.0.1:8080`, give me the exact `BASE_URL` for my apps, and show my top 3 missions (`localdyno --json missions --profile <PROFILE>`) or a wild research brief (`localdyno frontier --wild-prompt`) — ask before running any full benchmark or opening a PR.
 ```
 
 Prefer running commands yourself? Follow steps 1–3 below.
@@ -179,7 +220,7 @@ curl -s http://127.0.0.1:8080/v1/chat/completions \
 Run a 2-minute `--quick` viability check first (stamped `SCREEN ONLY — NOT A RECEIPT` so fast screens never pollute the registry), then run a full paired test and submit a gated PR:
 
 ```bash
-# 1. Fast n<=4 viability screen (fails fast before burning hours of GPU time):
+# 1. Fast n<=12 viability screen (fails fast before burning hours of GPU time):
 localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --quick
 
 # 2. Full paired reproduction -> PR-ready receipt.json (credit both GitHub & on X @handle):
@@ -237,7 +278,7 @@ You **never** need to write Rust or submit untrusted Python scripts to contribut
 
 Every experiment follows one transparent **5-stage promotion pipeline** (full exact Rust formulas and thresholds in **[docs/testing-and-promotion.md](docs/testing-and-promotion.md)**):
 
-1. **Quick Viability Screen (`--quick`, ~2 min, `n ≤ 4`):** Smoke-test an idea fast before burning hours of GPU time. Stamped `SCREEN ONLY — NOT A RECEIPT` — never enters the registry.
+1. **Quick Viability Screen (`--quick`, ~2 min, `n ≤ 12`):** Smoke-test an idea fast before burning hours of GPU time. Stamped `SCREEN ONLY — NOT A RECEIPT` — never enters the registry.
 2. **Full Paired A-vs-B Benchmark Battery:** Run identical items (baseline vs. candidate, same rig/seed) across the real domain suite below. Rust independently recomputes exact McNemar `p`, Wilson 95% CI, cap-guard (`trunc_delta_pp ≤ 5.0`), negative controls, and verdicts (`VerifiedWin`, `DomainSplit`, `HonestKill`, `ControlRejected`, `Inconclusive`).
 3. **Leaderboard & Pareto Champion Ranking:** Inside each 4-axis slot (`layer :: model_class :: task_domain :: compute_tier`), Rust computes the non-dominated **Pareto Frontier** (accuracy vs. token/bit-width cost) and crowns the top **Champion** by utility (rewarding higher accuracy, paired delta, independent `Reproduced ×N` count, larger `n`, and lower token cost). Pilot-only `provisional` wins can never dethrone a confirmed Champion.
 4. **Always-On Synergy Stacking (How 4–5 Winners Run Together All the Time):**

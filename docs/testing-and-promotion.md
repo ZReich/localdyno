@@ -9,7 +9,7 @@ Every threshold and rule below matches the exact Rust verification code in [`src
 ## The 5-Stage Lifecycle at a Glance
 
 ```text
-Stage 1: Quick Viability Screen (--quick, ~2 min, n <= 4)
+Stage 1: Quick Viability Screen (--quick, ~2 min, n <= 12)
          │  Pass sanity? (fails fast before burning GPU hours; never enters registry)
          ▼
 Stage 2: Full Paired A-vs-B Benchmark Battery (identical items, same rig/seed)
@@ -31,7 +31,7 @@ Stage 5: Zero-Downtime Hot-Sync (localdyno sync / --auto-sync-secs)
 
 ## Stage 1 — Fast Viability Screen (`--quick`, ~2 Minutes)
 
-Before spending hours running full GPQA, AIME, or LiveCodeBench suites, run a fast smoke screen on `n <= 4` items:
+Before spending hours running full GPQA, AIME, or LiveCodeBench suites, run a fast smoke screen on `n <= 12` items:
 
 ```bash
 localdyno lab reproduce \
@@ -40,7 +40,7 @@ localdyno lab reproduce \
   --quick
 ```
 
-- Uses the built-in smoke packs in `eval_packs/` (`science_mcq_smoke.jsonl`, `olympiad_math_smoke.jsonl`, `hard_coding_smoke.jsonl`, `tool_calling_smoke.jsonl`, `anti_sycophancy_smoke.jsonl`) or the first 4 items of your `--eval-pack`.
+- Uses the built-in smoke packs in `eval_packs/` (`science_mcq_smoke.jsonl`, `olympiad_math_smoke.jsonl`, `hard_coding_smoke.jsonl`, `tool_calling_smoke.jsonl`, `anti_sycophancy_smoke.jsonl`) or the first 12 items (`QUICK_SCREEN_ITEMS = 12`) of your `--eval-pack`.
 - Output is explicitly stamped **`SCREEN ONLY — NOT A RECEIPT`** and is **never written to `registry/`**.
 - **Goal:** Catch broken prompts, massive token blowups, tool-call format regressions, or grader setup errors in 2 minutes before running the full battery.
 
@@ -95,15 +95,7 @@ Inside each slot:
 
 1. **Eligibility & Provisional Guard:** Only `VerifiedWin` strategies compete for the crown. A **`provisional`** win (from a sweep without disjoint held-out confirmation) can occupy an otherwise empty slot, but **can never dethrone a confirmed Champion**.
 2. **Non-Dominated Pareto Frontier:** Rust computes the Pareto Frontier of `(accuracy, cost_ratio)` inside each slot (and per orthogonal `subsystem` on non-proxy layers). Any winner that is strictly dominated (lower-or-equal accuracy at higher-or-equal cost) stays recorded as a `VerifiedWin` without cluttering the frontier.
-3. **King-of-the-Hill Champion Utility Score:** Among Pareto-optimal winners competing for the same crown, the Champion is selected deterministically by:
-   ```text
-   utility = (acc * 100.0)
-           + (delta_pp * 0.20)
-           + (reproduction_count * 0.30)
-           + (ln(1 + total_items_tested) * 0.15)
-           - (max(0.0, cost_ratio - 1.0) * 0.45)
-   ```
-   Higher accuracy, larger paired gains, independent multi-rig reproductions, larger sample sizes, and lower token overhead all push a strategy to the top!
+3. **Goal Profile & Lower-Bound Champion Ranking (`src/frontier.rs` + `src/registry.rs`):** Instead of naive raw-accuracy sorting (where +1 lucky item on `n=12` could outscore a `n=100` proof), LocalDyno enforces **hard profile guardrails first** (e.g., `balanced` caps `tok_ratio <= 2.5x` & `wall_ratio <= 2.5x`; `fast-agent` caps `wall_ratio <= 1.25x` & `tok_ratio <= 1.15x` and requires measured `wall_ms` — untimed receipts stay unranked and automatically queue timing missions!), then ranks eligible Pareto winners by **conservative 90% paired delta lower bound (`ci90_low`)** + reproductions + sample size + Cross-LLM family transfer bonus − cost/wall penalties.
 4. **Independent Reproductions (`Reproduced ×N`):** A strategy with `0` independent reproductions carries an honest **`UNREPLICATED · SINGLE RIG`** badge on its Dyno Card until another rig reproduces it.
 
 ---

@@ -1,5 +1,6 @@
 use crate::composer::compose_model_stack;
 use crate::dag::{execute_strategy_dag_in_registry, streamable_terminal_node};
+use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{run_bounty_crunch_targeted, CrunchReport, LabConfig};
 use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
@@ -10,15 +11,16 @@ use crate::proxy_stream::{
     record_strategy_run, stream_passthrough_live, stream_strategy_live, usage_of, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
-use crate::rig::{build_rig_snapshot, detect_local_hardware, HardwareProfile};
+use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware, HardwareProfile};
 use crate::schema::{
-    receipt_v1_json_schema, strategy_v1_json_schema, ComputeTier, ModelClass, TaskDomain,
+    receipt_v1_json_schema, strategy_v1_json_schema, ComputeTier, GoalProfile, ModelClass,
+    TaskDomain,
 };
 use crate::share::render_dyno_card;
 use crate::sse::{buffered_sse, ChunkMeta};
 use crate::sync::{audit_submission, sync_registry};
 use anyhow::Result;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
@@ -28,7 +30,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::SocketAddr;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tokio_util::sync::CancellationToken;
@@ -60,15 +62,48 @@ pub struct ProxyMetrics {
     pub cancelled_branches_total: AtomicU64,
 }
 
+/// RAII guard tracking active in-flight foreground requests (including long SSE streams)
+/// so `--auto-crunch` NEVER launches during a long foreground decode.
+pub(crate) struct ForegroundGuard {
+    active: Arc<AtomicUsize>,
+    last_req_ms: Arc<AtomicU64>,
+}
+
+impl ForegroundGuard {
+    fn enter(state: &ProxyState) -> Self {
+        state.active_foreground_requests.fetch_add(1, Ordering::AcqRel);
+        state.last_user_req_ms.store(
+            Utc::now().timestamp_millis().max(0) as u64,
+            Ordering::Relaxed,
+        );
+        Self {
+            active: state.active_foreground_requests.clone(),
+            last_req_ms: state.last_user_req_ms.clone(),
+        }
+    }
+}
+
+impl Drop for ForegroundGuard {
+    fn drop(&mut self) {
+        self.last_req_ms.store(
+            Utc::now().timestamp_millis().max(0) as u64,
+            Ordering::Relaxed,
+        );
+        self.active.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 #[derive(Clone)]
 pub struct ProxyState {
     pub registry: Arc<RwLock<LoadedRegistry>>,
     pub upstream: Arc<UpstreamClient>,
     pub hardware: Arc<HardwareProfile>,
+    pub active_profile: GoalProfile,
     pub default_strategy: Option<String>,
     pub default_tier: ComputeTier,
     pub hub_url: Option<String>,
     pub auto_crunch_armed: bool,
+    pub active_foreground_requests: Arc<AtomicUsize>,
     pub last_user_req_ms: Arc<AtomicU64>,
     pub active_crunch_cancel: Arc<RwLock<Option<CancellationToken>>>,
     pub last_crunch: Arc<RwLock<Option<CrunchReport>>>,
@@ -88,10 +123,12 @@ impl ProxyState {
             registry: Arc::new(RwLock::new((*registry).clone())),
             upstream,
             hardware: Arc::new(detect_local_hardware()),
+            active_profile: GoalProfile::Balanced,
             default_strategy,
             default_tier,
             hub_url: None,
             auto_crunch_armed: false,
+            active_foreground_requests: Arc::new(AtomicUsize::new(0)),
             last_user_req_ms: Arc::new(AtomicU64::new(Utc::now().timestamp_millis().max(0) as u64)),
             active_crunch_cancel: Arc::new(RwLock::new(None)),
             last_crunch: Arc::new(RwLock::new(None)),
@@ -113,6 +150,10 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/health", get(health_handler))
         .route("/dyno/rig", get(rig_handler))
         .route("/dyno/stack", get(stack_handler))
+        .route("/dyno/profiles", get(profiles_handler))
+        .route("/dyno/models", get(model_dyno_handler))
+        .route("/dyno/missions", get(missions_handler))
+        .route("/dyno/frontier", get(frontier_handler))
         .route("/dyno/bounties", get(bounties_handler))
         .route("/dyno/intake", get(intake_handler))
         .route("/dyno/card/:id", get(dyno_card_handler))
@@ -168,10 +209,11 @@ async fn logo_asset_handler(State(state): State<ProxyState>) -> impl IntoRespons
 async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     let overrides = state.overrides.read().await.clone();
     let reg = state.registry.read().await.clone();
-    let snap = build_rig_snapshot(
+    let snap = build_rig_snapshot_with_profile(
         &reg,
         &state.upstream,
         &state.hardware,
+        &state.active_profile,
         &state.default_tier,
         &overrides,
     )
@@ -182,16 +224,117 @@ async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
 async fn stack_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     let overrides = state.overrides.read().await.clone();
     let reg = state.registry.read().await.clone();
-    let snap = build_rig_snapshot(
+    let snap = build_rig_snapshot_with_profile(
         &reg,
         &state.upstream,
         &state.hardware,
+        &state.active_profile,
         &state.default_tier,
         &overrides,
     )
     .await;
     let stack = compose_model_stack(&reg, &snap);
     Json(stack)
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct ProfileQuery {
+    profile: Option<String>,
+    domain: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn profiles_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let reg = state.registry.read().await;
+    Json(json!({
+        "active_profile": state.active_profile.slug(),
+        "profiles": reg.hub.profile_boards,
+    }))
+}
+
+async fn model_dyno_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let reg = state.registry.read().await;
+    Json(json!({
+        "active_profile": state.active_profile.slug(),
+        "total_models": reg.hub.model_dyno_sheets.len(),
+        "models": reg.hub.model_dyno_sheets,
+    }))
+}
+
+async fn resolve_live_primary_model(state: &ProxyState) -> Option<String> {
+    if let Some(m) = state.upstream.primary.model.clone() {
+        return Some(m);
+    }
+    state
+        .upstream
+        .probe_models(false)
+        .await
+        .ok()
+        .and_then(|v| v.into_iter().next())
+}
+
+async fn missions_handler(
+    State(state): State<ProxyState>,
+    Query(q): Query<ProfileQuery>,
+) -> impl IntoResponse {
+    let reg = state.registry.read().await.clone();
+    let profile = q
+        .profile
+        .as_deref()
+        .and_then(GoalProfile::parse_str)
+        .unwrap_or_else(|| state.active_profile.clone());
+    let active_model = resolve_live_primary_model(&state).await;
+    let missions = if let Some(ref frontier) = reg.hub.research_frontier {
+        build_agent_missions(
+            &reg.hub.strategies,
+            &reg.hub.profile_boards,
+            frontier,
+            &reg.hub.scout_intake,
+            &profile,
+            active_model.as_deref(),
+            q.domain.as_deref(),
+            q.limit.unwrap_or(16),
+        )
+    } else {
+        reg.hub.agent_missions.clone()
+    };
+    Json(json!({
+        "profile": profile.slug(),
+        "active_model": active_model,
+        "active_foreground_requests": state.active_foreground_requests.load(Ordering::Acquire),
+        "auto_crunch_armed": state.auto_crunch_armed,
+        "total": missions.len(),
+        "missions": missions,
+    }))
+}
+
+async fn frontier_handler(
+    State(state): State<ProxyState>,
+    Query(q): Query<ProfileQuery>,
+) -> impl IntoResponse {
+    let active_model = resolve_live_primary_model(&state).await;
+    let reg = state.registry.read().await;
+    let profile = q
+        .profile
+        .as_deref()
+        .and_then(GoalProfile::parse_str)
+        .unwrap_or_else(|| state.active_profile.clone());
+    let Some(frontier) = reg.hub.research_frontier.as_ref() else {
+        return Json(json!({ "error": "research frontier unavailable" }));
+    };
+    let wild_prompt = render_wild_ideation_prompt(
+        frontier,
+        q.domain.as_deref(),
+        &profile,
+        active_model.as_deref(),
+    );
+    Json(json!({
+        "profile": profile.slug(),
+        "domain_filter": q.domain,
+        "active_model": active_model,
+        "wild_prompt": wild_prompt,
+        "frontier": frontier,
+    }))
 }
 
 /// `GET /dyno/card/:id` (optional `.svg` suffix): shareable SVG Dyno Card for a registered strategy.
@@ -404,10 +547,11 @@ async fn override_handler(
     let snapshot_ov = ov.clone();
     drop(ov);
     let reg = state.registry.read().await.clone();
-    let snap = build_rig_snapshot(
+    let snap = build_rig_snapshot_with_profile(
         &reg,
         &state.upstream,
         &state.hardware,
+        &state.active_profile,
         &state.default_tier,
         &snapshot_ov,
     )
@@ -613,15 +757,18 @@ async fn chat_completions_handler(
     headers: HeaderMap,
     Json(mut req): Json<ChatCompletionRequest>,
 ) -> Response {
+    let fg_guard = ForegroundGuard::enter(&state);
     state.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
-    state.last_user_req_ms.store(
-        Utc::now().timestamp_millis().max(0) as u64,
-        Ordering::Relaxed,
-    );
     // Immediately yield/cancel any idle background `--auto-crunch` task so live user traffic ALWAYS has 100% GPU priority!
     if let Some(tok) = state.active_crunch_cancel.read().await.as_ref() {
         tok.cancel();
     }
+
+    let req_profile = headers
+        .get("x-dyno-profile")
+        .and_then(|v| v.to_str().ok())
+        .and_then(GoalProfile::parse_str)
+        .unwrap_or_else(|| state.active_profile.clone());
 
     let bypass = headers
         .get("x-dyno-bypass")
@@ -676,10 +823,10 @@ async fn chat_completions_handler(
 
     let reg_snap = state.registry.read().await.clone();
 
-    // Layer any verified `sampling` Champion preset underneath the active `proxy_dag`
+    // Layer any profile-eligible `sampling` Champion preset underneath the active `proxy_dag`
     // (only filling fields the caller did not explicitly override)
     if !bypass {
-        if let Some(samp) = reg_snap.resolve_sampling_champion(domain.as_ref()) {
+        if let Some(samp) = reg_snap.resolve_sampling_champion_for_profile(&req_profile, domain.as_ref()) {
             if req.temperature.is_none() {
                 if let Some(t) = samp.layer_params.get("temperature").and_then(|v| v.as_f64()) {
                     req.temperature = Some(t as f32);
@@ -716,21 +863,23 @@ async fn chat_completions_handler(
             }
         } else {
             drop(ov_guard);
-            let m = reg_snap.resolve_strategy_owned(
+            let m = reg_snap.resolve_strategy_for_profile(
+                &req_profile,
                 state.default_strategy.as_deref(),
                 Some(dom),
                 Some(&tier),
                 model_class.as_ref(),
             );
             let reason = if m.is_some() {
-                "o1_champion_auto_pair".to_string()
+                format!("profile_{}_auto_pair", req_profile.slug().replace('-', "_"))
             } else {
                 "passthrough".to_string()
             };
             (m, reason)
         }
     } else {
-        let m = reg_snap.resolve_strategy_owned(
+        let m = reg_snap.resolve_strategy_for_profile(
+            &req_profile,
             state.default_strategy.as_deref(),
             None,
             Some(&tier),
@@ -774,7 +923,8 @@ async fn chat_completions_handler(
             // so its deltas go to the client as they arrive. Judged / voted / relayed strategies
             // stay buffered until the winner is selected.
             if want_stream && streamable_terminal_node(&manifest).is_some() {
-                return stream_strategy_live(state, manifest, frames, manifests, req, ctx).await;
+                return stream_strategy_live(state, manifest, frames, manifests, req, ctx, fg_guard)
+                    .await;
             }
             match execute_strategy_dag_in_registry(
                 &manifest,
@@ -852,7 +1002,7 @@ async fn chat_completions_handler(
                 .passthrough_total
                 .fetch_add(1, Ordering::Relaxed);
             if want_stream {
-                return stream_passthrough_live(state, req, ctx).await;
+                return stream_passthrough_live(state, req, ctx, fg_guard).await;
             }
             match state
                 .upstream
