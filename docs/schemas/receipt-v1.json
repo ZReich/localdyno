@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://localdyno.dev/schemas/receipt-v1.json",
+  "title": "LocalDyno Receipt (localdyno-receipt-v1)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "receipt_id",
+    "strategy_id",
+    "created_at",
+    "submitter",
+    "fingerprint",
+    "benchmark"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "localdyno-receipt-v1"
+    },
+    "receipt_id": {
+      "type": "string"
+    },
+    "strategy_id": {
+      "type": "string"
+    },
+    "strategy_sha256": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "is_reproduction": {
+      "type": "boolean"
+    },
+    "verification_level": {
+      "enum": [
+        "item_verified",
+        "legacy_summary"
+      ]
+    },
+    "submitter": {
+      "type": "object",
+      "required": [
+        "name",
+        "github"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "github": {
+          "type": "string"
+        },
+        "x_handle": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "author",
+            "reproducer",
+            "validator",
+            "maintainer"
+          ]
+        }
+      }
+    },
+    "fingerprint": {
+      "type": "object",
+      "required": [
+        "engine",
+        "model_id",
+        "hardware_chip"
+      ],
+      "properties": {
+        "engine": {
+          "type": "string"
+        },
+        "engine_version": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "secondary_model_id": {
+          "type": "string"
+        },
+        "quant_format": {
+          "type": "string"
+        },
+        "hardware_chip": {
+          "type": "string"
+        },
+        "patch_stack": {
+          "type": "string"
+        },
+        "temperature": {
+          "type": "number"
+        },
+        "seed": {
+          "type": "integer"
+        }
+      }
+    },
+    "benchmark": {
+      "type": "object",
+      "required": [
+        "dataset_id",
+        "baseline_arm",
+        "candidate_arm"
+      ],
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "split": {
+          "type": "string"
+        },
+        "metric_kind": {
+          "type": "string"
+        },
+        "baseline_arm": {
+          "type": "string"
+        },
+        "candidate_arm": {
+          "type": "string"
+        }
+      }
+    },
+    "negative_controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "passed",
+          "detail"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "description": "Paired per-item A-vs-B binary outcomes. Required for item_verified receipts; LocalDyno recomputes exact McNemar p, Wilson 95% CI, cap-guard, and Verdict from items.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "baseline_ok",
+          "candidate_ok"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "baseline_ok": {
+            "type": "boolean"
+          },
+          "candidate_ok": {
+            "type": "boolean"
+          },
+          "baseline_tok": {
+            "type": "integer"
+          },
+          "candidate_tok": {
+            "type": "integer"
+          },
+          "baseline_trunc": {
+            "type": "boolean"
+          },
+          "candidate_trunc": {
+            "type": "boolean"
+          },
+          "baseline_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "candidate_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tool_ready_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Optional elapsed ms until a schema-valid tool call is ready for dispatch."
+          },
+          "ttft_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Optional streaming time-to-first-token (ms)."
+          },
+          "infra_error": {
+            "type": "boolean",
+            "description": "Grader could not run for this item (setup error, not a model failure)."
+          },
+          "infra_error_detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "measurements": {
+      "type": "array",
+      "description": "Typed physical measurements. Never store bit-widths, KL, or throughput in token fields.",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "unit",
+          "label",
+          "baseline",
+          "candidate",
+          "lower_is_better"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "kv_bitwidth_bpw",
+              "weight_bitwidth_bpw",
+              "kl_divergence",
+              "throughput_tok_s",
+              "ttft_ms",
+              "tool_ready_ms",
+              "speedup_pct"
+            ]
+          },
+          "unit": {
+            "enum": [
+              "bpw",
+              "kld",
+              "tok/s",
+              "ms",
+              "%"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "baseline": {
+            "type": "number"
+          },
+          "candidate": {
+            "type": "number"
+          },
+          "lower_is_better": {
+            "type": "boolean"
+          },
+          "workload": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "provisional": {
+      "type": "boolean",
+      "description": "Receipt reuses sweep-selection items; cannot dethrone a confirmed Champion."
+    },
+    "sweep_trials_count": {
+      "type": "integer",
+      "description": "Candidates tried by the sweep that selected this one."
+    },
+    "parent_comparator": {
+      "type": "string",
+      "description": "Immediate parent strategy compared on the same items."
+    },
+    "parent_acc": {
+      "type": "number"
+    },
+    "parent_delta_pp": {
+      "type": "number"
+    },
+    "parent_tok_ratio": {
+      "type": "number"
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}

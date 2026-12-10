@@ -4,8 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" type="image/png" href="assets/logo.png" />
-<title>LocalDyno — Local AI Strategy Hub, O(1) Smart Proxy &amp; Live Rig Cockpit</title>
-<meta name="description" content="Community-verified local AI strategy leaderboard, O(1) King-of-the-Hill smart inference proxy, live rig telemetry cockpit, honest kills ledger, and Kill+Kill Zombie-Synergy Auto-Lab." />
+<title>LocalDyno — Community Local AI Benchmark Hub &amp; Smart Inference Proxy</title>
+<meta name="description" content="Drop-in OpenAI-compatible proxy and community benchmark hub that makes local LLMs smarter and faster using verified strategies, honest failure receipts, and Kill+Kill synergies." />
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
@@ -39,8 +39,8 @@
 
     /* Zombie synergy */
     --gold:       #f6c445;
-    --gold-tint:  rgba(246,196,69,0.11);
-    --gold-deep:  #2a1f06;
+    --gold-tint:  rgba(246,196,69,0.10);
+    --gold-deep:  #14151c;
 
     /* Honest kill */
     --crimson:    #ff4d6d;
@@ -73,10 +73,10 @@
   }
   .ambient {
     background:
-      radial-gradient(900px 540px at 14% -8%, rgba(255,94,43,0.13), transparent 62%),
-      radial-gradient(760px 480px at 92% 2%, rgba(56,189,248,0.07), transparent 60%),
+      radial-gradient(920px 520px at 14% -10%, rgba(56,189,248,0.08), transparent 62%),
+      radial-gradient(760px 460px at 90% 0%, rgba(255,94,43,0.065), transparent 58%),
       radial-gradient(1100px 700px at 50% 108%, rgba(25,230,160,0.055), transparent 64%),
-      linear-gradient(180deg, #090a0d 0%, #050507 58%, #040406 100%);
+      linear-gradient(180deg, #08090d 0%, #050507 58%, #040406 100%);
   }
   .grain {
     opacity: 0.5;
@@ -385,7 +385,7 @@
   .pareto-wrap { position: relative; }
   .pareto-svg {
     width: 100%; height: 330px; display: block; border-radius: 10px;
-    background: radial-gradient(700px 320px at 72% 8%, rgba(255,94,43,0.045), transparent 70%), var(--sunk);
+    background: radial-gradient(700px 320px at 72% 8%, rgba(56,189,248,0.045), transparent 70%), var(--sunk);
     border: 1px solid var(--line);
   }
   .pareto-tip {
@@ -556,8 +556,8 @@
     border-radius: 11px; padding: 10px 12px; margin-bottom: 8px; font-size: 12.2px;
     border: 1px solid var(--line); background: rgba(255,255,255,0.02);
   }
-  .alert.blocker { border-color: rgba(255,77,109,0.45); background: var(--crimson-deep); }
-  .alert.warning { border-color: rgba(246,196,69,0.42); background: var(--gold-deep); }
+  .alert.blocker { border-color: rgba(255,77,109,0.45); border-left: 3px solid var(--crimson); background: linear-gradient(180deg, #161016, #0d0a0f); }
+  .alert.warning { border-color: rgba(246,196,69,0.34); border-left: 3px solid var(--gold); background: linear-gradient(180deg, #13161d, #0c0e13); }
 
   /* ───────── submit & sync flywheel ───────── */
   .flywheel {
@@ -598,8 +598,8 @@
 
   /* ───────── agent-native connect card ───────── */
   .agent-hero {
-    border-color: rgba(255,94,43,0.34);
-    background: radial-gradient(620px 220px at 90% 0%, rgba(255,94,43,0.08), transparent 68%), var(--panel);
+    border-color: rgba(255,146,43,0.32);
+    background: radial-gradient(620px 220px at 90% 0%, rgba(56,189,248,0.06), transparent 68%), linear-gradient(180deg, var(--card-hi), var(--card-lo));
     margin-bottom: 16px;
   }
   .agent-top {
@@ -750,7 +750,7 @@
   .svg-scroll { overflow-x: auto; }
   .svg-scroll > .curve-svg { min-width: 440px; }
   .svg-scroll > .stack-svg { min-width: 640px; }
-  .stack-svg { background: radial-gradient(700px 320px at 72% 8%, rgba(255,94,43,0.045), transparent 70%), var(--sunk); border: 1px solid var(--line); border-radius: 10px; }
+  .stack-svg { background: radial-gradient(700px 320px at 72% 8%, rgba(56,189,248,0.04), transparent 70%), var(--sunk); border: 1px solid var(--line); border-radius: 10px; }
   .fact-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
   .fact {
     display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 9px; border-radius: 7px;
@@ -813,7 +813,7 @@
   .tm-card { margin-bottom: 14px; }
 
   /* verify-in-20-minutes spotlight */
-  .v20 { margin-bottom: 14px; border-color: rgba(255,94,43,0.34); background: radial-gradient(620px 220px at 92% 0%, rgba(255,94,43,0.09), transparent 68%), linear-gradient(180deg, var(--card-hi), var(--card-lo)); }
+  .v20 { margin-bottom: 14px; border-color: rgba(255,146,43,0.30); background: radial-gradient(620px 220px at 92% 0%, rgba(56,189,248,0.06), transparent 68%), linear-gradient(180deg, var(--card-hi), var(--card-lo)); }
   .v20-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 14px 20px; align-items: start; }
   @media (max-width: 820px) { .v20-grid { grid-template-columns: 1fr; } }
   .v20-title { font-family: var(--display); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 5px; overflow-wrap: anywhere; }
@@ -835,13 +835,21 @@
 
   /* ───────── goal profile ribbon (v0.3) ───────── */
   .profile-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-    padding: 10px 14px; margin-bottom: 16px; border-radius: 13px;
+    display: flex; flex-direction: column; gap: 9px;
+    padding: 11px 14px; margin-bottom: 16px; border-radius: 13px;
     background: linear-gradient(180deg, #12151c, #0b0d12);
-    border: 1px solid rgba(255,146,43,0.22);
+    border: 1px solid rgba(255,255,255,0.09);
     box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset;
   }
+  .profile-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .profile-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .profile-tagline { font-size: 12.2px; color: var(--text-dim); line-height: 1.45; }
+  .profile-tagline strong { color: var(--text); font-weight: 600; }
+  .table-key {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 11.8px; color: var(--text-mute); margin: 0 2px 8px;
+  }
+  .table-key strong { color: var(--text-dim); font-weight: 600; }
   .profile-kicker {
     font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
     text-transform: uppercase; color: var(--flame-2); margin-right: 4px;
@@ -907,18 +915,19 @@
         <span class="conn static" id="conn-badge"><i class="led"></i><span id="conn-text">PROBING LOCAL RIG…</span></span>
       </div>
       <div class="header-actions">
-        <div class="mode-switch" role="group" aria-label="Explanation depth">
+        <div class="mode-switch" role="group" aria-label="Explanation depth" title="Plain = everyday English · Engineer = technical terminology">
           <button class="mode-btn active" id="mode-plain" type="button" onclick="setMode('plain')">Plain</button>
           <button class="mode-btn" id="mode-eng" type="button" onclick="setMode('eng')">Engineer</button>
         </div>
-        <button class="btn" type="button" onclick="syncHubNow(this)">Sync Hub</button>
-        <button class="btn ignite" type="button" onclick="switchTab('submit')">+ Submit Receipt</button>
+        <button class="btn" type="button" onclick="syncHubNow(this)" title="Reload the latest published benchmark data">Refresh</button>
+        <button class="btn ignite" type="button" onclick="switchTab('submit')">+ Connect AI / Submit</button>
       </div>
     </div>
     <div class="brand">
       <div class="sub">
-        Community-verified local AI strategy hub · live rig telemetry · honest-kills archive · Kill + Kill
-        Zombie-Synergy Auto-Lab · drop-in OpenAI-compatible Rust proxy for TensorFold, vLLM, SGLang, llama.cpp &amp; ExLlamaV3.
+        Make local LLMs smarter and faster with community-tested techniques. LocalDyno sits in front of
+        <strong>TensorFold, vLLM, SGLang, llama.cpp, or ExLlamaV3</strong>, automatically runs the best verified
+        strategies for your model, and publishes every real win alongside every honest failure.
       </div>
     </div>
   </header>
@@ -929,35 +938,35 @@
 
   <nav class="nav-bar">
     <div class="tabs">
-      <button class="tab" type="button" data-tab="rig" onclick="switchTab('rig')">
-        Live Rig &amp; Proxy <span class="cnt" id="cnt-rig">—</span>
-      </button>
       <button class="tab active" type="button" data-tab="leaderboard" onclick="switchTab('leaderboard')">
-        Strategy Leaderboard <span class="cnt" id="cnt-strategies">0</span>
+        Leaderboard <span class="cnt" id="cnt-strategies">0</span>
       </button>
       <button class="tab" type="button" data-tab="slots" onclick="switchTab('slots')">
-        O(1) Slot Matrix <span class="cnt" id="cnt-slots">0</span>
+        Champion Slots <span class="cnt" id="cnt-slots">0</span>
       </button>
       <button class="tab" type="button" data-tab="frontier" onclick="switchTab('frontier')">
         Wild Frontier <span class="cnt" id="cnt-frontier">0</span>
       </button>
       <button class="tab" type="button" data-tab="zombie" onclick="switchTab('zombie')">
-        Zombie-Synergy Lab <span class="cnt" id="cnt-zombie">0</span>
+        Stack &amp; Zombie Lab <span class="cnt" id="cnt-zombie">0</span>
+      </button>
+      <button class="tab" type="button" data-tab="rig" onclick="switchTab('rig')">
+        Your Rig &amp; Proxy <span class="cnt" id="cnt-rig">—</span>
       </button>
       <button class="tab" type="button" data-tab="contributors" onclick="switchTab('contributors')">
-        Contributor Hall of Fame <span class="cnt" id="cnt-contributors">0</span>
+        Contributors <span class="cnt" id="cnt-contributors">0</span>
       </button>
       <button class="tab" type="button" data-tab="legacy" onclick="switchTab('legacy')">
-        Silicon Ledger <span class="cnt" id="cnt-legacy">0</span>
+        203-Run Archive <span class="cnt" id="cnt-legacy">0</span>
       </button>
       <button class="tab" type="button" data-tab="scout" onclick="switchTab('scout')">
-        Community Scout <span class="cnt" id="cnt-scout">0</span>
+        Repo Scout <span class="cnt" id="cnt-scout">0</span>
       </button>
       <button class="tab" type="button" data-tab="submit" onclick="switchTab('submit')">
-        Submit &amp; Sync <span class="cnt" id="cnt-submit">4</span>
+        Connect AI / Submit <span class="cnt" id="cnt-submit">13 MCP</span>
       </button>
     </div>
-    <div class="num" style="font-size:11.5px;color:var(--text-mute);" id="meta-stamp">loading data/hub.json…</div>
+    <div class="num" style="font-size:11.5px;color:var(--text-mute);" id="meta-stamp">Loading verified results…</div>
   </nav>
 
   <!-- ══════════ TAB 1: LIVE RIG & PROXY ══════════ -->
@@ -968,25 +977,25 @@
     <div id="verify20"></div>
 
     <div class="sec-head">
-      <h2>Detected Hardware &amp; Upstream Telemetry</h2>
+      <h2>Hardware &amp; Connected Model Servers</h2>
       <span class="hint" id="rig-source-hint"></span>
     </div>
     <div class="rig-grid" id="rig-cards"></div>
 
     <div class="sec-head">
-      <h2>Domain → Champion Auto-Pairing Matrix</h2>
-      <span class="hint">O(1) slot lookup per request · override any domain live · verified-on-your-model indicator</span>
+      <h2>What LocalDyno Runs for Each Task</h2>
+      <span class="hint">Auto-matched to your hardware &amp; model · override any task below · green badge means verified on this exact model</span>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Task Domain</th>
-            <th>Auto-Matched Champion</th>
-            <th>Expected</th>
-            <th>Model Fit</th>
-            <th>Live Override</th>
-            <th>Dyno Pull</th>
+            <th>Task</th>
+            <th>Matched Champion</th>
+            <th>Expected Score</th>
+            <th>Model Match</th>
+            <th>Override</th>
+            <th>Test</th>
           </tr>
         </thead>
         <tbody id="pairings-body"></tbody>
@@ -995,16 +1004,16 @@
     <div id="test-result" style="margin-top:12px;"></div>
 
     <div class="sec-head">
-      <h2>5-Layer Composed Stack &amp; Cross-Check Audit</h2>
+      <h2>Full 5-Layer Stack (Proxy Flows + Engine Recipes)</h2>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span class="hint" id="stack-hint"></span>
-        <button class="btn sm mint" type="button" onclick="syncProxyChampions(this)">Sync Proxy Champions Now</button>
+        <button class="btn sm mint" id="btn-stack-sync" type="button" onclick="syncProxyChampions(this)">Sync Proxy Champions Now</button>
       </div>
     </div>
     <div id="stack-panel"></div>
 
     <div class="sec-head">
-      <h2>Real-Time Proxy Traffic &amp; DAG Trace Feed</h2>
+      <h2>Live Proxy Requests &amp; Step Traces</h2>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span class="hint" id="ev-poll-hint"></span>
         <button class="btn sm" type="button" onclick="loadEvents(true)">Refresh</button>
@@ -1020,66 +1029,66 @@
   <section id="panel-leaderboard" class="panel active">
     <div class="filters">
       <div class="filter-group">
-        <label for="f-layer">Axis 1: Layer</label>
+        <label for="f-layer">Layer</label>
         <select id="f-layer" onchange="renderLeaderboard()"><option value="all">All Layers</option></select>
       </div>
       <div class="filter-group">
-        <label for="f-model">Axis 2: Model Class</label>
-        <select id="f-model" onchange="renderLeaderboard()"><option value="all">All Model Classes</option></select>
+        <label for="f-model">Model Size</label>
+        <select id="f-model" onchange="renderLeaderboard()"><option value="all">All Model Sizes</option></select>
       </div>
       <div class="filter-group">
-        <label for="f-domain">Axis 3: Task Domain</label>
-        <select id="f-domain" onchange="renderLeaderboard()"><option value="all">All Domains</option></select>
+        <label for="f-domain">Task</label>
+        <select id="f-domain" onchange="renderLeaderboard()"><option value="all">All Tasks</option></select>
       </div>
       <div class="filter-group">
-        <label for="f-tier">Axis 4: Compute Tier</label>
-        <select id="f-tier" onchange="renderLeaderboard()"><option value="all">All Tiers</option></select>
+        <label for="f-tier">Compute Budget</label>
+        <select id="f-tier" onchange="renderLeaderboard()"><option value="all">All Budgets</option></select>
       </div>
       <div class="filter-group">
-        <label for="f-verdict">Verdict / Status</label>
+        <label for="f-verdict">Outcome</label>
         <select id="f-verdict" onchange="renderLeaderboard()">
           <option value="all">All (Wins + Kills)</option>
           <option value="champion">Active Champions Only</option>
           <option value="verified_win">Verified Wins</option>
-          <option value="domain_split">Domain Splits</option>
-          <option value="kills">Honest Kills + Control Rejects</option>
-          <option value="zombie">Zombie Synergies</option>
-          <option value="proxy">Proxy-Executable DAGs</option>
+          <option value="domain_split">Domain Splits (Mixed)</option>
+          <option value="kills">Honest Kills (Did Not Help)</option>
+          <option value="zombie">Zombie Synergies (Kill+Kill)</option>
+          <option value="proxy">Runs Live in Proxy</option>
         </select>
       </div>
       <div class="filter-group">
         <label for="f-sort">Sort Order</label>
         <select id="f-sort" onchange="renderLeaderboard()">
-          <option value="default">Champions &amp; Accuracy</option>
-          <option value="delta">Largest Gain (+pp)</option>
-          <option value="samples">Largest Paired N</option>
+          <option value="default">Active Profile Rank</option>
+          <option value="delta">Biggest Gain (+pp)</option>
+          <option value="samples">Most Questions Tested</option>
           <option value="cost">Lowest Token Cost</option>
         </select>
       </div>
       <div class="filter-group">
         <label for="f-search">Search</label>
-        <input id="f-search" type="search" placeholder="WILD-A6, fresh-kv, detox…" oninput="renderLeaderboard()" />
+        <input id="f-search" type="search" placeholder="Search strategies…" oninput="renderLeaderboard()" />
       </div>
     </div>
 
     <div class="card dyno-deck tip-host" id="dyno-deck">
       <div class="deck-head">
-        <h2>Visual Dyno
-          <span class="deck-kicker">every mark is drawn from verified <code>hub.json</code> receipts · hover for the dyno sheet · click for DAG &amp; receipts</span>
+        <h2>Visual Charts
+          <span class="deck-kicker">every point comes from verified A/B test receipts · hover for details · click any item to inspect its full steps &amp; receipts</span>
         </h2>
-        <div class="deck-pills" role="tablist" aria-label="Visual dyno chart views">
-          <button class="deck-pill active" type="button" role="tab" data-view="pareto" onclick="setDeckView('pareto')">Pareto Frontier</button>
-          <button class="deck-pill" type="button" role="tab" data-view="models" onclick="setDeckView('models')">Model Dyno Sheet</button>
-          <button class="deck-pill" type="button" role="tab" data-view="forest" onclick="setDeckView('forest')">Benchmarks</button>
+        <div class="deck-pills" role="tablist" aria-label="Visual chart views">
+          <button class="deck-pill active" type="button" role="tab" data-view="pareto" onclick="setDeckView('pareto')">Accuracy vs Cost</button>
+          <button class="deck-pill" type="button" role="tab" data-view="models" onclick="setDeckView('models')">By Model (Before → After)</button>
+          <button class="deck-pill" type="button" role="tab" data-view="forest" onclick="setDeckView('forest')">By Benchmark</button>
           <button class="deck-pill" type="button" role="tab" data-view="curves" onclick="setDeckView('curves')">Quant &amp; Speed</button>
-          <button class="deck-pill" type="button" role="tab" data-view="stack" onclick="setDeckView('stack')">Stack Staircase</button>
-          <button class="deck-pill" type="button" role="tab" data-view="transfer" onclick="setDeckView('transfer')">Transfer Map</button>
+          <button class="deck-pill" type="button" role="tab" data-view="stack" onclick="setDeckView('stack')">Stacking Gains</button>
+          <button class="deck-pill" type="button" role="tab" data-view="transfer" onclick="setDeckView('transfer')">Model Coverage Map</button>
         </div>
       </div>
 
       <div class="dyno-view active" id="dv-pareto">
         <div class="deck-sub">
-          <div class="deck-cap"><strong>Accuracy vs. cost multiplier.</strong> Token ratio for proxy strategies; ◆ diamonds are quant recipes plotted at their <strong>bit-width ratio</strong> (bpw), never tokens.</div>
+          <div class="deck-cap"><strong>Higher = more accurate · further left = cheaper to run.</strong> Circles show token multiplier for proxy strategies; ◆ diamonds show bit-width (bpw) for quantization recipes. The green dashed line traces the best-value frontier.</div>
           <div class="legend" style="margin:0;">
             <span><i class="dot" style="background:var(--mint);box-shadow:0 0 0 2px #fff;"></i> Champion</span>
             <span><i class="dot" style="background:var(--mint);"></i> Verified Win</span>
@@ -1089,7 +1098,7 @@
           </div>
         </div>
         <div class="pareto-wrap">
-          <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 980 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pareto frontier of accuracy versus cost multiplier"></svg>
+          <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 980 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Accuracy versus cost multiplier"></svg>
         </div>
       </div>
       <div class="dyno-view" id="dv-models"></div>
@@ -1100,16 +1109,20 @@
       <div id="pareto-tip" class="pareto-tip"></div>
     </div>
 
+    <div class="table-key">
+      <span><strong>Click any row</strong> to see the full strategy flow, raw test receipts, and a copy-paste run command.</span>
+      <span>Score bar key: <strong>○</strong> baseline → <strong>●</strong> boosted · <strong>dashed</strong> = early / small sample</span>
+    </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Strategy &amp; Mechanism</th>
-            <th>4-Axis Slot</th>
-            <th>Paired Score</th>
-            <th>Delta / McNemar</th>
-            <th>Cost</th>
-            <th>Credit</th>
+            <th>Strategy &amp; How It Works</th>
+            <th>Category</th>
+            <th>Before → After</th>
+            <th>Gain &amp; Confidence</th>
+            <th>Tokens &amp; Speed</th>
+            <th>Author</th>
           </tr>
         </thead>
         <tbody id="leaderboard-body"></tbody>
@@ -1117,14 +1130,14 @@
     </div>
   </section>
 
-  <!-- ══════════ TAB 3: O(1) SLOT MATRIX ══════════ -->
+  <!-- ══════════ TAB 3: CHAMPION SLOTS ══════════ -->
   <section id="panel-slots" class="panel">
     <div class="card" style="margin-bottom:14px;">
-      <h3>King-of-the-Hill O(1) Runtime Dispatch Table</h3>
+      <h3>How LocalDyno Picks One Winner Per Category</h3>
       <p style="margin:0;">
-        Scales to 1,000+ community experiments at zero latency bloat: <code>localdyno serve</code> loads
-        <strong>exactly ONE Pareto Champion per 4-axis slot</strong> into a flat hash map. Challengers must beat the
-        incumbent on machine-verified paired receipts without failing negative controls or cap-rate guards.
+        Even with 1,000+ community experiments, your proxy stays instant: <code>localdyno serve</code> keeps
+        <strong>one active Champion per category</strong> (layer + model size + task + compute budget) in an instant lookup table.
+        A challenger only takes the crown if it beats the current Champion on paired A/B tests without failing safety or cost guards.
       </p>
     </div>
     <div class="card tm-card tip-host" id="tm-slots-card">
@@ -1135,13 +1148,13 @@
       <table>
         <thead>
           <tr>
-            <th>4-Axis Slot Key</th>
-            <th>Active Champion</th>
-            <th>Accuracy</th>
-            <th>Paired Gain</th>
+            <th>Category (Layer · Model · Task · Budget)</th>
+            <th>Current Champion</th>
+            <th>Score</th>
+            <th>Gain vs Baseline</th>
             <th>Cost</th>
-            <th>Pareto Frontier</th>
-            <th>Slot Depth</th>
+            <th>Best-Value Runners-Up</th>
+            <th>Experiments Tested</th>
           </tr>
         </thead>
         <tbody id="slots-body"></tbody>
@@ -1149,32 +1162,33 @@
     </div>
   </section>
 
-  <!-- ══════════ TAB 4: ZOMBIE-SYNERGY & AUTO-CRUNCH LAB ══════════ -->
+  <!-- ══════════ TAB 4: STACK & ZOMBIE LAB ══════════ -->
   <section id="panel-zombie" class="panel">
     <div class="sec-head" style="margin-top:0;">
-      <h2>Untested Bounties &amp; Multi-Stack Queue <span class="tag flame" id="bounty-count-badge" style="margin-left:8px;">0 OPEN</span></h2>
-      <span class="hint">zero research gets lost · graduated Zombie wins automatically enter Priority #1 stack checks against live Champions</span>
+      <h2>Untested Stacks &amp; Open Test Queue <span class="tag flame" id="bounty-count-badge" style="margin-left:8px;">0 OPEN</span></h2>
+      <span class="hint">nothing gets lost · newly discovered synergies are automatically queued to challenge current Champions</span>
     </div>
     <div class="card" style="margin-bottom:16px;border-color:rgba(25,230,160,0.28);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-        <p style="margin:0;max-width:740px;">
-          Every untested <strong>Champion + Sibling stack</strong>, un-reproduced submission, and non-conflicting
-          <strong>Kill + Kill</strong> pair is queued automatically. Run <code>localdyno lab crunch</code> on demand, or pass
-          <code>--auto-crunch</code> to <code>localdyno serve</code> so idle GPU time crunches bounties and yields instantly when live user requests arrive!
+        <p style="margin:0;max-width:760px;">
+          Winning strategies can often stack together for bigger gains — and sometimes two ideas that <strong>failed on their own</strong>
+          fix each other's blind spots when combined (a <strong>Zombie Synergy</strong>). Every untested stack, reproduction, and Kill+Kill pair
+          is queued below. Run <code>localdyno lab crunch</code> manually, or add <code>--auto-crunch</code> to <code>localdyno serve</code>
+          so idle GPU time tests items in the background and pauses instantly whenever you send a real request.
         </p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn mint" type="button" onclick="runLiveCrunch(this)">Crunch 1 Bounty Live</button>
-          <button class="btn ignite" type="button" onclick="copyFrom('stack-cmd','Copied multi-strategy stack-sweep command')">Copy Stack-Sweep (2..4×)</button>
+          <button class="btn mint" id="btn-live-crunch" type="button" onclick="runLiveCrunch(this)">Crunch 1 Bounty Live</button>
+          <button class="btn ignite" type="button" onclick="copyFrom('stack-cmd','Copied multi-strategy stack-sweep command')">Copy Stack-Sweep (2..8×)</button>
           <button class="btn" type="button" onclick="copyFrom('autocrunch-cmd','Copied idle --auto-crunch command')">Copy Idle <code>--auto-crunch</code></button>
         </div>
       </div>
       <div class="two-col" style="margin-bottom:10px;">
         <div>
-          <div class="section-lbl">Greedy Multi-Strategy Winner Stacker (2..4 stacked strategies)</div>
+          <div class="section-lbl">Stack Winning Strategies Together (up to 2..8× deep)</div>
           <pre class="cmd" id="stack-cmd"></pre>
         </div>
         <div>
-          <div class="section-lbl">Opt-In Idle GPU Auto-Crunch Flag (yields immediately to live traffic)</div>
+          <div class="section-lbl">Auto-Test During Idle GPU Time (pauses instantly on live traffic)</div>
           <pre class="cmd" id="autocrunch-cmd"></pre>
         </div>
       </div>
@@ -1184,8 +1198,8 @@
           <thead>
             <tr>
               <th>Priority</th>
-              <th>Bounty Type</th>
-              <th>Untested Target &amp; Rationale</th>
+              <th>Test Type</th>
+              <th>What Needs Testing &amp; Why</th>
               <th>Strategies</th>
               <th>Action</th>
             </tr>
@@ -1197,54 +1211,54 @@
 
     <div class="two-col">
       <div class="card">
-        <h3>Run the Kill-Combinator on Your Local Model</h3>
+        <h3>Test Combos &amp; Reproduce Winners on Your Model</h3>
         <p>
-          Plug any OpenAI-compatible local server into <code>localdyno lab</code> to reproduce Champions or
-          systematically recombine previously <strong>KILLED</strong> ideas through the 2-stage pilot futility funnel
-          + collision blacklist.
+          Point <code>localdyno lab</code> at any OpenAI-compatible local server to test Champions on your model or
+          recombine previously <strong>KILLED</strong> ideas. It runs a quick 12-question screen first to drop duds fast
+          and automatically skips known bad pairings.
         </p>
         <div class="filters" style="margin:0 0 4px;padding:11px;">
           <div class="filter-group">
-            <label for="z-url">Your Endpoint</label>
+            <label for="z-url">Your Local Server URL</label>
             <input id="z-url" value="http://127.0.0.1:8890/v1" oninput="updateZombieCmd()" />
           </div>
           <div class="filter-group">
-            <label for="z-dom">Target Domain</label>
+            <label for="z-dom">Task</label>
             <select id="z-dom" onchange="updateZombieCmd()"></select>
           </div>
           <div class="filter-group">
-            <label for="z-gh">GitHub Handle</label>
+            <label for="z-gh">Your GitHub Handle</label>
             <input id="z-gh" value="yourhandle" oninput="updateZombieCmd()" />
           </div>
         </div>
         <pre class="cmd" id="zombie-cmd"></pre>
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn gold" type="button" onclick="copyFrom('zombie-cmd','Copied zombie-sweep command')">Copy Zombie-Sweep</button>
-          <button class="btn" type="button" onclick="copyFrom('repro-cmd','Copied reproduce command')">Copy Reproduce-Champions</button>
+          <button class="btn gold" type="button" onclick="copyFrom('zombie-cmd','Copied zombie-sweep command')">Copy Kill+Kill Hunt</button>
+          <button class="btn" type="button" onclick="copyFrom('repro-cmd','Copied reproduce command')">Copy Reproduce Champions</button>
         </div>
         <pre class="cmd" id="repro-cmd"></pre>
       </div>
 
       <div class="card">
-        <h3>Known Anti-Synergy Collision Blacklist</h3>
+        <h3>Known Bad Pairings (Do Not Stack)</h3>
         <p>
-          Two winners don't always stack. LocalDyno records verified negative collisions in
-          <code>conflicts_with</code> so the Auto-Lab skips dead stacks automatically — deduplicated bidirectionally.
+          Not every good idea stacks cleanly. Whenever two strategies interfere with each other in testing,
+          LocalDyno records the clash in <code>conflicts_with</code> so both the proxy and Auto-Lab keep them apart.
         </p>
         <div id="collisions-list" class="scrollbox"></div>
       </div>
     </div>
 
-    <div class="sec-head"><h2>Verified Zombie Synergies &amp; Kill-Fuel Pool</h2></div>
+    <div class="sec-head"><h2>Zombie Synergies &amp; Failed Ideas Ready to Recombine</h2></div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>Strategy</th>
             <th>Role</th>
-            <th>Lineage / Parents</th>
+            <th>Combined From</th>
             <th>Paired Result</th>
-            <th>Mechanism</th>
+            <th>How It Works</th>
           </tr>
         </thead>
         <tbody id="zombie-body"></tbody>
@@ -1252,15 +1266,15 @@
     </div>
   </section>
 
-  <!-- ══════════ TAB 5: CONTRIBUTOR HALL OF FAME ══════════ -->
+  <!-- ══════════ TAB 5: CONTRIBUTORS ══════════ -->
   <section id="panel-contributors" class="panel">
     <div class="card" style="margin-bottom:14px;">
-      <h3>Full Community Attribution &amp; Honest-Science Credit</h3>
+      <h3>Community Credit for Wins, Reproductions &amp; Honest Kills</h3>
       <p style="margin:0;">
-        Visible front-page credit for every role: <strong>Active Champions (+100)</strong>,
+        Every verified contribution earns visible credit: <strong>Active Champions (+100)</strong>,
         <strong>Zombie-Synergy Discoveries (+60)</strong>, <strong>Verified Wins (+40)</strong>,
         <strong>Independent Reproductions (+35)</strong>, and <strong>Honest Kills (+25)</strong> that save everyone
-        weeks of dead ends.
+        weeks of chasing dead ends.
       </p>
     </div>
     <div class="table-wrap">
@@ -1277,8 +1291,16 @@
     </div>
   </section>
 
-  <!-- ══════════ TAB 6: SILICON LEDGER ══════════ -->
+  <!-- ══════════ TAB 6: 203-RUN ARCHIVE ══════════ -->
   <section id="panel-legacy" class="panel">
+    <div class="card" style="margin-bottom:14px;">
+      <h3>203-Experiment Historical Lab Archive</h3>
+      <p style="margin:0;">
+        Every early experiment from <code>ZReich/local-ai-lab</code> — including kernel speed climbs, quantization sweeps,
+        white-box model hooks, and early dead ends — preserved here so the community never re-runs already-settled work.
+        Entries graduate to the main <strong>Leaderboard</strong> once backed by a machine-verified paired A/B receipt.
+      </p>
+    </div>
     <div class="filters">
       <div class="filter-group">
         <label for="l-layer">Layer</label>
@@ -1289,12 +1311,12 @@
         <select id="l-cat" onchange="renderLegacy()"><option value="all">All Outcomes</option></select>
       </div>
       <div class="filter-group">
-        <label for="l-wave">Wave</label>
+        <label for="l-wave">Research Wave</label>
         <select id="l-wave" onchange="renderLegacy()"><option value="all">All Waves</option></select>
       </div>
       <div class="filter-group">
-        <label for="l-search">Search Silicon Ledger</label>
-        <input id="l-search" type="search" placeholder="DIFF-MIRROR, EXP-165, PolarRoPE…" oninput="renderLegacy()" />
+        <label for="l-search">Search Archive</label>
+        <input id="l-search" type="search" placeholder="Search ID, name, or result (e.g. EXP-165, PolarRoPE)…" oninput="renderLegacy()" />
       </div>
     </div>
     <div class="table-wrap">
@@ -1302,7 +1324,7 @@
         <thead>
           <tr>
             <th>ID</th><th>Layer / Wave</th><th>Experiment</th><th>Status</th>
-            <th>Silicon Result</th><th>Transfers To</th>
+            <th>Measured Result</th><th>Applies To</th>
           </tr>
         </thead>
         <tbody id="legacy-body"></tbody>
@@ -1311,15 +1333,15 @@
     <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="legacy-count"></div>
   </section>
 
-  <!-- ══════════ TAB 6B: COMMUNITY SCOUT & INTAKE ══════════ -->
+  <!-- ══════════ TAB 6B: REPO SCOUT ══════════ -->
   <section id="panel-scout" class="panel">
-    <div class="card" style="margin-bottom:14px;padding:14px 16px;border-color:rgba(245,158,11,0.35);background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(20,18,22,0.85));">
+    <div class="card" style="margin-bottom:14px;padding:14px 16px;border-color:rgba(246,196,69,0.28);background:radial-gradient(620px 220px at 92% 0%,rgba(56,189,248,0.05),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div>
-          <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;">AUTOMATED REPO SCOUT · QUARANTINED INTAKE QUEUE</div>
-          <div style="font-size:12.6px;color:var(--text-dim);max-width:78ch;">
-            Automatically scanned from public local-AI repos (<code>registry/scout_watchlist.yaml</code>) and <code>ZReich/local-ai-lab</code>.
-            Every entry below is an <strong>unverified external claim</strong> (both Wins &amp; Kills) quarantined outside the live proxy until someone runs a paired LocalDyno eval and passes the 6-Gate PR Scorecard.
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;">AUTOMATED REPO SCOUT · UNVERIFIED COMMUNITY LEADS</div>
+          <div style="font-size:12.6px;color:var(--text-dim);max-width:80ch;">
+            Ideas, claimed wins, and failed experiments automatically scanned from public local-AI GitHub repos.
+            Everything here stays <strong>quarantined out of the live proxy</strong> until someone tests it head-to-head in LocalDyno and passes all 6 PR verification gates.
           </div>
         </div>
         <button class="btn sm ignite" type="button" onclick="copyText('localdyno scout --watchlist --write','Copied `localdyno scout --watchlist --write`')">Copy <code>localdyno scout</code></button>
@@ -1340,7 +1362,7 @@
         </select>
       </div>
       <div class="filter-group">
-        <label for="sc-layer">Inferred Layer</label>
+        <label for="sc-layer">Layer</label>
         <select id="sc-layer" onchange="renderScout()"><option value="all">All Layers</option></select>
       </div>
       <div class="filter-group">
@@ -1348,13 +1370,13 @@
         <select id="sc-status" onchange="renderScout()">
           <option value="all">All Statuses</option>
           <option value="untested">Untested in LocalDyno</option>
-          <option value="in_silicon_ledger">In Silicon Ledger (Ready to Promote)</option>
-          <option value="already_verified">Already Verified in Registry</option>
+          <option value="in_silicon_ledger">In 203-Run Archive (Needs Receipt)</option>
+          <option value="already_verified">Already Verified on Leaderboard</option>
         </select>
       </div>
       <div class="filter-group">
-        <label for="sc-search">Search Scout Queue</label>
-        <input id="sc-search" type="search" placeholder="PageGauge, ByteHinge, HybridQuant, dflash…" oninput="renderScout()" />
+        <label for="sc-search">Search Leads</label>
+        <input id="sc-search" type="search" placeholder="Search leads…" oninput="renderScout()" />
       </div>
     </div>
     <div class="table-wrap">
@@ -1362,7 +1384,7 @@
         <thead>
           <tr>
             <th>Source Repo &amp; License</th><th>Claim</th><th>Layer / Status</th>
-            <th>Technique &amp; Scraped Evidence</th><th>Suggested LocalDyno Matchup</th><th>Action</th>
+            <th>Idea &amp; Claimed Results</th><th>Suggested Head-to-Head Test</th><th>Action</th>
           </tr>
         </thead>
         <tbody id="scout-body"></tbody>
@@ -1371,22 +1393,21 @@
     <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="scout-count"></div>
   </section>
 
-  <!-- ══════════ TAB 6C: CROSS-LLM WILD RESEARCH FRONTIER & AGENT MISSIONS ══════════ -->
+  <!-- ══════════ TAB 6C: WILD FRONTIER ══════════ -->
   <section id="panel-frontier" class="panel">
-    <div class="card" style="margin-bottom:14px;padding:15px 17px;border-color:rgba(255,146,43,0.42);background:radial-gradient(640px 220px at 90% 0%,rgba(255,94,43,0.12),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
+    <div class="card" style="margin-bottom:14px;padding:15px 17px;border-color:rgba(255,146,43,0.34);background:radial-gradient(640px 220px at 90% 0%,rgba(56,189,248,0.07),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
         <div>
-          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--flame-2);margin-bottom:4px;">CROSS-LLM WILD RESEARCH FRONTIER · ZERO-LLM DETERMINISTIC RADAR</div>
-          <h2 style="margin:0 0 6px;font-size:18px;">Think Outside the Box — Grounded in Real Oracle Headroom &amp; Graveyard Flips</h2>
-          <p style="margin:0;max-width:82ch;font-size:12.6px;color:var(--text-dim);">
-            Instead of letting AI agents suggest tired clichés that already died, LocalDyno computes <strong>Oracle Headroom</strong>,
-            <strong>Pairwise Error Correlation</strong>, <strong>Cold Slots</strong>, and <strong>Graveyard Changed-Condition Rules</strong>
-            straight from paired per-item receipts — then generates a live <strong>Contrarian Wild-Ideation Prompt</strong> for
-            <code>Claude Code</code>, <code>Antigravity</code>, <code>OMP</code>, <code>Pi</code>, or <code>Codex</code>.
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--flame-2);margin-bottom:4px;">RESEARCH RADAR · COMPUTED FROM REAL PER-QUESTION TEST DATA</div>
+          <h2 style="margin:0 0 6px;font-size:18px;">Where the Biggest Untapped Gains Are Hiding</h2>
+          <p style="margin:0;max-width:84ch;font-size:12.6px;color:var(--text-dim);">
+            Instead of letting AI agents repeat tired prompt tricks that already failed, LocalDyno inspects every per-question pass/fail across all receipts to spot
+            <strong>untapped accuracy headroom</strong>, <strong>pairs that fail on different questions</strong>, and <strong>untested model/task gaps</strong> —
+            then builds a tailored contrarian research prompt you can paste straight into <code>Claude Code</code>, <code>Antigravity</code>, <code>OMP</code>, <code>Pi</code>, or <code>Codex</code>.
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn ignite" type="button" onclick="copyFrom('wild-prompt-pre','Copied Cross-LLM Wild Research Prompt for your AI agent')">Copy Wild-Idea Agent Prompt</button>
+          <button class="btn ignite" type="button" onclick="copyFrom('wild-prompt-pre','Copied Wild Research Prompt for your AI agent')">Copy Wild-Idea Prompt</button>
           <button class="btn" type="button" onclick="copyText('localdyno frontier --wild-prompt','Copied `localdyno frontier --wild-prompt`')">Copy CLI Command</button>
         </div>
       </div>
@@ -1394,43 +1415,46 @@
     </div>
 
     <div class="sec-head">
-      <h2>1-Click Contrarian Wild-Ideation Prompt Studio</h2>
+      <div>
+        <h2>1-Click Wild Research Prompt for Your AI Agent</h2>
+        <span class="hint">Pick a task below and paste this prompt into your AI coding agent to brainstorm genuinely new, testable ideas</span>
+      </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <select id="fr-dom" class="pick" onchange="renderFrontierPrompt()">
-          <option value="all">All Frontier Domains</option>
-          <option value="science_mcq">science_mcq</option>
-          <option value="olympiad_math">olympiad_math</option>
-          <option value="hard_coding">hard_coding</option>
-          <option value="tool_calling">tool_calling</option>
-          <option value="anti_sycophancy">anti_sycophancy</option>
-          <option value="premise_safety">premise_safety</option>
-          <option value="long_context">long_context</option>
-          <option value="general">general</option>
+          <option value="all">All Tasks</option>
+          <option value="science_mcq">Science &amp; MCQ (GPQA)</option>
+          <option value="olympiad_math">Olympiad Math (AIME)</option>
+          <option value="hard_coding">Hard Coding (LiveCodeBench)</option>
+          <option value="tool_calling">Tool Calling / Agentic</option>
+          <option value="anti_sycophancy">Anti-Sycophancy</option>
+          <option value="premise_safety">False-Premise Safety</option>
+          <option value="long_context">Long Context Recall</option>
+          <option value="general">General / Mixed</option>
         </select>
-        <button class="btn sm ignite" type="button" onclick="copyFrom('wild-prompt-pre','Copied tailored Wild-Idea Agent Prompt')">Copy Prompt</button>
+        <button class="btn sm ignite" type="button" onclick="copyFrom('wild-prompt-pre','Copied tailored Wild-Idea Prompt')">Copy Prompt</button>
       </div>
     </div>
     <pre class="wild-prompt-box" id="wild-prompt-pre">Loading frontier…</pre>
 
     <div class="sec-head">
-      <h2>Deterministic Oracle Headroom (Where Selector vs. New Information Wins)</h2>
-      <span class="hint">union of all tested strategies minus best single strategy on identical items</span>
+      <h2>Untapped Accuracy Headroom (Best Single Strategy vs. Combining Strengths)</h2>
+      <span class="hint">If Strategy A solves Q1 and Strategy B solves Q2, their combined ceiling ("Union Oracle") shows how much accuracy is still on the table</span>
     </div>
     <div class="frontier-grid" id="frontier-headroom"></div>
 
     <div class="sec-head">
-      <h2>Pairwise Error-Correlation Radar (Stack &amp; Kill+Kill Zombie Predictor)</h2>
-      <span class="hint">lowest error overlap (phi) · highest mutual-rescue union ceiling</span>
+      <h2>Complementary Pairs (Covering Each Other's Blind Spots)</h2>
+      <span class="hint">Lower error overlap (phi) means two strategies fail on different questions — prime targets to stack or rescue from the graveyard</span>
     </div>
     <div class="table-wrap" style="margin-bottom:16px;">
       <table>
         <thead>
           <tr>
-            <th>Pair &amp; Domain</th>
-            <th>Error Phi</th>
-            <th>Mutual Saves</th>
-            <th>Union Ceiling</th>
-            <th>Signal</th>
+            <th>Pair &amp; Task</th>
+            <th>Error Overlap (phi)</th>
+            <th>Questions Rescued (A / B)</th>
+            <th>Combined Ceiling</th>
+            <th>Why Test This</th>
           </tr>
         </thead>
         <tbody id="frontier-corr-body"></tbody>
@@ -1438,17 +1462,17 @@
     </div>
 
     <div class="sec-head">
-      <h2>Prioritized Idle-GPU Agent Missions (Safe Structured Queue)</h2>
-      <span class="hint">ordered by decision value per GPU-minute · raw untrusted repo prose stripped · instant-yield on user traffic</span>
+      <h2>Idle-GPU Research Missions (What to Test Next)</h2>
+      <span class="hint">Ranked by value per GPU-minute · safe structured tasks · pauses instantly the moment a real request arrives</span>
     </div>
     <div class="table-wrap" style="margin-bottom:16px;">
       <table>
         <thead>
           <tr>
-            <th>Score / ETA</th>
+            <th>Priority / Est. Time</th>
             <th>Mission Type</th>
-            <th>Target &amp; Decision Unblocked</th>
-            <th>Quick Screen (n≤12)</th>
+            <th>What It Tests &amp; Unlocks</th>
+            <th>Quick 12-Item Test</th>
           </tr>
         </thead>
         <tbody id="frontier-missions-body"></tbody>
@@ -1456,49 +1480,49 @@
     </div>
 
     <div class="sec-head">
-      <h2>Cold Slots &amp; Cross-LLM Transfer Gaps</h2>
-      <span class="hint">open frontiers with 0 Champions, single-family-only proof, or missing fast-agent timing</span>
+      <h2>Untested Gaps &amp; Missing Coverage</h2>
+      <span class="hint">Tasks with no Champion yet, single-model-family results needing transfer tests, or strategies missing speed timing</span>
     </div>
     <div class="frontier-grid" id="frontier-cold"></div>
   </section>
 
-  <!-- ══════════ TAB 7: SUBMIT & SYNC ══════════ -->
+  <!-- ══════════ TAB 7: CONNECT AI / SUBMIT ══════════ -->
   <section id="panel-submit" class="panel">
     <div class="card flywheel">
       <div class="fstage">
         <div class="fn">1</div>
         <div class="ft">Connect Your AI Agent</div>
-        <div class="fd">Claude Code, OMP, Pi, Antigravity, Codex, or OpenCode calls <code>localdyno mcp</code> or <code>--json</code> CLI directly.</div>
+        <div class="fd">Claude Code, OMP, Pi, Antigravity, Codex, or OpenCode connects via <code>localdyno mcp</code> or <code>--json</code> CLI.</div>
       </div>
       <div class="fstage">
         <div class="fn">2</div>
-        <div class="ft">Auto-Run &amp; Cross-Check</div>
-        <div class="fd">Agent runs paired A/B or Kill+Kill sweeps; Rust recomputes McNemar / Wilson &amp; collision guards.</div>
+        <div class="ft">Auto-Test &amp; Cross-Check</div>
+        <div class="fd">Agent runs head-to-head A/B or stack sweeps; Rust verifies stats, speed guards, and bad-pairing rules.</div>
       </div>
       <div class="fstage">
         <div class="fn">3</div>
-        <div class="ft">Automated PR &amp; CI Gate</div>
-        <div class="fd"><code>localdyno_submit</code> validates privacy, stages files, rebuilds <code>hub.json</code>, and opens the PR.</div>
+        <div class="ft">Clean Automated PR</div>
+        <div class="fd"><code>localdyno_submit</code> strips private paths/IPs, checks all 6 CI gates, and opens a ready-to-merge PR.</div>
       </div>
       <div class="fstage">
         <div class="fn">4</div>
-        <div class="ft">Zero-Downtime Proxy Sync</div>
-        <div class="fd">Running proxies hot-reload promoted Champions into the O(1) slot table — zero dropped requests.</div>
+        <div class="ft">Instant Proxy Hot-Reload</div>
+        <div class="fd">Running proxies pull newly promoted Champions automatically — zero restart and zero dropped requests.</div>
       </div>
     </div>
 
     <div class="sec-head">
-      <h2>Connect Your AI Agent</h2>
-      <span class="hint">Recommended · built for Claude Code, OMP, Pi, Antigravity, Codex &amp; OpenCode — zero manual form filling</span>
+      <h2>Connect Your AI Coding Agent</h2>
+      <span class="hint">Recommended · built for Claude Code, OMP, Pi, Antigravity, Codex &amp; OpenCode — no manual form filling</span>
     </div>
     <div class="card agent-hero" id="agent-connect-card">
       <div class="agent-top">
         <div>
-          <div class="agent-badge">AGENT-NATIVE · PURE-RUST MCP + --JSON + SKILL.MD</div>
-          <p style="margin:0;color:var(--text-dim);font-size:12.8px;max-width:740px;">
-            Let your coding agent do the work. LocalDyno ships a zero-dependency stdio MCP server (<code>localdyno mcp</code>),
-            global <code>--json</code> CLI output, drop-in <code>SKILL.md</code> / <code>AGENTS.md</code> / <code>CLAUDE.md</code>,
-            and live <code>/llms.txt</code> + JSON Schemas so any AI agent can inspect your rig, run paired sweeps, cross-check Champions, and open verified PRs autonomously.
+          <div class="agent-badge">AGENT-NATIVE · 13 MCP TOOLS + --JSON CLI + SKILL.MD</div>
+          <p style="margin:0;color:var(--text-dim);font-size:12.8px;max-width:760px;">
+            Let your coding agent handle setup, testing, and PRs for you. LocalDyno ships a single-binary MCP server (<code>localdyno mcp</code>),
+            structured <code>--json</code> CLI output, drop-in <code>SKILL.md</code> / <code>AGENTS.md</code> / <code>CLAUDE.md</code> instructions,
+            and live <code>llms.txt</code> + JSON Schemas so any agent can inspect your rig, run paired benchmarks, and submit verified results autonomously.
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1509,8 +1533,8 @@
 
       <div class="agent-tabs" role="tablist" aria-label="Agent integration modes">
         <button class="agent-tab active" id="atab-prompt" type="button" onclick="switchAgentTab('prompt')">1-Click Agent Prompt</button>
-        <button class="agent-tab" id="atab-mcp" type="button" onclick="switchAgentTab('mcp')">MCP Server (10 Tools)</button>
-        <button class="agent-tab" id="atab-skill" type="button" onclick="switchAgentTab('skill')">SKILL.md · --json CLI · /llms.txt</button>
+        <button class="agent-tab" id="atab-mcp" type="button" onclick="switchAgentTab('mcp')">MCP Server (13 Tools)</button>
+        <button class="agent-tab" id="atab-skill" type="button" onclick="switchAgentTab('skill')">SKILL.md · --json CLI · Schemas</button>
       </div>
 
       <div class="agent-pane active" id="apane-prompt">
@@ -1520,8 +1544,8 @@
         </div>
         <pre class="cmd" id="agent-starter-prompt">Connect to the LocalDyno MCP server (`localdyno mcp --registry .`) or read `skills/localdyno/SKILL.md` and `docs/llms.txt`.
 1) Inspect my local GPUs, model, and full 5-layer cross-checked stack via `localdyno_rig_and_stack` (or `localdyno --json tune --upstream http://127.0.0.1:8890/v1`).
-2) Inspect prioritized untested work via `localdyno_list_bounties`, then run `localdyno_crunch_bounties` (or `localdyno_stack_sweep` to stack 2..4 verified strategies head-to-head against the incumbent Champion, or `localdyno_zombie_sweep` for Kill+Kill hunts).
-3) Audit the 6-Gate PR Readiness Checklist via `localdyno_validate_submission` (exact McNemar p, Wilson 95% CI, Speed-vs-Quality Guard, zero host PII).
+2) Check the next high-value experiment via `localdyno_next_mission` or `localdyno_research_frontier`, then run `localdyno_crunch_bounties` (or `localdyno_stack_sweep` to stack 2..8 verified strategies head-to-head against the incumbent Champion, or `localdyno_zombie_sweep` for Kill+Kill hunts).
+3) Audit the 6-Gate PR Readiness Checklist via `localdyno_validate_submission` (exact McNemar p, paired CI, Speed-vs-Quality Guard, zero host PII).
 4) Batch-submit validated Wins, Reproductions, and Honest Kills in ONE clean gated PR via `localdyno_submit` (or `localdyno submit --dir local_runs/crunch --open-pr`).</pre>
       </div>
 
@@ -1549,38 +1573,42 @@
 }</pre>
           </div>
         </div>
-        <div class="section-lbl" style="margin-top:11px;">10 Built-In Pure-Rust MCP Tools &amp; 4 Resources</div>
+        <div class="section-lbl" style="margin-top:11px;">13 Built-In Pure-Rust MCP Tools &amp; 4 Resources</div>
         <div class="tool-pills">
           <span class="tool-pill"><strong>localdyno_rig_and_stack</strong> · GPU + 5-layer audit</span>
-          <span class="tool-pill"><strong>localdyno_list_slots</strong> · O(1) Champion slots</span>
+          <span class="tool-pill"><strong>localdyno_list_slots</strong> · Champion slots</span>
           <span class="tool-pill"><strong>localdyno_list_bounties</strong> · untested work queue</span>
-          <span class="tool-pill"><strong>localdyno_stack_sweep</strong> · 2..4× winner stacker</span>
+          <span class="tool-pill"><strong>localdyno_stack_sweep</strong> · 2..8× winner stacker</span>
           <span class="tool-pill"><strong>localdyno_crunch_bounties</strong> · auto-crunch batch</span>
           <span class="tool-pill"><strong>localdyno_validate_submission</strong> · 6-gate PR audit</span>
           <span class="tool-pill"><strong>localdyno_reproduce_champion</strong> · paired A/B run</span>
           <span class="tool-pill"><strong>localdyno_zombie_sweep</strong> · Kill+Kill hunter</span>
           <span class="tool-pill"><strong>localdyno_submit</strong> · stage + hub + PR</span>
           <span class="tool-pill"><strong>localdyno_sync_hub</strong> · hot-reload Champions</span>
+          <span class="tool-pill"><strong>localdyno_scout_repos</strong> · scan public repos</span>
+          <span class="tool-pill"><strong>localdyno_next_mission</strong> · idle-GPU mission queue</span>
+          <span class="tool-pill"><strong>localdyno_research_frontier</strong> · headroom &amp; wild prompt</span>
         </div>
       </div>
 
       <div class="agent-pane" id="apane-skill">
         <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <span>Global <code>--json</code> CLI (pure JSON stdout, tracing on stderr)</span>
+          <span>Global <code>--json</code> CLI (structured JSON on stdout, logs on stderr)</span>
           <button class="btn sm" type="button" onclick="copyFrom('agent-cli-json','Copied --json CLI workflow')">Copy</button>
         </div>
-        <pre class="cmd" id="agent-cli-json">localdyno --json tune --upstream http://127.0.0.1:8890/v1
-localdyno --json bounties
+        <pre class="cmd" id="agent-cli-json">localdyno --json tune --upstream http://127.0.0.1:8890/v1 --profile balanced
+localdyno --json missions --profile balanced
+localdyno --json frontier --wild-prompt
 localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --submitter-github &lt;handle&gt;
 localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --submitter-github &lt;handle&gt;
 localdyno --json submit --dir local_runs/crunch --check-only
 localdyno --json submit --dir local_runs/crunch --open-pr</pre>
-        <div class="section-lbl" style="margin-top:11px;">Live Machine-Readable Specs &amp; Repo Agent Files</div>
+        <div class="section-lbl" style="margin-top:11px;">Machine-Readable Specs &amp; Agent Files</div>
         <div class="ep-links">
-          <a class="ep-link" href="llms.txt" target="_blank" rel="noopener">GET /llms.txt ↗</a>
-          <a class="ep-link" href="schemas/strategy-v1.json" target="_blank" rel="noopener">GET /schemas/strategy-v1.json ↗</a>
-          <a class="ep-link" href="schemas/receipt-v1.json" target="_blank" rel="noopener">GET /schemas/receipt-v1.json ↗</a>
-          <a class="ep-link" href="data/hub.json" target="_blank" rel="noopener">GET /data/hub.json ↗</a>
+          <a class="ep-link" href="llms.txt" target="_blank" rel="noopener">llms.txt (Agent Guide) ↗</a>
+          <a class="ep-link" href="schemas/strategy-v1.json" target="_blank" rel="noopener">strategy-v1.json (Schema) ↗</a>
+          <a class="ep-link" href="schemas/receipt-v1.json" target="_blank" rel="noopener">receipt-v1.json (Schema) ↗</a>
+          <a class="ep-link" href="data/hub.json" target="_blank" rel="noopener">hub.json (Full Dataset) ↗</a>
           <span class="tool-pill">Skill: <strong>skills/localdyno/SKILL.md</strong></span>
           <span class="tool-pill">Repo: <strong>AGENTS.md</strong> · <strong>CLAUDE.md</strong></span>
         </div>
@@ -1588,8 +1616,8 @@ localdyno --json submit --dir local_runs/crunch --open-pr</pre>
     </div>
 
     <div class="sec-head">
-      <h2>Manual Upload &amp; Debug Validator</h2>
-      <span class="hint">optional — your AI agent normally validates via MCP / CLI, or drag/paste files here to inspect manually</span>
+      <h2>Manual File Checker (Optional)</h2>
+      <span class="hint">your AI agent normally runs this via MCP / CLI, or drag/paste files here to check stats &amp; privacy right in your browser</span>
     </div>
     <div class="card" style="margin-bottom:14px;">
       <div class="two-col" style="margin-bottom:12px;">
@@ -1614,30 +1642,30 @@ dag: { output: final, nodes: [ ... ] }"></textarea>
       <div id="upload-result" style="margin-top:13px;"></div>
     </div>
 
-    <div class="sec-head"><h2>Live Proxy Hot-Sync</h2></div>
+    <div class="sec-head"><h2>Automatic Proxy Updates (Zero-Downtime Sync)</h2></div>
     <div class="card">
       <p>
-        Point any running <code>localdyno serve</code> at a remote hub and it will pull newly promoted champions
-        into its O(1) slot table on an interval — atomically swapped, zero dropped requests.
+        Point your running <code>localdyno serve</code> proxy at the public hub and it automatically pulls newly verified
+        Champions on a schedule — swapped atomically in memory with zero dropped requests.
       </p>
       <div class="filters" style="margin:0 0 4px;padding:11px;">
         <div class="filter-group">
-          <label for="sync-url">Remote Hub URL (optional)</label>
+          <label for="sync-url">Remote Hub URL</label>
           <input id="sync-url" value="https://raw.githubusercontent.com/ZReich/localdyno/main" oninput="updateSyncCmd()" />
         </div>
         <div class="filter-group">
-          <label for="sync-secs">Auto-Sync Interval (seconds)</label>
+          <label for="sync-secs">Check Interval (seconds)</label>
           <input id="sync-secs" value="21600" oninput="updateSyncCmd()" />
         </div>
       </div>
       <div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <span>Launch command with auto-sync armed</span>
+        <span>Launch command with automatic Champion updates</span>
         <button class="btn sm" type="button" onclick="copyFrom('sync-cmd','Copied auto-sync serve command')">Copy</button>
       </div>
       <pre class="cmd" id="sync-cmd"></pre>
       <div style="margin-top:11px;display:flex;gap:9px;flex-wrap:wrap;">
-        <button class="btn mint" type="button" onclick="syncProxyChampions(this)">Sync Champions Now</button>
-        <button class="btn" type="button" onclick="switchTab('rig')">Back to Live Rig</button>
+        <button class="btn mint" id="btn-submit-sync" type="button" onclick="syncProxyChampions(this)">Sync Champions Now</button>
+        <button class="btn" type="button" onclick="switchTab('rig')">Go to Your Rig &amp; Proxy</button>
       </div>
       <div id="sync-result" style="margin-top:12px;"></div>
     </div>
@@ -1668,6 +1696,9 @@ let EV_SEEN = new Set();
 function esc(s) {
   return String(s === null || s === undefined ? '' : s)
     .replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+function fmtCode(s) {
+  return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 function num(v) { return (v === null || v === undefined) ? 0 : v; }
 function fmtInt(v) { return (v === null || v === undefined) ? '—' : Number(v).toLocaleString(); }
@@ -1737,7 +1768,51 @@ const DOMAIN_LABELS = {
   long_context: 'Long Context Recall',
   general: 'General / Mixed'
 };
+const LAYER_LABELS = {
+  proxy_dag: 'Proxy Flow',
+  sampling: 'Sampling',
+  whitebox_hooks: 'White-Box Hooks',
+  quant_recipe: 'Quant Recipe',
+  engine_kernel: 'Engine Kernel'
+};
+const MODEL_CLASS_LABELS = {
+  universal: 'Any Model (Universal)',
+  moe_500b_plus: '500B+ MoE',
+  moe_30b_a3b: '30B–35B MoE',
+  dense_7b_32b: '7B–32B Dense',
+  dual_rig_heterogeneous: 'Dual-Rig (2 Models)'
+};
+const TIER_LABELS = {
+  zero_extra_flops: 'Free (0× Extra)',
+  single_low: '1× Single Call',
+  two_to_three_x: '2–3× Multi-Call',
+  multi_call_heavy: 'Heavy Multi-Call',
+  dual_rig: 'Dual-Rig'
+};
+const MISSION_LABELS = {
+  cross_family_transfer: 'Cross-Model Test',
+  timing_repro: 'Add Speed Timing',
+  correlated_stack_or_zombie: 'Stack / Zombie Test',
+  wild_frontier_challenge: 'Frontier Challenge'
+};
+const GAP_LABELS = {
+  single_family_only: '1 Model Family Only',
+  missing_fast_agent_timing: 'Needs Speed Timing',
+  zero_champions: 'No Champion Yet'
+};
+const PROFILE_SUBS = {
+  balanced: 'Default',
+  'max-iq': 'Math & Science',
+  'fast-agent': 'Speed & Tools',
+  'coding-agent': 'Dev Loops',
+  'low-vram': 'Tight VRAM'
+};
 function domLabel(d) { return DOMAIN_LABELS[d] || pretty(d); }
+function layerLabel(l) { return LAYER_LABELS[l] || MODEL_CLASS_LABELS[l] || pretty(l); }
+function modelClassLabel(m) { return MODEL_CLASS_LABELS[m] || pretty(m); }
+function tierLabel(t) { return TIER_LABELS[t] || pretty(t); }
+function missionLabel(k) { return MISSION_LABELS[k] || pretty(k); }
+function gapLabel(k) { return GAP_LABELS[k] || pretty(k); }
 
 let toastTimer = null;
 function showToast(msg) {
@@ -1770,7 +1845,7 @@ function setMode(m) {
   document.getElementById('mode-plain').classList.toggle('active', m === 'plain');
   document.getElementById('mode-eng').classList.toggle('active', m === 'eng');
   if (HUB) {
-    renderLeaderboard(); renderZombieLab(); renderRig();
+    renderLeaderboard(); renderSlots(); renderFrontier(); renderZombieLab(); renderRig();
     if (STACK && !STACK.live) STACK = buildStaticStack();
     if (STACK) renderStack();
   }
@@ -1944,16 +2019,16 @@ function renderKpis() {
   const scEl = document.getElementById('cnt-scout');
   if (scEl) scEl.textContent = fmtInt((HUB.scout_intake || []).length);
   document.getElementById('meta-stamp').textContent =
-    'hub.json · ' + fmtInt(m.total_strategies) + ' strategies · ' + fmtInt(m.total_receipts) +
-    ' receipts · ' + fmtInt(m.total_paired_items) + ' paired items';
+    fmtInt(m.total_strategies) + ' strategies · ' + fmtInt(m.total_receipts) +
+    ' verified receipts · ' + fmtInt(m.total_paired_items) + ' A/B test items';
 
   document.getElementById('kpi-grid').innerHTML = [
-    kpi('mint', 'Active Champions', m.active_champions, 'across ' + fmtInt(m.total_slots) + ' 4-axis O(1) slots'),
-    kpi('mint', 'Verified Wins', m.verified_wins, fmtInt(m.proxy_executable_strategies) + ' live proxy DAGs'),
-    kpi('crimson', 'Honest Kills', m.honest_kills, 'incl. negative-control catches'),
-    kpi('gold', 'Zombie Synergies', m.zombie_synergies, 'Kill + Kill = Verified Win'),
-    kpi('cyan', 'Domain Splits', m.domain_splits, 'honest cross-domain tradeoffs'),
-    kpi('flame', 'Paired Items', m.total_paired_items, fmtInt(m.total_receipts) + ' receipts · ' + fmtInt(m.legacy_catalog_count) + ' archived')
+    kpi('mint', 'Active Champions', m.active_champions, 'top winner per category (' + fmtInt(m.total_slots) + ' slots)'),
+    kpi('mint', 'Verified Wins', m.verified_wins, fmtInt(m.proxy_executable_strategies) + ' run live inside proxy'),
+    kpi('crimson', 'Honest Kills', m.honest_kills, 'tested & proven not to help'),
+    kpi('gold', 'Zombie Synergies', m.zombie_synergies, '2 failed ideas that win together'),
+    kpi('cyan', 'Domain Splits', m.domain_splits, 'helps one task, hurts another'),
+    kpi('flame', 'A/B Test Items', m.total_paired_items, fmtInt(m.total_receipts) + ' receipts · ' + fmtInt(m.legacy_catalog_count) + ' archived')
   ].join('');
 }
 function kpi(cls, label, val, sub) {
@@ -1973,23 +2048,23 @@ function fillSelect(id, values, labeler) {
 }
 function buildFacets() {
   const S = HUB.strategies || [];
-  fillSelect('f-layer', uniq(S.map(s => s.slot.layer)).sort());
-  fillSelect('f-model', uniq(S.map(s => s.slot.model_class)).sort());
-  fillSelect('f-domain', uniq(S.map(s => s.slot.task_domain)).sort());
-  fillSelect('f-tier', uniq(S.map(s => s.slot.compute_tier)).sort());
+  fillSelect('f-layer', uniq(S.map(s => s.slot.layer)).sort(), layerLabel);
+  fillSelect('f-model', uniq(S.map(s => s.slot.model_class)).sort(), modelClassLabel);
+  fillSelect('f-domain', uniq(S.map(s => s.slot.task_domain)).sort(), domLabel);
+  fillSelect('f-tier', uniq(S.map(s => s.slot.compute_tier)).sort(), tierLabel);
 
   const L = HUB.legacy_catalog || [];
-  fillSelect('l-layer', uniq(L.map(r => r.layer)).sort());
+  fillSelect('l-layer', uniq(L.map(r => r.layer)).sort(), layerLabel);
   fillSelect('l-cat', uniq(L.map(r => r.cat)).sort(), pretty);
   fillSelect('l-wave', uniq(L.map(r => r.wave)).sort());
 
   const SC = HUB.scout_intake || [];
   fillSelect('sc-repo', uniq(SC.map(r => r.repo)).sort());
-  fillSelect('sc-layer', uniq(SC.map(r => r.inferred_layer)).sort());
+  fillSelect('sc-layer', uniq(SC.map(r => r.inferred_layer)).sort(), layerLabel);
 
   const zdom = document.getElementById('z-dom');
   zdom.innerHTML = allDomains().map(d =>
-    '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('');
+    '<option value="' + esc(d) + '">' + esc(domLabel(d)) + '</option>').join('');
   upgradeSelect(zdom);
 
   // f-verdict / f-sort are static markup — upgrade them too, zero native popups anywhere
@@ -2064,6 +2139,7 @@ function pickStrategiesFor(domain, modelClass, tier) {
   const cands = (HUB.strategies || []).filter(s =>
     s.slot.layer === 'proxy_dag' &&
     s.executable_in_proxy &&
+    (s.is_champion || s.verdict === 'verified_win') &&
     s.slot.task_domain === domain &&
     (s.slot.model_class === modelClass || s.slot.model_class === 'universal'));
   const rank = s => {
@@ -2170,12 +2246,18 @@ function renderConnBadge() {
   const umh = document.getElementById('up-mode-hint');
   if (umh) {
     umh.textContent = LIVE
-      ? 'live · POST /dyno/validate-upload on the running proxy'
-      : 'public hub · runs the same JSON / privacy / McNemar checks client-side';
+      ? 'Connected to local proxy · runs full Rust validation'
+      : 'Runs JSON schema, privacy, and paired McNemar checks right in your browser';
   }
   document.getElementById('ev-poll-hint').textContent = LIVE
-    ? 'auto-polling /dyno/events every 3s while this tab is active'
-    : 'live trace feed requires `localdyno serve` (static hub shows the wire contract)';
+    ? 'Live feed updating every 3 seconds'
+    : 'Shows live requests, routed strategies, and latency once you run localdyno serve';
+  const btnCrunch = document.getElementById('btn-live-crunch');
+  if (btnCrunch) btnCrunch.textContent = LIVE ? 'Crunch 1 Bounty Live' : 'Copy Crunch Command';
+  const btnStackSync = document.getElementById('btn-stack-sync');
+  if (btnStackSync) btnStackSync.textContent = LIVE ? 'Sync Proxy Champions Now' : 'Copy Auto-Sync Command';
+  const btnSubmitSync = document.getElementById('btn-submit-sync');
+  if (btnSubmitSync) btnSubmitSync.textContent = LIVE ? 'Sync Champions Now' : 'Copy Auto-Sync Command';
 }
 
 function renderPipeline() {
@@ -2184,12 +2266,15 @@ function renderPipeline() {
     ? hw.gpu_count + '× GPU · ' + Number(num(hw.total_vram_gb)).toFixed(0) + ' GB VRAM'
     : (hw.cpu_cores ? hw.cpu_cores + ' CPU cores (host fallback)' : 'detecting…');
   const champs = RIG ? (RIG.pairings || []).filter(p => p.active_strategy_id).length : 0;
+  const clsTxt = MODE === 'eng'
+    ? ((RIG && RIG.effective_model_class) || 'unknown')
+    : modelClassLabel((RIG && RIG.effective_model_class) || 'unknown');
   const stages = [
-    ['01 · client', 'Your App', 'Claude Code · OMP · Pi · Cursor · curl → <code>127.0.0.1:8080/v1</code>'],
-    ['02 · router', 'LocalDyno Proxy', 'OpenAI-compatible Rust shim · zero-copy stream passthrough'],
-    ['03 · detect', 'Hardware &amp; Model Class', esc(gpuTxt) + ' → <code>' + esc((RIG && RIG.effective_model_class) || 'unknown') + '</code>'],
-    ['04 · dispatch', 'O(1) Champion DAG', champs + ' domain slots armed · flat hash lookup, no scan'],
-    ['05 · silicon', 'Your GPU(s)', esc(((RIG && RIG.primary && RIG.primary.engine_guess) || 'upstream engine')) + ' · ' + esc(((RIG && RIG.primary && RIG.primary.active_model) || 'no model'))]
+    ['01 · your app', 'Any OpenAI Client', 'Claude Code · OMP · Pi · Antigravity · Cursor → <code>127.0.0.1:8080/v1</code>'],
+    ['02 · proxy', 'LocalDyno Shim', 'Drop-in OpenAI-compatible Rust proxy · live token streaming'],
+    ['03 · auto-detect', 'Hardware &amp; Model', esc(gpuTxt) + ' → <code>' + esc(clsTxt) + '</code>'],
+    ['04 · match', 'Instant Winner Lookup', champs + ' task slots armed · constant-time routing, zero scan'],
+    ['05 · engine', 'Your Local GPU(s)', esc(((RIG && RIG.primary && RIG.primary.engine_guess) || 'upstream engine')) + ' · ' + esc(((RIG && RIG.primary && RIG.primary.active_model) || 'no model'))]
   ];
   document.getElementById('pipeline').innerHTML = stages.map(s =>
     '<div class="pstage"><div class="pk">' + s[0] + '</div><div class="pt">' + s[1] + '</div><div class="pd">' + s[2] + '</div></div>'
@@ -2201,10 +2286,10 @@ function renderSimControls() {
   if (LIVE) {
     box.innerHTML =
       '<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;">' +
-        '<div><h3 style="margin:0 0 4px;">Live rig attached via <code>/dyno/rig</code></h3>' +
-        '<p style="margin:0;">Overrides and dyno pulls below execute against the running proxy immediately. ' +
-        'Default tier <code>' + esc(RIG.default_tier) + '</code> · detection source <code>' + esc((RIG.hardware || {}).detection_source) + '</code>.</p></div>' +
-        '<button class="btn mint" type="button" onclick="refreshRig()">Re-probe Rig</button>' +
+        '<div><h3 style="margin:0 0 4px;">Live Local Proxy Connected</h3>' +
+        '<p style="margin:0;">Task overrides and live tests below run straight against your local proxy. ' +
+        'Compute budget: <code>' + esc(tierLabel(RIG.default_tier)) + '</code> · detected via <code>' + esc((RIG.hardware || {}).detection_source) + '</code>.</p></div>' +
+        '<button class="btn mint" type="button" onclick="refreshRig()">Re-scan Rig</button>' +
       '</div>';
     return;
   }
@@ -2215,12 +2300,12 @@ function renderSimControls() {
       '<div class="notice"><strong>Interactive Rig Preview.</strong> You are browsing the public web hub — pick any hardware preset below to see which verified Champions LocalDyno pairs automatically. Run <code>localdyno serve</code> on your own machine to connect your live GPUs, live overrides, and real request traces.</div>' +
       '<h3>Preview Your Local Hardware</h3>' +
       '<div class="filters" style="margin:0 0 4px;padding:11px;">' +
-        '<div class="filter-group"><label for="sim-sel">Rig Profile</label>' +
+        '<div class="filter-group"><label for="sim-sel">Hardware Preset</label>' +
           '<select id="sim-sel" onchange="setSim(this.value)">' + opts + '</select></div>' +
-        '<div class="filter-group"><label>Effective Model Class</label>' +
-          '<input readonly value="' + esc(simProfile().effective_model_class) + '" /></div>' +
-        '<div class="filter-group"><label>Default Compute Tier</label>' +
-          '<input readonly value="' + esc(simProfile().tier) + '" /></div>' +
+        '<div class="filter-group"><label>Matched Model Size</label>' +
+          '<input readonly value="' + esc(modelClassLabel(simProfile().effective_model_class)) + '" /></div>' +
+        '<div class="filter-group"><label>Default Compute Budget</label>' +
+          '<input readonly value="' + esc(tierLabel(simProfile().tier)) + '" /></div>' +
       '</div>' +
       '<div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;">' +
         '<span>Copy-paste launch command for this rig</span>' +
@@ -2312,22 +2397,22 @@ function renderPairings() {
   body.innerHTML = pairings.map((p, i) => {
     const avail = p.available_strategies || [];
     const cur = p.pinned_override ? p.pinned_override : 'auto';
-    const opts = ['<option value="auto"' + (cur === 'auto' ? ' selected' : '') + '>auto · O(1) champion</option>']
+    const opts = ['<option value="auto"' + (cur === 'auto' ? ' selected' : '') + '>auto (best)</option>']
       .concat(avail.map(a => '<option value="' + esc(a.id) + '"' + (cur === a.id ? ' selected' : '') + '>' +
         esc((a.is_champion ? '★ ' : '') + a.id) + '</option>'))
-      .concat(['<option value="passthrough"' + (cur === 'passthrough' ? ' selected' : '') + '>passthrough (raw model)</option>'])
+      .concat(['<option value="passthrough"' + (cur === 'passthrough' ? ' selected' : '') + '>raw model</option>'])
       .join('');
     const verified = p.active_strategy_id
       ? (p.verified_on_active_model
-          ? '<span class="tag champion">VERIFIED ON YOUR MODEL</span>'
-          : '<span class="tag flame">UNVERIFIED HERE</span><div style="margin-top:6px;">' +
-            '<button class="btn sm" type="button" onclick="copyRepro(\'' + esc(p.active_strategy_id) + '\')">Copy Reproduce</button></div>')
+          ? '<span class="tag champion">VERIFIED ON THIS MODEL</span>'
+          : '<span class="tag flame">UNTESTED ON THIS MODEL</span><div style="margin-top:6px;">' +
+            '<button class="btn sm" type="button" onclick="copyRepro(\'' + esc(p.active_strategy_id) + '\')">Copy Test Cmd</button></div>')
       : '<span class="neu" style="font-size:12px;">n/a</span>';
     const stratCell = p.active_strategy_id
       ? '<div class="strat-title" style="font-size:13px;">' + esc(p.active_strategy_title) + '</div>' +
         '<div class="badge-row" style="margin-top:4px;">' + reasonTag(p.match_reason) +
         '<span class="num" style="font-size:10.5px;color:var(--text-mute);align-self:center;">' + esc(p.active_strategy_id) + '</span></div>'
-      : '<div class="neu">passthrough — no verified champion for this slot</div>' +
+      : '<div class="neu">passthrough — no verified champion for this task yet</div>' +
         '<div class="badge-row" style="margin-top:4px;">' + reasonTag(p.match_reason) + '</div>';
     return '<tr>' +
       '<td><div style="font-weight:700;">' + esc(p.domain_label || domLabel(p.domain)) + '</div>' +
@@ -2338,9 +2423,9 @@ function renderPairings() {
         '<div style="font-size:11px;">' + fmtDelta(p.expected_delta_pp) + '</div>' +
         '<div style="font-size:11px;color:var(--text-mute);">' + fmtTok(p.expected_tok_ratio) + ' tok</div></td>' +
       '<td>' + verified + '</td>' +
-      '<td><select class="pick" style="max-width:170px;" onchange="onOverride(' + i + ', this.value)">' + opts + '</select></td>' +
-      '<td class="nowrap"><button class="btn sm ignite" type="button" onclick="fireTest(' + i + ', this)">Fire Live Test</button>' +
-        (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" onclick="openDrawer(\'' + esc(p.active_strategy_id) + '\')">Inspect DAG</button></div>' : '') +
+      '<td><select class="pick" style="max-width:195px;" onchange="onOverride(' + i + ', this.value)">' + opts + '</select></td>' +
+      '<td class="nowrap"><button class="btn sm ignite" type="button" onclick="fireTest(' + i + ', this)">' + (LIVE ? 'Run Live Test' : 'Copy curl Test') + '</button>' +
+        (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" onclick="openDrawer(\'' + esc(p.active_strategy_id) + '\')">Inspect Steps</button></div>' : '') +
       '</td>' +
     '</tr>';
   }).join('');
@@ -2380,10 +2465,9 @@ async function fireTest(idx, btn) {
   if (!LIVE) {
     const cmd = 'curl -s http://127.0.0.1:8080/v1/chat/completions -H "Content-Type: application/json" -d \'{"model":"' +
       ((RIG.primary && RIG.primary.active_model) || 'local') + '","messages":[{"role":"user","content":"<your ' + p.domain + ' prompt>"}]}\'';
-    copyText(cmd, 'Static mode — copied live curl for ' + p.domain);
-    out.innerHTML = '<div class="card"><div class="section-lbl" style="margin-top:0;">Dyno pull requires a live proxy</div>' +
-      '<p style="margin:0 0 6px;">Run <code>' + esc(serveCommand()) + '</code>, then this button POSTs ' +
-      '<code>/dyno/test</code> and streams the real DAG trace back here. Equivalent manual call (copied):</p>' +
+    copyText(cmd, 'Copied live curl test for ' + domLabel(p.domain));
+    out.innerHTML = '<div class="card"><div class="section-lbl" style="margin-top:0;">Ready-to-run test command (copied)</div>' +
+      '<p style="margin:0 0 6px;">Start your proxy with <code>' + esc(serveCommand()) + '</code>, then send this request to watch the strategy run live:</p>' +
       '<pre class="cmd">' + esc(cmd) + '</pre></div>';
     return;
   }
@@ -2417,7 +2501,7 @@ async function fireTest(idx, btn) {
       '<div style="font-size:12.5px;color:var(--text-dim);">POST <code>/dyno/test</code> → ' + esc(e.message) + '</div></div>';
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Fire Live Test';
+    btn.textContent = LIVE ? 'Run Live Test' : 'Copy curl Test';
   }
 }
 
@@ -2442,8 +2526,8 @@ function renderEvents(d) {
   const evs = (d && d.events) || [];
   if (!evs.length) {
     feed.innerHTML = '<div class="empty-state">' + (LIVE
-      ? 'No routed requests yet. Point Claude Code / OMP / Pi / Cursor / curl at <code>http://127.0.0.1:8080/v1</code> or hit <strong>Fire Live Test</strong> above.'
-      : 'Live trace feed is served by <code>GET /dyno/events</code> when running <code>localdyno serve</code>. Every routed request reports its domain, matched strategy, DAG nodes, escalations, cancelled branches, tokens and wall-clock ms.') + '</div>';
+      ? 'No routed requests yet. Point Claude Code / OMP / Pi / Cursor / curl at <code>http://127.0.0.1:8080/v1</code> or click <strong>Run Live Test</strong> above.'
+      : 'Start <code>localdyno serve</code> on your machine to watch live requests stream in here with the matched strategy, steps executed, tokens, and latency.') + '</div>';
     return;
   }
   const sorted = evs.slice().sort((a, b) => num(b.seq) - num(a.seq));
@@ -2534,7 +2618,7 @@ function verdictBadges(s) {
   if (s.verdict === 'inconclusive') out.push('<span class="tag">INCONCLUSIVE</span>');
   if (s.on_pareto_frontier && !s.is_champion) out.push('<span class="tag win">PARETO FRONTIER</span>');
   if (num(s.reproduction_count) > 0) out.push('<span class="tag win">REPRODUCED ' + s.reproduction_count + '×</span>');
-  if (s.executable_in_proxy) out.push('<span class="tag flame">PROXY DAG · ' + fmtInt(s.dag_node_count) + ' NODES</span>');
+  if (s.executable_in_proxy) out.push('<span class="tag flame">PROXY FLOW · ' + fmtInt(s.dag_node_count) + ' STEP' + (num(s.dag_node_count) === 1 ? '' : 'S') + '</span>');
   const known = new Set(['submitted', 'champion', 'zombie_synergy', 'verified_win', 'domain_split', 'honest_kill', 'control_rejected', 'saturated', 'inconclusive', 'pareto_frontier']);
   (s.badges || []).forEach(b => {
     const raw = String(b).toLowerCase();
@@ -2623,7 +2707,10 @@ function renderParetoChart(list) {
   }
   const W = 980, H = 330, padL = 58, padR = 40, padT = 26, padB = 46;
   const maxTok = Math.max.apply(null, pts.map(p => p.best_tok_ratio));
-  const maxX = Math.max(1.5, Math.ceil((maxTok * 1.1) * 2) / 2);
+  const minTok = Math.min.apply(null, pts.map(p => p.best_tok_ratio));
+  const useLogX = maxTok > 6.0;
+  const maxX = useLogX ? Math.max(8, Math.ceil(maxTok * 1.15)) : Math.max(1.5, Math.ceil((maxTok * 1.1) * 2) / 2);
+  const minX = useLogX ? Math.min(0.25, Math.max(0.15, minTok * 0.85)) : 0;
   const rawMinY = Math.min.apply(null, pts.map(p => p.best_acc));
   // clean round ticks only — never 83.8% / 51.2%
   const yTicks = rawMinY < 0.38 ? [0.20, 0.40, 0.60, 0.80, 1.00]
@@ -2632,7 +2719,10 @@ function renderParetoChart(list) {
   const minY = yTicks[0];
   const maxY = 1.00;
 
-  const sx = x => padL + (Math.min(x, maxX) / maxX) * (W - padL - padR);
+  const logMin = Math.log2(Math.max(0.15, minX)), logMax = Math.log2(Math.max(2, maxX));
+  const sx = x => useLogX
+    ? padL + ((Math.log2(Math.max(minX, Math.min(maxX, x))) - logMin) / (logMax - logMin)) * (W - padL - padR)
+    : padL + (Math.min(x, maxX) / maxX) * (W - padL - padR);
   const sy = y => H - padB - ((Math.max(minY, Math.min(maxY, y)) - minY) / (maxY - minY)) * (H - padT - padB);
 
   let grid = '';
@@ -2644,15 +2734,19 @@ function renderParetoChart(list) {
     grid += '<text x="' + (padL - 9) + '" y="' + (yp + 4).toFixed(1) + '" fill="#6a7284" font-size="10.5" ' +
       'font-family="ui-monospace,monospace" text-anchor="end">' + Math.round(yv * 100) + '%</text>';
   });
-  [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0].filter(v => v <= maxX + 0.001).forEach(xv => {
+  const xTicks = useLogX
+    ? [0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0].filter(v => v >= minX * 0.99 && v <= maxX * 1.01)
+    : [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0].filter(v => v <= maxX + 0.001);
+  xTicks.forEach(xv => {
     const xp = sx(xv);
     grid += '<line x1="' + xp.toFixed(1) + '" y1="' + padT + '" x2="' + xp.toFixed(1) + '" y2="' + (H - padB) +
       '" stroke="#161a22" stroke-dasharray="3,5"/>';
+    const lbl = (xv >= 10 || Math.abs(xv - Math.round(xv)) < 0.01 && useLogX && xv >= 2) ? (Math.round(xv) + '×') : (xv.toFixed(xv < 0.5 ? 2 : 1) + '×');
     grid += '<text x="' + xp.toFixed(1) + '" y="' + (H - 22) + '" fill="#6a7284" font-size="10.5" ' +
-      'font-family="ui-monospace,monospace" text-anchor="middle">' + xv.toFixed(1) + '×</text>';
+      'font-family="ui-monospace,monospace" text-anchor="middle">' + lbl + '</text>';
   });
   grid += '<text x="' + (W / 2) + '" y="' + (H - 5) + '" fill="#a2abbb" font-size="11" text-anchor="middle">' +
-    'Cost multiplier vs. baseline (token ratio · ◆ bit-width ratio) — cheaper &lt;- left · higher accuracy ^ up</text>';
+    'Cost multiplier vs. baseline' + (useLogX ? ' (log scale)' : '') + ' — cheaper &lt;- left · higher accuracy ^ up</text>';
 
   // frontier over verified wins (monotone staircase of best accuracy per rising cost)
   const wins = pts.filter(p => p.verdict === 'verified_win').slice().sort((a, b) => a.best_tok_ratio - b.best_tok_ratio);
@@ -2856,26 +2950,30 @@ function renderLeaderboard() {
       '@' + esc(a.github) + (a.role ? '<span style="color:var(--text-mute);"> · ' + esc(a.role) + '</span>' : '')).join('<br>');
     const ci = costInfo(s);
     const wallChip = (s.best_wall_ratio !== null && s.best_wall_ratio !== undefined)
-      ? '<div style="font-size:10.8px;color:var(--cyan);">wall ' + Number(s.best_wall_ratio).toFixed(2) + '×</div>'
-      : '<div style="font-size:10.8px;color:var(--text-mute);">wall —</div>';
+      ? '<div style="font-size:10.8px;color:var(--cyan);">time ' + Number(s.best_wall_ratio).toFixed(2) + '×</div>'
+      : '<div style="font-size:10.8px;color:var(--text-mute);" title="No wall-clock timing recorded in this receipt">time —</div>';
     const avg = ci.sub.map(t => '<div style="font-size:10.8px;color:var(--text-mute);">' + esc(t) + '</div>').join('');
     const extraBadges =
-      (profChampIds.has(s.id) ? '<span class="tag profile-champ">' + esc(ACTIVE_PROFILE) + ' ★</span>' : '') +
-      (untimedIds.has(s.id) ? '<span class="tag underpowered">needs wall_ms</span>' : '') +
-      (s.underpowered ? '<span class="tag underpowered">low-n / p&gt;0.1</span>' : '');
+      (profChampIds.has(s.id) ? '<span class="tag profile-champ" title="Top ranked under the active Goal Profile">' + esc(ACTIVE_PROFILE) + ' ★</span>' : '') +
+      (untimedIds.has(s.id) ? '<span class="tag underpowered" title="No wall-clock timing recorded yet — skipped by strict speed profiles until timed">needs timing</span>' : '') +
+      (s.underpowered ? '<span class="tag underpowered" title="Small sample size or p > 0.10 — early signal, needs more test items to confirm">early / small n</span>' : '');
     const comp = esc(s.best_baseline_label || 'Stock');
     const ciLine = (s.best_ci90_low !== null && s.best_ci90_low !== undefined)
-      ? '<div style="font-size:10.2px;color:var(--text-mute);">CI90 [' + Number(s.best_ci90_low).toFixed(1) + ', ' + Number(s.best_ci90_high).toFixed(1) + ']</div>'
+      ? '<div style="font-size:10.2px;color:var(--text-mute);">90% CI [' + Number(s.best_ci90_low).toFixed(1) + ', ' + Number(s.best_ci90_high).toFixed(1) + ']</div>'
       : '';
+    const slotLayer = MODE === 'eng' ? s.slot.layer : layerLabel(s.slot.layer);
+    const slotDom = MODE === 'eng' ? s.slot.task_domain : domLabel(s.slot.task_domain);
+    const slotModel = MODE === 'eng' ? s.slot.model_class : modelClassLabel(s.slot.model_class);
+    const slotTier = MODE === 'eng' ? s.slot.compute_tier : tierLabel(s.slot.compute_tier);
     return '<tr class="clickable" onclick="openDrawer(\'' + esc(s.id) + '\')">' +
       '<td><div class="strat-title">' + esc(s.title) + '</div>' +
         '<div class="strat-desc">' + esc(summaryOf(s)) + '</div>' +
         '<div class="badge-row">' + verdictBadges(s) + extraBadges + '</div></td>' +
       '<td class="num" style="font-size:11.2px;">' +
-        '<div style="color:var(--flame-2);">' + esc(s.slot.layer) + '</div>' +
-        '<div>' + esc(s.slot.task_domain) + '</div>' +
-        '<div style="color:var(--text-mute);">' + esc(s.slot.model_class) + '</div>' +
-        '<div style="color:var(--text-mute);">' + esc(s.slot.compute_tier) + '</div></td>' +
+        '<div style="color:var(--flame-2);">' + esc(slotLayer) + '</div>' +
+        '<div>' + esc(slotDom) + '</div>' +
+        '<div style="color:var(--text-mute);">' + esc(slotModel) + '</div>' +
+        '<div style="color:var(--text-mute);">' + esc(slotTier) + '</div></td>' +
       '<td class="num nowrap db-box">' +
         '<div style="font-weight:700;font-size:14.2px;">' + fmtPct2(s.best_acc) +
           ' <span style="font-size:10.8px;font-weight:400;color:var(--text-mute);">vs ' + fmtPct2(s.best_baseline_acc) + '</span></div>' +
@@ -2901,8 +2999,14 @@ function renderSlots() {
     const champ = sl.champion_id ? strategyById(sl.champion_id) : null;
     const click = sl.champion_id ? ' class="clickable" onclick="openDrawer(\'' + esc(sl.champion_id) + '\')"' : '';
     const front = (sl.pareto_frontier_ids || []);
+    const slotCell = MODE === 'eng'
+      ? '<td class="num" style="font-size:11.4px;">' + esc(sl.slot_id) + '</td>'
+      : '<td style="font-size:11.5px;">' +
+          '<div style="font-weight:700;color:var(--text);">' + esc(domLabel(sl.slot.task_domain)) + '</div>' +
+          '<div class="num" style="font-size:10.6px;color:var(--text-mute);margin-top:2px;">' +
+            esc(layerLabel(sl.slot.layer)) + ' · ' + esc(modelClassLabel(sl.slot.model_class)) + ' · ' + esc(tierLabel(sl.slot.compute_tier)) + '</div></td>';
     return '<tr' + click + '>' +
-      '<td class="num" style="font-size:11.4px;">' + esc(sl.slot_id) + '</td>' +
+      slotCell +
       '<td>' + (sl.champion_id
         ? '<div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;"><span class="tag champion">CHAMPION</span>' +
           '<strong style="font-family:var(--display);">' + esc(sl.champion_title || sl.champion_id) + '</strong></div>' +
@@ -2917,7 +3021,7 @@ function renderSlots() {
         fmtInt(sl.total_strategies) + ' total · <span class="pos">' + fmtInt(sl.verified_wins) + ' win</span> · ' +
         '<span class="neg">' + fmtInt(sl.honest_kills) + ' kill</span></td>' +
     '</tr>';
-  }).join('') || '<tr><td colspan="7" class="empty-state">No slots in hub.json.</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="empty-state">No category slots loaded yet.</td></tr>';
 }
 
 /* ═══════════════════ zombie lab ═══════════════════ */
@@ -2956,9 +3060,12 @@ function updateZombieCmd() {
 async function runLiveCrunch(btn) {
   const out = document.getElementById('crunch-live-out');
   if (!LIVE) {
-    showToast('Run `localdyno serve` locally to crunch bounties live');
+    const url = ((document.getElementById('z-url') || {}).value || 'http://127.0.0.1:8890/v1').trim();
+    const gh = ((document.getElementById('z-gh') || {}).value || 'yourhandle').trim();
+    const cmd = 'localdyno lab crunch --endpoint ' + url + ' --max-jobs 1 --submitter-github ' + gh;
+    copyText(cmd, 'Copied `localdyno lab crunch` command');
     if (out) {
-      out.innerHTML = '<div class="alert warning">Static preview mode — start <code>localdyno serve --upstream http://127.0.0.1:8890/v1</code> or run <code>localdyno lab crunch</code> from CLI/MCP.</div>';
+      out.innerHTML = '<div class="notice"><strong>Copied CLI command.</strong> Paste this into your terminal (or start <code>localdyno serve</code> locally to run bounties with 1 click):<pre class="cmd" style="margin-top:8px;">' + esc(cmd) + '</pre></div>';
     }
     return;
   }
@@ -2997,7 +3104,7 @@ function renderBounties() {
   body.innerHTML = list.length ? list.slice(0, 24).map((b, idx) =>
     '<tr>' +
       '<td class="num nowrap"><strong style="color:var(--flame-2);">P' + fmtInt(b.priority) + '</strong>' +
-        '<div style="font-size:10.5px;color:var(--text-mute);">' + esc(b.domain) + '</div></td>' +
+        '<div style="font-size:10.5px;color:var(--text-mute);">' + esc(domLabel(b.domain)) + '</div></td>' +
       '<td class="nowrap">' + kindTag(b.kind) +
         '<div class="num" style="font-size:10.3px;color:var(--text-mute);margin-top:3px;">' + esc(b.mcp_tool) + '</div></td>' +
       '<td><div style="font-weight:700;font-family:var(--display);font-size:12.8px;">' + esc(b.title) + '</div>' +
@@ -3158,7 +3265,7 @@ function renderScout() {
     const cCls = r.claim_kind === 'win_claim' ? 'win' : r.claim_kind === 'kill_claim' ? 'kill' : 'split';
     const cLbl = r.claim_kind === 'win_claim' ? 'WIN CLAIM' : r.claim_kind === 'kill_claim' ? 'KILL CLAIM' : 'IDEA';
     const sCls = r.registry_status === 'already_verified' ? 'champion' : r.registry_status === 'in_silicon_ledger' ? 'split' : '';
-    const sLbl = r.registry_status === 'already_verified' ? 'VERIFIED' : r.registry_status === 'in_silicon_ledger' ? 'IN LEDGER' : 'UNTESTED';
+    const sLbl = r.registry_status === 'already_verified' ? 'VERIFIED' : r.registry_status === 'in_silicon_ledger' ? 'IN ARCHIVE' : 'UNTESTED';
     const xl = xHandleLink(r.x_handle);
     const repoLink = /^https?:\/\//.test(r.repo_url || '')
       ? '<a href="' + esc(r.repo_url) + '" target="_blank" rel="noopener" style="color:var(--text);font-weight:700;">' + esc(r.repo) + '</a>'
@@ -3169,12 +3276,12 @@ function renderScout() {
         '<div style="font-size:11px;color:var(--text-dim);margin-top:2px;">' + esc(r.author) + (xl ? ' · ' + xl : '') + '</div>' +
         '<div class="num" style="font-size:10.5px;color:var(--text-mute);margin-top:2px;">' + esc(r.license) + ' · ' + esc(r.source_file) + '</div></td>' +
       '<td class="nowrap"><span class="tag ' + cCls + '">' + cLbl + '</span></td>' +
-      '<td class="num" style="font-size:11px;"><div>' + esc(r.inferred_layer) + '</div>' +
+      '<td class="num" style="font-size:11px;"><div>' + esc(layerLabel(r.inferred_layer)) + '</div>' +
         '<div style="margin-top:4px;"><span class="tag ' + sCls + '">' + sLbl + '</span></div></td>' +
       '<td style="max-width:44ch;"><div style="font-weight:600;color:var(--text);">' + esc(r.title) + '</div>' +
         '<div style="font-size:11.8px;color:var(--text-dim);margin-top:3px;">' + esc(r.metrics_snippet) + '</div></td>' +
-      '<td style="font-size:11.8px;color:var(--text-dim);max-width:28ch;">' + esc(r.suggested_matchup) + '</td>' +
-      '<td class="nowrap"><button class="btn sm" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied draft scaffold command for ' + esc(r.id) + '\')">Copy Draft Cmd</button></td>' +
+      '<td style="font-size:11.8px;color:var(--text-dim);max-width:28ch;">' + fmtCode(r.suggested_matchup) + '</td>' +
+      '<td class="nowrap"><button class="btn sm" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied test draft command for ' + esc(r.id) + '\')">Copy Test Draft</button></td>' +
     '</tr>';
   }).join('') || '<tr><td colspan="6" class="empty-state">No scouted leads match the filter. Run <code>localdyno scout --watchlist --write</code> to refresh.</td></tr>';
 }
@@ -3194,20 +3301,22 @@ function openDrawer(id) {
   let dagHtml;
   if (dag && dag.nodes && dag.nodes.length) {
     dagHtml =
-      '<div class="section-lbl">Declarative Proxy DAG — ' + dag.nodes.length +
-        ' typed nodes · output <code>' + esc(dag.output) + '</code> · zero Python/eval</div>' +
+      '<div class="section-lbl">Strategy Flow — ' + dag.nodes.length +
+        ' safe typed steps · final output <code>' + esc(dag.output) + '</code> · zero untrusted scripts</div>' +
       '<div class="dag-flow">' + dag.nodes.map((n, i) => {
         const extra = Object.keys(n).filter(k => k !== 'id' && k !== 'op');
+        const rawMeta = extra.map(k => k + '=' + (typeof n[k] === 'object' ? JSON.stringify(n[k]) : n[k])).join(' · ');
+        const clipMeta = rawMeta.length > 130 ? rawMeta.slice(0, 128).replace(/[,\s{"':]+[^,\s{"':]*$/, '') + '…' : rawMeta;
         const meta = extra.length
-          ? '<span style="display:block;color:var(--text-mute);font-size:9.8px;margin-top:3px;">' +
-            esc(extra.map(k => k + '=' + (typeof n[k] === 'object' ? JSON.stringify(n[k]) : n[k])).join(' · ').slice(0, 120)) + '</span>'
+          ? '<span style="display:block;color:var(--text-mute);font-size:9.8px;margin-top:3px;word-break:break-word;">' +
+            esc(clipMeta) + '</span>'
           : '';
         return '<div class="dag-node' + (isHot(n) ? ' hot' : '') + '">' +
             '<span class="op">' + esc(n.op) + '</span><span class="nid">' + esc(n.id) + '</span>' + meta + '</div>' +
           (i < dag.nodes.length - 1 ? '<span class="dag-arrow">›</span>' : '');
       }).join('') + '</div>' +
-      '<div style="font-size:11.5px;color:var(--text-mute);">Gold nodes are the high-leverage primitives: ' +
-        '<code>fresh_kv</code>, <code>stream_watch</code>, <code>early_cancel</code>, <code>shuffle_candidates</code>.</div>';
+      '<div style="font-size:11.5px;color:var(--text-mute);">Gold steps highlight key proxy techniques: ' +
+        '<code>fresh_kv</code> (clean context), <code>stream_watch</code>, <code>early_cancel</code>, <code>shuffle_candidates</code>.</div>';
   } else {
     dagHtml = '<div class="section-lbl">Layer Parameters — ' + esc(s.slot.layer) + ' (not proxy-executable)</div>' +
       '<pre class="cmd">' + esc(JSON.stringify((s.manifest && s.manifest.layer_params) || {}, null, 2)) + '</pre>';
@@ -3449,8 +3558,8 @@ function renderStack() {
   const hint = document.getElementById('stack-hint');
   if (hint) {
     hint.textContent = (st && st.live)
-      ? 'live · GET /dyno/stack on the running proxy'
-      : 'synthesized from data/hub.json — run `localdyno serve` for the live composed stack';
+      ? 'Live stack matched to your connected GPUs and model'
+      : 'Preview matched to your selected hardware preset · run localdyno serve to detect your live GPU stack';
   }
   if (!st) { box.innerHTML = '<div class="card"><div class="empty-state">Composing stack…</div></div>'; return; }
 
@@ -3477,30 +3586,28 @@ function renderStack() {
     '<div class="stack-grid" style="margin-bottom:14px;">' +
       '<div class="card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px;">' +
-          '<h3 style="margin:0;">Active Inside Rust Proxy</h3>' +
+          '<h3 style="margin:0;">Runs Automatically Inside Proxy</h3>' +
           '<span class="tag champion">VERIFIED SAFE</span></div>' +
-        '<p><code>proxy_dag</code> + <code>sampling</code> layers execute automatically on every ' +
-          '<code>/v1/chat/completions</code> call — no launch flags, no restart.</p>' +
-        (liveL.length ? liveL.map(layerRow).join('') : '<div class="empty-state">No proxy-executable champions for this model class yet.</div>') +
+        '<p>Prompt flows (<code>proxy_dag</code>) and sampling rules apply automatically on every chat request — no engine restart needed.</p>' +
+        (liveL.length ? liveL.map(layerRow).join('') : '<div class="empty-state">No proxy-executable champions for this model size yet.</div>') +
       '</div>' +
       '<div class="card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px;">' +
-          '<h3 style="margin:0;">Engine, Quant &amp; White-Box Launch Stack</h3>' +
-          '<span class="tag flame">' + esc(st.model_class || (RIG && RIG.effective_model_class) || '—') + '</span></div>' +
-        '<p><code>quant_recipe</code>, <code>whitebox_hooks</code> and <code>engine_kernel</code> layers matched to this ' +
-          'model class — composed at launch time, each with its own live cross-check verdict.</p>' +
-        (engL.length ? engL.map(layerRow).join('') : '<div class="empty-state">No engine/quant/white-box champions for this model class yet.</div>') +
+          '<h3 style="margin:0;">Engine, Quant &amp; Weight Recipes</h3>' +
+          '<span class="tag flame">' + esc(modelClassLabel(st.model_class || (RIG && RIG.effective_model_class) || 'universal')) + '</span></div>' +
+        '<p>Quantization recipes, model hooks, and kernels matched to this model size — applied when launching your inference engine.</p>' +
+        (engL.length ? engL.map(layerRow).join('') : '<div class="empty-state">No engine, quant, or white-box champions for this model size yet.</div>') +
       '</div>' +
     '</div>' +
     '<div class="card">' +
-      '<div class="section-lbl" style="margin-top:0;">Guardrail Alerts &amp; Anti-Synergy Collisions</div>' +
+      '<div class="section-lbl" style="margin-top:0;">Known Bad Pairings &amp; Safety Guardrails</div>' +
       colHtml +
       '<div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
-        '<span>Recommended composed launch</span>' +
+        '<span>Recommended launch command for this stack</span>' +
         '<button class="btn sm ignite" type="button" onclick="copyFrom(\'stack-cli\',\'Copied composed launch command\')">Copy</button>' +
       '</div>' +
       '<pre class="cmd" id="stack-cli">' + esc(st.recommended_cli_launch || serveCommand()) + '</pre>' +
-      '<div style="margin-top:11px;"><button class="btn mint" type="button" onclick="syncProxyChampions(this)">Sync Proxy Champions Now</button></div>' +
+      '<div style="margin-top:11px;"><button class="btn mint" type="button" onclick="syncProxyChampions(this)">' + (LIVE ? 'Sync Proxy Champions Now' : 'Copy Auto-Sync Command') + '</button></div>' +
     '</div>';
 }
 
@@ -3524,10 +3631,17 @@ async function syncProxyChampions(btn, useRemoteInput) {
   const out = document.getElementById('sync-result');
   const hubUrlEl = document.getElementById('sync-url');
   const rawUrl = (useRemoteInput && hubUrlEl) ? hubUrlEl.value.trim() : '';
+  if (!LIVE) {
+    const cmd = syncCommand();
+    copyText(cmd, 'Copied auto-sync launch command');
+    if (out) {
+      out.innerHTML = '<div class="notice"><strong>Copied auto-sync command.</strong> Run this locally so your proxy automatically pulls newly verified Champions in the background:<pre class="cmd" style="margin-top:8px;">' + esc(cmd) + '</pre></div>';
+    }
+    return;
+  }
   const old = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
   try {
-    if (!LIVE) throw new Error('no live proxy — POST /dyno/sync requires `localdyno serve`');
     let res;
     let fallbackNote = '';
     try {
@@ -4334,9 +4448,8 @@ function renderForestView() {
   const dot = (c, extra) => '<i class="dot" style="background:' + c + ';' + (extra || '') + '"></i>';
   el.innerHTML =
     '<div class="deck-sub">' +
-      '<div class="deck-cap"><strong>Paired Δ accuracy per receipt, grouped by benchmark.</strong> Wins and kills share one axis. ' +
-        'Whisker = 95% CI of the paired Δ and shaded band = minimum detectable effect, both derived from the receipt\'s own ' +
-        '<code>n01 / n10 / n</code>. Right bars = paired flips. Each row is measured against its own baseline arm.</div>' +
+      '<div class="deck-cap"><strong>Head-to-head accuracy gain (+) or drop (−) grouped by benchmark.</strong> ' +
+        'Error bars show the 95% confidence range; the gray center band shows the noise floor; right bars count individual questions fixed (green) vs. broken (red).</div>' +
       '<div class="deck-ctl"><span class="ctl-lbl">Model</span><select id="fx-model" onchange="setFxModel(this.value)">' + opts + '</select></div>' +
     '</div>' +
     '<div class="legend">' +
@@ -4440,12 +4553,12 @@ function transferMapHtml(list, ns, heading) {
     '<option value="' + esc(d) + '"' + (d === dom ? ' selected' : '') + '>' + esc(domLabel(d)) + '</option>').join('');
   const box = (rgb, cls) => '<i class="lg-box" style="background:rgba(' + rgb + ',0.4);border:1px ' + (cls || 'solid') + ' rgba(' + rgb + ',0.9);"></i>';
   return '<div class="deck-sub">' +
-      '<div class="deck-cap">' + (heading ? '<h3 style="margin:0 0 4px;color:var(--text);">Cross-Model Transfer Map = Visual Bounty Map</h3>' : '') +
-        '<strong>Rows are strategies with paired receipts, columns are the models actually tested.</strong> ' +
+      '<div class="deck-cap">' + (heading ? '<h3 style="margin:0 0 4px;color:var(--text);">Model Coverage Map (Untested Gaps = Open Bounties)</h3>' : '') +
+        '<strong>Which strategies have been tested on which models.</strong> ' +
         '<span class="num"><strong style="color:var(--mint);">' + tally.tested + '</strong> tested cells · ' +
-        '<strong style="color:var(--flame-2);">' + tally.open + '</strong> open bounties</span> — click any ' +
-        '<code>+ test</code> cell to copy its exact reproduce command, or a filled cell for receipts.</div>' +
-      '<div class="deck-ctl"><span class="ctl-lbl">Domain</span><select onchange="setTmDomain(this.value)">' + opts + '</select></div>' +
+        '<strong style="color:var(--flame-2);">' + tally.open + '</strong> untested gaps</span> — click any ' +
+        '<code>+ test</code> box to copy its exact run command, or click a colored cell to inspect the receipts.</div>' +
+      '<div class="deck-ctl"><span class="ctl-lbl">Task</span><select onchange="setTmDomain(this.value)">' + opts + '</select></div>' +
     '</div>' +
     '<div class="legend">' +
       '<span>' + box('25,230,160') + ' +pp win (deeper = larger Δ)</span>' +
@@ -4621,7 +4734,7 @@ function quantChartSvg(pairs, arch) {
     const col = (a.l.cat === 'win' || a.l.cat === 'live_win') ? CH.mint : a.l.cat === 'kill' ? CH.crimson : CH.grey;
     const tip = tipKey('qc',
       '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(a.l.id) + ' · ' + esc(a.l.name) + '</div>' +
-      '<div class="num tip-slot">Silicon Ledger archive · parsed from free text · not receipt-verified</div>' +
+      '<div class="num tip-slot">203-Run Archive · parsed from free text · not receipt-verified</div>' +
       '<div class="num" style="font-size:12px;line-height:1.6;">' + a.bpw.toFixed(2) + ' bpw · KLD ' + a.kld + '</div>' +
       '<div style="font-size:11.4px;color:var(--text-dim);margin-top:5px;line-height:1.45;">' + esc(a.l.result) + '</div>' +
       '<div class="badge-row"><span class="tag">' + esc(a.l.status) + '</span><span class="tag">ARCHIVE</span></div>');
@@ -4782,11 +4895,10 @@ function renderCurvesView() {
 
   el.innerHTML =
     '<div class="deck-sub">' +
-      '<div class="deck-cap"><strong>Real physical units only.</strong> Left: typed bit-width and KL-divergence pairs carried by receipts, ' +
-        'drawn as baseline → candidate vectors. Right: speed change against paired accuracy Δ — ◆ typed engine throughput (tok/s), ' +
-        '● proxy wall-clock from Σ paired item milliseconds.</div>' +
+      '<div class="deck-cap"><strong>Real physical units only.</strong> Left: quantization bit-width (bits per weight) vs. quality loss (KL divergence — lower-left is smaller AND higher quality). ' +
+        'Right: real speed change vs. accuracy gain (top-right = faster AND smarter; ◆ engine tok/s, ● total wall-clock time).</div>' +
       '<div class="deck-ctl"><button type="button" class="toggle-pill' + (QC_ARCHIVE ? ' on' : '') + '" onclick="toggleArchive()" ' +
-        'aria-pressed="' + (QC_ARCHIVE ? 'true' : 'false') + '"><i class="led"></i>Silicon Ledger archive overlay · ' + archAll.length + ' rows</button></div>' +
+        'aria-pressed="' + (QC_ARCHIVE ? 'true' : 'false') + '"><i class="led"></i>Show 203-Run Archive points · ' + archAll.length + '</button></div>' +
     '</div>' +
     '<div class="curve-grid">' +
       '<div class="curve-card">' +
@@ -4797,7 +4909,7 @@ function renderCurvesView() {
         '<div class="legend" style="margin:8px 0 0;">' +
           '<span><i class="dot" style="background:' + CH.gold + ';"></i> receipt-verified candidate</span>' +
           '<span><i class="dot" style="background:' + CH.ink + ';box-shadow:0 0 0 2px ' + CH.dim + ';"></i> its paired baseline</span>' +
-          (QC_ARCHIVE ? '<span><i class="dot" style="background:' + CH.ink + ';box-shadow:0 0 0 1.5px ' + CH.grey + ';"></i> Silicon Ledger archive (dashed ring · free-text, unverified)</span>' : '') +
+          (QC_ARCHIVE ? '<span><i class="dot" style="background:' + CH.ink + ';box-shadow:0 0 0 1.5px ' + CH.grey + ';"></i> 203-Run Archive (dashed ring · free-text, unverified)</span>' : '') +
         '</div>' + quantFacts +
       '</div>' +
       '<div class="curve-card">' +
@@ -5014,7 +5126,7 @@ function stackStepTip(s) {
     return '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.code) + ' · ' + esc(s.ghostName) + '</div>' +
       '<div class="num tip-slot">ancestry only — no paired receipt on this suite</div>' +
       (s.ghostResult ? '<div style="font-size:11.4px;color:var(--text-dim);line-height:1.45;">' + esc(s.ghostResult) + '</div>' : '') +
-      '<div class="badge-row"><span class="tag">' + esc(s.ghostStatus) + '</span>' + (s.ledger ? '<span class="tag">SILICON LEDGER</span>' : '') + '</div>';
+      '<div class="badge-row"><span class="tag">' + esc(s.ghostStatus) + '</span>' + (s.ledger ? '<span class="tag">203-RUN ARCHIVE</span>' : '') + '</div>';
   }
   if (s.untested) {
     return '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.code) + ' — untested stack</div>' +
@@ -5157,7 +5269,7 @@ function renderStackView() {
   const el = document.getElementById('dv-stack');
   tipReset('st');
   const Ls = buildLineages();
-  if (!Ls.length) { el.innerHTML = '<div class="empty-state">No composite, comparator or stacked lineages in hub.json yet.</div>'; return; }
+  if (!Ls.length) { el.innerHTML = '<div class="empty-state">No stacked or composite strategy receipts loaded yet.</div>'; return; }
   if (!Ls.some(l => l.id === STACK_SEL)) STACK_SEL = Ls[0].id;
   const L = Ls.find(l => l.id === STACK_SEL);
   const opts = Ls.map(l => '<option value="' + esc(l.id) + '"' + (l.id === STACK_SEL ? ' selected' : '') + '>' + esc(l.label) + '</option>').join('');
@@ -5165,9 +5277,9 @@ function renderStackView() {
   const cmd = L.bounty ? String(L.bounty.recommended_command || '').replace('http://127.0.0.1:8890/v1', endpoint) : '';
   el.innerHTML =
     '<div class="deck-sub">' +
-      '<div class="deck-cap"><strong>Baseline → parent → composite, one step per paired measurement.</strong> ' +
-        'Bars are accuracy, the bright block is the paired Δ against the step it was actually run against.</div>' +
-      '<div class="deck-ctl wide"><span class="ctl-lbl">Lineage</span><select id="stack-sel" onchange="setStackSel(this.value)">' + opts + '</select></div>' +
+      '<div class="deck-cap"><strong>How accuracy climbs step-by-step: baseline → single trick → combined stack.</strong> ' +
+        'Each bar shows accuracy on the same test questions; the bright green/red block highlights the exact gain or drop over the previous step.</div>' +
+      '<div class="deck-ctl wide"><span class="ctl-lbl">Comparison</span><select id="stack-sel" onchange="setStackSel(this.value)">' + opts + '</select></div>' +
     '</div>' +
     '<div class="legend">' +
       '<span><i class="lg-swatch" style="color:' + CH.dim + '"></i> solid = directly paired on identical items</span>' +
@@ -5281,8 +5393,8 @@ function renderVerify20() {
   const cls = (RIG && RIG.effective_model_class) || 'unknown';
   if (!e) {
     box.innerHTML = '<div class="card v20"><div class="agent-badge">WHAT CAN I VERIFY IN 20 MINUTES?</div>' +
-      '<p style="margin:0;">No open bounty is proxy-executable on model class <code>' + esc(cls) + '</code> with timed hub receipts to estimate from yet. ' +
-      'Browse the full queue in the <a href="#" onclick="switchTab(\'zombie\');return false;">Zombie-Synergy Lab</a>.</p></div>';
+      '<p style="margin:0;">No quick 20-minute test matches <code>' + esc(modelClassLabel(cls)) + '</code> with timed receipts yet. ' +
+      'Browse the full queue in the <a href="#" onclick="switchTab(\'zombie\');return false;">Stack &amp; Zombie Lab</a>.</p></div>';
     return;
   }
   const b = e.b;
@@ -5324,12 +5436,12 @@ function renderVerify20() {
         '</div>' +
         '<pre class="cmd" id="v20-cmd">' + esc(cmd) + '</pre>' +
         '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-          '<button class="btn ignite" type="button" onclick="copyFrom(\'v20-cmd\',\'Copied 20-minute bounty command\')">Copy Command</button>' +
-          '<button class="btn mint" type="button" onclick="runV20Crunch(this)"' + (LIVE ? '' : ' title="Requires a live localdyno serve proxy"') + '>Run Live Crunch</button>' +
+          '<button class="btn ignite" type="button" onclick="copyFrom(\'v20-cmd\',\'Copied 20-minute test command\')">Copy Command</button>' +
+          (LIVE ? '<button class="btn mint" type="button" onclick="runV20Crunch(this)">Run Live Now</button>' : '') +
           '<button class="btn" type="button" data-open="' + esc(e.strategies[0].id) + '">Inspect ' + esc(codes[0]) + '</button>' +
           '<span class="hint" style="font-size:11.6px;color:var(--text-mute);">' + (LIVE
-            ? 'POST /dyno/crunch targets this exact bounty'
-            : 'live crunch needs <code>localdyno serve</code>') + '</span>' +
+            ? 'Runs directly on your connected local proxy'
+            : 'Paste into your terminal or AI agent · start localdyno serve for 1-click runs') + '</span>' +
         '</div>' +
         '<div id="v20-out" style="margin-top:10px;"></div>' +
       '</div>' +
@@ -5546,8 +5658,7 @@ function initShare(s) {
     img.src = SHARE_BLOB;
     document.getElementById('share-dl').href = SHARE_BLOB;
     document.getElementById('share-open').href = SHARE_BLOB;
-    cap.innerHTML = 'Client-side render from <code>hub.json</code> in the same 800×420 layout. Canonical export: <code>' + esc(shareCmd(s.id)) +
-      '</code>, or <code>GET /dyno/card/' + esc(s.id) + '</code> on a running proxy.';
+    cap.innerHTML = 'Preview card rendered right in your browser (800×420 SVG). CLI export: <code>' + esc(shareCmd(s.id)) + '</code>.';
   };
   if (!LIVE) { local(); return; }
   const url = cardUrl(s.id);
@@ -5610,25 +5721,28 @@ function renderProfileBar() {
   const pb = activeProfileBoard();
   const pills = HUB.profile_boards.map(b => {
     const active = b.slug === ACTIVE_PROFILE ? ' active' : '';
-    const sub = b.slug === 'balanced' ? 'default' : (b.is_core_ranking ? 'core' : 'preset');
-    return '<button type="button" class="prof-pill' + active + '" onclick="setProfile(\'' + esc(b.slug) + '\')">' +
+    const sub = PROFILE_SUBS[b.slug] || (b.is_core_ranking ? 'Core' : 'Preset');
+    return '<button type="button" class="prof-pill' + active + '" onclick="setProfile(\'' + esc(b.slug) + '\')" title="' + esc(b.tagline || '') + '">' +
       '<span>' + esc(b.label.split(' (')[0]) + '</span><span class="pbadge">' + esc(sub) + '</span></button>';
   }).join('');
   const caps = [];
-  if (pb.max_tok_ratio) caps.push('tok ≤ ' + Number(pb.max_tok_ratio).toFixed(2) + '×');
-  if (pb.max_wall_ratio) caps.push('wall ≤ ' + Number(pb.max_wall_ratio).toFixed(2) + '×');
-  if (pb.requires_wall_timing_for_proxy) caps.push('timing required');
-  if (!caps.length) caps.push('accuracy first · unbounded budget');
+  if (pb.max_tok_ratio) caps.push('max ' + Number(pb.max_tok_ratio).toFixed(2) + '× tokens');
+  if (pb.max_wall_ratio) caps.push('max ' + Number(pb.max_wall_ratio).toFixed(2) + '× time');
+  if (pb.requires_wall_timing_for_proxy) caps.push('timed receipts only');
+  if (!caps.length) caps.push('accuracy first · no token cap');
   const untimedNote = (pb.unranked_missing_timing_ids || []).length
-    ? ' · <span style="color:var(--gold);">' + pb.unranked_missing_timing_ids.length + ' untimed</span>'
+    ? ' · <span style="color:var(--gold);" title="Strategies without wall-clock timing are hidden from strict speed profiles until timed">' + pb.unranked_missing_timing_ids.length + ' untimed</span>'
     : '';
   const cmd = 'localdyno serve --upstream http://127.0.0.1:8890/v1 --profile ' + pb.slug;
   host.innerHTML =
-    '<div class="profile-left"><span class="profile-kicker">Goal Profile</span>' + pills + '</div>' +
-    '<div class="profile-meta">' +
-      '<span class="num">' + esc(caps.join(' · ')) + ' · ' + Object.keys(pb.domain_champions || {}).length + ' domain crowns' + untimedNote + '</span>' +
-      '<button class="btn sm" type="button" data-copy="' + esc(cmd) + '" data-copy-label="Copied `' + esc(cmd) + '`">Copy <code>--profile ' + esc(pb.slug) + '</code></button>' +
-    '</div>';
+    '<div class="profile-top">' +
+      '<div class="profile-left"><span class="profile-kicker">Optimize For</span>' + pills + '</div>' +
+      '<div class="profile-meta">' +
+        '<span class="num">' + esc(caps.join(' · ')) + ' · ' + Object.keys(pb.domain_champions || {}).length + ' winning tasks' + untimedNote + '</span>' +
+        '<button class="btn sm" type="button" data-copy="' + esc(cmd) + '" data-copy-label="Copied `' + esc(cmd) + '`">Copy <code>--profile ' + esc(pb.slug) + '</code></button>' +
+      '</div>' +
+    '</div>' +
+    (pb.tagline ? '<div class="profile-tagline"><strong>' + esc(pb.label) + ':</strong> ' + esc(pb.tagline) + '</div>' : '');
 }
 
 function setModelSheet(m) { ACTIVE_MODEL_SHEET = m; renderModelsView(); }
@@ -5662,15 +5776,15 @@ function renderModelsView() {
     const cost = r.cost_unit === 'bpw' ? Number(r.tok_ratio).toFixed(2) + '× bpw' : Number(r.tok_ratio).toFixed(2) + '× tok';
     return '<tr class="clickable" onclick="openDrawer(\'' + esc(r.strategy_id) + '\')">' +
       '<td><strong>' + esc(r.strategy_title) + '</strong><div class="num" style="font-size:10.5px;color:var(--text-mute);">' +
-        esc(r.domain) + ' · ' + esc(r.dataset_id) + ' · <span class="tag ' + vTag + '">' + esc(r.verdict) + '</span>' +
-        (r.underpowered ? ' <span class="tag underpowered">low-n</span>' : '') + '</div></td>' +
+        esc(domLabel(r.domain)) + ' · ' + esc(r.dataset_id) + ' · <span class="tag ' + vTag + '">' + esc(String(r.verdict).replace(/_/g, ' ')) + '</span>' +
+        (r.underpowered ? ' <span class="tag underpowered" title="Small sample size or p > 0.10">small sample</span>' : '') + '</div></td>' +
       '<td class="num nowrap">' + esc(r.comparator_label) + '</td>' +
       '<td class="num nowrap">' +
         '<div>' + fmtPct2(r.baseline_acc) + ' → <strong>' + fmtPct2(r.candidate_acc) + '</strong></div>' +
         renderDumbbellSvg(r.baseline_acc, r.candidate_acc, r.delta_pp, r.underpowered, true) + '</td>' +
       '<td class="num nowrap">' + fmtDelta(r.delta_pp) +
-        '<div style="font-size:10.3px;color:var(--text-mute);">CI90 [' + Number(r.ci90_low).toFixed(1) + ', ' + Number(r.ci90_high).toFixed(1) + '] · +' + fmtInt(r.n01) + '/-' + fmtInt(r.n10) + ' (n=' + fmtInt(r.n_items) + ')</div></td>' +
-      '<td class="num nowrap">' + esc(cost) + '<div style="font-size:10.5px;color:var(--cyan);">wall ' + esc(wall) + '</div></td>' +
+        '<div style="font-size:10.3px;color:var(--text-mute);">90% CI [' + Number(r.ci90_low).toFixed(1) + ', ' + Number(r.ci90_high).toFixed(1) + '] · +' + fmtInt(r.n01) + '/-' + fmtInt(r.n10) + ' (n=' + fmtInt(r.n_items) + ')</div></td>' +
+      '<td class="num nowrap">' + esc(cost) + '<div style="font-size:10.5px;color:var(--cyan);">time ' + esc(wall) + '</div></td>' +
     '</tr>';
   }).join('') || '<tr><td colspan="5" class="empty-state">No receipts match current toggle.</td></tr>';
 
@@ -5682,30 +5796,30 @@ function renderModelsView() {
       ? fmtPct2(d.baseline_acc) + ' → <strong>' + fmtPct2(d.candidate_acc) + '</strong> (' + fmtDeltaRaw(d.delta_pp) + ', n=' + fmtInt(d.n_items) + ')'
       : '<span class="neu">' + esc(d.note) + '</span>';
     return '<tr>' +
-      '<td class="num">' + esc(d.domain) + '</td>' +
-      '<td class="num">' + (d.strategy_id ? '<code>' + esc(d.strategy_id) + '</code>' : '<span class="neu">passthrough</span>') + ' ' + statusTag + '</td>' +
+      '<td><strong>' + esc(domLabel(d.domain)) + '</strong></td>' +
+      '<td class="num">' + (d.strategy_id ? '<code>' + esc(d.strategy_id) + '</code>' : '<span class="neu">passthrough (raw model)</span>') + ' ' + statusTag + '</td>' +
       '<td class="num">' + score + '</td>' +
     '</tr>';
   }).join('');
 
   host.innerHTML =
     '<div class="deck-sub">' +
-      '<div class="deck-cap"><strong>Model Dyno Sheet (zero extra GPU time).</strong> Aggregated directly from matched paired receipts with exact comparator labels, 90% delta CIs, separate token &amp; wall ratios (<code>—</code> when untimed), and visible Honest Kills.</div>' +
+      '<div class="deck-cap"><strong>Before → After scores for each model</strong>, compiled automatically from verified A/B receipts. Hollow dot = baseline, solid dot = boosted, dashed line = small sample, <code>—</code> = untimed receipt.</div>' +
       '<button type="button" class="toggle-pill' + (SHOW_SHEET_KILLS ? ' on' : '') + '" onclick="toggleSheetKills()"><i class="led"></i>Show Honest Kills (' + fmtInt(sheet.kills_count) + ')</button>' +
     '</div>' +
     '<div class="model-pill-row">' + pills + '</div>' +
     '<div class="stat-strip">' +
       '<div class="stat"><div class="k">Model Family</div><div class="v">' + esc(sheet.model_family) + '</div></div>' +
       '<div class="stat"><div class="k">Wins / Kills</div><div class="v"><span class="pos">' + fmtInt(sheet.wins_count) + '</span> / <span class="neg">' + fmtInt(sheet.kills_count) + '</span></div></div>' +
-      '<div class="stat"><div class="k">Paired Items</div><div class="v">' + fmtInt(sheet.total_paired_items) + '</div></div>' +
+      '<div class="stat"><div class="k">A/B Test Items</div><div class="v">' + fmtInt(sheet.total_paired_items) + '</div></div>' +
       '<div class="stat"><div class="k">Untimed Receipts</div><div class="v">' + fmtInt(sheet.untimed_receipts_count) + '</div></div>' +
     '</div>' +
-    '<div class="section-lbl">Matched Paired Receipts on ' + esc(sheet.model_id) + ' (Before ●──▶● After)</div>' +
+    '<div class="section-lbl">Tested Strategies on ' + esc(sheet.model_id) + ' (Before ○──▶● After)</div>' +
     '<div class="table-wrap" style="margin-bottom:14px;"><table><thead><tr>' +
-      '<th>Strategy &amp; Benchmark</th><th>Comparator</th><th>Paired Dumbbell (0–100%)</th><th>Delta &amp; 90% CI</th><th>Cost · Wall</th>' +
+      '<th>Strategy &amp; Benchmark</th><th>Compared Against</th><th>Before → After Score</th><th>Gain &amp; 90% Range</th><th>Tokens · Speed</th>' +
     '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
-    '<div class="section-lbl">As-Served Live Routing Preview under <code>--profile ' + esc(profSlug) + '</code></div>' +
-    '<div class="table-wrap"><table><thead><tr><th>Domain</th><th>Routed Strategy</th><th>Verified Lift on ' + esc(sheet.model_id) + '</th></tr></thead><tbody>' + servedHtml + '</tbody></table></div>';
+    '<div class="section-lbl">What LocalDyno Runs Automatically on ' + esc(sheet.model_id) + ' (Profile: <code>' + esc(profSlug) + '</code>)</div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Task</th><th>Auto-Selected Strategy</th><th>Verified Lift on ' + esc(sheet.model_id) + '</th></tr></thead><tbody>' + servedHtml + '</tbody></table></div>';
 }
 
 function renderFrontierPrompt() {
@@ -5760,10 +5874,10 @@ function renderFrontier() {
   const kpis = document.getElementById('frontier-kpis');
   if (kpis) {
     kpis.innerHTML =
-      '<div class="stat"><div class="k">Cross-LLM Champions</div><div class="v pos">' + fmtInt(f.cross_llm_verified_count) + '</div></div>' +
-      '<div class="stat"><div class="k">Single-Family Transfer Gaps</div><div class="v" style="color:var(--gold);">' + fmtInt(f.single_family_champions_count) + '</div></div>' +
-      '<div class="stat"><div class="k">Oracle Headroom Cohorts</div><div class="v" style="color:var(--cyan);">' + fmtInt((f.oracle_headroom || []).length) + '</div></div>' +
-      '<div class="stat"><div class="k">Uncorrelated Pairs Found</div><div class="v" style="color:var(--flame-2);">' + fmtInt((f.error_correlations || []).length) + '</div></div>';
+      '<div class="stat"><div class="k">Verified on 2+ Families</div><div class="v pos">' + fmtInt(f.cross_llm_verified_count) + '</div></div>' +
+      '<div class="stat"><div class="k">Tested on 1 Family Only</div><div class="v" style="color:var(--gold);">' + fmtInt(f.single_family_champions_count) + '</div></div>' +
+      '<div class="stat"><div class="k">Benchmarks w/ Headroom</div><div class="v" style="color:var(--cyan);">' + fmtInt((f.oracle_headroom || []).length) + '</div></div>' +
+      '<div class="stat"><div class="k">Complementary Pairs</div><div class="v" style="color:var(--flame-2);">' + fmtInt((f.error_correlations || []).length) + '</div></div>';
   }
 
   renderFrontierPrompt();
@@ -5773,16 +5887,17 @@ function renderFrontier() {
     hrHost.innerHTML = (f.oracle_headroom || []).map(h => {
       const isSel = h.diagnosis === 'selector_or_crossover_opportunity';
       return '<div class="headroom-card ' + (isSel ? 'selector' : 'newinfo') + '">' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;">' +
-          '<strong class="num" style="font-size:12.5px;">' + esc(h.domain) + ' · ' + esc(h.dataset_id) + '</strong>' +
-          '<span class="tag ' + (isSel ? 'win' : 'flame') + '">' + (isSel ? 'Selector / Crossover' : 'New Info Needed') + '</span>' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:7px;">' +
+          '<div style="min-width:0;"><strong style="font-size:13px;display:block;line-height:1.3;">' + esc(domLabel(h.domain)) + '</strong>' +
+            '<span class="num" style="font-size:11px;color:var(--text-mute);">' + esc(h.dataset_id) + '</span></div>' +
+          '<span class="tag ' + (isSel ? 'win' : 'flame') + '" style="flex:none;">' + (isSel ? 'Combine / Route Wins' : 'Needs New Technique') + '</span>' +
         '</div>' +
         '<div class="num" style="font-size:11.6px;color:var(--text-dim);line-height:1.6;">' +
-          'Best single <code>' + esc(h.best_single_strategy_id) + '</code>: <strong>' + fmtPct2(h.best_single_acc) + '</strong> → Union Oracle: <strong class="pos">' + fmtPct2(h.union_oracle_acc) + '</strong> (+' + h.headroom_pp.toFixed(1) + ' pp)<br>' +
-          esc(h.model_id) + ' · n=' + fmtInt(h.n_common_items) + ' common items · ' + fmtInt(h.strategies_compared) + ' strategies' +
-          (h.unique_rescuer_ids && h.unique_rescuer_ids.length ? '<br>Unique rescuers: ' + h.unique_rescuer_ids.map(r => '<code>' + esc(r) + '</code>').join(', ') : '') +
+          'Best single <code>' + esc(h.best_single_strategy_id) + '</code>: <strong>' + fmtPct2(h.best_single_acc) + '</strong> → Combined ceiling: <strong class="pos">' + fmtPct2(h.union_oracle_acc) + '</strong> (+' + h.headroom_pp.toFixed(1) + ' pp)<br>' +
+          esc(h.model_id) + ' · n=' + fmtInt(h.n_common_items) + ' shared questions · ' + fmtInt(h.strategies_compared) + ' strategies' +
+          (h.unique_rescuer_ids && h.unique_rescuer_ids.length ? '<br>Unique problem solvers: ' + h.unique_rescuer_ids.map(r => '<code>' + esc(r) + '</code>').join(', ') : '') +
         '</div></div>';
-    }).join('') || '<div class="empty-state">Add >=2 item-verified receipts on the same dataset &amp; model to unlock Oracle Headroom.</div>';
+    }).join('') || '<div class="empty-state">Add >=2 item-verified receipts on the same dataset &amp; model to unlock headroom analysis.</div>';
   }
 
   const corrBody = document.getElementById('frontier-corr-body');
@@ -5790,7 +5905,7 @@ function renderFrontier() {
     corrBody.innerHTML = (f.error_correlations || []).slice(0, 12).map(c =>
       '<tr>' +
         '<td><div class="num"><code>' + esc(c.strategy_a) + '</code> + <code>' + esc(c.strategy_b) + '</code></div>' +
-          '<div class="num" style="font-size:10.6px;color:var(--text-mute);">' + esc(c.domain) + ' · ' + esc(c.dataset_id) + ' (n=' + fmtInt(c.n_overlap) + ')</div></td>' +
+          '<div class="num" style="font-size:10.6px;color:var(--text-mute);">' + esc(domLabel(c.domain)) + ' · ' + esc(c.dataset_id) + ' (n=' + fmtInt(c.n_overlap) + ')</div></td>' +
         '<td class="num nowrap">' + (c.error_correlation <= 0.15 ? '<span class="pos">' : '<span>') + Number(c.error_correlation).toFixed(2) + '</span></td>' +
         '<td class="num nowrap">+' + fmtInt(c.a_saves_b) + ' / +' + fmtInt(c.b_saves_a) + '</td>' +
         '<td class="num nowrap"><span class="pos">+' + Number(c.union_lift_pp).toFixed(1) + ' pp</span><div style="font-size:10.4px;color:var(--text-mute);">' + fmtPct2(c.best_solo_acc) + ' → ' + fmtPct2(c.union_acc) + '</div></td>' +
@@ -5798,7 +5913,7 @@ function renderFrontier() {
           (c.both_killed ? '<span class="tag zombie" style="margin-right:6px;">ZOMBIE PAIR</span>' : '') +
           esc(c.recommendation) + '</td>' +
       '</tr>'
-    ).join('') || '<tr><td colspan="5" class="empty-state">No overlapping pairs with >= +2 pp union lift yet.</td></tr>';
+    ).join('') || '<tr><td colspan="5" class="empty-state">No complementary pairs with >= +2 pp combined lift yet.</td></tr>';
   }
 
   const mBody = document.getElementById('frontier-missions-body');
@@ -5808,9 +5923,9 @@ function renderFrontier() {
       mBody.innerHTML = (list || []).slice(0, 14).map(m =>
         '<tr>' +
           '<td class="num nowrap"><strong>' + Math.round(num(m.priority_score)) + '</strong><div style="font-size:10.5px;color:var(--text-mute);">~' + fmtInt(m.est_gpu_mins) + 'm</div></td>' +
-          '<td class="num nowrap"><span class="tag ' + (m.kind === 'timing_repro' ? 'flame' : (m.kind === 'wild_frontier_challenge' ? 'zombie' : 'split')) + '">' + esc(m.kind) + '</span><div style="font-size:10.4px;color:var(--text-mute);margin-top:3px;">' + esc(m.domain) + '</div></td>' +
-          '<td><strong>' + esc(m.title) + '</strong><div style="font-size:11.8px;color:var(--text-dim);margin-top:2px;">' + esc(m.decision_unblocked) + '</div></td>' +
-          '<td class="nowrap"><button class="btn sm ignite" type="button" data-copy="' + esc(m.quick_screen_command) + '" data-copy-label="Copied quick-screen mission command">Copy Quick</button></td>' +
+          '<td class="num nowrap"><span class="tag ' + (m.kind === 'timing_repro' ? 'flame' : (m.kind === 'wild_frontier_challenge' ? 'zombie' : 'split')) + '">' + esc(missionLabel(m.kind)) + '</span><div style="font-size:10.4px;color:var(--text-mute);margin-top:3px;">' + esc(domLabel(m.domain)) + '</div></td>' +
+          '<td><strong>' + fmtCode(m.title) + '</strong><div style="font-size:11.8px;color:var(--text-dim);margin-top:2px;">' + fmtCode(m.decision_unblocked) + '</div></td>' +
+          '<td class="nowrap"><button class="btn sm ignite" type="button" data-copy="' + esc(m.quick_screen_command) + '" data-copy-label="Copied 12-item quick test command">Copy Quick Test</button></td>' +
         '</tr>'
       ).join('') || '<tr><td colspan="4" class="empty-state">No missions queued for this profile.</td></tr>';
     };
@@ -5826,11 +5941,12 @@ function renderFrontier() {
   if (coldHost) {
     coldHost.innerHTML = (f.cold_slots || []).map(c =>
       '<div class="headroom-card">' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px;">' +
-          '<strong class="num">' + esc(c.domain) + ' · ' + esc(c.layer) + '</strong>' +
-          '<span class="tag ' + (c.gap_kind === 'zero_champions' ? 'kill' : (c.gap_kind === 'missing_fast_agent_timing' ? 'flame' : 'underpowered')) + '">' + esc(c.gap_kind) + '</span>' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:6px;">' +
+          '<div style="min-width:0;"><strong style="font-size:13px;display:block;line-height:1.3;">' + esc(domLabel(c.domain)) + '</strong>' +
+            '<span class="num" style="font-size:11px;color:var(--text-mute);">' + esc(layerLabel(c.layer)) + '</span></div>' +
+          '<span class="tag ' + (c.gap_kind === 'zero_champions' ? 'kill' : (c.gap_kind === 'missing_fast_agent_timing' ? 'flame' : 'underpowered')) + '" style="flex:none;">' + esc(gapLabel(c.gap_kind)) + '</span>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--text-dim);">' + esc(c.detail) + '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);line-height:1.5;">' + fmtCode(c.detail) + '</div>' +
       '</div>'
     ).join('');
   }
