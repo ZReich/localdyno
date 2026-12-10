@@ -2,6 +2,8 @@
 
 LocalDyno makes contributing verified local AI wins, independent reproductions, **honest kills**, and **Zombie-Synergy (Kill + Kill = Win)** discoveries completely frictionless — you **never** need to write Rust or submit untrusted Python scripts.
 
+For the full lifecycle — from a 2-minute `--quick` screen to full paired benchmarks, Pareto Champion ranking, and stacking 4–5 winners together across layers and `op: stack` — see **[docs/testing-and-promotion.md](docs/testing-and-promotion.md)**.
+
 ## 1. Submit a New Strategy (~25-line YAML + JSON Receipt)
 
 1. Add a declarative strategy file in `registry/strategies/<your-slug>.yaml`:

@@ -14,8 +14,8 @@
   <a href="https://zreich.github.io/localdyno/"><b>Live Hub &amp; Charts</b></a> ·
   <a href="#why-localdyno-exists">Why This Exists</a> ·
   <a href="#how-the-shim-works">How the Shim Works</a> ·
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="#how-to-contribute--required-test-battery">How to Contribute &amp; Tests</a> ·
+  <a href="#quickstart">1-Paste Agent Setup</a> ·
+  <a href="#how-to-contribute--required-test-battery">How Testing &amp; Stacking Work</a> ·
   <a href="docs/community-radar.md">Community Test Queue</a>
 </p>
 
@@ -115,7 +115,22 @@ Open the **[Live Hub](https://zreich.github.io/localdyno/)** to browse five inte
 
 ## Quickstart
 
-### 1. Try the Zero-GPU Demo (Source Quickstart)
+### Fastest Way: Hand LocalDyno to Your AI Agent (1 Copy-Paste)
+
+Using **OMP (Oh My Pi), Pi, Claude Code, Antigravity, Codex, Cursor, Windsurf, or OpenCode**? You don't have to set anything up manually — copy and paste this prompt directly into your agent:
+
+```text
+Set up LocalDyno (https://github.com/ZReich/localdyno) on this machine:
+1) Clone https://github.com/ZReich/localdyno, build with `cargo build --release`, and run `./target/release/localdyno self-test`.
+2) Read `AGENTS.md`, `skills/localdyno/SKILL.md`, and `docs/testing-and-promotion.md` (and wire up `localdyno mcp --registry .` if this client supports MCP).
+3) Detect my GPUs and probe my local OpenAI-compatible model server (ask me for the URL if none is running on localhost, or use `--upstream mock` for a zero-GPU preview).
+4) Run `localdyno --json tune --upstream <URL>` and show me which verified Champions and 5-layer stack match my rig.
+5) Start `localdyno serve --upstream <URL> --bind 127.0.0.1:8080`, give me the exact `BASE_URL` for my apps, and list the top 3 open bounties (`localdyno --json bounties`) — ask before running any full benchmark or opening a PR.
+```
+
+Prefer running commands yourself? Follow steps 1–3 below.
+
+### 1. Try the Zero-GPU Demo (Manual Source Quickstart)
 
 Test the live shim, 5 Visual Dyno charts, and mock dual-rig cockpit with no GPU or running model server required:
 
@@ -212,12 +227,22 @@ You **never** need to write Rust or submit untrusted Python scripts to contribut
 3. **Stack winners or hunt Kill+Kill Zombie Synergies:** Run `localdyno lab stack-sweep` (2–4× winner combinations) or `localdyno lab zombie-sweep` (combining two failed solo ideas). Composite winners automatically preserve co-author credit for every original author.
 4. **Donate idle GPU cycles:** Run `localdyno serve --auto-crunch --crunch-idle-secs 60` to automatically crunch prioritized untested bounties only when your rig is idle, then submit everything in one clean batch PR (`localdyno submit --dir local_runs/crunch --open-pr`).
 
-### The Full Battery of Tests Required Before Merge
+### How an Idea Graduates: Quick Screen → Top Champion → Running 24/7 Stacked With Other Winners
 
-To keep the registry scientifically clean and stop noisy cherry-picks from polluting live shims, every submission moves through a strict **two-stage evaluation protocol** and an automated **6-Gate CI Scorecard**:
+Every experiment follows one transparent **5-stage promotion pipeline** (full exact Rust formulas and thresholds in **[docs/testing-and-promotion.md](docs/testing-and-promotion.md)**):
 
-1. **Stage 1 — Fast Viability Screen (`--quick`, ~2 min, `n ≤ 4`):** Run first to catch dead ideas before spending hours of GPU compute. Output is stamped `SCREEN ONLY — NOT A RECEIPT` and is never accepted into `registry/`.
-2. **Stage 2 — Full Paired A-vs-B Benchmark Battery:** Baseline and candidate **must** run on identical items, on the same rig/engine/model fingerprint, with item-level binary outcomes recorded so Rust recomputes exact two-sided McNemar `p` and Wilson 95% CI from scratch:
+1. **Quick Viability Screen (`--quick`, ~2 min, `n ≤ 4`):** Smoke-test an idea fast before burning hours of GPU time. Stamped `SCREEN ONLY — NOT A RECEIPT` — never enters the registry.
+2. **Full Paired A-vs-B Benchmark Battery:** Run identical items (baseline vs. candidate, same rig/seed) across the real domain suite below. Rust independently recomputes exact McNemar `p`, Wilson 95% CI, cap-guard (`trunc_delta_pp ≤ 5.0`), negative controls, and verdicts (`VerifiedWin`, `DomainSplit`, `HonestKill`, `ControlRejected`, `Inconclusive`).
+3. **Leaderboard & Pareto Champion Ranking:** Inside each 4-axis slot (`layer :: model_class :: task_domain :: compute_tier`), Rust computes the non-dominated **Pareto Frontier** (accuracy vs. token/bit-width cost) and crowns the top **Champion** by utility (rewarding higher accuracy, paired delta, independent `Reproduced ×N` count, larger `n`, and lower token cost). Pilot-only `provisional` wins can never dethrone a confirmed Champion.
+4. **Always-On Synergy Stacking (How 4–5 Winners Run Together All the Time):**
+   - **Across all 5 layers simultaneously:** A single rig stacks `engine_kernel` + `quant_recipe` + `whitebox_hooks` + `sampling` (layered transparently under every shim call) + `proxy_dag` at the same time — and non-proxy layers support **multiple simultaneous Champions per slot** via disjoint `subsystem` keys (e.g., `prefill_attn` + `moe_gemm` + `kv_cache`), while `localdyno tune` blocks known collisions.
+   - **Inside the shim (`op: stack` via `lab stack-sweep`):** Newly verified `proxy_dag` wins automatically enter the **Untested Bounties Queue** to be stacked on top of the incumbent Champion (`Champion + S2 → + S3 → + S4`). If the composite stack beats its **immediate parent** on **disjoint held-out items** (with Bonferroni multiplicity adjustment), that composite `op: stack` YAML becomes the slot's new `O(1)` Champion — so 2–4 synergistic proxy wins now run together automatically on every request (preserving automatic co-author credit for every original author!).
+   - **Kill + Kill Revival (`lab zombie-sweep`):** Honest Kills are paired in the Zombie Lab; any confirmed `Kill + Kill = Win` automatically enters **Priority #1** in the bounties queue to be stack-tested onto live Champions.
+5. **Zero-Downtime Hot-Sync:** Once merged via the 6-Gate PR Scorecard, live `localdyno serve` instances running `localdyno sync` or `--auto-sync-secs` pull the new Champions and stacked composites automatically.
+
+### The Full Benchmark Battery Required Before Merge
+
+To keep the registry scientifically clean and stop noisy cherry-picks from polluting live shims, every PR receipt runs through the paired domain battery and automated **6-Gate CI Scorecard**:
 
 | Domain / Layer | Standard Benchmark Battery | Grader & Sample Size | Mandatory Guards |
 | :--- | :--- | :--- | :--- |
@@ -229,23 +254,26 @@ To keep the registry scientifically clean and stop noisy cherry-picks from pollu
 | **Quantization & Engine Speed** (`quant_recipe`, `engine_kernel`) | Typed physical telemetry (`bpw`, `KLD`, `tok/s`, `TTFT`, 2-hop needle recall) | Real physical units in `measurements[]` (never overloaded as tokens) | **Speed-vs-Quality Guard:** pure speed climbs without a paired bit-exactness, KLD, or accuracy guard are blocked |
 | **White-Box Hooks & Sweeps** (`whitebox_hooks`, `stack-sweep`, `zombie-sweep`) | Target domain + cross-domain regression pair (e.g., GPQA + AIME) | Paired A-vs-B + **disjoint held-out confirmation** | Hooks require passing **negative controls** (random vector / reverse-sign); sweeps require **held-out confirmation**, **Bonferroni multiplicity adjustment**, and beating the **immediate parent** (pilot-only stays `provisional`) |
 
-3. **Stage 3 — Automated 6-Gate PR Scorecard (`localdyno submit --check-only` & GitHub CI):**
-   Before opening your PR, run:
-   ```bash
-   localdyno submit --receipt local_runs/repro_*.json --check-only   # runs all 6 PR gates locally
-   localdyno validate --strict                                        # schema, DAG safety, McNemar & PII check
-   localdyno build-index --check                                      # ensures docs/data/hub.json is in sync
-   localdyno self-test                                                # end-to-end Rust binary & streaming smoke suite
-   ```
-   Every PR is automatically graded by CI on all **6 mandatory gates**:
-   1. **Schema & Declarative DAG Safety** — strictly typed YAML/JSON only, zero executable scripts, cycle-checked.
-   2. **Privacy & Zero-PII Gate** — automatically rejects local usernames, home paths (`/home/...`, `C:\Users\...`), LAN/Tailscale IPs, and API tokens.
-   3. **Paired A-vs-B McNemar Receipt** — raw per-item outcomes recomputed in Rust (`p`, Wilson 95% CI, zero unresolved `InfraError`s; `n ≥ 30` recommended for Champion promotion).
-   4. **Negative-Control & Cap-Rate Guard** — blocks unfair token-truncated baselines and unverified white-box hooks.
-   5. **Champion Cross-Check & Speed-vs-Quality Guard** — checks compatibility with incumbent Champions, enforces `conflicts_with`, and blocks unguarded speed climbs.
-   6. **Attribution & Co-Author Lineage** — verifies GitHub (and optional `on X @handle`) attribution plus `lineage.derived_from` co-credit for composite stacks.
+### Automated 6-Gate PR Scorecard (`localdyno submit --check-only` & GitHub CI)
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for full step-by-step walkthroughs and PR templates.
+Before opening your PR, run:
+
+```bash
+localdyno submit --receipt local_runs/repro_*.json --check-only   # runs all 6 PR gates locally
+localdyno validate --strict                                        # schema, DAG safety, McNemar & PII check
+localdyno build-index --check                                      # ensures docs/data/hub.json & CREDITS.md stay in sync
+localdyno self-test                                                # end-to-end Rust binary & streaming smoke suite
+```
+
+Every PR is automatically graded by CI on all **6 mandatory gates**:
+1. **Schema & Declarative DAG Safety** — strictly typed YAML/JSON only, zero executable scripts, cycle-checked.
+2. **Privacy & Zero-PII Gate** — automatically rejects local usernames, home paths (`/home/...`, `C:\Users\...`), LAN/Tailscale IPs, and API tokens.
+3. **Paired A-vs-B McNemar Receipt** — raw per-item outcomes recomputed in Rust (`p`, Wilson 95% CI, zero unresolved `InfraError`s; `n ≥ 30` recommended for Champion promotion).
+4. **Negative-Control & Cap-Rate Guard** — blocks unfair token-truncated baselines and unverified white-box hooks.
+5. **Champion Cross-Check & Speed-vs-Quality Guard** — checks compatibility with incumbent Champions, enforces `conflicts_with`, and blocks unguarded speed climbs.
+6. **Attribution & Co-Author Lineage** — verifies GitHub (and optional `on X @handle`) attribution plus `lineage.derived_from` co-credit for composite stacks.
+
+See **[docs/testing-and-promotion.md](docs/testing-and-promotion.md)** for the complete promotion & always-on stacking specification (exact Rust verdict formulas, Pareto utility weights, held-out sweeps, and `subsystem` stacking), and **[CONTRIBUTING.md](CONTRIBUTING.md)** for step-by-step PR templates.
 
 ---
 
@@ -258,6 +286,7 @@ LocalDyno is an **early open registry**. Seed entries come primarily from multi-
 ## Docs, Attribution & License
 
 - **Live Hub & Charts:** [zreich.github.io/localdyno](https://zreich.github.io/localdyno/)
+- **Testing, Ranking & Always-On Stacking Playbook:** [docs/testing-and-promotion.md](docs/testing-and-promotion.md)
 - **Architecture, 5 Layers, 10 DAG Ops & Full CLI:** [docs/architecture.md](docs/architecture.md)
 - **Scouted Community Repos & Test Queue:** [docs/community-radar.md](docs/community-radar.md)
 - **Contributing & 6-Gate PR Process:** [CONTRIBUTING.md](CONTRIBUTING.md)

@@ -27,6 +27,7 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
 - `registry/receipts/*.json` — Paired A-vs-B `localdyno-receipt-v1` evidence files (Wins AND Honest Kills).
 - `docs/data/hub.json` — **Generated file**; never hand-edit. Always rebuild via `localdyno build-index` and verify via `localdyno build-index --check`.
 - `skills/localdyno/SKILL.md` — Portable Agent Skill ready to copy into `.agents/skills/` or `.claude/skills/`.
+- `docs/testing-and-promotion.md` — Full testing battery, exact Rust verdict/ranking formulas, and always-on synergy stacking lifecycle.
 
 ## Mandatory Pre-PR Verification Gates
 
