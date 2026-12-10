@@ -1,5 +1,6 @@
 use crate::schema::{
-    ComputedReceiptStats, DomainStat, Receipt, StrategyManifest, Verdict, VerificationLevel,
+    ComputedReceiptStats, DomainStat, PairedItem, Receipt, StrategyManifest, SummaryMetrics,
+    TypedMeasurement, Verdict, VerificationLevel,
 };
 use std::collections::BTreeMap;
 
@@ -58,6 +59,134 @@ pub fn wilson_ci_95(ok: usize, n: usize) -> (f64, f64) {
     ((center - half).max(0.0), (center + half).min(1.0))
 }
 
+/// Raw paired counts gathered from either item-level evidence or a legacy summary block.
+struct Tally {
+    n: usize,
+    baseline_ok: usize,
+    candidate_ok: usize,
+    n01: usize,
+    n10: usize,
+    avg_baseline_tok: f64,
+    avg_candidate_tok: f64,
+    baseline_trunc_pct: f64,
+    candidate_trunc_pct: f64,
+    infra_error_count: usize,
+    domain_breakdown: Vec<DomainStat>,
+}
+
+fn tally_legacy_summary(s: &SummaryMetrics) -> Tally {
+    Tally {
+        n: s.n_items,
+        baseline_ok: s.baseline_correct,
+        candidate_ok: s.candidate_correct,
+        n01: s.n01_improved,
+        n10: s.n10_regressed,
+        avg_baseline_tok: s.avg_baseline_tok,
+        avg_candidate_tok: s.avg_candidate_tok,
+        baseline_trunc_pct: s.baseline_trunc_pct,
+        candidate_trunc_pct: s.candidate_trunc_pct,
+        infra_error_count: 0,
+        domain_breakdown: Vec::new(),
+    }
+}
+
+/// Items flagged `infra_error` stay in every denominator but never count as a pass, fail, or flip:
+/// a grader that could not run says nothing about the model.
+fn tally_items(items: &[PairedItem]) -> Tally {
+    let n = items.len();
+    let mut t = Tally {
+        n,
+        baseline_ok: 0,
+        candidate_ok: 0,
+        n01: 0,
+        n10: 0,
+        avg_baseline_tok: 0.0,
+        avg_candidate_tok: 0.0,
+        baseline_trunc_pct: 0.0,
+        candidate_trunc_pct: 0.0,
+        infra_error_count: 0,
+        domain_breakdown: Vec::new(),
+    };
+    let mut sum_b_tok = 0u64;
+    let mut sum_c_tok = 0u64;
+    let mut b_trunc = 0usize;
+    let mut c_trunc = 0usize;
+    let mut domains: BTreeMap<String, DomainStat> = BTreeMap::new();
+
+    for it in items {
+        sum_b_tok += it.baseline_tok as u64;
+        sum_c_tok += it.candidate_tok as u64;
+        b_trunc += it.baseline_trunc as usize;
+        c_trunc += it.candidate_trunc as usize;
+
+        let dom = domains.entry(it.domain.clone()).or_insert_with(|| DomainStat {
+            domain: it.domain.clone(),
+            n_items: 0,
+            baseline_ok: 0,
+            candidate_ok: 0,
+            delta_pp: 0.0,
+            n01: 0,
+            n10: 0,
+        });
+        dom.n_items += 1;
+        if it.infra_error {
+            t.infra_error_count += 1;
+            continue;
+        }
+        let improved = !it.baseline_ok && it.candidate_ok;
+        let regressed = it.baseline_ok && !it.candidate_ok;
+        t.baseline_ok += it.baseline_ok as usize;
+        t.candidate_ok += it.candidate_ok as usize;
+        t.n01 += improved as usize;
+        t.n10 += regressed as usize;
+        dom.baseline_ok += it.baseline_ok as usize;
+        dom.candidate_ok += it.candidate_ok as usize;
+        dom.n01 += improved as usize;
+        dom.n10 += regressed as usize;
+    }
+
+    if n > 0 {
+        let nf = n as f64;
+        t.avg_baseline_tok = sum_b_tok as f64 / nf;
+        t.avg_candidate_tok = sum_c_tok as f64 / nf;
+        t.baseline_trunc_pct = (b_trunc as f64 / nf) * 100.0;
+        t.candidate_trunc_pct = (c_trunc as f64 / nf) * 100.0;
+    }
+    t.domain_breakdown = domains
+        .into_values()
+        .map(|mut d| {
+            d.delta_pp =
+                ((d.candidate_ok as f64 - d.baseline_ok as f64) / d.n_items.max(1) as f64) * 100.0;
+            d
+        })
+        .collect();
+    t
+}
+
+/// Cost ratio and its unit. Token counts win when present; a receipt with no token counts but a typed
+/// bit-width measurement (quant / KV recipes) reports the bit-width ratio in `bpw` instead.
+pub fn cost_ratio_and_unit(
+    avg_baseline_tok: f64,
+    avg_candidate_tok: f64,
+    measurements: &[TypedMeasurement],
+) -> (f64, &'static str) {
+    if avg_baseline_tok > 0.0 {
+        return (avg_candidate_tok / avg_baseline_tok, "tok");
+    }
+    measurements
+        .iter()
+        .find(|m| m.unit == "bpw" && m.baseline > 0.0)
+        .map(|m| (m.candidate / m.baseline, "bpw"))
+        .unwrap_or((1.0, "tok"))
+}
+
+/// Bonferroni upper bound on the family-wise p-value for a candidate selected out of `trials` sweep candidates.
+pub fn multiplicity_adjusted_p(mcnemar_p: f64, trials: Option<usize>) -> Option<f64> {
+    trials
+        .filter(|t| *t > 1)
+        .map(|t| (mcnemar_p * t as f64).min(1.0))
+}
+
 /// Deterministically recomputes all verification stats & verdict from raw receipt evidence.
 /// Never trusts prose claims — always derives numbers from item-level paired outcomes.
 pub fn compute_receipt_stats(
@@ -73,202 +202,80 @@ pub fn compute_receipt_stats(
         receipt.negative_controls.iter().all(|c| c.passed)
     };
 
-    if receipt.verification_level == VerificationLevel::LegacySummary
-        && receipt.items.is_empty()
-        && receipt.summary_override.is_some()
-    {
-        let s = receipt.summary_override.as_ref().unwrap();
-        let n = s.n_items;
-        let baseline_acc = if n > 0 {
-            s.baseline_correct as f64 / n as f64
-        } else {
-            0.0
-        };
-        let candidate_acc = if n > 0 {
-            s.candidate_correct as f64 / n as f64
-        } else {
-            0.0
-        };
-        let delta_pp = (candidate_acc - baseline_acc) * 100.0;
-        let (w_lo, w_hi) = wilson_ci_95(s.candidate_correct, n);
-        let p = exact_mcnemar_p(s.n01_improved, s.n10_regressed);
-        let tok_ratio = if s.avg_baseline_tok > 0.0 {
-            s.avg_candidate_tok / s.avg_baseline_tok
-        } else {
-            1.0
-        };
-        let trunc_delta_pp = s.candidate_trunc_pct - s.baseline_trunc_pct;
-        let cap_guard_failed = trunc_delta_pp > 5.0;
-        let verdict = classify_verdict(
-            baseline_acc,
-            candidate_acc,
-            delta_pp,
-            s.n01_improved,
-            s.n10_regressed,
-            p,
-            tok_ratio,
-            cap_guard_failed,
-            negative_controls_ok,
-            &[],
-            strategy,
-        );
-        return ComputedReceiptStats {
-            n_items: n,
-            baseline_ok: s.baseline_correct,
-            candidate_ok: s.candidate_correct,
-            baseline_acc,
-            candidate_acc,
-            delta_pp,
-            wilson_95_low: w_lo,
-            wilson_95_high: w_hi,
-            n01_improved: s.n01_improved,
-            n10_regressed: s.n10_regressed,
-            mcnemar_p: p,
-            avg_baseline_tok: s.avg_baseline_tok,
-            avg_candidate_tok: s.avg_candidate_tok,
-            tok_ratio,
-            baseline_trunc_pct: s.baseline_trunc_pct,
-            candidate_trunc_pct: s.candidate_trunc_pct,
-            trunc_delta_pp,
-            cap_guard_failed,
-            negative_controls_ok,
-            domain_breakdown: Vec::new(),
-            verdict,
-            tok_s_delta_pct: s.tok_s_delta_pct,
-        };
-    }
+    let legacy = receipt
+        .summary_override
+        .as_ref()
+        .filter(|_| {
+            receipt.verification_level == VerificationLevel::LegacySummary
+                && receipt.items.is_empty()
+        });
+    let t = match legacy {
+        Some(s) => tally_legacy_summary(s),
+        None => tally_items(&receipt.items),
+    };
 
-    let n = receipt.items.len();
-    let mut baseline_ok = 0usize;
-    let mut candidate_ok = 0usize;
-    let mut n01 = 0usize;
-    let mut n10 = 0usize;
-    let mut sum_b_tok = 0u64;
-    let mut sum_c_tok = 0u64;
-    let mut b_trunc = 0usize;
-    let mut c_trunc = 0usize;
-
-    // domain -> (n, b_ok, c_ok, n01, n10)
-    let mut domains: BTreeMap<String, (usize, usize, usize, usize, usize)> = BTreeMap::new();
-
-    for it in &receipt.items {
-        if it.baseline_ok {
-            baseline_ok += 1;
-        }
-        if it.candidate_ok {
-            candidate_ok += 1;
-        }
-        if !it.baseline_ok && it.candidate_ok {
-            n01 += 1;
-        } else if it.baseline_ok && !it.candidate_ok {
-            n10 += 1;
-        }
-        sum_b_tok += it.baseline_tok as u64;
-        sum_c_tok += it.candidate_tok as u64;
-        if it.baseline_trunc {
-            b_trunc += 1;
-        }
-        if it.candidate_trunc {
-            c_trunc += 1;
-        }
-
-        let entry = domains.entry(it.domain.clone()).or_insert((0, 0, 0, 0, 0));
-        entry.0 += 1;
-        if it.baseline_ok {
-            entry.1 += 1;
-        }
-        if it.candidate_ok {
-            entry.2 += 1;
-        }
-        if !it.baseline_ok && it.candidate_ok {
-            entry.3 += 1;
-        } else if it.baseline_ok && !it.candidate_ok {
-            entry.4 += 1;
-        }
-    }
-
-    let nf = n.max(1) as f64;
-    let baseline_acc = if n > 0 { baseline_ok as f64 / nf } else { 0.0 };
-    let candidate_acc = if n > 0 { candidate_ok as f64 / nf } else { 0.0 };
+    let acc = |ok: usize| if t.n > 0 { ok as f64 / t.n as f64 } else { 0.0 };
+    let baseline_acc = acc(t.baseline_ok);
+    let candidate_acc = acc(t.candidate_ok);
     let delta_pp = (candidate_acc - baseline_acc) * 100.0;
-    let (w_lo, w_hi) = wilson_ci_95(candidate_ok, n);
-    let mcnemar_p = exact_mcnemar_p(n01, n10);
-    let avg_b_tok = if n > 0 { sum_b_tok as f64 / nf } else { 0.0 };
-    let avg_c_tok = if n > 0 { sum_c_tok as f64 / nf } else { 0.0 };
-    let tok_ratio = if avg_b_tok > 0.0 {
-        avg_c_tok / avg_b_tok
-    } else {
-        1.0
-    };
-    let baseline_trunc_pct = if n > 0 {
-        (b_trunc as f64 / nf) * 100.0
-    } else {
-        0.0
-    };
-    let candidate_trunc_pct = if n > 0 {
-        (c_trunc as f64 / nf) * 100.0
-    } else {
-        0.0
-    };
-    let trunc_delta_pp = candidate_trunc_pct - baseline_trunc_pct;
+    let (wilson_95_low, wilson_95_high) = wilson_ci_95(t.candidate_ok, t.n);
+    let mcnemar_p = exact_mcnemar_p(t.n01, t.n10);
+    let (tok_ratio, cost_unit) =
+        cost_ratio_and_unit(t.avg_baseline_tok, t.avg_candidate_tok, &receipt.measurements);
+    let trunc_delta_pp = t.candidate_trunc_pct - t.baseline_trunc_pct;
     let cap_guard_failed = trunc_delta_pp > 5.0;
 
-    let domain_breakdown: Vec<DomainStat> = domains
-        .into_iter()
-        .map(|(domain, (dn, db, dc, d01, d10))| {
-            let dnf = dn.max(1) as f64;
-            DomainStat {
-                domain,
-                n_items: dn,
-                baseline_ok: db,
-                candidate_ok: dc,
-                delta_pp: ((dc as f64 - db as f64) / dnf) * 100.0,
-                n01: d01,
-                n10: d10,
-            }
-        })
-        .collect();
-
-    let verdict = classify_verdict(
+    let classified = classify_verdict(
         baseline_acc,
         candidate_acc,
         delta_pp,
-        n01,
-        n10,
+        t.n01,
+        t.n10,
         mcnemar_p,
         tok_ratio,
         cap_guard_failed,
         negative_controls_ok,
-        &domain_breakdown,
+        &t.domain_breakdown,
         strategy,
     );
+    // A run whose grader broke proves nothing in either direction: no win, and no kill either.
+    let verdict = if t.infra_error_count > 0 && classified != Verdict::ControlRejected {
+        Verdict::Inconclusive
+    } else {
+        classified
+    };
 
     ComputedReceiptStats {
-        n_items: n,
-        baseline_ok,
-        candidate_ok,
+        n_items: t.n,
+        baseline_ok: t.baseline_ok,
+        candidate_ok: t.candidate_ok,
         baseline_acc,
         candidate_acc,
         delta_pp,
-        wilson_95_low: w_lo,
-        wilson_95_high: w_hi,
-        n01_improved: n01,
-        n10_regressed: n10,
+        wilson_95_low,
+        wilson_95_high,
+        n01_improved: t.n01,
+        n10_regressed: t.n10,
         mcnemar_p,
-        avg_baseline_tok: avg_b_tok,
-        avg_candidate_tok: avg_c_tok,
+        avg_baseline_tok: t.avg_baseline_tok,
+        avg_candidate_tok: t.avg_candidate_tok,
         tok_ratio,
-        baseline_trunc_pct,
-        candidate_trunc_pct,
+        baseline_trunc_pct: t.baseline_trunc_pct,
+        candidate_trunc_pct: t.candidate_trunc_pct,
         trunc_delta_pp,
         cap_guard_failed,
         negative_controls_ok,
-        domain_breakdown,
+        domain_breakdown: t.domain_breakdown,
         verdict,
         tok_s_delta_pct: receipt
             .summary_override
             .as_ref()
             .and_then(|s| s.tok_s_delta_pct),
+        cost_unit: cost_unit.to_string(),
+        measurements: receipt.measurements.clone(),
+        infra_error_count: t.infra_error_count,
+        provisional: receipt.provisional,
+        multiplicity_adjusted_p: multiplicity_adjusted_p(mcnemar_p, receipt.sweep_trials_count),
     }
 }
 
@@ -376,6 +383,87 @@ mod tests {
         let (lo, hi) = wilson_ci_95(173, 198);
         assert!(lo > 0.81 && lo < 0.83);
         assert!(hi > 0.91 && hi < 0.92);
+    }
+
+    /// `wins` improved items, `same` items both arms pass, plus `infra` items whose grader broke.
+    fn receipt_with(wins: usize, same: usize, infra: usize) -> Receipt {
+        let item = |id: String, b: bool, c: bool, infra_error: bool| {
+            serde_json::json!({
+                "id": id, "baseline_ok": b, "candidate_ok": c,
+                "baseline_tok": 100, "candidate_tok": 150, "infra_error": infra_error
+            })
+        };
+        let mut items = Vec::new();
+        items.extend((0..wins).map(|i| item(format!("win_{i}"), false, true, false)));
+        items.extend((0..same).map(|i| item(format!("same_{i}"), true, true, false)));
+        // A broken grader reports both arms as "not ok"; without the flag these would look like failures.
+        items.extend((0..infra).map(|i| item(format!("infra_{i}"), false, false, true)));
+        serde_json::from_value(serde_json::json!({
+            "receipt_id": "t", "strategy_id": "s", "created_at": "2026-01-01T00:00:00Z",
+            "submitter": { "name": "T", "github": "t" },
+            "fingerprint": { "engine": "e", "model_id": "m", "hardware_chip": "h" },
+            "benchmark": { "dataset_id": "d", "baseline_arm": "a", "candidate_arm": "b" },
+            "items": items
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn infra_errors_block_verified_win_and_keep_the_denominator() {
+        let clean = compute_receipt_stats(&receipt_with(6, 14, 0), None);
+        assert_eq!(clean.verdict, Verdict::VerifiedWin);
+        assert_eq!(clean.infra_error_count, 0);
+
+        let broken = compute_receipt_stats(&receipt_with(6, 14, 2), None);
+        assert_eq!(broken.infra_error_count, 2);
+        assert_eq!(broken.n_items, 22, "infra-error items stay in the denominator");
+        assert_eq!((broken.n01_improved, broken.n10_regressed), (6, 0));
+        assert_eq!((broken.baseline_ok, broken.candidate_ok), (14, 20));
+        assert_eq!(broken.verdict, Verdict::Inconclusive);
+    }
+
+    #[test]
+    fn infra_errors_never_certify_a_kill_either() {
+        // Every item failed to grade: this says nothing about the model.
+        let all_broken = compute_receipt_stats(&receipt_with(0, 0, 10), None);
+        assert_eq!(all_broken.verdict, Verdict::Inconclusive);
+        assert_eq!(all_broken.n10_regressed, 0);
+    }
+
+    #[test]
+    fn sweep_receipts_report_a_bonferroni_adjusted_p() {
+        let mut receipt = receipt_with(6, 14, 0);
+        let single = compute_receipt_stats(&receipt, None);
+        assert_eq!(single.multiplicity_adjusted_p, None);
+        assert!(!single.provisional);
+
+        receipt.sweep_trials_count = Some(8);
+        receipt.provisional = true;
+        let swept = compute_receipt_stats(&receipt, None);
+        let adj = swept.multiplicity_adjusted_p.unwrap();
+        assert!((adj - (swept.mcnemar_p * 8.0)).abs() < 1e-12, "got {adj}");
+        assert!(swept.provisional);
+
+        assert_eq!(multiplicity_adjusted_p(0.4, Some(12)), Some(1.0));
+        assert_eq!(multiplicity_adjusted_p(0.4, Some(1)), None);
+    }
+
+    #[test]
+    fn bit_width_cost_is_reported_in_bpw_not_tokens() {
+        let bpw = TypedMeasurement {
+            kind: "kv_bitwidth_bpw".into(),
+            unit: "bpw".into(),
+            label: "KV cache bit-width".into(),
+            baseline: 2.0,
+            candidate: 1.75,
+            lower_is_better: true,
+            workload: None,
+        };
+        let measured = [bpw];
+        assert_eq!(cost_ratio_and_unit(0.0, 0.0, &measured), (0.875, "bpw"));
+        // Real token counts always win over a measurement.
+        assert_eq!(cost_ratio_and_unit(100.0, 250.0, &measured), (2.5, "tok"));
+        assert_eq!(cost_ratio_and_unit(0.0, 0.0, &[]), (1.0, "tok"));
     }
 
     #[test]

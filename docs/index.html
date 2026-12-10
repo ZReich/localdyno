@@ -379,7 +379,6 @@
   .nowrap { white-space: nowrap; }
 
   /* ───────── pareto chart ───────── */
-  .chart-card { padding: 15px 17px 10px; margin-bottom: 18px; }
   .legend { display: flex; gap: 15px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-dim); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
@@ -640,6 +639,197 @@
     background: var(--sunk); border: 1px solid var(--line-hi); transition: border-color .2s var(--ease);
   }
   .ep-link:hover { border-color: var(--flame); color: #fff; }
+
+  /* ═════════ WAVE 2 · VISUAL DYNO DECK ═════════ */
+  .tip-host { position: relative; }
+  .dyno-deck { padding: 15px 17px 16px; margin-bottom: 18px; }
+  .deck-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px 18px; flex-wrap: wrap;
+    padding-bottom: 12px; margin-bottom: 13px; border-bottom: 1px solid var(--line);
+  }
+  .deck-head h2 { margin: 0; font-size: 16.5px; font-weight: 700; }
+  .deck-kicker {
+    display: block; font-family: var(--sans); font-weight: 400; letter-spacing: 0;
+    color: var(--text-mute); font-size: 12.3px; margin-top: 2px;
+  }
+  .deck-pills {
+    display: inline-flex; gap: 3px; padding: 3px; border-radius: 11px; flex-wrap: wrap;
+    background: var(--sunk); border: 1px solid var(--line-hi); box-shadow: 0 2px 10px -6px #000 inset;
+  }
+  .deck-pill {
+    padding: 6px 12px; border-radius: 8px; border: none; background: transparent;
+    color: var(--text-dim); font-size: 12px; font-weight: 600; font-family: var(--sans);
+    cursor: pointer; white-space: nowrap; transition: all .25s var(--ease);
+  }
+  .deck-pill:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .deck-pill.active {
+    background: linear-gradient(180deg, var(--flame-2), var(--flame)); color: #1b0803;
+    box-shadow: 0 0 16px -6px var(--flame-aura);
+  }
+  .dyno-view { display: none; }
+  .dyno-view.active { display: block; animation: fadein .3s var(--ease); }
+  .deck-sub {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 18px; flex-wrap: wrap;
+    margin-bottom: 11px;
+  }
+  .deck-cap { font-size: 12.2px; color: var(--text-mute); line-height: 1.5; max-width: 92ch; flex: 1 1 380px; }
+  .deck-cap strong { color: var(--text-dim); font-weight: 600; }
+  .deck-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; max-width: 100%; min-width: 0; }
+  .deck-ctl .ctl-lbl {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-mute); font-weight: 700;
+  }
+  .deck-ctl .ld-select { width: 232px; max-width: 100%; }
+  .deck-ctl.wide .ld-select { width: 360px; }
+  .dyno-deck .legend, .tm-card .legend { margin-bottom: 10px; gap: 8px 15px; }
+  .dyno-deck svg text, .tm-card svg text { font-family: var(--mono); }
+  .dyno-deck svg text.t-disp { font-family: var(--display); }
+  .lg-swatch { width: 18px; height: 0; display: inline-block; border-top: 2px solid currentColor; }
+  .lg-swatch.dash { border-top-style: dashed; }
+  .lg-box { width: 13px; height: 9px; border-radius: 2px; display: inline-block; }
+
+  /* benchmark forest + flip bars */
+  .bench-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 12px; align-items: start; }
+  .bench-card { background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px 8px; min-width: 0; }
+  .bench-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .bench-name { font-family: var(--display); font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; }
+  .bench-sub { font-size: 11.3px; color: var(--text-mute); margin-left: 7px; }
+  .bench-meta { font-family: var(--mono); font-size: 10.4px; color: var(--text-mute); }
+  .fx-row, .fx-axis {
+    display: grid; grid-template-columns: minmax(104px, 0.95fr) minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 12px; align-items: center;
+  }
+  .fx-axis {
+    font-family: var(--mono); font-size: 9.6px; color: var(--text-mute);
+    padding-bottom: 5px; margin-bottom: 3px; border-bottom: 1px solid var(--line);
+  }
+  .fx-axis .ticks { display: flex; justify-content: space-between; white-space: nowrap; gap: 6px; overflow: hidden; }
+  .fx-row { padding: 5px; margin: 0 -5px; border-radius: 7px; cursor: pointer; transition: background .2s var(--ease); }
+  .fx-row:hover { background: rgba(255,146,43,0.06); }
+  .fx-code { font-family: var(--mono); font-size: 11.3px; font-weight: 700; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .fx-code b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .fx-code .fx-pp { margin-left: auto; flex: none; font-size: 10.8px; }
+  .fx-meta { font-family: var(--mono); font-size: 9.7px; color: var(--text-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .vdot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; background: currentColor; }
+  .vdot.hollow { background: transparent; border: 1.6px solid currentColor; }
+  .fx-track { position: relative; height: 22px; }
+  .fx-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,0.05); }
+  .fx-mde { position: absolute; top: 3px; bottom: 3px; background: rgba(255,255,255,0.06); border-radius: 3px; }
+  .fx-zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.28); }
+  .fx-ci { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: currentColor; border-radius: 2px; }
+  .fx-ci::before, .fx-ci::after { content: ''; position: absolute; top: -3px; width: 2px; height: 8px; background: currentColor; border-radius: 1px; }
+  .fx-ci::before { left: 0; } .fx-ci::after { right: 0; }
+  .fx-ci.legacy { background: none; height: 0; border-top: 2px dashed currentColor; }
+  .fx-ci.legacy::before, .fx-ci.legacy::after { top: -5px; }
+  .fx-dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px var(--sunk); }
+  .fx-dot.legacy { background: var(--sunk); border: 2px solid currentColor; }
+  .fx-dot.champ { box-shadow: 0 0 0 2px var(--sunk), 0 0 0 3.5px #fff; }
+  .fb { display: grid; grid-template-columns: 24px minmax(0, 1fr) 24px; gap: 5px; align-items: center; font-family: var(--mono); font-size: 10.2px; font-weight: 700; }
+  .fb .neg { text-align: right; } .fb .zero { color: var(--text-mute); font-weight: 400; }
+  .fb-track { position: relative; height: 10px; display: grid; grid-template-columns: 1fr 1fr; }
+  .fb-track::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,0.28); }
+  .fb-half { display: flex; background: rgba(255,255,255,0.035); min-width: 0; }
+  .fb-half.l { justify-content: flex-end; border-radius: 3px 0 0 3px; }
+  .fb-half.r { border-radius: 0 3px 3px 0; }
+  .fb-half i { display: block; height: 100%; }
+  .fb-half.l i { background: linear-gradient(270deg, var(--crimson), rgba(255,77,109,0.5)); border-radius: 3px 0 0 3px; }
+  .fb-half.r i { background: linear-gradient(90deg, var(--mint), rgba(25,230,160,0.5)); border-radius: 0 3px 3px 0; }
+  .deck-note { font-size: 11.6px; color: var(--text-mute); margin-top: 10px; line-height: 1.5; }
+  .deck-note code { font-size: 0.92em; }
+  @media (max-width: 520px) {
+    .fx-row, .fx-axis { grid-template-columns: minmax(78px, 98px) minmax(0, 1fr) minmax(0, 1fr); gap: 7px; }
+    .fb { grid-template-columns: 17px minmax(0, 1fr) 17px; gap: 3px; font-size: 9.4px; }
+  }
+
+  /* quant + speed curves, staircase */
+  .curve-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
+  .curve-card { background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px 10px; min-width: 0; }
+  .curve-card .bench-head { margin-bottom: 4px; }
+  .curve-svg, .stack-svg { width: 100%; height: auto; display: block; }
+  .svg-scroll { overflow-x: auto; }
+  .svg-scroll > .curve-svg { min-width: 440px; }
+  .svg-scroll > .stack-svg { min-width: 640px; }
+  .stack-svg { background: radial-gradient(700px 320px at 72% 8%, rgba(255,94,43,0.045), transparent 70%), var(--sunk); border: 1px solid var(--line); border-radius: 10px; }
+  .fact-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .fact {
+    display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 9px; border-radius: 7px;
+    background: rgba(255,255,255,0.035); border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10.8px; color: #e2e9f6; max-width: 100%; overflow-wrap: anywhere;
+  }
+  .fact .k { font-family: var(--sans); font-size: 9.4px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-mute); font-weight: 700; }
+  .fact.dash { border-style: dashed; color: var(--text-dim); }
+  .toggle-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    font-family: var(--mono); font-size: 10.8px; font-weight: 700; color: var(--text-dim);
+    background: var(--sunk); border: 1px dashed var(--line-hi); transition: all .25s var(--ease);
+  }
+  .toggle-pill:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
+  .toggle-pill.on { color: var(--flame-2); border: 1px solid rgba(255,146,43,0.55); background: var(--flame-tint); }
+  .toggle-pill .led { width: 7px; height: 7px; }
+  .toggle-pill.on .led { background: var(--flame-2); }
+
+  /* cross-model transfer heatmap = visual bounty map */
+  .tm-scroll { overflow: auto; max-height: 580px; border: 1px solid var(--line); border-radius: 11px; background: var(--sunk); }
+  .tm-scroll::-webkit-scrollbar { width: 9px; height: 9px; }
+  .tm-scroll::-webkit-scrollbar-thumb { background: #22262f; border-radius: 9px; }
+  table.tm { border-collapse: separate; border-spacing: 0; min-width: 540px; }
+  table.tm th {
+    position: sticky; top: 0; z-index: 2; background: #0d0f14; text-align: center; padding: 8px 6px;
+    border-bottom: 1px solid var(--line-hi); white-space: nowrap;
+  }
+  table.tm th:first-child { text-align: left; padding-left: 12px; }
+  table.tm th .th-model { display: block; font-family: var(--mono); font-size: 11.2px; color: var(--text); letter-spacing: 0; text-transform: none; }
+  table.tm th .th-n { display: block; font-family: var(--mono); font-size: 9.4px; color: var(--text-mute); letter-spacing: 0; text-transform: none; font-weight: 400; margin-top: 1px; }
+  table.tm td { padding: 4px 5px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+  table.tm td.tm-strat { padding: 6px 10px 6px 12px; cursor: pointer; min-width: 180px; max-width: 320px; }
+  table.tm td.tm-strat:hover .tm-code { color: var(--flame-2); }
+  table.tm tr.tm-dom td {
+    padding: 6px 12px; background: rgba(255,255,255,0.022); border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 9.6px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--flame-2);
+  }
+  .tm-code { font-family: var(--mono); font-size: 11.6px; font-weight: 700; display: flex; align-items: center; gap: 6px; transition: color .2s var(--ease); }
+  .tm-title { font-size: 10.8px; color: var(--text-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .tm-cell {
+    --c: 138,147,165;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
+    width: 100%; min-width: 96px; height: 40px; padding: 0; border-radius: 8px; cursor: pointer;
+    font-family: var(--mono); color: var(--text); line-height: 1.2;
+    background: rgba(var(--c), var(--a, 0.14)); border: 1px solid rgba(var(--c), 0.5);
+    transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .tm-cell b { font-size: 11.8px; font-weight: 700; }
+  .tm-cell small { font-size: 9.4px; color: rgba(255,255,255,0.62); }
+  .tm-cell:hover { transform: translateY(-1px); }
+  .tm-cell.item { border-color: rgba(var(--c), 0.95); box-shadow: inset 0 0 0 2px var(--sunk), inset 0 0 0 3px rgba(var(--c), 0.55); }
+  .tm-cell.legacy { border: 1px dashed rgba(var(--c), 0.75); }
+  .tm-cell .tm-x { position: absolute; top: 2px; right: 5px; font-size: 8.6px; font-weight: 700; color: rgba(255,255,255,0.7); }
+  .tm-cell.tm-empty, .tm-cell.tm-link {
+    background: repeating-linear-gradient(135deg, rgba(255,255,255,0.014) 0 6px, transparent 6px 12px);
+    border: 1px dashed rgba(255,255,255,0.1); color: var(--text-mute); font-size: 10.2px; font-weight: 600;
+  }
+  .tm-cell.tm-empty:hover { border-color: var(--flame); color: var(--flame-2); background: var(--flame-tint); }
+  .tm-cell.tm-link { color: var(--text-dim); border-style: dotted; }
+  .tm-card { margin-bottom: 14px; }
+
+  /* verify-in-20-minutes spotlight */
+  .v20 { margin-bottom: 14px; border-color: rgba(255,94,43,0.34); background: radial-gradient(620px 220px at 92% 0%, rgba(255,94,43,0.09), transparent 68%), linear-gradient(180deg, var(--card-hi), var(--card-lo)); }
+  .v20-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 14px 20px; align-items: start; }
+  @media (max-width: 820px) { .v20-grid { grid-template-columns: 1fr; } }
+  .v20-title { font-family: var(--display); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; margin: 2px 0 5px; overflow-wrap: anywhere; }
+  .v20-clock { background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; }
+  .v20-clock .big { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 25px; font-weight: 700; color: var(--flame-2); line-height: 1.15; text-shadow: 0 0 22px var(--flame-aura); }
+  .v20-clock .big small { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+  .v20-clock .basis { font-size: 10.8px; color: var(--text-mute); line-height: 1.45; margin-top: 6px; }
+
+  /* shareable dyno card + drawer flip bars */
+  .share-bar { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin: -4px 0 14px; }
+  .share-preview { margin: 0 0 14px; padding: 10px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line); }
+  .share-preview img { display: block; width: 100%; height: auto; border-radius: 9px; }
+  .share-preview .cap { font-size: 11.2px; color: var(--text-mute); margin-top: 8px; line-height: 1.45; overflow-wrap: anywhere; }
+  .dom-bars { margin-top: 8px; display: grid; gap: 5px; }
+  .dom-bar { display: grid; grid-template-columns: minmax(84px, 132px) 62px minmax(0, 1fr); gap: 9px; align-items: center; }
+  .dom-bar .dn { font-family: var(--mono); font-size: 10.8px; color: #e2e9f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dom-bar .dn small { color: var(--text-mute); font-size: 9.6px; }
+  .dom-bar .dd { font-size: 10.8px; text-align: right; }
 </style>
 </head>
 <body>
@@ -705,6 +895,7 @@
     <div class="card pipeline" id="pipeline"></div>
 
     <div id="sim-controls"></div>
+    <div id="verify20"></div>
 
     <div class="sec-head">
       <h2>Detected Hardware &amp; Upstream Telemetry</h2>
@@ -801,23 +992,40 @@
       </div>
     </div>
 
-    <div class="card chart-card">
-      <div class="sec-head" style="margin:0 0 10px;">
-        <h2>Accuracy vs. Token Multiplier — Pareto Frontier
-          <span style="font-weight:400;color:var(--text-mute);font-size:12.3px;">hover for dyno sheet · click for DAG &amp; receipts</span>
+    <div class="card dyno-deck tip-host" id="dyno-deck">
+      <div class="deck-head">
+        <h2>Visual Dyno
+          <span class="deck-kicker">every mark is drawn from verified <code>hub.json</code> receipts · hover for the dyno sheet · click for DAG &amp; receipts</span>
         </h2>
-        <div class="legend">
-          <span><i class="dot" style="background:var(--mint);box-shadow:0 0 0 2px #fff;"></i> Champion</span>
-          <span><i class="dot" style="background:var(--mint);"></i> Verified Win</span>
-          <span><i class="dot" style="background:var(--gold);"></i> Zombie Synergy</span>
-          <span><i class="dot" style="background:var(--cyan);"></i> Domain Split</span>
-          <span><i class="dot" style="background:var(--crimson);"></i> Honest Kill</span>
+        <div class="deck-pills" role="tablist" aria-label="Visual dyno chart views">
+          <button class="deck-pill active" type="button" role="tab" data-view="pareto" onclick="setDeckView('pareto')">Pareto Frontier</button>
+          <button class="deck-pill" type="button" role="tab" data-view="forest" onclick="setDeckView('forest')">Benchmarks</button>
+          <button class="deck-pill" type="button" role="tab" data-view="curves" onclick="setDeckView('curves')">Quant &amp; Speed</button>
+          <button class="deck-pill" type="button" role="tab" data-view="stack" onclick="setDeckView('stack')">Stack Staircase</button>
+          <button class="deck-pill" type="button" role="tab" data-view="transfer" onclick="setDeckView('transfer')">Transfer Map</button>
         </div>
       </div>
-      <div class="pareto-wrap">
-        <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 980 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pareto frontier of accuracy versus token cost"></svg>
-        <div id="pareto-tip" class="pareto-tip"></div>
+
+      <div class="dyno-view active" id="dv-pareto">
+        <div class="deck-sub">
+          <div class="deck-cap"><strong>Accuracy vs. cost multiplier.</strong> Token ratio for proxy strategies; ◆ diamonds are quant recipes plotted at their <strong>bit-width ratio</strong> (bpw), never tokens.</div>
+          <div class="legend" style="margin:0;">
+            <span><i class="dot" style="background:var(--mint);box-shadow:0 0 0 2px #fff;"></i> Champion</span>
+            <span><i class="dot" style="background:var(--mint);"></i> Verified Win</span>
+            <span><i class="dot" style="background:var(--gold);"></i> Zombie Synergy</span>
+            <span><i class="dot" style="background:var(--cyan);"></i> Domain Split</span>
+            <span><i class="dot" style="background:var(--crimson);"></i> Honest Kill</span>
+          </div>
+        </div>
+        <div class="pareto-wrap">
+          <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 980 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pareto frontier of accuracy versus cost multiplier"></svg>
+        </div>
       </div>
+      <div class="dyno-view" id="dv-forest"></div>
+      <div class="dyno-view" id="dv-curves"></div>
+      <div class="dyno-view" id="dv-stack"></div>
+      <div class="dyno-view" id="dv-transfer"></div>
+      <div id="pareto-tip" class="pareto-tip"></div>
     </div>
 
     <div class="table-wrap">
@@ -847,6 +1055,10 @@
         incumbent on machine-verified paired receipts without failing negative controls or cap-rate guards.
       </p>
     </div>
+    <div class="card tm-card tip-host" id="tm-slots-card">
+      <div id="tm-slots"></div>
+      <div class="pareto-tip"></div>
+    </div>
     <div class="table-wrap">
       <table>
         <thead>
@@ -855,7 +1067,7 @@
             <th>Active Champion</th>
             <th>Accuracy</th>
             <th>Paired Gain</th>
-            <th>Tok Cost</th>
+            <th>Cost</th>
             <th>Pareto Frontier</th>
             <th>Slot Depth</th>
           </tr>
@@ -1256,6 +1468,41 @@ function pretty(s) {
   return String(s || '').split('_').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
 }
 function uniq(arr) { return Array.from(new Set(arr.filter(v => v !== null && v !== undefined && v !== ''))); }
+function fmtPp(v, digits) {
+  if (v === null || v === undefined) return '—';
+  const d = digits === undefined ? 1 : digits;
+  const x = Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v;
+  return (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(d);
+}
+
+/* typed measurements + cost: bit-width recipes are priced in bpw, never tokens */
+function fmtMeas(v, unit) {
+  if (v === null || v === undefined) return '—';
+  const n = Number(v);
+  if (unit === 'bpw') return n.toFixed(2);
+  if (unit === 'kld') return n.toFixed(6);
+  return Math.abs(n) >= 100 ? n.toFixed(1) : String(+n.toPrecision(4));
+}
+function measOf(o, unit) { return ((o && o.measurements) || []).find(m => m.unit === unit) || null; }
+function costInfo(o) {
+  const ratio = (o.best_tok_ratio !== undefined) ? o.best_tok_ratio : o.tok_ratio;
+  if (o.cost_unit === 'bpw') {
+    const bw = measOf(o, 'bpw'), kl = measOf(o, 'kld');
+    return {
+      unit: 'bpw', label: 'Bit-Width',
+      main: bw ? fmtMeas(bw.candidate, 'bpw') + ' bpw' : fmtTok(ratio) + ' bits',
+      sub: [bw ? 'from ' + fmtMeas(bw.baseline, 'bpw') + ' bpw (' + fmtTok(ratio) + ')' : '',
+            kl ? 'KLD ' + fmtMeas(kl.candidate, 'kld') : ''].filter(Boolean)
+    };
+  }
+  const avg = o.avg_candidate_tok;
+  return {
+    unit: 'tok', label: 'Token Cost', main: fmtTok(ratio),
+    sub: (avg !== null && avg !== undefined && avg >= 10) ? [fmtInt(Math.round(avg)) + ' tok/item'] : []
+  };
+}
+function costInline(o) { const ci = costInfo(o); return ci.unit === 'bpw' ? ci.main : ci.main + ' tok'; }
+function strategyById(id) { return ((HUB && HUB.strategies) || []).find(x => x.id === id) || null; }
 
 const DOMAIN_LABELS = {
   science_mcq: 'Science & MCQ (GPQA)',
@@ -2025,6 +2272,7 @@ function renderRig() {
   renderConnBadge();
   renderPipeline();
   renderSimControls();
+  renderVerify20();
   renderRigCards();
   renderPairings();
 }
@@ -2165,7 +2413,7 @@ function renderParetoChart(list) {
       'font-family="ui-monospace,monospace" text-anchor="middle">' + xv.toFixed(1) + '×</text>';
   });
   grid += '<text x="' + (W / 2) + '" y="' + (H - 5) + '" fill="#a2abbb" font-size="11" text-anchor="middle">' +
-    'Token / compute cost multiplier vs. baseline — cheaper &lt;- left · higher accuracy ^ up</text>';
+    'Cost multiplier vs. baseline (token ratio · ◆ bit-width ratio) — cheaper &lt;- left · higher accuracy ^ up</text>';
 
   // frontier over verified wins (monotone staircase of best accuracy per rising cost)
   const wins = pts.filter(p => p.verdict === 'verified_win').slice().sort((a, b) => a.best_tok_ratio - b.best_tok_ratio);
@@ -2226,8 +2474,7 @@ function renderParetoChart(list) {
     const col = s.is_zombie_synergy ? '#f6c445' : (s.is_champion ? '#19e6a0' : '#7b8699');
     labelsSvg += '<line x1="' + cx.toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + lx.toFixed(1) + '" y2="' + ly.toFixed(1) +
       '" stroke="' + col + '" stroke-width="1" opacity="0.5"/>';
-    labelsSvg += '<g style="cursor:pointer" onclick="openDrawer(\'' + esc(s.id) + '\')" ' +
-      'onmousemove="showParetoTip(event,\'' + esc(s.id) + '\')" onmouseleave="hideParetoTip()">' +
+    labelsSvg += '<g style="cursor:pointer" data-open="' + esc(s.id) + '" data-tip="s:' + esc(s.id) + '">' +
       '<rect x="' + box.x1.toFixed(1) + '" y="' + box.y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh +
       '" rx="4" fill="#0b0d12" stroke="' + col + '" stroke-width="0.9" opacity="0.95"/>' +
       '<text x="' + (box.x1 + 5.5).toFixed(1) + '" y="' + (box.y1 + 11.5).toFixed(1) + '" fill="' +
@@ -2249,9 +2496,11 @@ function renderParetoChart(list) {
       dots += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (r + 3.4).toFixed(1) +
         '" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.9"/>';
     }
-    dots += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '" fill="' + color +
-      '" style="cursor:pointer" onclick="openDrawer(\'' + esc(s.id) + '\')" ' +
-      'onmousemove="showParetoTip(event,\'' + esc(s.id) + '\')" onmouseleave="hideParetoTip()"/>';
+    const hit = ' fill="' + color + '" style="cursor:pointer" data-open="' + esc(s.id) + '" data-tip="s:' + esc(s.id) + '"/>';
+    dots += s.cost_unit === 'bpw'
+      ? '<rect x="' + (cx - r).toFixed(1) + '" y="' + (cy - r).toFixed(1) + '" width="' + (r * 2).toFixed(1) + '" height="' + (r * 2).toFixed(1) +
+        '" rx="1.5" transform="rotate(45 ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')"' + hit
+      : '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r + '"' + hit;
   });
 
   svg.innerHTML = grid + dots + labelsSvg;
@@ -2266,42 +2515,94 @@ function switchAgentTab(tab) {
   });
 }
 
-function showParetoTip(evt, id) {
-  const s = (HUB.strategies || []).find(x => x.id === id);
-  const tip = document.getElementById('pareto-tip');
-  if (!s || !tip) return;
+function strategyTipHtml(id) {
+  const s = strategyById(id);
+  if (!s) return '';
+  const ci = costInfo(s);
   const slotHtml = esc(s.slot_id).replace(/::/g, '::<wbr>');
-  tip.innerHTML =
-    '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.title) + '</div>' +
+  return '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.title) + '</div>' +
     '<div class="num tip-slot">' + slotHtml + '</div>' +
     '<div class="num" style="font-size:12px;line-height:1.65;">' +
       '<strong style="font-size:14px;">' + fmtPct2(s.best_acc) + '</strong> vs base ' + fmtPct2(s.best_baseline_acc) + '<br>' +
       fmtDelta(s.best_delta_pp) + ' · +' + fmtInt(s.best_n01) + '/-' + fmtInt(s.best_n10) +
       ' · p=' + fmtP(s.best_mcnemar_p) + '<br>' +
-      fmtTok(s.best_tok_ratio) + ' tok · n=' + fmtInt(s.total_items_tested) + ' paired · ' +
-      fmtInt(s.receipt_count) + ' receipts</div>' +
+      esc(costInline(s)) + (ci.sub.length ? ' · ' + esc(ci.sub.join(' · ')) : '') + '<br>' +
+      'n=' + fmtInt(s.total_items_tested) + ' paired · ' + fmtInt(s.receipt_count) + ' receipt' + (num(s.receipt_count) === 1 ? '' : 's') + '</div>' +
     '<div class="badge-row">' + verdictBadges(s) + '</div>';
-  tip.style.display = 'block';
-  const box = tip.parentElement.getBoundingClientRect();
+}
+
+/* one delegated tooltip for every chart: [data-tip] marks, viewport-clamped, zero bleed */
+const TIP_REG = {};
+let TIP_EL = null;
+let TIP_KEY = null;
+function tipReset(ns) { TIP_REG[ns] = []; }
+function tipKey(ns, html) {
+  if (!TIP_REG[ns]) TIP_REG[ns] = [];
+  TIP_REG[ns].push(html);
+  return ns + ':' + (TIP_REG[ns].length - 1);
+}
+function tipHtml(key) {
+  const cut = String(key).indexOf(':');
+  const ns = key.slice(0, cut), rest = key.slice(cut + 1);
+  if (ns === 's') return strategyTipHtml(rest);
+  return (TIP_REG[ns] || [])[Number(rest)] || '';
+}
+function placeTip(tip, evt) {
+  const host = tip.parentElement.getBoundingClientRect();
   const tw = tip.offsetWidth || 320;
   const th = tip.offsetHeight || 150;
-  let x = evt.clientX - box.left + 16;
-  let y = evt.clientY - box.top - 12;
-  if (x + tw + 10 > box.width) x = Math.max(8, evt.clientX - box.left - tw - 16);
-  if (x + tw + 10 > box.width) x = Math.max(8, box.width - tw - 10);
-  if (y + th + 10 > box.height) y = Math.max(8, box.height - th - 10);
-  if (y < 8) y = 8;
+  let x = evt.clientX - host.left + 16;
+  let y = evt.clientY - host.top + 14;
+  if (x + tw + 8 > host.width) x = evt.clientX - host.left - tw - 16;
+  x = Math.max(6, Math.min(x, host.width - tw - 6));
+  if (evt.clientY + 14 + th + 8 > window.innerHeight) y = evt.clientY - host.top - th - 12;
+  if (host.top + y < 6) y = 6 - host.top;
   tip.style.left = x + 'px';
   tip.style.top = y + 'px';
 }
-function hideParetoTip() {
-  const tip = document.getElementById('pareto-tip');
-  if (tip) tip.style.display = 'none';
+function hideTip() {
+  if (TIP_EL) TIP_EL.style.display = 'none';
+  TIP_EL = null;
+  TIP_KEY = null;
+}
+document.addEventListener('mousemove', e => {
+  const el = (e.target && e.target.closest) ? e.target.closest('[data-tip]') : null;
+  if (!el) { if (TIP_EL) hideTip(); return; }
+  const host = el.closest('.tip-host');
+  const tip = host ? host.querySelector(':scope > .pareto-tip') : null;
+  if (!tip) return;
+  const key = el.getAttribute('data-tip');
+  if (TIP_EL !== tip || TIP_KEY !== key) {
+    hideTip();
+    const html = tipHtml(key);
+    if (!html) return;
+    tip.innerHTML = html;
+    tip.style.display = 'block';
+    TIP_EL = tip;
+    TIP_KEY = key;
+  }
+  placeTip(tip, e);
+});
+document.addEventListener('mouseleave', hideTip);
+document.addEventListener('scroll', hideTip, true);
+document.addEventListener('click', e => {
+  const t = (e.target && e.target.closest) ? e.target.closest('[data-copy],[data-open],[data-ledger]') : null;
+  if (!t) return;
+  if (t.hasAttribute('data-copy')) { copyText(t.getAttribute('data-copy'), t.getAttribute('data-copy-label') || 'Copied'); return; }
+  hideTip();
+  if (t.hasAttribute('data-open')) { openDrawer(t.getAttribute('data-open')); return; }
+  openLedger(t.getAttribute('data-ledger'));
+});
+function openLedger(id) {
+  const q = document.getElementById('l-search');
+  if (q) q.value = id;
+  renderLegacy();
+  switchTab('legacy');
 }
 
 function renderLeaderboard() {
   const list = getFilteredStrategies();
-  renderParetoChart(list);
+  renderDeck(list);
   const body = document.getElementById('leaderboard-body');
   if (!list.length) {
     body.innerHTML = '<tr><td colspan="6" class="empty-state">No strategies match the selected 4-axis filters.</td></tr>';
@@ -2310,8 +2611,8 @@ function renderLeaderboard() {
   body.innerHTML = list.map(s => {
     const authors = (s.authors || []).map(a =>
       '@' + esc(a.github) + (a.role ? '<span style="color:var(--text-mute);"> · ' + esc(a.role) + '</span>' : '')).join('<br>');
-    const avg = (s.avg_candidate_tok !== null && s.avg_candidate_tok !== undefined && s.avg_candidate_tok > 1)
-      ? '<div style="font-size:10.8px;color:var(--text-mute);">' + fmtInt(Math.round(s.avg_candidate_tok)) + ' tok/item</div>' : '';
+    const ci = costInfo(s);
+    const avg = ci.sub.map(t => '<div style="font-size:10.8px;color:var(--text-mute);">' + esc(t) + '</div>').join('');
     return '<tr class="clickable" onclick="openDrawer(\'' + esc(s.id) + '\')">' +
       '<td><div class="strat-title">' + esc(s.title) + '</div>' +
         '<div class="strat-desc">' + esc(summaryOf(s)) + '</div>' +
@@ -2327,7 +2628,7 @@ function renderLeaderboard() {
       '<td class="num nowrap"><div>' + fmtDelta(s.best_delta_pp) + '</div>' +
         '<div style="font-size:10.8px;color:var(--text-dim);">+' + fmtInt(s.best_n01) + '/-' + fmtInt(s.best_n10) + '</div>' +
         '<div style="font-size:10.8px;color:var(--text-mute);">p=' + fmtP(s.best_mcnemar_p) + '</div></td>' +
-      '<td class="num nowrap"><div style="font-weight:700;">' + fmtTok(s.best_tok_ratio) + '</div>' + avg + '</td>' +
+      '<td class="num nowrap"><div style="font-weight:700;">' + esc(ci.main) + '</div>' + avg + '</td>' +
       '<td style="font-size:11.5px;"><div class="num">' + authors + '</div>' +
         '<div style="font-size:10.8px;color:var(--text-mute);margin-top:4px;">' + fmtInt(s.receipt_count) +
         ' receipt' + (num(s.receipt_count) === 1 ? '' : 's') + ' · v' + esc(s.version) + '</div>' +
@@ -2338,7 +2639,9 @@ function renderLeaderboard() {
 
 /* ═══════════════════ slots ═══════════════════ */
 function renderSlots() {
+  renderTransferMaps();
   document.getElementById('slots-body').innerHTML = (HUB.slots || []).map(sl => {
+    const champ = sl.champion_id ? strategyById(sl.champion_id) : null;
     const click = sl.champion_id ? ' class="clickable" onclick="openDrawer(\'' + esc(sl.champion_id) + '\')"' : '';
     const front = (sl.pareto_frontier_ids || []);
     return '<tr' + click + '>' +
@@ -2350,7 +2653,7 @@ function renderSlots() {
         : '<span class="neu">Open slot — no verified winner yet</span>') + '</td>' +
       '<td class="num nowrap" style="font-weight:700;">' + fmtPct2(sl.champion_acc) + '</td>' +
       '<td class="num nowrap">' + fmtDelta(sl.champion_delta_pp) + '</td>' +
-      '<td class="num nowrap">' + fmtTok(sl.champion_tok_ratio) + '</td>' +
+      '<td class="num nowrap">' + (champ ? esc(costInfo(champ).main) : fmtTok(sl.champion_tok_ratio)) + '</td>' +
       '<td class="num" style="font-size:10.8px;color:var(--text-dim);">' +
         (front.length ? front.map(id => '<span class="domain-pill">' + esc(id) + '</span>').join('') : '—') + '</td>' +
       '<td class="num nowrap" style="font-size:11.5px;color:var(--text-dim);">' +
@@ -2408,17 +2711,7 @@ async function runLiveCrunch(btn) {
     const dom = (document.getElementById('z-dom') || {}).value || '';
     const gh = ((document.getElementById('z-gh') || {}).value || 'community').trim();
     const rep = await apiPost('dyno/crunch', { domain: dom || null, max_jobs: 1, submitter_github: gh });
-    const rows = (rep.outcomes || []).map(o =>
-      '<div class="alert" style="border-color:rgba(25,230,160,0.35);">' +
-        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">' +
-          '<span class="tag ' + (o.status === 'promoted_win' || o.status === 'reproduced' ? 'champion' : 'flame') + '">' + esc(o.status.toUpperCase()) + '</span>' +
-          '<strong>' + esc(o.title) + '</strong>' +
-        '</div>' +
-        '<div style="font-size:12px;color:var(--text-dim);">' + esc(o.note) + '</div>' +
-      '</div>').join('');
-    if (out) {
-      out.innerHTML = rows + '<div style="font-family:var(--mono);font-size:11.2px;color:var(--mint);">Batch PR ready: <code>' + esc(rep.batch_submit_command || '') + '</code></div>';
-    }
+    if (out) out.innerHTML = crunchReportHtml(rep);
     showToast('Crunched ' + fmtInt(rep.jobs_attempted) + ' bounty job(s)');
   } catch (e) {
     if (out) out.innerHTML = '<div class="alert blocker">Crunch failed: ' + esc(e.message) + '</div>';
@@ -2507,7 +2800,7 @@ function renderZombieLab() {
           ? s.derived_from.map(d => '<span class="domain-pill">' + esc(d) + (byId[d] ? ' (' + esc(byId[d].verdict) + ')' : '') + '</span>').join('')
           : esc(s.slot.task_domain)) + '</td>' +
       '<td class="num nowrap">' + fmtPct2(s.best_acc) + ' · ' + fmtDelta(s.best_delta_pp) +
-        '<div style="font-size:10.8px;color:var(--text-mute);">p=' + fmtP(s.best_mcnemar_p) + ' · ' + fmtTok(s.best_tok_ratio) + '</div></td>' +
+        '<div style="font-size:10.8px;color:var(--text-mute);">p=' + fmtP(s.best_mcnemar_p) + ' · ' + esc(costInline(s)) + '</div></td>' +
       '<td style="font-size:12.2px;color:var(--text-dim);max-width:46ch;">' + esc(summaryOf(s)) + '</td>' +
     '</tr>').join('') : '<tr><td colspan="5" class="empty-state">No zombie synergies or kill fuel recorded yet.</td></tr>';
 }
@@ -2605,12 +2898,27 @@ function openDrawer(id) {
     const c = r.computed || {};
     const rec = r.receipt || {};
     const fp = rec.fingerprint || {};
-    const doms = (c.domain_breakdown || []).length
-      ? '<div style="margin-top:7px;font-size:11.2px;color:var(--text-mute);">Per-domain breakdown' +
-        '<div style="margin-top:3px;">' + c.domain_breakdown.map(d =>
-          '<span class="domain-pill">' + esc(d.domain) + ': ' + fmtDeltaRaw(d.delta_pp) +
-          ' (+' + fmtInt(d.n01) + '/-' + fmtInt(d.n10) + ', n=' + fmtInt(d.n_items) + ')</span>').join('') +
-        '</div></div>'
+    const doms = (c.domain_breakdown || []).length > 1
+      ? '<div style="margin-top:9px;font-size:11.2px;color:var(--text-mute);">Per-domain paired flips · ← regressed · improved →' +
+        domainBarsHtml(c.domain_breakdown) + '</div>'
+      : (c.domain_breakdown || []).length
+        ? '<div style="margin-top:7px;font-size:11.2px;color:var(--text-mute);">Per-domain breakdown' +
+          '<div style="margin-top:3px;">' + c.domain_breakdown.map(d =>
+            '<span class="domain-pill">' + esc(d.domain) + ': ' + fmtDeltaRaw(d.delta_pp) +
+            ' (+' + fmtInt(d.n01) + '/-' + fmtInt(d.n10) + ', n=' + fmtInt(d.n_items) + ')</span>').join('') +
+          '</div></div>'
+        : '';
+    const rci = costInfo(c);
+    const costLine = rci.unit === 'bpw' ? esc([rci.main].concat(rci.sub).join(' · '))
+      : num(c.avg_candidate_tok) >= 10
+        ? fmtInt(Math.round(num(c.avg_baseline_tok))) + ' → ' + fmtInt(Math.round(num(c.avg_candidate_tok))) + ' tok (' + fmtTok(c.tok_ratio) + ')'
+        : fmtTok(c.tok_ratio) + ' compute · no token telemetry in this receipt';
+    const measBits = (c.measurements || []).map(m => '<span class="domain-pill">' + esc(m.label || m.kind) + ': ' +
+        fmtMeas(m.baseline, m.unit) + ' → ' + fmtMeas(m.candidate, m.unit) + ' ' + esc(m.unit) + '</span>')
+      .concat((c.tok_s_delta_pct !== null && c.tok_s_delta_pct !== undefined)
+        ? ['<span class="domain-pill">decode throughput: ' + fmtPp(c.tok_s_delta_pct) + '%</span>'] : []);
+    const meas = measBits.length
+      ? '<div style="margin-top:7px;font-size:11.2px;color:var(--text-mute);">Typed measurements<div style="margin-top:3px;">' + measBits.join('') + '</div></div>'
       : '';
     const ctrls = (rec.negative_controls || []).length
       ? '<div style="margin-top:7px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">' +
@@ -2634,10 +2942,8 @@ function openDrawer(id) {
         '<strong>' + fmtInt(c.candidate_ok) + '/' + fmtInt(c.n_items) + ' (' + fmtPct2(c.candidate_acc) + ')</strong><br>' +
         fmtDelta(c.delta_pp) + ' · +' + fmtInt(c.n01_improved) + '/-' + fmtInt(c.n10_regressed) +
         ' · McNemar p=' + fmtP(c.mcnemar_p) + '<br>' +
-        'Wilson 95% [' + fmtPct2(c.wilson_95_low) + ', ' + fmtPct2(c.wilson_95_high) + '] · ' +
-        fmtInt(Math.round(num(c.avg_baseline_tok))) + ' → ' + fmtInt(Math.round(num(c.avg_candidate_tok))) +
-        ' tok (' + fmtTok(c.tok_ratio) + ')</div>' +
-      doms + ctrls +
+        'Wilson 95% [' + fmtPct2(c.wilson_95_low) + ', ' + fmtPct2(c.wilson_95_high) + '] · ' + costLine + '</div>' +
+      meas + doms + ctrls +
       (rec.notes ? '<div style="font-size:12px;color:var(--text-dim);margin-top:7px;">' + esc(rec.notes) + '</div>' : '') +
     '</div>';
   }).join('');
@@ -2647,8 +2953,9 @@ function openDrawer(id) {
     ? 'localdyno lab reproduce \\\n  --endpoint ' + upstream + ' \\\n  --strategy ' + s.id +
       ' \\\n  --domain ' + s.slot.task_domain + ' \\\n  --submitter-github yourhandle \\\n  --out-dir registry/receipts'
     : '# ' + s.slot.layer + ' layer — not proxy-executable.\n' +
-      '# Inspect manifest.layer_params above and reproduce in the engine/quant harness:\n' +
-      'localdyno lab reproduce --strategy ' + s.id + ' --layer ' + s.slot.layer + ' --submitter-github yourhandle';
+      '# Inspect manifest.layer_params above, apply at engine/quant launch, then audit & submit:\n' +
+      'localdyno tune --upstream http://127.0.0.1:8890/v1\n' +
+      'localdyno submit --receipt path/to/' + s.id + '_receipt.json --check-only';
 
   document.getElementById('drawer-content').innerHTML =
     '<div class="drawer-top">' +
@@ -2656,6 +2963,7 @@ function openDrawer(id) {
         '<div class="badge-row" style="margin-top:9px;">' + verdictBadges(s) + '</div></div>' +
       '<button class="btn" type="button" onclick="closeDrawer()">Close</button>' +
     '</div>' +
+    shareBarHtml(s) +
     '<div class="num" style="font-size:11.4px;color:var(--text-dim);margin-bottom:12px;line-height:1.8;">' +
       'id <code>' + esc(s.id) + '</code> · v' + esc(s.version) + '<br>' +
       'slot <code>' + esc(s.slot_id) + '</code><br>' +
@@ -2666,7 +2974,7 @@ function openDrawer(id) {
     '<div class="stat-strip">' +
       '<div class="stat"><div class="k">Best Accuracy</div><div class="v">' + fmtPct2(s.best_acc) + '</div></div>' +
       '<div class="stat"><div class="k">Paired Delta</div><div class="v">' + fmtDeltaRaw(s.best_delta_pp) + '</div></div>' +
-      '<div class="stat"><div class="k">Token Cost</div><div class="v">' + fmtTok(s.best_tok_ratio) + '</div></div>' +
+      '<div class="stat"><div class="k">' + costInfo(s).label + '</div><div class="v">' + esc(costInfo(s).main) + '</div></div>' +
       '<div class="stat"><div class="k">Paired Items</div><div class="v">' + fmtInt(s.total_items_tested) + '</div></div>' +
     '</div>' +
     '<div class="section-lbl">Authors &amp; Credit</div>' +
@@ -2698,6 +3006,8 @@ function openDrawer(id) {
     '<div class="section-lbl">Verified Receipts (' + (s.receipts || []).length + ')</div>' +
     (receipts || '<div class="empty-state">No receipts attached yet.</div>');
 
+  initShare(s);
+  document.getElementById('drawer-content').scrollTop = 0;
   document.getElementById('drawer-backdrop').classList.add('open');
 }
 function closeDrawer() { document.getElementById('drawer-backdrop').classList.remove('open'); }
@@ -2789,7 +3099,8 @@ function layerRow(l) {
   const meta = LAYER_META[l.layer] || { label: pretty(l.layer), note: '' };
   const stats = [
     (l.delta_pp === null || l.delta_pp === undefined) ? '' : fmtDeltaRaw(l.delta_pp),
-    (l.tok_ratio === null || l.tok_ratio === undefined) ? '' : fmtTok(l.tok_ratio) + ' tok'
+    (l.tok_ratio === null || l.tok_ratio === undefined) ? ''
+      : (strategyById(l.strategy_id || l.id) ? costInline(strategyById(l.strategy_id || l.id)) : fmtTok(l.tok_ratio) + ' tok')
   ].filter(Boolean).join(' · ');
   const id = l.strategy_id || l.id || '';
   return '<div class="layer-row">' +
@@ -3432,6 +3743,1488 @@ async function runUploadValidation(btn) {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = old; }
   }
+}
+
+/* ═══════════════════ WAVE 2 · visual dyno deck ═══════════════════ */
+const CH = {
+  mint: '#19e6a0', gold: '#f6c445', cyan: '#38bdf8', crimson: '#ff4d6d', flame: '#ff5e2b', flame2: '#ff922b',
+  grey: '#8a93a5', mute: '#6a7284', dim: '#a2abbb', text: '#f2f4f8', grid: '#1b1f28', grid2: '#161a22', ink: '#0b0d12'
+};
+let DECK_VIEW = 'pareto';
+let DECK_LIST = [];
+let FX_MODEL = 'all';
+let TM_DOMAIN = 'all';
+let QC_ARCHIVE = false;
+let STACK_SEL = '';
+
+function setDeckView(v) {
+  DECK_VIEW = v;
+  hideTip();
+  document.querySelectorAll('.deck-pill').forEach(b => {
+    const on = b.dataset.view === v;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.dyno-view').forEach(p => p.classList.toggle('active', p.id === 'dv-' + v));
+  renderDeck();
+}
+function renderDeck(list) {
+  if (list) DECK_LIST = list;
+  if (!HUB) return;
+  if (DECK_VIEW === 'forest') renderForestView();
+  else if (DECK_VIEW === 'curves') renderCurvesView();
+  else if (DECK_VIEW === 'stack') renderStackView();
+  else if (DECK_VIEW === 'transfer') renderTransferMaps();
+  else renderParetoChart(DECK_LIST);
+}
+function setFxModel(v) { FX_MODEL = v; renderDeck(); }
+function setTmDomain(v) { TM_DOMAIN = v; renderTransferMaps(); }
+function setStackSel(v) { STACK_SEL = v; renderDeck(); }
+function toggleArchive() { QC_ARCHIVE = !QC_ARCHIVE; renderDeck(); }
+
+/* ───── receipts as chart rows: one per (strategy, receipt), straight from hub.json ───── */
+function modelKey(id) { const s = String(id || 'unknown'); return s.slice(s.lastIndexOf('/') + 1) || s; }
+function modelShort(k) {
+  return String(k).replace(/^Inkling-2-Small-/i, 'Inkling-').replace(/-Flash$/i, '').replace(/-A3B$/i, '');
+}
+function normId(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
+
+let ROWS_HUB = null;
+let ROWS_CACHE = [];
+let CODE_MAP = {};
+function receiptRows() {
+  if (ROWS_HUB === HUB) return ROWS_CACHE;
+  const out = [];
+  const byCode = {};
+  (HUB.strategies || []).forEach(s => {
+    const code = shortCode(s);
+    (byCode[code] = byCode[code] || []).push(s);
+    (s.receipts || []).forEach(w => {
+      const rec = w.receipt || {}, c = w.computed || {}, fp = rec.fingerprint || {}, bm = rec.benchmark || {};
+      out.push({
+        s: s, w: w, rec: rec, c: c, fp: fp,
+        model: modelKey(fp.model_id),
+        model2: fp.secondary_model_id ? modelKey(fp.secondary_model_id) : null,
+        level: rec.verification_level || 'unverified',
+        verdict: c.verdict || s.verdict,
+        dataset: bm.dataset_id || 'unknown',
+        split: bm.split || '',
+        baseArm: bm.baseline_arm || 'baseline'
+      });
+    });
+  });
+  // strategies sharing a short code (WILD-G1 win vs WILD-G1 kill) get a distinguishing suffix
+  CODE_MAP = {};
+  Object.keys(byCode).forEach(code => byCode[code].forEach(s => {
+    if (byCode[code].length < 2) { CODE_MAP[s.id] = code; return; }
+    const rest = normId(s.id).slice(normId(code).length).split('_').filter(Boolean);
+    CODE_MAP[s.id] = code + '·' + (rest[0] || '?');
+  }));
+  ROWS_HUB = HUB;
+  ROWS_CACHE = out;
+  return out;
+}
+function chartCode(s) { receiptRows(); return CODE_MAP[s.id] || shortCode(s); }
+function titleTail(s) {
+  const t = String(s.title || s.id);
+  const i = t.indexOf(':');
+  return i > 0 && i < 14 ? t.slice(i + 1).trim() : t;
+}
+function hubModels() {
+  const n = {};
+  receiptRows().forEach(r => { n[r.model] = (n[r.model] || 0) + 1; });
+  return Object.keys(n).map(k => ({ key: k, n: n[k] })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
+}
+
+function vKind(verdict) {
+  if (verdict === 'verified_win') return 'win';
+  if (verdict === 'domain_split') return 'split';
+  if (verdict === 'honest_kill' || verdict === 'control_rejected') return 'kill';
+  return 'flat';
+}
+function vColor(verdict, s) {
+  const k = vKind(verdict);
+  if (k === 'win') return (s && s.is_zombie_synergy) ? CH.gold : CH.mint;
+  return k === 'split' ? CH.cyan : k === 'kill' ? CH.crimson : CH.grey;
+}
+function vTagHtml(verdict) {
+  const k = vKind(verdict);
+  return '<span class="tag ' + (k === 'flat' ? '' : k) + '">' + esc(String(verdict || 'unknown').replace(/_/g, ' ')) + '</span>';
+}
+function evidenceTags(r) {
+  return (r.level === 'item_verified'
+      ? '<span class="tag win">ITEM-VERIFIED</span>'
+      : '<span class="tag">SUMMARY-ONLY</span>') +
+    (num(r.s.reproduction_count) > 0
+      ? '<span class="tag win">REPLICATED ' + fmtInt(r.s.reproduction_count) + '×</span>'
+      : '<span class="tag flame">SINGLE RIG</span>');
+}
+
+/* paired-Δ statistics derived from hub counts only (n01 / n10 / n) */
+function pairedCI(n01, n10, n) {            // Agresti–Min adjusted Wald 95% interval, in pp
+  if (!n) return [0, 0];
+  const a = n01 + 0.5, b = n10 + 0.5, N = n + 2;
+  const d = (a - b) / N;
+  const se = Math.sqrt(Math.max(0, (a + b) - (a - b) * (a - b) / N)) / N;
+  return [(d - 1.959964 * se) * 100, (d + 1.959964 * se) * 100];
+}
+function mde80(n01, n10, n) {               // minimum detectable effect, α=0.05 two-sided, 80% power, in pp
+  return n ? 2.8016 * Math.sqrt(Math.max(1, n01 + n10)) / n * 100 : 0;
+}
+
+/* ───── View 2: benchmark forest plot + diverging flip bars ───── */
+const BENCH = [
+  { key: 'gpqa',   label: 'GPQA-D',                sub: 'Science MCQ',        re: /gpqa/ },
+  { key: 'aime',   label: 'AIME',                  sub: 'Olympiad Math',      re: /aime|math/ },
+  { key: 'bfcl',   label: 'BFCL v3',               sub: 'Tool Calling',       re: /bfcl/ },
+  { key: 'code',   label: 'Hard Coding',           sub: 'LiveCodeBench',      re: /livecodebench|lcb/ },
+  { key: 'syco',   label: 'Anti-Sycophancy',       sub: 'Pushback · Epistemic', re: /pushback|sycophan/ },
+  { key: 'needle', label: 'Long-Context / Needle', sub: 'KV recall',          re: /needle|kv_eval/ },
+  { key: 'other',  label: 'Other / Mixed Suites',  sub: 'packs without an item-level benchmark split', re: null }
+];
+function benchSlices(r) {
+  const ds = String(r.dataset).toLowerCase();
+  const c = r.c;
+  const whole = fam => [{
+    fam: fam, slice: null, n: num(c.n_items), n01: num(c.n01_improved), n10: num(c.n10_regressed),
+    bOk: num(c.baseline_ok), cOk: num(c.candidate_ok), delta: num(c.delta_pp)
+  }];
+  if (BENCH[4].re.test(ds)) return whole('syco');
+  const hits = BENCH.filter(b => b.re && b.key !== 'syco' && b.re.test(ds));
+  if (hits.length === 1) return whole(hits[0].key);
+  if (hits.length > 1 && (c.domain_breakdown || []).length) {
+    // mixed pack (e.g. gpqa100_aime60): split by the receipt's own item-level domain breakdown
+    const agg = {};
+    let clean = true;
+    c.domain_breakdown.forEach(d => {
+      const dn = String(d.domain).toLowerCase();
+      const fam = /aime|math/.test(dn) ? 'aime' : /gpqa|bio|chem|phys/.test(dn) ? 'gpqa' : null;
+      if (!fam || !hits.some(h => h.key === fam)) { clean = false; return; }
+      const a = agg[fam] = agg[fam] || { fam: fam, parts: [], n: 0, n01: 0, n10: 0, bOk: 0, cOk: 0 };
+      a.n += num(d.n_items); a.n01 += num(d.n01); a.n10 += num(d.n10);
+      a.bOk += num(d.baseline_ok); a.cOk += num(d.candidate_ok); a.parts.push(d.domain);
+    });
+    if (clean) {
+      return Object.keys(agg).map(k => {
+        const a = agg[k];
+        a.slice = a.parts.join(' + ');
+        a.delta = a.n ? (a.cOk - a.bOk) / a.n * 100 : 0;
+        return a;
+      });
+    }
+  }
+  return whole('other');
+}
+
+function receiptTipHtml(r, sl) {
+  const ci = pairedCI(sl.n01, sl.n10, sl.n);
+  const pct = (ok, n) => n ? (ok / n * 100).toFixed(1) + '%' : '—';
+  return '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(r.s.title) + '</div>' +
+    '<div class="num tip-slot">' + esc(r.fp.model_id || r.model) + ' · ' + esc(r.dataset) +
+      (sl.slice ? ' · slice: ' + esc(sl.slice) : '') + '<br>vs baseline arm ' + esc(r.baseArm) + '</div>' +
+    '<div class="num" style="font-size:12px;line-height:1.65;">' +
+      fmtInt(sl.bOk) + '/' + fmtInt(sl.n) + ' (' + pct(sl.bOk, sl.n) + ') → <strong>' +
+      fmtInt(sl.cOk) + '/' + fmtInt(sl.n) + ' (' + pct(sl.cOk, sl.n) + ')</strong><br>' +
+      fmtDelta(sl.delta) + ' · +' + fmtInt(sl.n01) + '/-' + fmtInt(sl.n10) +
+      (sl.slice ? '' : ' · p=' + fmtP(r.c.mcnemar_p)) + '<br>' +
+      'paired Δ 95% CI [' + fmtPp(ci[0]) + ', ' + fmtPp(ci[1]) + '] pp · MDE ±' + mde80(sl.n01, sl.n10, sl.n).toFixed(1) + ' pp</div>' +
+    '<div class="badge-row">' + vTagHtml(r.verdict) + evidenceTags(r) + '</div>';
+}
+
+function forestRowHtml(e, X, maxFlip) {
+  const r = e.r, sl = e.sl;
+  const col = vColor(r.verdict, r.s);
+  const legacy = r.level !== 'item_verified';
+  const ci = pairedCI(sl.n01, sl.n10, sl.n);
+  const mde = mde80(sl.n01, sl.n10, sl.n);
+  const pos = v => 50 + Math.max(-X, Math.min(X, v)) / X * 50;
+  const lo = pos(ci[0]), hi = pos(ci[1]), m0 = pos(-mde), m1 = pos(mde);
+  const dcls = sl.delta > 0.2 ? 'pos' : sl.delta < -0.2 ? 'neg' : 'neu';
+  const champ = r.s.is_champion && r.verdict === 'verified_win';
+  return '<div class="fx-row" data-open="' + esc(r.s.id) + '" data-tip="' + tipKey('fx', receiptTipHtml(r, sl)) + '">' +
+    '<div><div class="fx-code"><i class="vdot' + (legacy ? ' hollow' : '') + '" style="color:' + col + '"></i>' +
+        '<b>' + esc(chartCode(r.s)) + '</b><span class="fx-pp ' + dcls + '">' + fmtPp(sl.delta) + '</span></div>' +
+      '<div class="fx-meta">' + esc(modelShort(r.model)) + ' · n=' + fmtInt(sl.n) + (sl.slice ? ' · slice' : '') +
+        ' · vs ' + esc(r.baseArm) + '</div></div>' +
+    '<div class="fx-track" style="color:' + col + '">' +
+      '<i class="fx-mde" style="left:' + m0.toFixed(2) + '%;width:' + (m1 - m0).toFixed(2) + '%"></i><i class="fx-zero"></i>' +
+      '<i class="fx-ci' + (legacy ? ' legacy' : '') + '" style="left:' + lo.toFixed(2) + '%;width:' + Math.max(0.8, hi - lo).toFixed(2) + '%"></i>' +
+      '<i class="fx-dot' + (legacy ? ' legacy' : '') + (champ ? ' champ' : '') + '" style="left:' + pos(sl.delta).toFixed(2) + '%"></i></div>' +
+    flipBarHtml(sl.n01, sl.n10, maxFlip) +
+  '</div>';
+}
+/* diverging paired-flip bar: regressions extend left in crimson, improvements right in mint */
+function flipBarHtml(n01, n10, max) {
+  const m = Math.max(1, max);
+  return '<div class="fb"><span class="neg' + (n10 ? '' : ' zero') + '">−' + fmtInt(n10) + '</span>' +
+    '<div class="fb-track"><div class="fb-half l"><i style="width:' + (n10 / m * 100).toFixed(1) + '%"></i></div>' +
+    '<div class="fb-half r"><i style="width:' + (n01 / m * 100).toFixed(1) + '%"></i></div></div>' +
+    '<span class="pos' + (n01 ? '' : ' zero') + '">+' + fmtInt(n01) + '</span></div>';
+}
+function domainBarsHtml(breakdown) {
+  const max = breakdown.reduce((a, d) => Math.max(a, num(d.n01), num(d.n10)), 1);
+  return '<div class="dom-bars">' + breakdown.map(d => {
+    const cls = d.delta_pp > 0.2 ? 'pos' : d.delta_pp < -0.2 ? 'neg' : 'neu';
+    return '<div class="dom-bar"><div class="dn">' + esc(d.domain) + ' <small>n=' + fmtInt(d.n_items) + '</small></div>' +
+      '<div class="dd num ' + cls + '">' + fmtPp(d.delta_pp) + ' pp</div>' + flipBarHtml(num(d.n01), num(d.n10), max) + '</div>';
+  }).join('') + '</div>';
+}
+
+function renderForestView() {
+  const el = document.getElementById('dv-forest');
+  tipReset('fx');
+  const ids = new Set(DECK_LIST.map(s => s.id));
+  const models = hubModels();
+  if (FX_MODEL !== 'all' && !models.some(m => m.key === FX_MODEL)) FX_MODEL = 'all';
+  const rows = receiptRows().filter(r => ids.has(r.s.id) &&
+    (FX_MODEL === 'all' || r.model === FX_MODEL || r.model2 === FX_MODEL));
+  const groups = {};
+  rows.forEach(r => benchSlices(r).forEach(sl => { (groups[sl.fam] = groups[sl.fam] || []).push({ r: r, sl: sl }); }));
+
+  const missing = [];
+  const cards = BENCH.map(b => {
+    const g = (groups[b.key] || []).slice().sort((x, y) => y.sl.delta - x.sl.delta || y.sl.n - x.sl.n);
+    if (!g.length) { if (b.key !== 'other') missing.push(b.label); return ''; }
+    let X = 10, maxFlip = 1, items = 0;
+    g.forEach(e => {
+      const ci = pairedCI(e.sl.n01, e.sl.n10, e.sl.n);
+      X = Math.max(X, Math.abs(ci[0]), Math.abs(ci[1]), Math.abs(e.sl.delta));
+      maxFlip = Math.max(maxFlip, e.sl.n01, e.sl.n10);
+      items += e.sl.n;
+    });
+    X = Math.min(60, Math.ceil(X / 10) * 10);
+    return '<div class="bench-card">' +
+      '<div class="bench-head"><div><span class="bench-name">' + esc(b.label) + '</span><span class="bench-sub">' + esc(b.sub) + '</span></div>' +
+        '<span class="bench-meta">' + g.length + ' paired result' + (g.length === 1 ? '' : 's') + ' · ' + fmtInt(items) + ' items</span></div>' +
+      '<div class="fx-axis"><span>strategy · Δ pp</span>' +
+        '<div class="ticks"><span>−' + X + '</span><span>0 pp</span><span>+' + X + '</span></div>' +
+        '<div class="ticks"><span>← regressed</span><span>improved →</span></div></div>' +
+      g.map(e => forestRowHtml(e, X, maxFlip)).join('') +
+    '</div>';
+  }).join('');
+
+  const opts = '<option value="all">All Models</option>' + models.map(m =>
+    '<option value="' + esc(m.key) + '"' + (m.key === FX_MODEL ? ' selected' : '') + '>' +
+      esc(m.key) + ' · ' + m.n + ' receipt' + (m.n === 1 ? '' : 's') + '</option>').join('');
+  const dot = (c, extra) => '<i class="dot" style="background:' + c + ';' + (extra || '') + '"></i>';
+  el.innerHTML =
+    '<div class="deck-sub">' +
+      '<div class="deck-cap"><strong>Paired Δ accuracy per receipt, grouped by benchmark.</strong> Wins and kills share one axis. ' +
+        'Whisker = 95% CI of the paired Δ and shaded band = minimum detectable effect, both derived from the receipt\'s own ' +
+        '<code>n01 / n10 / n</code>. Right bars = paired flips. Each row is measured against its own baseline arm.</div>' +
+      '<div class="deck-ctl"><span class="ctl-lbl">Model</span><select id="fx-model" onchange="setFxModel(this.value)">' + opts + '</select></div>' +
+    '</div>' +
+    '<div class="legend">' +
+      '<span>' + dot(CH.mint, 'box-shadow:0 0 0 2px #fff;') + ' Champion</span>' +
+      '<span>' + dot(CH.mint) + ' Verified Win</span>' +
+      '<span>' + dot(CH.gold) + ' Zombie Synergy</span>' +
+      '<span>' + dot(CH.cyan) + ' Domain Split</span>' +
+      '<span>' + dot(CH.crimson) + ' Honest Kill / Control Rejected</span>' +
+      '<span>' + dot(CH.grey) + ' Saturated</span>' +
+      '<span><i class="lg-swatch" style="color:' + CH.dim + '"></i> item-verified</span>' +
+      '<span><i class="lg-swatch dash" style="color:' + CH.dim + '"></i> summary-only (hollow dot)</span>' +
+      '<span><i class="lg-box" style="background:rgba(255,255,255,0.12)"></i> MDE band (80% power)</span>' +
+    '</div>' +
+    (cards ? '<div class="bench-grid">' + cards + '</div>'
+           : '<div class="empty-state">No paired receipts match the current filters.</div>') +
+    (missing.length
+      ? '<div class="deck-note">No paired receipts ' + (FX_MODEL === 'all' ? '' : 'on <code>' + esc(FX_MODEL) + '</code> ') +
+        'yet for: <strong>' + esc(missing.join(' · ')) + '</strong> — open bounties, see the ' +
+        '<a href="#" onclick="setDeckView(\'transfer\');return false;">Transfer Map</a>.</div>' : '');
+  upgradeSelects(el);
+}
+
+/* ───── View 5: cross-model transfer heatmap = visual bounty map ───── */
+function reproCmd(s, endpoint) {
+  return 'localdyno lab reproduce --endpoint ' + endpoint + ' --strategy ' + s.id + ' --domain ' + s.slot.task_domain;
+}
+function transferCellHtml(s, m, rows, ns, endpoint, tally) {
+  const mine = rows.filter(r => r.s === s && r.model === m.key).sort((a, b) => num(b.c.n_items) - num(a.c.n_items));
+  if (mine.length) {
+    tally.tested++;
+    const p = mine[0];
+    const kinds = {};
+    mine.forEach(r => { kinds[vKind(r.verdict)] = true; });
+    const kind = (kinds.split || (kinds.win && kinds.kill)) ? 'split' : vKind(p.verdict);
+    const rgb = kind === 'win' ? '25,230,160' : kind === 'kill' ? '255,77,109' : kind === 'split' ? '246,196,69' : '138,147,165';
+    const a = 0.1 + Math.min(20, Math.abs(num(p.c.delta_pp))) / 20 * 0.34;
+    const tip = '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.title) + '</div>' +
+      '<div class="num tip-slot">' + esc(m.key) + ' · ' + mine.length + ' paired receipt' + (mine.length === 1 ? '' : 's') + '</div>' +
+      mine.map(r => '<div class="num" style="font-size:11.4px;line-height:1.55;margin-top:4px;">' +
+        fmtDelta(r.c.delta_pp) + ' · n=' + fmtInt(r.c.n_items) + ' · +' + fmtInt(r.c.n01_improved) + '/-' + fmtInt(r.c.n10_regressed) +
+        ' · p=' + fmtP(r.c.mcnemar_p) + '<br><span style="color:var(--text-mute);">' + esc(r.dataset) + ' · vs ' + esc(r.baseArm) + ' · ' +
+        esc(String(r.verdict).replace(/_/g, ' ')) + ' · ' + (r.level === 'item_verified' ? 'item-verified' : 'summary-only') + '</span></div>').join('');
+    return '<td><button type="button" class="tm-cell ' + (p.level === 'item_verified' ? 'item' : 'legacy') +
+      '" style="--c:' + rgb + ';--a:' + a.toFixed(2) + '" data-open="' + esc(s.id) + '" data-tip="' + tipKey(ns, tip) + '">' +
+      '<b>' + fmtPp(p.c.delta_pp) + 'pp</b><small>n=' + fmtInt(p.c.n_items) + '</small>' +
+      (mine.length > 1 ? '<span class="tm-x">×' + mine.length + '</span>' : '') + '</button></td>';
+  }
+  const second = rows.filter(r => r.s === s && r.model2 === m.key);
+  if (second.length) {
+    const tip = '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;">Ran as the secondary rig</div>' +
+      '<div class="num tip-slot">' + esc(m.key) + ' was the 2nd upstream in a dual-rig receipt led by ' + esc(second[0].model) +
+      ' — never tested as the primary model.</div>';
+    return '<td><button type="button" class="tm-cell tm-link" data-open="' + esc(s.id) + '" data-tip="' + tipKey(ns, tip) + '">' +
+      '<b>⇄ 2nd rig</b><small>dual-rig receipt</small></button></td>';
+  }
+  tally.open++;
+  const cmd = reproCmd(s, endpoint);
+  const tip = '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">Untested on ' + esc(m.key) +
+      ' — click to copy reproduce command</div>' +
+    '<div class="num tip-slot">' + esc(chartCode(s)) + ' · ' + esc(s.slot_id).replace(/::/g, '::<wbr>') + '</div>' +
+    '<div class="num" style="font-size:11px;line-height:1.5;color:#e3ecfb;">' + esc(cmd) + '</div>' +
+    (s.executable_in_proxy ? '' : '<div class="tip-slot" style="margin:6px 0 0;">' + esc(s.slot.layer) +
+      ' layer — the upstream must already run this engine-side change; the proxy cannot inject it.</div>');
+  return '<td><button type="button" class="tm-cell tm-empty" data-copy="' + esc(cmd) + '" data-copy-label="' +
+    esc('Copied reproduce command · ' + chartCode(s) + ' on ' + modelShort(m.key)) + '" data-tip="' + tipKey(ns, tip) + '">+ test</button></td>';
+}
+
+function transferMapHtml(list, ns, heading) {
+  tipReset(ns);
+  const models = hubModels();
+  const ids = list ? new Set(list.map(s => s.id)) : null;
+  const all = (HUB.strategies || []).filter(s => (s.receipts || []).length && (!ids || ids.has(s.id)));
+  const doms = allDomains().filter(d => all.some(s => s.slot.task_domain === d));
+  const dom = doms.indexOf(TM_DOMAIN) >= 0 ? TM_DOMAIN : 'all';
+  const rows = receiptRows();
+  const endpoint = (RIG && RIG.primary && RIG.primary.base_url) || 'http://127.0.0.1:8890/v1';
+  const tally = { tested: 0, open: 0 };
+  const perModel = {};
+  let body = '';
+  let shown = 0;
+  doms.filter(d => dom === 'all' || d === dom).forEach(d => {
+    const grp = all.filter(s => s.slot.task_domain === d)
+      .sort((a, b) => num(b.best_delta_pp) - num(a.best_delta_pp) || a.id.localeCompare(b.id));
+    shown += grp.length;
+    body += '<tr class="tm-dom"><td colspan="' + (models.length + 1) + '">' + esc(domLabel(d)) + ' · ' +
+      grp.length + ' strateg' + (grp.length === 1 ? 'y' : 'ies') + '</td></tr>';
+    grp.forEach(s => {
+      body += '<tr><td class="tm-strat" data-open="' + esc(s.id) + '" data-tip="s:' + esc(s.id) + '">' +
+        '<div class="tm-code"><i class="vdot" style="color:' + vColor(s.verdict, s) + '"></i>' + esc(chartCode(s)) + '</div>' +
+        '<div class="tm-title">' + esc(titleTail(s)) + '</div></td>' +
+        models.map(m => {
+          const before = tally.tested;
+          const html = transferCellHtml(s, m, rows, ns, endpoint, tally);
+          if (tally.tested > before) perModel[m.key] = (perModel[m.key] || 0) + 1;
+          return html;
+        }).join('') + '</tr>';
+    });
+  });
+
+  const opts = '<option value="all">All Domains</option>' + doms.map(d =>
+    '<option value="' + esc(d) + '"' + (d === dom ? ' selected' : '') + '>' + esc(domLabel(d)) + '</option>').join('');
+  const box = (rgb, cls) => '<i class="lg-box" style="background:rgba(' + rgb + ',0.4);border:1px ' + (cls || 'solid') + ' rgba(' + rgb + ',0.9);"></i>';
+  return '<div class="deck-sub">' +
+      '<div class="deck-cap">' + (heading ? '<h3 style="margin:0 0 4px;color:var(--text);">Cross-Model Transfer Map = Visual Bounty Map</h3>' : '') +
+        '<strong>Rows are strategies with paired receipts, columns are the models actually tested.</strong> ' +
+        '<span class="num"><strong style="color:var(--mint);">' + tally.tested + '</strong> tested cells · ' +
+        '<strong style="color:var(--flame-2);">' + tally.open + '</strong> open bounties</span> — click any ' +
+        '<code>+ test</code> cell to copy its exact reproduce command, or a filled cell for receipts.</div>' +
+      '<div class="deck-ctl"><span class="ctl-lbl">Domain</span><select onchange="setTmDomain(this.value)">' + opts + '</select></div>' +
+    '</div>' +
+    '<div class="legend">' +
+      '<span>' + box('25,230,160') + ' +pp win (deeper = larger Δ)</span>' +
+      '<span>' + box('255,77,109') + ' kill / control rejected</span>' +
+      '<span>' + box('246,196,69') + ' domain split / mixed verdicts</span>' +
+      '<span>' + box('138,147,165') + ' saturated</span>' +
+      '<span><i class="lg-box" style="border:1px solid ' + CH.dim + ';box-shadow:inset 0 0 0 2px var(--sunk),inset 0 0 0 3px ' + CH.dim + ';"></i> double border = item-verified</span>' +
+      '<span><i class="lg-box" style="border:1px dashed ' + CH.dim + ';"></i> dashed = summary-only</span>' +
+    '</div>' +
+    (shown
+      ? '<div class="tm-scroll"><table class="tm"><thead><tr><th>Strategy<span class="th-n">' + shown + ' with paired receipts</span></th>' +
+        models.map(m => '<th title="' + esc(m.key) + '"><span class="th-model">' + esc(modelShort(m.key)) + '</span>' +
+          '<span class="th-n">' + (perModel[m.key] || 0) + ' tested</span></th>').join('') +
+        '</tr></thead><tbody>' + body + '</tbody></table></div>'
+      : '<div class="empty-state">No strategies with paired receipts match the current filters.</div>');
+}
+
+function renderTransferMaps() {
+  if (!HUB) return;
+  const slotsEl = document.getElementById('tm-slots');
+  if (slotsEl) { slotsEl.innerHTML = transferMapHtml(null, 'tms', true); upgradeSelects(slotsEl); }
+  if (DECK_VIEW === 'transfer') {
+    const el = document.getElementById('dv-transfer');
+    el.innerHTML = transferMapHtml(DECK_LIST, 'tmd', false);
+    upgradeSelects(el);
+  }
+}
+
+/* ───── shared inline-SVG helpers (no libraries) ───── */
+function svgText(x, y, txt, fill, size, extra) {
+  return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" fill="' + fill + '" font-size="' + size + '"' +
+    (extra ? ' ' + extra : '') + '>' + esc(txt) + '</text>';
+}
+function svgLine(x1, y1, x2, y2, stroke, extra) {
+  return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) +
+    '" stroke="' + stroke + '"' + (extra ? ' ' + extra : '') + '/>';
+}
+function niceTicks(min, max, n) {
+  const raw = (max - min) / Math.max(1, n);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * mag;
+  const out = [];
+  for (let v = Math.ceil(min / step - 1e-9) * step; v <= max + step * 1e-6; v += step) out.push(+v.toPrecision(10));
+  return out;
+}
+function labelPlacer(bounds) {
+  const boxes = [];
+  const hit = (a, b) => !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+  return {
+    block: function (cx, cy, r) { boxes.push({ x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r }); },
+    place: function (cx, cy, w, h, r) {
+      const g = r + 6;
+      const cands = [
+        [g, -h / 2], [-w - g, -h / 2], [-w / 2, -h - g], [-w / 2, g],
+        [g, -h - 2], [g, 2], [-w - g, -h - 2], [-w - g, 2],
+        [g + 16, -h - 12], [g + 16, 12], [-w - g - 16, -h - 12], [-w - g - 16, 12],
+        [-w / 2, -h - g - 16], [-w / 2, g + 16], [g + 34, -h / 2], [-w - g - 34, -h / 2]
+      ];
+      for (let i = 0; i < cands.length; i++) {
+        const b = { x1: cx + cands[i][0], y1: cy + cands[i][1], x2: cx + cands[i][0] + w, y2: cy + cands[i][1] + h };
+        if (b.x1 < bounds.x1 || b.x2 > bounds.x2 || b.y1 < bounds.y1 || b.y2 > bounds.y2) continue;
+        if (boxes.some(o => hit(b, o))) continue;
+        boxes.push({ x1: b.x1 - 2, y1: b.y1 - 2, x2: b.x2 + 2, y2: b.y2 + 2 });
+        return b;
+      }
+      return null;
+    }
+  };
+}
+function svgLabel(pl, cx, cy, r, lines, col, attrs) {
+  const w = Math.max.apply(null, lines.map(t => t.length)) * 6.05 + 12;
+  const h = lines.length * 12.5 + 6;
+  const b = pl.place(cx, cy, w, h, r);
+  if (!b) return '';
+  const ax = Math.max(b.x1, Math.min(b.x2, cx)), ay = Math.max(b.y1, Math.min(b.y2, cy));
+  return svgLine(cx, cy, ax, ay, col, 'stroke-width="1" opacity="0.45"') +
+    '<g' + (attrs ? ' ' + attrs : '') + '>' +
+    '<rect x="' + b.x1.toFixed(1) + '" y="' + b.y1.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) +
+      '" rx="4" fill="' + CH.ink + '" stroke="' + col + '" stroke-width="0.9" opacity="0.96"/>' +
+    lines.map((t, i) => svgText(b.x1 + 6, b.y1 + 12 + i * 12.5, t, i ? CH.dim : CH.text, i ? 9.6 : 10.2, i ? '' : 'font-weight="700"')).join('') +
+    '</g>';
+}
+function svgEmpty(W, H, msg) {
+  return '<svg class="curve-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+    svgText(W / 2, H / 2, msg, CH.mute, 12, 'text-anchor="middle"') + '</svg>';
+}
+function svgFrame(W, H, L, R, T, B, xt, yt, sx, sy, xf, yf, xTitle, yTitle) {
+  let g = '';
+  yt.forEach(v => {
+    g += svgLine(L, sy(v), W - R, sy(v), CH.grid, 'stroke-dasharray="3,5"') +
+      svgText(L - 8, sy(v) + 3.5, yf(v), CH.mute, 10, 'text-anchor="end"');
+  });
+  xt.forEach(v => {
+    g += svgLine(sx(v), T, sx(v), H - B, CH.grid2, 'stroke-dasharray="3,5"') +
+      svgText(sx(v), H - B + 15, xf(v), CH.mute, 10, 'text-anchor="middle"');
+  });
+  g += svgText((L + W - R) / 2, H - 9, xTitle, CH.dim, 10.6, 'text-anchor="middle"') +
+    '<text transform="translate(13 ' + ((T + H - B) / 2).toFixed(1) + ') rotate(-90)" fill="' + CH.dim +
+      '" font-size="10.6" text-anchor="middle">' + esc(yTitle) + '</text>';
+  return g;
+}
+
+/* ───── View 3a: quantization / CDQ curve — typed bpw + KL-divergence measurements only ───── */
+function quantPairs() {
+  const out = [];
+  receiptRows().forEach(r => {
+    const bw = measOf(r.c, 'bpw'), kl = measOf(r.c, 'kld');
+    if (bw && kl) out.push({ r: r, bw: bw, kl: kl });
+  });
+  return out;
+}
+function legacyQuantPoints(pairs) {
+  // strict parse: a decimal bit-width immediately followed (≤90 chars) by an explicit "KL=" value
+  const re = /(\d+\.\d{1,3})\s?(?:bpw|b)(?![A-Za-z0-9])[\s\S]{0,90}?KL\s*=\s*(0\.\d+)/i;
+  const skip = {};
+  pairs.forEach(p => { skip[shortCode(p.r.s)] = true; });
+  const out = [];
+  (HUB.legacy_catalog || []).forEach(l => {
+    if (skip[String(l.id).toUpperCase()]) return;
+    const m = String(l.result || '').match(re);
+    if (!m) return;
+    const bpw = Number(m[1]), kld = Number(m[2]);
+    if (bpw >= 0.5 && bpw <= 16 && kld > 0 && kld < 1) out.push({ l: l, bpw: bpw, kld: kld });
+  });
+  return out;
+}
+function quantChartSvg(pairs, arch) {
+  const W = 560, H = 350, L = 74, R = 22, T = 20, B = 48;
+  const xs = [], ys = [];
+  pairs.forEach(p => { xs.push(p.bw.baseline, p.bw.candidate); ys.push(p.kl.baseline, p.kl.candidate); });
+  arch.forEach(a => { xs.push(a.bpw); ys.push(a.kld); });
+  if (!xs.length) return svgEmpty(W, H, 'No receipt carries a typed bit-width + KL-divergence pair yet');
+
+  let x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+  const xpad = Math.max(0.08, (x1 - x0) * 0.24);
+  x0 -= xpad; x1 += xpad;
+  const sx = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+
+  let y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+  const log = arch.length > 0;
+  let sy, yt, yf;
+  if (log) {
+    const l0 = Math.log10(y0 / 1.6), l1 = Math.log10(y1 * 1.5);
+    sy = v => T + (1 - (Math.log10(v) - l0) / (l1 - l0)) * (H - T - B);
+    yt = [0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05].filter(v => Math.log10(v) >= l0 && Math.log10(v) <= l1);
+    yf = v => String(v);
+  } else {
+    const pad = Math.max((y1 - y0) * 0.9, y1 * 0.004);
+    y0 -= pad; y1 += pad;
+    sy = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    yt = niceTicks(y0, y1, 4);
+    yf = v => v.toFixed(6);
+  }
+
+  let g = svgFrame(W, H, L, R, T, B, niceTicks(x0, x1, 5), yt, sx, sy, v => v.toFixed(2), yf,
+    'bit-width (bpw) — fewer bits <- left', 'KL divergence' + (log ? ' (log)' : '') + ' — lower is better');
+  g += svgText(L + 9, H - B - 9, 'better = lower-left: fewer bits, lower divergence', CH.mint, 9.6, 'opacity="0.8"');
+
+  const pl = labelPlacer({ x1: L + 2, y1: T, x2: W - R, y2: H - B - 2 });
+  pairs.forEach(p => {
+    const bx = sx(p.bw.baseline), by = sy(p.kl.baseline), cx = sx(p.bw.candidate), cy = sy(p.kl.candidate);
+    pl.block(bx, by, 9);
+    pl.block(cx, cy, 10);
+    for (let k = 1; k < 8; k++) pl.block(bx + (cx - bx) * k / 8, by + (cy - by) * k / 8, 5);
+  });
+  arch.forEach(a => pl.block(sx(a.bpw), sy(a.kld), 6));
+
+  let marks = '', labels = '', archMarks = '';
+  const archLabels = [];
+  arch.forEach(a => {
+    const cx = sx(a.bpw), cy = sy(a.kld);
+    const col = (a.l.cat === 'win' || a.l.cat === 'live_win') ? CH.mint : a.l.cat === 'kill' ? CH.crimson : CH.grey;
+    const tip = tipKey('qc',
+      '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(a.l.id) + ' · ' + esc(a.l.name) + '</div>' +
+      '<div class="num tip-slot">Silicon Ledger archive · parsed from free text · not receipt-verified</div>' +
+      '<div class="num" style="font-size:12px;line-height:1.6;">' + a.bpw.toFixed(2) + ' bpw · KLD ' + a.kld + '</div>' +
+      '<div style="font-size:11.4px;color:var(--text-dim);margin-top:5px;line-height:1.45;">' + esc(a.l.result) + '</div>' +
+      '<div class="badge-row"><span class="tag">' + esc(a.l.status) + '</span><span class="tag">ARCHIVE</span></div>');
+    archMarks += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4.6" fill="' + CH.ink + '" stroke="' + col +
+      '" stroke-width="1.5" stroke-dasharray="2.4,2" style="cursor:pointer" data-ledger="' + esc(a.l.id) + '" data-tip="' + tip + '"/>';
+    archLabels.push([cx, cy, String(a.l.id)]);
+  });
+
+  pairs.forEach((p, i) => {
+    const r = p.r, col = vColor(r.verdict, r.s);
+    const bx = sx(p.bw.baseline), by = sy(p.kl.baseline), cx = sx(p.bw.candidate), cy = sy(p.kl.candidate);
+    const len = Math.max(1, Math.hypot(cx - bx, cy - by));
+    const ux = (cx - bx) / len, uy = (cy - by) / len;
+    const legacy = r.level !== 'item_verified';
+    const tip = tipKey('qc', receiptTipHtml(r, benchSlices(r)[0]) +
+      '<div class="num" style="font-size:11.4px;margin-top:6px;line-height:1.55;">' +
+        fmtMeas(p.bw.baseline, 'bpw') + ' → ' + fmtMeas(p.bw.candidate, 'bpw') + ' bpw<br>KLD ' +
+        fmtMeas(p.kl.baseline, 'kld') + ' → ' + fmtMeas(p.kl.candidate, 'kld') + '</div>');
+    marks += '<defs><marker id="qc-arr-' + i + '" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">' +
+        '<path d="M0 0 L10 5 L0 10 z" fill="' + col + '"/></marker></defs>' +
+      svgLine(bx + ux * 8, by + uy * 8, cx - ux * 10, cy - uy * 10, col,
+        'stroke-width="2.2"' + (legacy ? ' stroke-dasharray="7,4"' : '') + ' marker-end="url(#qc-arr-' + i + ')"') +
+      '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="5.5" fill="' + CH.ink + '" stroke="' + CH.dim + '" stroke-width="2"/>' +
+      '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="10" fill="none" stroke="' + col + '" stroke-width="1" opacity="0.45"/>' +
+      '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="6.4" fill="' + col + '" style="cursor:pointer" data-open="' +
+        esc(r.s.id) + '" data-tip="' + tip + '"/>';
+    labels += svgLabel(pl, cx, cy, 10,
+        [chartCode(r.s), fmtMeas(p.bw.candidate, 'bpw') + ' bpw · KLD ' + fmtMeas(p.kl.candidate, 'kld')], col,
+        'style="cursor:pointer" data-open="' + esc(r.s.id) + '" data-tip="' + tip + '"') +
+      svgLabel(pl, bx, by, 7,
+        ['baseline · ' + r.baseArm, fmtMeas(p.bw.baseline, 'bpw') + ' bpw · KLD ' + fmtMeas(p.kl.baseline, 'kld')], CH.dim, '');
+  });
+  archLabels.forEach(a => {
+    const b = pl.place(a[0], a[1], a[2].length * 5.6 + 4, 11, 5);
+    if (b) labels += svgText(b.x1 + 2, b.y2 - 2, a[2], CH.mute, 9.2);
+  });
+  return '<svg class="curve-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Bit-width versus KL divergence">' +
+    g + archMarks + marks + labels + '</svg>';
+}
+
+/* ───── View 3b: speed vs. accuracy — typed tok/s + paired item wall-clock only ───── */
+function speedPoints() {
+  const out = [];
+  receiptRows().forEach(r => {
+    const c = r.c;
+    const thr = (c.measurements || []).find(m => m.unit === 'tok/s' || m.kind === 'throughput_tok_s');
+    let pct = null, kind = '', detail = '';
+    if (c.tok_s_delta_pct !== null && c.tok_s_delta_pct !== undefined) {
+      pct = Number(c.tok_s_delta_pct); kind = 'engine';
+      detail = thr ? fmtMeas(thr.baseline, 'tok/s') + ' → ' + fmtMeas(thr.candidate, 'tok/s') + ' tok/s · ' + (thr.workload || thr.label || '')
+                   : 'declared decode-throughput delta (no typed tok/s pair)';
+    } else if (thr && thr.baseline > 0) {
+      pct = (thr.candidate / thr.baseline - 1) * 100; kind = 'engine';
+      detail = fmtMeas(thr.baseline, 'tok/s') + ' → ' + fmtMeas(thr.candidate, 'tok/s') + ' tok/s';
+    } else {
+      const items = r.rec.items || [];
+      let b = 0, k = 0, ok = items.length > 0;
+      items.forEach(it => { b += num(it.baseline_ms); k += num(it.candidate_ms); if (!it.baseline_ms || !it.candidate_ms) ok = false; });
+      if (ok && k > 0) {
+        pct = (b / k - 1) * 100; kind = 'wall';
+        detail = (b / 60000).toFixed(1) + ' → ' + (k / 60000).toFixed(1) + ' min wall-clock over ' + items.length + ' paired items';
+      }
+    }
+    if (pct === null) return;
+    const split = (r.verdict === 'domain_split' && (c.domain_breakdown || []).length > 1) ? c.domain_breakdown : null;
+    out.push({ r: r, pct: pct, kind: kind, detail: detail, split: split });
+  });
+  return out;
+}
+function speedChartSvg(pts) {
+  const W = 560, H = 350, L = 56, R = 22, T = 20, B = 48;
+  if (!pts.length) return svgEmpty(W, H, 'No receipt carries a typed throughput or timed paired items yet');
+  const ysv = [];
+  pts.forEach(p => { ysv.push(num(p.r.c.delta_pp)); (p.split || []).forEach(d => ysv.push(num(d.delta_pp))); });
+  const x0 = Math.floor(Math.min(-20, Math.min.apply(null, pts.map(p => p.pct)) - 10) / 10) * 10;
+  const x1 = Math.ceil(Math.max(20, Math.max.apply(null, pts.map(p => p.pct)) + 10) / 10) * 10;
+  const y0 = Math.floor(Math.min(-5, Math.min.apply(null, ysv) - 4) / 5) * 5;
+  const y1 = Math.ceil(Math.max(5, Math.max.apply(null, ysv) + 4) / 5) * 5;
+  const sx = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+  const sy = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const zx = sx(0), zy = sy(0);
+  const quad = (x, y, w, h, c) => '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) +
+    '" height="' + h.toFixed(1) + '" fill="' + c + '" opacity="0.04"/>';
+
+  let g = quad(zx, T, W - R - zx, zy - T, CH.mint) + quad(L, T, zx - L, zy - T, CH.flame2) +
+    quad(zx, zy, W - R - zx, H - B - zy, CH.cyan) + quad(L, zy, zx - L, H - B - zy, CH.crimson);
+  g += svgFrame(W, H, L, R, T, B, niceTicks(x0, x1, 6), niceTicks(y0, y1, 5), sx, sy,
+    v => (v > 0 ? '+' : '') + v + '%', v => fmtPp(v, 0),
+    'speed change vs. baseline arm — faster -> right', 'paired accuracy Δ (pp)');
+  g += svgLine(zx, T, zx, H - B, 'rgba(255,255,255,0.3)') + svgLine(L, zy, W - R, zy, 'rgba(255,255,255,0.3)');
+  const ql = 'font-weight="700" letter-spacing="0.9" opacity="0.85"';
+  g += svgText(W - R - 6, T + 13, 'FASTER + SMARTER', CH.mint, 9.2, ql + ' text-anchor="end"') +
+    svgText(L + 6, T + 13, 'SLOWER + SMARTER', CH.flame2, 9.2, ql) +
+    svgText(W - R - 6, H - B - 7, 'FASTER + TRADEOFF', CH.cyan, 9.2, ql + ' text-anchor="end"') +
+    svgText(L + 6, H - B - 7, 'SLOWER + WORSE', CH.crimson, 9.2, ql);
+
+  const pl = labelPlacer({ x1: L + 2, y1: T + 16, x2: W - R, y2: H - B - 12 });
+  pts.forEach(p => {
+    pl.block(sx(p.pct), sy(num(p.r.c.delta_pp)), 8);
+    (p.split || []).forEach(d => pl.block(sx(p.pct), sy(num(d.delta_pp)), 6));
+  });
+  let marks = '', labels = '';
+  pts.forEach(p => {
+    const r = p.r, col = vColor(r.verdict, r.s);
+    const cx = sx(p.pct), cy = sy(num(r.c.delta_pp));
+    const hollow = r.level !== 'item_verified';
+    const tip = tipKey('qc', receiptTipHtml(r, benchSlices(r)[0]) +
+      '<div class="num" style="font-size:11.4px;margin-top:6px;line-height:1.55;">' +
+        (p.kind === 'engine' ? '◆ engine throughput ' : '● proxy wall-clock ') + '<strong>' + fmtPp(p.pct) + '%</strong><br>' +
+        '<span style="color:var(--text-mute);">' + esc(p.detail) + '</span></div>');
+    const paint = ' fill="' + (hollow ? CH.ink : col) + '" stroke="' + col + '" stroke-width="' + (hollow ? 2 : 0) +
+      '" style="cursor:pointer" data-open="' + esc(r.s.id) + '" data-tip="' + tip + '"/>';
+    if (p.split) {
+      const ys = p.split.map(d => sy(num(d.delta_pp)));
+      marks += svgLine(cx, Math.min.apply(null, ys), cx, Math.max.apply(null, ys), col, 'stroke-width="1.4" stroke-dasharray="3,3" opacity="0.8"');
+      p.split.forEach(d => {
+        const dy = sy(num(d.delta_pp));
+        marks += '<circle cx="' + cx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="3.6" fill="' + CH.ink + '" stroke="' + col + '" stroke-width="1.6"/>';
+        const txt = String(d.domain).toUpperCase() + ' ' + fmtPp(d.delta_pp);
+        const b = pl.place(cx, dy, txt.length * 5.7 + 4, 11, 4);
+        if (b) labels += svgText(b.x1 + 2, b.y2 - 2, txt, col, 9.4, 'font-weight="700"');
+      });
+    }
+    marks += p.kind === 'engine'
+      ? '<rect x="' + (cx - 5.2).toFixed(1) + '" y="' + (cy - 5.2).toFixed(1) + '" width="10.4" height="10.4" rx="1.5" transform="rotate(45 ' +
+        cx.toFixed(1) + ' ' + cy.toFixed(1) + ')"' + paint
+      : '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5.2"' + paint;
+    labels += svgLabel(pl, cx, cy, 7, [chartCode(r.s) + ' · ' + modelShort(r.model)], col,
+      'style="cursor:pointer" data-open="' + esc(r.s.id) + '" data-tip="' + tip + '"');
+  });
+  return '<svg class="curve-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Speed change versus paired accuracy delta">' +
+    g + marks + labels + '</svg>';
+}
+
+function renderCurvesView() {
+  const el = document.getElementById('dv-curves');
+  tipReset('qc');
+  const pairs = quantPairs();
+  const archAll = legacyQuantPoints(pairs);
+  const pts = speedPoints();
+  const fact = (k, v, dash) => '<span class="fact' + (dash ? ' dash' : '') + '"><span class="k">' + esc(k) + '</span>' + v + '</span>';
+  const rel = (a, b) => a ? fmtPp((b / a - 1) * 100) + '%' : '—';
+
+  const quantFacts = pairs.map(p => {
+    const c = p.r.c;
+    return '<div class="fact-row">' +
+      fact('vector', esc(chartCode(p.r.s))) +
+      fact('bits', fmtMeas(p.bw.baseline, 'bpw') + ' → ' + fmtMeas(p.bw.candidate, 'bpw') + ' bpw (' + rel(p.bw.baseline, p.bw.candidate) + ')') +
+      fact('KLD', fmtMeas(p.kl.baseline, 'kld') + ' → ' + fmtMeas(p.kl.candidate, 'kld') + ' (' + rel(p.kl.baseline, p.kl.candidate) + ')') +
+      fact('accuracy', fmtPct(c.baseline_acc) + ' → ' + fmtPct(c.candidate_acc) + ' · n=' + fmtInt(c.n_items) + ' · ' + esc(p.r.dataset)) +
+      fact('evidence', (p.r.level === 'item_verified' ? 'item-verified' : 'summary-only') + ' · ' +
+        (num(p.r.s.reproduction_count) > 0 ? 'replicated ' + p.r.s.reproduction_count + '×' : 'single rig'), true) +
+    '</div>';
+  }).join('');
+  const engine = pts.filter(p => p.kind === 'engine').length;
+  const wall = pts.length - engine;
+  const untimed = receiptRows().length - pts.length;
+
+  el.innerHTML =
+    '<div class="deck-sub">' +
+      '<div class="deck-cap"><strong>Real physical units only.</strong> Left: typed bit-width and KL-divergence pairs carried by receipts, ' +
+        'drawn as baseline → candidate vectors. Right: speed change against paired accuracy Δ — ◆ typed engine throughput (tok/s), ' +
+        '● proxy wall-clock from Σ paired item milliseconds.</div>' +
+      '<div class="deck-ctl"><button type="button" class="toggle-pill' + (QC_ARCHIVE ? ' on' : '') + '" onclick="toggleArchive()" ' +
+        'aria-pressed="' + (QC_ARCHIVE ? 'true' : 'false') + '"><i class="led"></i>Silicon Ledger archive overlay · ' + archAll.length + ' rows</button></div>' +
+    '</div>' +
+    '<div class="curve-grid">' +
+      '<div class="curve-card">' +
+        '<div class="bench-head"><div><span class="bench-name">Quantization / CDQ Curve</span><span class="bench-sub">bit-width vs. KL divergence</span></div>' +
+          '<span class="bench-meta">' + pairs.length + ' receipt-verified vector' + (pairs.length === 1 ? '' : 's') +
+          (QC_ARCHIVE ? ' · ' + archAll.length + ' archive' : '') + '</span></div>' +
+        '<div class="svg-scroll">' + quantChartSvg(pairs, QC_ARCHIVE ? archAll : []) + '</div>' +
+        '<div class="legend" style="margin:8px 0 0;">' +
+          '<span><i class="dot" style="background:' + CH.gold + ';"></i> receipt-verified candidate</span>' +
+          '<span><i class="dot" style="background:' + CH.ink + ';box-shadow:0 0 0 2px ' + CH.dim + ';"></i> its paired baseline</span>' +
+          (QC_ARCHIVE ? '<span><i class="dot" style="background:' + CH.ink + ';box-shadow:0 0 0 1.5px ' + CH.grey + ';"></i> Silicon Ledger archive (dashed ring · free-text, unverified)</span>' : '') +
+        '</div>' + quantFacts +
+      '</div>' +
+      '<div class="curve-card">' +
+        '<div class="bench-head"><div><span class="bench-name">Speed vs. Accuracy</span><span class="bench-sub">throughput / wall-clock vs. paired Δ</span></div>' +
+          '<span class="bench-meta">' + pts.length + ' timed receipt' + (pts.length === 1 ? '' : 's') + '</span></div>' +
+        '<div class="svg-scroll">' + speedChartSvg(pts) + '</div>' +
+        '<div class="fact-row">' +
+          fact('◆ engine tok/s', engine + ' receipt' + (engine === 1 ? '' : 's')) +
+          fact('● wall-clock', wall + ' receipt' + (wall === 1 ? '' : 's') + ' with timed items') +
+          fact('not plotted', untimed + ' receipts carry no timing', true) +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="deck-note">Wall-clock compares each strategy against its own baseline arm on the same rig, so multi-call DAGs sit left of zero by construction. ' +
+      'Hollow marks are summary-only receipts. Domain-split receipts show their per-domain Δ on a dashed stem.</div>';
+}
+
+/* ───── View 4: stack staircase / lineage waterfall ───── */
+function legacyFor(sid) {
+  const m = String(sid).match(/^([a-z]+-[a-z0-9]+)/i);
+  if (!m) return null;
+  const want = m[1].toUpperCase();
+  return (HUB.legacy_catalog || []).find(l => String(l.id).toUpperCase() === want) || null;
+}
+function resolveArm(arm, selfId) {
+  const a = normId(arm).replace(/_pub$/, '');
+  if (!a || /^(single|stock|std|baseline|uniform|stateless)/.test(a)) return null;
+  const S = (HUB.strategies || []).filter(s => s.id !== selfId);
+  return S.find(s => normId(s.id) === a) ||
+    S.find(s => a.length >= 8 && normId(s.id).indexOf(a) >= 0) ||
+    S.find(s => {
+      const code = normId(s.id).split('_').slice(0, 2).join('_');
+      return /^(wild|exp)_[a-z0-9]+$/.test(code) && a.indexOf(code + '_') === 0;
+    }) || null;
+}
+function armCost(c, side) {
+  const bw = measOf(c, 'bpw');
+  if (bw) return fmtMeas(side === 'base' ? bw.baseline : bw.candidate, 'bpw') + ' bpw';
+  if (side === 'base') return '1.00× cost';
+  return fmtTok(c.tok_ratio) + (num(c.avg_candidate_tok) >= 10 ? ' tok' : ' cost');
+}
+function stMeasured(role, code, acc, ok, n, cost, extra) {
+  const w = (ok === null || ok === undefined || !n) ? [null, null] : wilson95(ok, n);
+  return Object.assign({
+    role: role, code: code, acc: acc * 100, n: n, cost: cost,
+    lo: w[0] === null ? null : w[0] * 100, hi: w[1] === null ? null : w[1] * 100
+  }, extra || {});
+}
+function stFromReceipt(role, r, extra) {
+  const c = r.c;
+  return stMeasured(role, chartCode(r.s), num(c.candidate_acc), c.candidate_ok, num(c.n_items), armCost(c, 'cand'), Object.assign({
+    color: vColor(r.verdict, r.s), sid: r.s.id, paired: true,
+    delta: num(c.delta_pp), p: c.mcnemar_p, n01: num(c.n01_improved), n10: num(c.n10_regressed)
+  }, extra || {}));
+}
+function soloReceipt(s, model, dataset) {
+  const mine = receiptRows().filter(r => r.s === s);
+  const same = mine.filter(r => r.model === model);
+  const pool = same.length ? same : mine;
+  return pool.filter(r => r.dataset === dataset)[0] ||
+    pool.slice().sort((a, b) => num(b.c.n_items) - num(a.c.n_items))[0] || null;
+}
+function lineageFacts(r) {
+  return [
+    ['model', r.fp.model_id || r.model], ['suite', r.dataset], ['paired items', 'n=' + fmtInt(r.c.n_items)],
+    ['evidence', r.level === 'item_verified' ? 'item-verified' : 'summary-only'],
+    ['replication', num(r.s.reproduction_count) > 0 ? 'replicated ' + r.s.reproduction_count + '×' : 'single rig']
+  ].concat((r.c.measurements || []).map(m => [m.label || m.kind, fmtMeas(m.baseline, m.unit) + ' → ' + fmtMeas(m.candidate, m.unit) + ' ' + m.unit]));
+}
+
+let LIN_HUB = null;
+let LIN_CACHE = [];
+function buildLineages() {
+  if (LIN_HUB === HUB) return LIN_CACHE;
+  const out = [];
+  const rows = receiptRows();
+  const S = HUB.strategies || [];
+
+  // A · declared composites (derived_from): zombie synergies and collision guards
+  S.filter(s => (s.derived_from || []).length).forEach(s => {
+    const r = rows.find(x => x.s === s);
+    if (!r) return;
+    const c = r.c;
+    const armN = normId(r.baseArm);
+    const parents = s.derived_from.map(d => ({ id: d, hub: strategyById(d), leg: legacyFor(d) }));
+    const pCode = p => p.hub ? chartCode(p.hub) : (p.leg ? String(p.leg.id) : p.id);
+    const armParent = parents.find(p => { const nm = normId(p.leg ? p.leg.name : p.id); return nm.length >= 4 && armN.indexOf(nm) >= 0; });
+    const steps = [stMeasured(armParent ? 'parent · paired baseline' : 'baseline', armParent ? pCode(armParent) : r.baseArm,
+      num(c.baseline_acc), c.baseline_ok, num(c.n_items), armCost(c, 'base'),
+      { color: CH.grey, sid: armParent && armParent.hub ? armParent.hub.id : null, ledger: armParent && !armParent.hub && armParent.leg ? armParent.leg.id : null,
+        sub: armParent ? 'arm: ' + r.baseArm : '' })];
+    const ghosts = parents.filter(p => p !== armParent);
+    ghosts.forEach(p => steps.push({
+      role: 'parent · ancestry only', code: pCode(p), ghost: true,
+      ghostName: p.leg ? p.leg.name : (p.hub ? titleTail(p.hub) : p.id),
+      ghostStatus: p.leg ? p.leg.status : (p.hub ? String(p.hub.verdict).replace(/_/g, ' ') : 'not in hub'),
+      ghostResult: p.leg ? p.leg.result : '',
+      sid: p.hub ? p.hub.id : null, ledger: !p.hub && p.leg ? p.leg.id : null
+    }));
+    steps.push(stFromReceipt(s.is_zombie_synergy ? 'zombie composite' : 'composite stack', r, { ref: 0 }));
+    const notes = [];
+    if (ghosts.length) {
+      notes.push('Dashed parents are ancestry only: ' + ghosts.map(pCode).join(' and ') + ' ' + (ghosts.length === 1 ? 'was' : 'were') +
+        ' never paired solo on this suite, so no additive expectation can be drawn.');
+    }
+    notes.push('Solid step: ' + chartCode(s) + ' is directly paired against ' + (armParent ? pCode(armParent) + ' run alone' : 'the ' + r.baseArm + ' baseline') +
+      ' on the same ' + fmtInt(c.n_items) + ' items.');
+    out.push({
+      id: 'c:' + s.id, steps: steps, notes: notes, facts: lineageFacts(r), verdict: r.verdict,
+      label: chartCode(s) + ' · ' + (s.is_zombie_synergy ? 'Kill + Kill zombie synergy' : String(s.combinator || 'composite').replace(/_/g, ' ')) +
+        ' · ' + String(r.verdict).replace(/_/g, ' ')
+    });
+  });
+
+  // B · comparator lineages: receipts whose baseline arm is another hub strategy (child paired vs parent)
+  const fams = {};
+  rows.forEach(r => {
+    if ((r.s.derived_from || []).length || r.rec.parent_comparator) return;
+    const P = resolveArm(r.baseArm, r.s.id);
+    if (!P) return;
+    const key = P.id + '|' + r.model + '|' + r.dataset;
+    (fams[key] = fams[key] || { P: P, kids: [] }).kids.push(r);
+  });
+  Object.keys(fams).forEach(key => {
+    const f = fams[key], k0 = f.kids[0];
+    const pr = soloReceipt(f.P, k0.model, k0.dataset);
+    const steps = [];
+    const notes = [];
+    let parentIdx = -1;
+    if (pr && pr.model === k0.model) {
+      steps.push(stMeasured('baseline', pr.baseArm, num(pr.c.baseline_acc), pr.c.baseline_ok, num(pr.c.n_items), armCost(pr.c, 'base'), { color: CH.grey }));
+      steps.push(stFromReceipt('parent', pr, { ref: 0 }));
+      parentIdx = 1;
+    }
+    f.kids.forEach(r => {
+      const own = { acc: num(r.c.baseline_acc) * 100, n: num(r.c.n_items), arm: r.baseArm };
+      const same = parentIdx >= 0 && Math.abs(own.acc - steps[parentIdx].acc) < 0.05 && own.n === steps[parentIdx].n;
+      steps.push(stFromReceipt('child · paired vs parent', r, parentIdx >= 0 ? { ref: parentIdx, own: same ? null : own } : { own: own }));
+      if (!same && parentIdx >= 0) {
+        notes.push(chartCode(r.s) + ' re-ran the ' + chartCode(f.P) + ' arm on its own ' + fmtInt(own.n) + ' items (' + own.acc.toFixed(1) +
+          '%), a different item set than the parent receipt (n=' + fmtInt(steps[parentIdx].n) + '). Its Δ is measured against that re-run, drawn as a tick.');
+      }
+    });
+    notes.unshift('Solid steps are directly paired: each child ran head-to-head against the ' + chartCode(f.P) + ' arm on identical items.');
+    out.push({
+      id: 'p:' + key, steps: steps, notes: notes, facts: lineageFacts(k0), verdict: k0.verdict,
+      label: chartCode(f.P) + ' → ' + f.kids.map(r => chartCode(r.s)).join(' · ') + ' · paired vs parent · ' + modelShort(k0.model)
+    });
+  });
+
+  // C · stack-sweep receipts carrying parent_comparator / parent_acc / parent_delta_pp
+  rows.filter(r => r.rec.parent_comparator && r.rec.parent_acc !== null && r.rec.parent_acc !== undefined).forEach(r => {
+    const P = strategyById(r.rec.parent_comparator);
+    const c = r.c;
+    const steps = [
+      stMeasured('baseline', r.baseArm, num(c.baseline_acc), c.baseline_ok, num(c.n_items), armCost(c, 'base'), { color: CH.grey }),
+      stMeasured('parent · confirmed in-run', P ? chartCode(P) : r.rec.parent_comparator, Number(r.rec.parent_acc), null, num(c.n_items),
+        P ? costInline(P) : '', { color: CH.flame2, sid: P ? P.id : null, ref: 0, paired: true, delta: (Number(r.rec.parent_acc) - num(c.baseline_acc)) * 100 }),
+      stFromReceipt('composite stack', r, { ref: 1, delta: Number(r.rec.parent_delta_pp), p: null, n01: null, n10: null })
+    ];
+    const comps = (r.s.derived_from || []).filter(d => d !== r.rec.parent_comparator).map(strategyById);
+    const solos = comps.map(x => x ? soloReceipt(x, r.model, r.dataset) : null);
+    const notes = ['Solid steps: baseline, parent and stack were all run on the same ' + fmtInt(c.n_items) + ' items in one stack-sweep.'];
+    if (comps.length && solos.every(x => x && x.model === r.model)) {
+      steps[2].expected = Math.min(100, steps[1].acc + solos.reduce((a, x) => a + num(x.c.delta_pp), 0));
+      notes.push('◇ Additive expectation = parent + solo Δ of ' + comps.map(chartCode).join(' + ') + ' from their own receipts on this model (different items; a reference, not a measurement).');
+    }
+    out.push({
+      id: 's:' + r.rec.receipt_id, steps: steps, notes: notes, facts: lineageFacts(r), verdict: r.verdict,
+      label: chartCode(r.s) + ' · stack-sweep vs ' + (P ? chartCode(P) : r.rec.parent_comparator) + ' · ' + modelShort(r.model)
+    });
+  });
+
+  // D · untested stack bounties: measured components, dashed unmeasured stack
+  (HUB.bounties || []).filter(b => b.kind === 'untested_stack' && (b.strategies || []).length === 2).forEach(b => {
+    const A = strategyById(b.baseline_strategy || b.strategies[0]);
+    const B = strategyById(b.strategies.filter(x => !A || x !== A.id)[0]);
+    if (!A || !B) return;
+    const ra = rows.filter(r => r.s === A).sort((x, y) => num(y.c.n_items) - num(x.c.n_items));
+    const pick = ra.find(r => rows.some(q => q.s === B && q.model === r.model)) || ra[0];
+    if (!pick) return;
+    const rb = soloReceipt(B, pick.model, pick.dataset);
+    if (!rb) return;
+    const sameArm = rb.model === pick.model && rb.dataset === pick.dataset && rb.baseArm === pick.baseArm;
+    const steps = [
+      stMeasured('baseline', pick.baseArm, num(pick.c.baseline_acc), pick.c.baseline_ok, num(pick.c.n_items), armCost(pick.c, 'base'), { color: CH.grey }),
+      stFromReceipt('incumbent champion', pick, { ref: 0 }),
+      stFromReceipt('sibling · solo run', rb, {
+        own: { acc: num(rb.c.baseline_acc) * 100, n: num(rb.c.n_items), arm: rb.baseArm },
+        sub: rb.model === pick.model ? '' : 'on ' + modelShort(rb.model)
+      })
+    ];
+    const expected = Math.min(100, steps[1].acc + num(rb.c.delta_pp));
+    steps.push({ role: 'stack · untested bounty', code: chartCode(A) + ' + ' + chartCode(B), untested: true, expected: expected, ref: 1, color: CH.flame2 });
+    out.push({
+      id: 'b:' + b.id, steps: steps, bounty: b, facts: lineageFacts(pick), verdict: null,
+      notes: [
+        'Dashed column is NOT a measurement: ' + chartCode(A) + ' + ' + chartCode(B) + ' has never been run stacked. Its height is the naive additive expectation (' +
+          chartCode(A) + ' accuracy + ' + chartCode(B) + ' solo Δ, capped at 100%).',
+        chartCode(B) + ' solo Δ comes from its own receipt (' + rb.dataset + ', n=' + fmtInt(rb.c.n_items) + ', vs ' + rb.baseArm + ')' +
+          (sameArm ? '.' : ' — a different baseline arm or item set than ' + chartCode(A) + ', shown by its own baseline tick.')
+      ],
+      label: 'Untested · ' + chartCode(A) + ' + ' + chartCode(B) + ' · ' + b.domain + ' bounty'
+    });
+  });
+
+  LIN_HUB = HUB;
+  LIN_CACHE = out;
+  return out;
+}
+
+function stackStepTip(s) {
+  if (s.ghost) {
+    return '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.code) + ' · ' + esc(s.ghostName) + '</div>' +
+      '<div class="num tip-slot">ancestry only — no paired receipt on this suite</div>' +
+      (s.ghostResult ? '<div style="font-size:11.4px;color:var(--text-dim);line-height:1.45;">' + esc(s.ghostResult) + '</div>' : '') +
+      '<div class="badge-row"><span class="tag">' + esc(s.ghostStatus) + '</span>' + (s.ledger ? '<span class="tag">SILICON LEDGER</span>' : '') + '</div>';
+  }
+  if (s.untested) {
+    return '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.code) + ' — untested stack</div>' +
+      '<div class="num tip-slot">open bounty · no paired receipt exists</div>' +
+      '<div class="num" style="font-size:12px;line-height:1.6;">naive additive expectation ≈ ' + s.expected.toFixed(1) + '%<br>' +
+      '<span style="color:var(--text-mute);">not a measurement — run the stack-sweep to replace it</span></div>';
+  }
+  return '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">' + esc(s.code) + '</div>' +
+    '<div class="num tip-slot">' + esc(s.role) + (s.sub ? ' · ' + esc(s.sub) : '') + '</div>' +
+    '<div class="num" style="font-size:12px;line-height:1.65;"><strong style="font-size:14px;">' + s.acc.toFixed(1) + '%</strong>' +
+      (s.lo !== null ? ' · Wilson 95% [' + s.lo.toFixed(1) + ', ' + s.hi.toFixed(1) + ']' : ' · no CI (rate only)') + '<br>' +
+      'n=' + fmtInt(s.n) + (s.cost ? ' · ' + esc(s.cost) : '') +
+      (s.delta !== undefined && s.delta !== null
+        ? '<br>' + fmtDelta(s.delta) + (s.n01 !== null && s.n01 !== undefined ? ' · +' + fmtInt(s.n01) + '/-' + fmtInt(s.n10) : '') +
+          (s.p !== null && s.p !== undefined ? ' · p=' + fmtP(s.p) : '') : '') +
+      (s.own ? '<br><span style="color:var(--text-mute);">vs ' + esc(s.own.arm) + ' @ ' + s.own.acc.toFixed(1) + '% on its own ' + fmtInt(s.own.n) + ' items</span>' : '') +
+    '</div>';
+}
+
+function stackSvg(L) {
+  const st = L.steps, N = st.length;
+  const W = 980, H = 392, PL = 60, PR = 26, PT = 40, PB = 82;
+  const floor = H - PB, plotH = floor - PT;
+  const vals = [];
+  st.forEach(s => [s.acc, s.lo, s.hi, s.expected, s.own ? s.own.acc : null].forEach(v => { if (v !== null && v !== undefined) vals.push(v); }));
+  const y1 = 100;
+  let y0 = Math.max(0, Math.floor((Math.min.apply(null, vals) - 6) / 10) * 10);
+  if (y1 - y0 < 20) y0 = y1 - 20;
+  const sy = v => floor - (Math.max(y0, Math.min(y1, v)) - y0) / (y1 - y0) * plotH;
+  const slot = (W - PL - PR) / N;
+  const bw = Math.min(112, slot * 0.42);
+  const cx = i => PL + slot * (i + 0.5);
+  const dash = 'stroke-width="1.6" stroke-dasharray="6,5"';
+
+  let g = '<defs><pattern id="st-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+    '<line x1="0" y1="0" x2="0" y2="7" stroke="rgba(255,255,255,0.10)" stroke-width="2"/></pattern></defs>';
+  const tick = (y1 - y0) <= 30 ? 5 : 10;
+  for (let v = y0; v <= y1 + 0.01; v += tick) {
+    g += svgLine(PL, sy(v), W - PR, sy(v), CH.grid, 'stroke-dasharray="3,5"') +
+      svgText(PL - 8, sy(v) + 3.5, v + '%', CH.mute, 10, 'text-anchor="end"');
+  }
+  g += '<text transform="translate(14 ' + ((PT + floor) / 2).toFixed(1) + ') rotate(-90)" fill="' + CH.dim +
+    '" font-size="10.6" text-anchor="middle">paired accuracy · whisker = Wilson 95% CI</text>';
+
+  let bars = '', links = '', chips = '', base = '';
+  st.forEach((s, i) => {
+    const x = cx(i), xl = x - bw / 2;
+    const ref = (s.ref !== undefined && s.ref !== null) ? st[s.ref] : null;
+    const act = ' style="cursor:' + ((s.sid || s.ledger) ? 'pointer' : 'default') + '"' +
+      (s.sid ? ' data-open="' + esc(s.sid) + '"' : s.ledger ? ' data-ledger="' + esc(s.ledger) + '"' : '') +
+      ' data-tip="' + tipKey('st', stackStepTip(s)) + '"';
+
+    if (s.ghost) {
+      // no accuracy exists for this parent: a floating dashed tile, never a bar
+      const target = st.length - 1;
+      const refY = sy(st[0].acc);
+      let ty = PT + plotH * 0.44, th = plotH * 0.36;
+      if (refY > ty - 10 && refY < ty + th + 10) ty = PT + plotH * 0.06;
+      const rail = floor - 9 - (i - 1) * 9;
+      bars += '<g' + act + '><rect x="' + xl.toFixed(1) + '" y="' + ty.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + th.toFixed(1) +
+          '" rx="7" fill="url(#st-hatch)" stroke="' + CH.mute + '" ' + dash + '/>' +
+        svgText(x, ty + th / 2 - 8, 'ANCESTRY', CH.dim, 9.6, 'text-anchor="middle" font-weight="700" letter-spacing="1"') +
+        svgText(x, ty + th / 2 + 5, 'ONLY', CH.dim, 9.6, 'text-anchor="middle" font-weight="700" letter-spacing="1"') +
+        svgText(x, ty + th / 2 + 21, 'no receipt', CH.mute, 9, 'text-anchor="middle"') + '</g>';
+      links += '<path d="M' + x.toFixed(1) + ' ' + (ty + th).toFixed(1) + ' V' + rail.toFixed(1) + ' H' + (cx(target) - bw / 2).toFixed(1) +
+        '" fill="none" stroke="' + CH.mute + '" ' + dash + '/>';
+    } else if (s.untested) {
+      const ye = sy(s.expected);
+      if (ref) links += svgLine(cx(s.ref) + bw / 2, sy(ref.acc), xl + bw, sy(ref.acc), CH.flame2, dash + ' opacity="0.8"');
+      bars += '<g' + act + '><rect x="' + xl.toFixed(1) + '" y="' + ye.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (floor - ye).toFixed(1) +
+          '" rx="6" fill="url(#st-hatch)" stroke="' + CH.flame2 + '" ' + dash + '/>' +
+        svgText(x, (ye + floor) / 2 + 9, '?', CH.flame2, 30, 'text-anchor="middle" font-weight="700" class="t-disp"') + '</g>' +
+        svgText(x, ye - 21, 'UNTESTED', CH.flame2, 10, 'text-anchor="middle" font-weight="700" letter-spacing="1.2"') +
+        svgText(x, ye - 8, 'naive additive ≈ ' + s.expected.toFixed(1) + '%', CH.dim, 9.6, 'text-anchor="middle"');
+    } else {
+      const col = s.color || CH.grey;
+      const ya = sy(s.acc);
+      const refLevel = s.own ? s.own.acc : (ref ? ref.acc : null);
+      bars += '<g' + act + '><rect x="' + xl.toFixed(1) + '" y="' + ya.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, floor - ya).toFixed(1) +
+        '" rx="5" fill="' + col + '" fill-opacity="0.13" stroke="' + col + '" stroke-opacity="0.55"/>';
+      if (refLevel !== null) {
+        const yr = sy(refLevel);
+        const up = s.acc >= refLevel;
+        if (Math.abs(ya - yr) >= 1) {
+          bars += '<rect x="' + xl.toFixed(1) + '" y="' + Math.min(ya, yr).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.abs(ya - yr).toFixed(1) +
+            '" rx="3" fill="' + (up ? CH.mint : CH.crimson) + '" fill-opacity="0.82"/>';
+        }
+      }
+      bars += '</g>';
+      if (s.lo !== null && s.lo !== undefined) {
+        const wy0 = sy(s.hi), wy1 = sy(s.lo);
+        bars += svgLine(x, wy0, x, wy1, '#ffffff', 'stroke-width="1.5" opacity="0.8"') +
+          svgLine(x - 5, wy0, x + 5, wy0, '#ffffff', 'stroke-width="1.5" opacity="0.8"') +
+          svgLine(x - 5, wy1, x + 5, wy1, '#ffffff', 'stroke-width="1.5" opacity="0.8"');
+      }
+      const top = Math.min(ya, (s.hi !== null && s.hi !== undefined) ? sy(s.hi) : ya, refLevel !== null ? sy(refLevel) : ya);
+      bars += svgText(x, top - 8, s.acc.toFixed(1) + '%', CH.text, 13.5, 'text-anchor="middle" font-weight="700" class="t-disp"');
+
+      if (ref && !s.own) {
+        links += svgLine(cx(s.ref) + bw / 2, sy(ref.acc), xl + bw, sy(ref.acc), s.paired ? CH.dim : CH.mute, s.paired ? 'stroke-width="1.6"' : dash);
+      } else if (s.own) {
+        const yo = sy(s.own.acc);
+        if (ref) links += svgLine(cx(s.ref) + bw / 2, sy(ref.acc), xl - 3, yo, CH.mute, dash);
+        links += svgLine(xl - 4, yo, xl + bw + 4, yo, CH.text, 'stroke-width="2"');
+        chips += svgText(xl + bw + 8, yo + 3.5, s.own.acc.toFixed(1) + '% ' + (ref ? 're-run' : 'own base'), CH.dim, 9.4);
+      }
+      if (s.expected !== undefined && s.expected !== null) {
+        const ye = sy(s.expected);
+        links += svgLine(xl - 6, ye, xl + bw + 6, ye, CH.flame2, dash) +
+          svgText(xl + bw + 9, ye + 3.5, '◇ additive ' + s.expected.toFixed(1) + '%', CH.flame2, 9.4);
+      }
+      if (refLevel !== null && s.delta !== undefined && s.delta !== null) {
+        const yr = sy(refLevel);
+        const dcol = s.delta > 0.2 ? CH.mint : s.delta < -0.2 ? CH.crimson : CH.dim;
+        const l1 = fmtPp(s.delta) + ' pp';
+        const l2 = (N <= 5 && s.p !== null && s.p !== undefined)
+          ? 'p=' + fmtP(s.p) + ((s.n01 !== null && s.n01 !== undefined) ? ' · +' + s.n01 + '/−' + s.n10 : '') : '';
+        const cw = Math.max(l1.length * 7.2, l2.length * 5.5) + 12, ch = l2 ? 30 : 18;
+        const cxr = xl - 8;
+        let cy0 = (ya + yr) / 2 - ch / 2;
+        cy0 = Math.max(PT - 6, Math.min(floor - ch - 22, cy0));
+        chips += '<rect x="' + (cxr - cw).toFixed(1) + '" y="' + cy0.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + ch +
+            '" rx="5" fill="' + CH.ink + '" stroke="' + dcol + '" stroke-opacity="0.6"/>' +
+          svgText(cxr - cw / 2, cy0 + 13, l1, dcol, 11.6, 'text-anchor="middle" font-weight="700"') +
+          (l2 ? svgText(cxr - cw / 2, cy0 + 25, l2, CH.dim, 9, 'text-anchor="middle"') : '');
+      }
+    }
+    const fit = (t, px) => { const m = Math.max(6, Math.floor((slot - 10) / px)); return t.length > m ? t.slice(0, m - 1) + '…' : t; };
+    base += svgText(x, floor + 18, fit(String(s.code), 7), s.untested ? CH.flame2 : CH.text, 11.4, 'text-anchor="middle" font-weight="700"') +
+      svgText(x, floor + 32, fit(String(s.role).toUpperCase(), 5.9), CH.mute, 9, 'text-anchor="middle" letter-spacing="0.6"') +
+      svgText(x, floor + 46, fit(s.ghost ? String(s.ghostStatus) : s.untested ? 'open bounty' : [s.cost, 'n=' + fmtInt(s.n)].filter(Boolean).join(' · '), 5.9),
+        CH.dim, 9.6, 'text-anchor="middle"') +
+      (s.sub ? svgText(x, floor + 59, fit(s.sub, 5.6), CH.mute, 9, 'text-anchor="middle"') : '');
+  });
+  g += svgLine(PL, floor, W - PR, floor, 'rgba(255,255,255,0.22)');
+  return '<svg class="stack-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Stack staircase">' + g + links + bars + chips + base + '</svg>';
+}
+
+function renderStackView() {
+  const el = document.getElementById('dv-stack');
+  tipReset('st');
+  const Ls = buildLineages();
+  if (!Ls.length) { el.innerHTML = '<div class="empty-state">No composite, comparator or stacked lineages in hub.json yet.</div>'; return; }
+  if (!Ls.some(l => l.id === STACK_SEL)) STACK_SEL = Ls[0].id;
+  const L = Ls.find(l => l.id === STACK_SEL);
+  const opts = Ls.map(l => '<option value="' + esc(l.id) + '"' + (l.id === STACK_SEL ? ' selected' : '') + '>' + esc(l.label) + '</option>').join('');
+  const endpoint = (RIG && RIG.primary && RIG.primary.base_url) || 'http://127.0.0.1:8890/v1';
+  const cmd = L.bounty ? String(L.bounty.recommended_command || '').replace('http://127.0.0.1:8890/v1', endpoint) : '';
+  el.innerHTML =
+    '<div class="deck-sub">' +
+      '<div class="deck-cap"><strong>Baseline → parent → composite, one step per paired measurement.</strong> ' +
+        'Bars are accuracy, the bright block is the paired Δ against the step it was actually run against.</div>' +
+      '<div class="deck-ctl wide"><span class="ctl-lbl">Lineage</span><select id="stack-sel" onchange="setStackSel(this.value)">' + opts + '</select></div>' +
+    '</div>' +
+    '<div class="legend">' +
+      '<span><i class="lg-swatch" style="color:' + CH.dim + '"></i> solid = directly paired on identical items</span>' +
+      '<span><i class="lg-swatch dash" style="color:' + CH.mute + '"></i> dashed = ancestry only / unmeasured</span>' +
+      '<span><i class="lg-box" style="background:' + CH.mint + ';"></i> gain</span>' +
+      '<span><i class="lg-box" style="background:' + CH.crimson + ';"></i> regression</span>' +
+      '<span><i class="lg-swatch dash" style="color:' + CH.flame2 + '"></i> ◇ additive expectation (reference, not measured)</span>' +
+    '</div>' +
+    '<div class="svg-scroll">' + stackSvg(L) + '</div>' +
+    '<div class="fact-row">' +
+      (L.verdict ? vTagHtml(L.verdict) : '<span class="tag flame">UNTESTED STACK · OPEN BOUNTY</span>') +
+      L.facts.map(f => '<span class="fact"><span class="k">' + esc(f[0]) + '</span>' + esc(f[1]) + '</span>').join('') +
+    '</div>' +
+    L.notes.map(n => '<div class="deck-note">' + esc(n) + '</div>').join('') +
+    (cmd ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<button type="button" class="btn ignite sm" data-copy="' + esc(cmd) + '" data-copy-label="Copied stack-sweep bounty command">Copy Stack-Sweep Command</button>' +
+        '<code style="overflow-wrap:anywhere;">' + esc(cmd) + '</code></div>' : '');
+  upgradeSelects(el);
+}
+
+/* ───── "What can I verify in 20 minutes?" — one rig-matched, affordable bounty ───── */
+function hubTimings() {
+  const out = [];
+  receiptRows().forEach(r => {
+    let tok = 0, ms = 0;
+    (r.rec.items || []).forEach(it => {
+      tok += num(it.baseline_tok) + num(it.candidate_tok);
+      ms += num(it.baseline_ms) + num(it.candidate_ms);
+    });
+    if (ms > 0 && tok > 0) {
+      out.push({ r: r, tokS: tok / (ms / 1000), min: ms / 60000, n: (r.rec.items || []).length, hw: String(r.fp.hardware_chip || '') });
+    }
+  });
+  return out;
+}
+function rigTier() {
+  const names = (((RIG && RIG.hardware) || {}).gpus || []).map(g => g.name).join(' ');
+  if (/PRO 6000/i.test(names)) return { re: /PRO 6000/i, label: 'RTX PRO 6000 Blackwell' };
+  if (/Spark|GB10/i.test(names)) return { re: /Spark|GB10/i, label: 'DGX Spark' };
+  return null;
+}
+function tokProfile(s, model) {
+  const want = String(model || '').toLowerCase();
+  const mine = receiptRows().filter(r => r.s === s && num(r.c.avg_candidate_tok) >= 10);
+  if (!mine.length) return null;
+  const same = mine.filter(r => want && (r.model.toLowerCase().indexOf(want) >= 0 || want.indexOf(r.model.toLowerCase()) >= 0));
+  const pick = (same.length ? same : mine).slice().sort((a, b) => num(b.c.n_items) - num(a.c.n_items))[0];
+  return { base: num(pick.c.avg_baseline_tok), cand: num(pick.c.avg_candidate_tok) };
+}
+function smokePack(domain) {
+  const ns = receiptRows().filter(r => r.s.slot.task_domain === domain && /smoke/i.test(r.split))
+    .map(r => num(r.c.n_items)).sort((a, b) => a - b);
+  return ns.length ? { n: ns[Math.floor(ns.length / 2)], known: true } : { n: 30, known: false };
+}
+function estimateBounty(b) {
+  const cls = (RIG && RIG.effective_model_class) || 'universal';
+  const model = (RIG && RIG.primary && RIG.primary.active_model) || '';
+  const strategies = (b.strategies || []).map(strategyById);
+  if (!strategies.length || strategies.some(s => !s || !s.executable_in_proxy)) return null;
+  if (strategies.some(s => s.slot.model_class !== 'universal' && s.slot.model_class !== cls)) return null;
+  const profs = strategies.map(s => tokProfile(s, model));
+  if (profs.some(p => !p)) return null;
+  const timings = hubTimings();
+  if (!timings.length) return null;
+
+  const pack = smokePack(b.domain);
+  const candSum = profs.reduce((a, p) => a + p.cand, 0);
+  const perItem = b.kind === 'needs_reproduction' ? profs[0].base + profs[0].cand
+    : b.kind === 'untested_stack' ? profs[0].cand + candSum      // parent arm + stacked arm
+    : profs[0].base + candSum;                                   // baseline + each kill arm
+  const tier = rigTier();
+  const pool = tier ? timings.filter(t => tier.re.test(t.hw)) : [];
+  const use = pool.length ? pool : timings;
+  const fast = Math.max.apply(null, use.map(t => t.tokS));
+  const slow = Math.min.apply(null, use.map(t => t.tokS));
+  const tokens = perItem * pack.n;
+  const lo = tokens / fast / 60, hi = tokens / slow / 60;
+  const measured = b.kind === 'needs_reproduction'
+    ? timings.filter(t => t.r.s === strategies[0] && /smoke/i.test(t.r.split)).sort((x, y) => x.min - y.min)[0] || null
+    : null;
+  return {
+    b: b, strategies: strategies, pack: pack, perItem: perItem, lo: lo, hi: hi, mid: Math.sqrt(lo * hi),
+    fast: fast, slow: slow, tier: pool.length ? tier : null, measured: measured,
+    modelTimed: timings.some(t => verifiedOnModel({ models_tested: [t.r.model] }, model)),
+    onModel: strategies.every(s => verifiedOnModel(s, model))
+  };
+}
+function pickVerify20() {
+  const fit = e => e.hi <= 20 ? 0 : e.mid <= 20 ? 1 : 2;
+  const ests = ((HUB && HUB.bounties) || []).map(estimateBounty).filter(Boolean);
+  ests.sort((a, b) => fit(a) - fit(b) || num(a.b.priority) - num(b.b.priority) || a.mid - b.mid);
+  return ests[0] || null;
+}
+function crunchReportHtml(rep) {
+  return ((rep && rep.outcomes) || []).map(o =>
+    '<div class="alert" style="border-color:rgba(25,230,160,0.35);">' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px;">' +
+        '<span class="tag ' + (o.status === 'promoted_win' || o.status === 'reproduced' ? 'champion' : 'flame') + '">' + esc(String(o.status).toUpperCase()) + '</span>' +
+        '<strong>' + esc(o.title) + '</strong>' +
+      '</div>' +
+      '<div style="font-size:12px;color:var(--text-dim);">' + esc(o.note) + '</div>' +
+    '</div>').join('') +
+    '<div style="font-family:var(--mono);font-size:11.2px;color:var(--mint);">Batch PR ready: <code>' + esc((rep && rep.batch_submit_command) || '') + '</code></div>';
+}
+let V20 = null;
+function renderVerify20() {
+  const box = document.getElementById('verify20');
+  if (!box || !HUB) return;
+  const e = V20 = pickVerify20();
+  const model = (RIG && RIG.primary && RIG.primary.active_model) || 'your model';
+  const cls = (RIG && RIG.effective_model_class) || 'unknown';
+  if (!e) {
+    box.innerHTML = '<div class="card v20"><div class="agent-badge">WHAT CAN I VERIFY IN 20 MINUTES?</div>' +
+      '<p style="margin:0;">No open bounty is proxy-executable on model class <code>' + esc(cls) + '</code> with timed hub receipts to estimate from yet. ' +
+      'Browse the full queue in the <a href="#" onclick="switchTab(\'zombie\');return false;">Zombie-Synergy Lab</a>.</p></div>';
+    return;
+  }
+  const b = e.b;
+  const hw = (RIG && RIG.hardware) || {};
+  const endpoint = (RIG && RIG.primary && RIG.primary.base_url) || 'http://127.0.0.1:8890/v1';
+  const isStack = b.kind === 'untested_stack';
+  const cmd = String(b.recommended_command || '').replace('http://127.0.0.1:8890/v1', endpoint).replace('--max-depth 3', '--max-depth 2');
+  const codes = e.strategies.map(chartCode);
+  const gap = b.kind === 'needs_reproduction'
+    ? (e.onModel
+        ? 'Adds the first independent reproduction of ' + codes[0] + ' — ' + fmtInt(e.strategies[0].reproduction_count) + ' on record, same model family, your silicon.'
+        : 'Closes the 0-receipt gap on ' + model + ': ' + codes[0] + ' has never been paired on your model.')
+    : isStack
+      ? 'Tests an untested Champion + Sibling stack: ' + codes.join(' + ') + ' have never been run stacked head-to-head.'
+      : 'Hunts an untested Kill + Kill pair: ' + codes.join(' + ') + ' each died solo and were never combined.';
+  const fitTag = e.hi <= 20 ? '<span class="tag champion">FITS 20 MIN</span>'
+    : e.mid <= 20 ? '<span class="tag flame">LIKELY ≤ 20 MIN</span>'
+    : '<span class="tag">CLOSEST FIT · LONGER THAN 20 MIN</span>';
+  const kindTag = isStack ? '<span class="tag flame">UNTESTED STACK</span>'
+    : b.kind === 'needs_reproduction' ? '<span class="tag win">NEEDS REPRO</span>' : '<span class="tag zombie">ZOMBIE HUNT</span>';
+  const fact = (k, v) => '<span class="fact"><span class="k">' + esc(k) + '</span>' + esc(v) + '</span>';
+  const first = (HUB.bounties || []).find(x => x.domain === b.domain);
+  const range = '~' + Math.max(1, Math.round(e.lo)) + '–' + Math.max(1, Math.round(e.hi));
+
+  box.innerHTML =
+    '<div class="card v20"><div class="v20-grid">' +
+      '<div style="min-width:0;">' +
+        '<div class="agent-badge">WHAT CAN I VERIFY IN 20 MINUTES?</div>' +
+        '<div class="v20-title">' + esc(b.title) + '</div>' +
+        '<p style="margin:0 0 8px;">' + esc(gap) + '</p>' +
+        '<div class="badge-row" style="margin:0 0 4px;">' + fitTag + kindTag +
+          '<span class="tag">P' + fmtInt(b.priority) + '</span><span class="tag">' + esc(b.domain) + '</span></div>' +
+        '<div class="section-lbl" style="margin:11px 0 0;">Why it fits this rig</div>' +
+        '<div class="fact-row" style="margin-top:6px;">' +
+          fact('model', model + ' · ' + cls) +
+          fact('strategies', e.strategies.map(s => s.slot.model_class).filter((v, i, a) => a.indexOf(v) === i).join(' / ') + ' slot · proxy DAG, no engine patch') +
+          fact('rig', (hw.gpu_count ? hw.gpu_count + '× GPU · ' + Number(num(hw.total_vram_gb)).toFixed(0) + ' GB' : 'CPU host') + ' · single upstream') +
+          fact('eval pack', '≈' + e.pack.n + ' paired items' + (e.pack.known ? '' : ' (assumed)')) +
+        '</div>' +
+        '<pre class="cmd" id="v20-cmd">' + esc(cmd) + '</pre>' +
+        '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+          '<button class="btn ignite" type="button" onclick="copyFrom(\'v20-cmd\',\'Copied 20-minute bounty command\')">Copy Command</button>' +
+          '<button class="btn mint" type="button" onclick="runV20Crunch(this)"' + (LIVE ? '' : ' title="Requires a live localdyno serve proxy"') + '>Run Live Crunch</button>' +
+          '<button class="btn" type="button" data-open="' + esc(e.strategies[0].id) + '">Inspect ' + esc(codes[0]) + '</button>' +
+          '<span class="hint" style="font-size:11.6px;color:var(--text-mute);">' + (LIVE
+            ? 'POST /dyno/crunch targets this exact bounty'
+            : 'live crunch needs <code>localdyno serve</code>') + '</span>' +
+        '</div>' +
+        '<div id="v20-out" style="margin-top:10px;"></div>' +
+      '</div>' +
+      '<div class="v20-clock">' +
+        '<div class="stat" style="border:none;background:none;padding:0;"><div class="k">Estimated runtime</div></div>' +
+        '<div class="big">' + range + ' <small>min</small></div>' +
+        '<div class="basis"><strong style="color:var(--text-dim);">Rough estimate, not a guarantee.</strong> ' +
+          '≈' + e.pack.n + '-item ' + (e.pack.known ? 'paired smoke pack' : 'pack (size assumed — no smoke receipt for this domain yet)') +
+          ' × ~' + fmtInt(Math.round(e.perItem)) + ' tok/item from hub receipts ÷ ' + Math.round(e.slow) + '–' + Math.round(e.fast) +
+          ' tok/s measured on ' + (e.tier ? esc(e.tier.label) + ' receipts' : 'all timed hub rigs (none match your GPU tier)') + '.' +
+          (isStack ? ' Covers one stacked pair at <code>--max-depth 2</code>; deeper sweeps run longer.' : '') +
+          (e.measured ? ' Measured: ' + e.measured.min.toFixed(1) + ' min for ' + e.measured.n + ' paired items on ' + esc(modelShort(e.measured.r.model)) + '.' : '') +
+          (e.modelTimed ? '' : ' No timed receipts exist for ' + esc(model) + ' yet.') +
+        '</div>' +
+      '</div>' +
+    '</div></div>';
+}
+async function runV20Crunch(btn) {
+  const out = document.getElementById('v20-out');
+  if (!V20) return;
+  if (!LIVE) {
+    showToast('Run `localdyno serve` locally to crunch this bounty live');
+    if (out) out.innerHTML = '<div class="alert warning">Static preview mode — start <code>' + esc(serveCommand()) + '</code>, or paste the copied command into your terminal / AI agent.</div>';
+    return;
+  }
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Crunching…';
+  try {
+    const gh = ((document.getElementById('z-gh') || {}).value || 'community').trim();
+    const rep = await apiPost('dyno/crunch', { bounty_id: V20.b.id, domain: V20.b.domain, max_jobs: 1, submitter_github: gh });
+    if (out) out.innerHTML = crunchReportHtml(rep);
+    showToast('Crunched ' + fmtInt(rep.jobs_attempted) + ' bounty job(s)');
+  } catch (e) {
+    if (out) out.innerHTML = '<div class="alert blocker">Crunch failed: ' + esc(e.message) + '</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ───── shareable SVG dyno card: live GET /dyno/card/<id>, or the same 800×420 layout rendered client-side ───── */
+let SHARE_BLOB = null;
+function cardUrl(id) { return (API || '') + 'dyno/card/' + encodeURIComponent(id) + '.svg'; }
+function shareCmd(id) { return 'localdyno share ' + id + ' --out ' + id + '.svg'; }
+function clientDynoCard(s) {
+  const SANS = "'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif";
+  const MONO = "'Cascadia Mono','SF Mono',Consolas,'Courier New',monospace";
+  const K = { ink: '#f6efe7', muted: '#a8978a', dim: '#6f625a', copper: '#ffb86b', good: '#5ee0a0', bad: '#ff7a6b', amber: '#f5c15b', neutral: '#b9aca1', zombie: '#b7e36a' };
+  const M = 32, RIGHT = 768;
+  const w = (s.receipts || [])[0] || null;
+  const c = w ? w.computed : null;
+  const fp = w ? ((w.receipt || {}).fingerprint || {}) : {};
+  const t = (x, y, txt, attrs) => '<text x="' + x + '" y="' + y + '" ' + attrs + '>' + esc(txt) + '</text>';
+  const label = (x, y, cap) => t(x, y, cap, 'font-family="' + SANS + '" font-size="9.5" font-weight="700" letter-spacing="1.4" fill="' + K.muted + '"');
+  const cut = (raw, max) => raw.length <= max ? raw : raw.slice(0, Math.max(0, max - 1)).trimEnd() + '…';
+  const fit = (raw, px, maxPx) => {
+    let used = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      used += /[A-Z]/.test(ch) ? 0.68 : /[a-z]/.test(ch) ? 0.55 : /[0-9]/.test(ch) ? 0.58 : ch === ' ' ? 0.28 : 0.40;
+      if (used > maxPx / px) return cut(raw, i);
+    }
+    return raw;
+  };
+  const pill = (right, y, cap, style, col) => {
+    const pw = cap.length * 7 + 20, x = right - pw;
+    const paint = style === 'copper' ? 'fill="url(#copper)"'
+      : style === 'dashed' ? 'fill="' + col + '" fill-opacity="0.06" stroke="' + col + '" stroke-dasharray="4 3"'
+      : 'fill="' + col + '" fill-opacity="0.12" stroke="' + col + '" stroke-opacity="0.9"';
+    return {
+      w: pw,
+      svg: '<rect x="' + x.toFixed(1) + '" y="' + y + '" width="' + pw.toFixed(1) + '" height="22" rx="11" ' + paint + '/>' +
+        t((x + pw / 2).toFixed(1), y + 14.8, cap, 'text-anchor="middle" font-family="' + SANS + '" font-size="10" font-weight="700" letter-spacing="0.8" fill="' +
+          (style === 'copper' ? '#1a0f08' : col) + '"')
+    };
+  };
+
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420" role="img"><defs>' +
+    '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a1411"/><stop offset="0.55" stop-color="#0f0d0e"/><stop offset="1" stop-color="#09090b"/></linearGradient>' +
+    '<linearGradient id="copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc98a"/><stop offset="0.5" stop-color="#e8823f"/><stop offset="1" stop-color="#a8481f"/></linearGradient>' +
+    '<radialGradient id="glow" cx="0.86" cy="0.08" r="0.75"><stop offset="0" stop-color="#e8823f" stop-opacity="0.22"/><stop offset="1" stop-color="#e8823f" stop-opacity="0"/></radialGradient>' +
+    '<clipPath id="card"><rect width="800" height="420" rx="20"/></clipPath></defs>' +
+    '<g clip-path="url(#card)"><rect width="800" height="420" fill="url(#bg)"/><rect width="800" height="420" fill="url(#glow)"/>' +
+    '<path d="M-10 404 C 190 392, 430 322, 810 92" fill="none" stroke="url(#copper)" stroke-width="2" opacity="0.13"/>' +
+    '<path d="M-10 372 C 220 330, 470 300, 810 250" fill="none" stroke="url(#copper)" stroke-width="1.2" opacity="0.08"/></g>' +
+    '<rect x="0.75" y="0.75" width="798.5" height="418.5" rx="19.25" fill="none" stroke="url(#copper)" stroke-width="1.5" opacity="0.85"/>' +
+    '<title>' + esc('LocalDyno Dyno Card: ' + cut(String(s.title), 90)) + '</title>' +
+    '<g transform="translate(32,24)"><rect width="34" height="34" rx="9" fill="#1c1512" stroke="url(#copper)" stroke-width="1.2"/>' +
+    '<path d="M7 23 A10 10 0 0 1 27 23" fill="none" stroke="url(#copper)" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<line x1="17" y1="22" x2="23.6" y2="12.4" stroke="#ffe6cc" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="22" r="2.4" fill="#ffb86b"/></g>' +
+    t(78, 41, 'LOCALDYNO', 'font-family="' + SANS + '" font-size="15" font-weight="700" letter-spacing="3" fill="' + K.ink + '"') +
+    t(78, 56, 'DYNO CARD', 'font-family="' + SANS + '" font-size="9" font-weight="600" letter-spacing="2.4" fill="' + K.muted + '"');
+
+  // header pills, stacked right-to-left
+  const verdict = (c && c.verdict) || s.verdict;
+  const vmap = {
+    verified_win: ['VERIFIED WIN', K.good], domain_split: ['DOMAIN SPLIT', K.amber], saturated: ['SATURATED', K.neutral],
+    honest_kill: ['HONEST KILL', K.bad], control_rejected: ['CONTROL REJECTED', K.bad], inconclusive: ['INCONCLUSIVE', K.neutral]
+  };
+  const vp = vmap[verdict] || [String(verdict || 'UNKNOWN').toUpperCase().replace(/_/g, ' '), K.neutral];
+  let px = RIGHT;
+  const push = (cap, style, col) => { const p = pill(px, 30, cap, style, col); svg += p.svg; px -= p.w + 6; };
+  if (s.is_zombie_synergy) push('ZOMBIE SYNERGY', 'outline', K.zombie);
+  if (s.is_champion) push('CHAMPION', 'copper', K.copper);
+  push(vp[0], 'outline', vp[1]);
+  if (c && c.provisional) push('PROVISIONAL', 'dashed', K.amber);
+
+  svg += t(M, 104, fit(String(s.title), 22, RIGHT - M), 'font-family="' + SANS + '" font-size="22" font-weight="700" fill="' + K.ink + '"') +
+    t(M, 126, cut(String(s.id), 64) + ' · v' + cut(String(s.version), 16), 'font-family="' + MONO + '" font-size="12" fill="' + K.copper + '"');
+
+  let x = M, y = 140;
+  [['LAYER', s.slot.layer], ['MODEL', s.slot.model_class], ['DOMAIN', s.slot.task_domain], ['TIER', s.slot.compute_tier]].forEach(a => {
+    const val = String(a[1]);
+    const cw = a[0].length * 6.4 + val.length * 6.7 + 28;
+    if (x + cw > RIGHT) { x = M; y += 26; }
+    svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="22" rx="6" fill="#ffffff" fill-opacity="0.04" stroke="#ffffff" stroke-opacity="0.10"/>' +
+      '<text x="' + (x + 10).toFixed(1) + '" y="' + (y + 15).toFixed(1) + '" font-family="' + SANS + '" font-size="9" font-weight="700" letter-spacing="1.2" fill="' + K.muted + '">' + a[0] +
+      '<tspan dx="7" font-family="' + MONO + '" font-size="11" font-weight="400" letter-spacing="0" fill="' + K.ink + '">' + esc(val) + '</tspan></text>';
+    x += cw + 8;
+  });
+
+  if (c) {
+    const d = Math.abs(c.delta_pp) < 0.05 ? 0 : c.delta_pp;
+    const dcol = c.delta_pp > 0.05 ? K.good : c.delta_pp < -0.05 ? K.bad : K.neutral;
+    svg += label(M, 200, 'CANDIDATE ACCURACY') +
+      t(M - 3, 262, (c.candidate_acc * 100).toFixed(1) + '%', 'font-family="' + SANS + '" font-size="64" font-weight="800" letter-spacing="-1.5" fill="' + K.ink + '"') +
+      '<text x="' + M + '" y="292" font-family="' + SANS + '" font-size="22" font-weight="700" fill="' + dcol + '">' + (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pp' +
+      '<tspan dx="10" font-size="12.5" font-weight="400" fill="' + K.muted + '">vs ' + (c.baseline_acc * 100).toFixed(1) + '% baseline</tspan></text>';
+
+    const bw = measOf(c, 'bpw');
+    const cost = (c.cost_unit === 'bpw' && bw) ? bw.baseline + ' → ' + bw.candidate + ' bpw'
+      : num(c.avg_baseline_tok) <= 0 ? 'n/a' : Number(c.tok_ratio).toFixed(2) + '× tok';
+    const adj = c.multiplicity_adjusted_p;
+    [['95% WILSON CI', '[' + (c.wilson_95_low * 100).toFixed(1) + '%, ' + (c.wilson_95_high * 100).toFixed(1) + '%]'],
+     ['McNEMAR p', fmtP(c.mcnemar_p) + ((adj !== null && adj !== undefined) ? ' (adj ' + fmtP(adj) + ')' : '')],
+     ['PAIRED ITEMS', 'n = ' + c.n_items], ['COST', cost]].forEach((row, i) => {
+      const ry = 204 + i * 29;
+      svg += label(318, ry, row[0]) +
+        t(556, ry, row[1], 'text-anchor="end" font-family="' + MONO + '" font-size="13.5" fill="' + K.ink + '"') +
+        '<line x1="318" y1="' + (ry + 9) + '" x2="556" y2="' + (ry + 9) + '" stroke="#ffffff" stroke-opacity="0.07"/>';
+    });
+
+    const left = 588, center = (left + RIGHT) / 2, half = (RIGHT - left) / 2;
+    const scale = Math.max(1, num(c.n01_improved), num(c.n10_regressed));
+    const winW = half * num(c.n01_improved) / scale, lossW = half * num(c.n10_regressed) / scale;
+    svg += label(left, 200, 'PAIRED FLIPS') +
+      '<text x="' + left + '" y="221" font-family="' + SANS + '" font-size="13" font-weight="700" fill="' + K.bad + '">-' + num(c.n10_regressed) +
+        '<tspan dx="5" font-size="10" font-weight="400" fill="' + K.muted + '">regressed</tspan></text>' +
+      '<text x="' + RIGHT + '" y="221" text-anchor="end" font-family="' + SANS + '" font-size="13" font-weight="700" fill="' + K.good + '">' +
+        '<tspan font-size="10" font-weight="400" fill="' + K.muted + '">improved</tspan><tspan dx="5">+' + num(c.n01_improved) + '</tspan></text>' +
+      '<rect x="' + left + '" y="229" width="' + (RIGHT - left) + '" height="14" rx="4" fill="#ffffff" fill-opacity="0.05"/>' +
+      '<rect x="' + (center - lossW).toFixed(1) + '" y="229" width="' + lossW.toFixed(1) + '" height="14" rx="3" fill="' + K.bad + '"/>' +
+      '<rect x="' + center + '" y="229" width="' + winW.toFixed(1) + '" height="14" rx="3" fill="' + K.good + '"/>' +
+      '<rect x="' + (center - 0.75) + '" y="225" width="1.5" height="22" fill="' + K.ink + '"/>';
+    (c.measurements || []).filter(m => !(c.cost_unit === 'bpw' && m.unit === 'bpw')).slice(0, 2).forEach((m, i) => {
+      const my = 264 + i * 30;
+      const better = m.lower_is_better ? m.candidate < m.baseline : m.candidate > m.baseline;
+      svg += t(left, my, cut(String(m.label || m.kind), 30).toUpperCase(), 'font-family="' + SANS + '" font-size="9" font-weight="700" letter-spacing="0.5" fill="' + K.muted + '"') +
+        t(left, my + 14, m.baseline + ' → ' + m.candidate + ' ' + m.unit,
+          'font-family="' + MONO + '" font-size="11.5" fill="' + (better ? K.good : m.candidate === m.baseline ? K.ink : K.bad) + '"');
+    });
+  } else {
+    svg += t(M, 246, 'NO PAIRED RECEIPT YET', 'font-family="' + SANS + '" font-size="26" font-weight="700" fill="' + K.dim + '" letter-spacing="2"');
+  }
+
+  svg += '<line x1="' + M + '" y1="322" x2="' + RIGHT + '" y2="322" stroke="url(#copper)" stroke-opacity="0.35"/>';
+  [['MODEL', w ? String(fp.model_id || 'unknown') : 'untested'], ['RIG', w ? String(fp.hardware_chip || 'unknown') : 'untested']].forEach((row, i) => {
+    svg += label(M, 345 + i * 18, row[0]) +
+      t(M + 52, 345 + i * 18, cut(row[1], 62), 'font-family="' + SANS + '" font-size="12" fill="' + K.ink + '"');
+  });
+  svg += num(s.reproduction_count) === 0
+    ? pill(RIGHT, 333, 'UNREPLICATED · SINGLE RIG', 'dashed', K.copper).svg
+    : pill(RIGHT, 333, 'REPRODUCED ×' + s.reproduction_count, 'outline', K.good).svg;
+  const cmd = s.executable_in_proxy
+    ? 'localdyno lab reproduce --endpoint <URL> --strategy ' + s.id
+    : 'localdyno tune --upstream <URL>   # composes this ' + s.slot.layer + ' layer into your stack';
+  svg += '<rect x="' + M + '" y="374" width="' + (RIGHT - M) + '" height="28" rx="7" fill="#000000" fill-opacity="0.42" stroke="url(#copper)" stroke-opacity="0.45"/>' +
+    '<text x="' + (M + 12) + '" y="392.5" font-family="' + MONO + '" font-size="11.5" fill="' + K.ink + '"><tspan fill="' + K.copper + '">$ </tspan>' + esc(cut(cmd, 100)) + '</text>';
+  return svg + '</svg>\n';
+}
+function shareBarHtml(s) {
+  return '<div class="share-bar">' +
+      '<button class="btn sm ignite" type="button" id="share-toggle" aria-expanded="false" onclick="toggleShareCard()">Share Dyno Card (SVG)</button>' +
+      '<a class="btn sm" id="share-dl" download="' + esc(s.id) + '-dyno-card.svg">Download .svg</a>' +
+      '<a class="btn sm" id="share-open" target="_blank" rel="noopener">Open SVG ↗</a>' +
+      '<button class="btn sm" type="button" data-copy="' + esc(shareCmd(s.id)) + '" data-copy-label="Copied `localdyno share` command">Copy <code>localdyno share</code> Command</button>' +
+    '</div>' +
+    '<div class="share-preview" id="share-preview" hidden>' +
+      '<img id="share-img" alt="Shareable dyno card for ' + esc(s.title) + '" width="800" height="420" />' +
+      '<div class="cap" id="share-cap"></div>' +
+    '</div>';
+}
+function initShare(s) {
+  if (SHARE_BLOB) { URL.revokeObjectURL(SHARE_BLOB); SHARE_BLOB = null; }
+  SHARE_BLOB = URL.createObjectURL(new Blob([clientDynoCard(s)], { type: 'image/svg+xml' }));
+  const img = document.getElementById('share-img');
+  const cap = document.getElementById('share-cap');
+  const local = () => {
+    img.onerror = null;
+    img.src = SHARE_BLOB;
+    document.getElementById('share-dl').href = SHARE_BLOB;
+    document.getElementById('share-open').href = SHARE_BLOB;
+    cap.innerHTML = 'Client-side render from <code>hub.json</code> in the same 800×420 layout. Canonical export: <code>' + esc(shareCmd(s.id)) +
+      '</code>, or <code>GET /dyno/card/' + esc(s.id) + '</code> on a running proxy.';
+  };
+  if (!LIVE) { local(); return; }
+  const url = cardUrl(s.id);
+  img.onerror = local;
+  img.src = url;
+  document.getElementById('share-dl').href = url;
+  document.getElementById('share-open').href = url;
+  cap.innerHTML = 'Live render · <code>GET /dyno/card/' + esc(s.id) + '.svg</code> from the running proxy. CLI: <code>' + esc(shareCmd(s.id)) + '</code>';
+}
+function toggleShareCard() {
+  const p = document.getElementById('share-preview');
+  const b = document.getElementById('share-toggle');
+  if (!p) return;
+  p.hidden = !p.hidden;
+  if (b) b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true');
 }
 
 /* ═══════════════════ boot ═══════════════════ */

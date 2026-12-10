@@ -1,5 +1,7 @@
 use crate::dag::execute_strategy_dag_in_registry;
-use crate::evals::{default_pack_path, grade_item, load_eval_pack, EvalItem};
+use crate::evals::{
+    default_pack_path, grade_item_outcome, load_eval_pack, preflight_eval_pack, EvalItem,
+};
 use crate::openai::{ChatCompletionRequest, UpstreamClient, UpstreamEndpoint};
 use crate::registry::LoadedRegistry;
 use crate::schema::{
@@ -9,7 +11,7 @@ use crate::schema::{
     TaskDomain, UpstreamSlot, Verdict, VerificationLevel, ZombieLineage, RECEIPT_SCHEMA_VERSION,
     STRATEGY_SCHEMA_VERSION,
 };
-use crate::stats::compute_receipt_stats;
+use crate::stats::{compute_receipt_stats, multiplicity_adjusted_p};
 use anyhow::{anyhow, Result};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -43,6 +45,8 @@ pub struct BaselineItemRun {
     pub tok: u32,
     pub trunc: bool,
     pub ms: u64,
+    /// Set when the grader could not run for this item (setup error, not a model failure).
+    pub infra_error: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -70,6 +74,10 @@ pub struct ZombieDiscovery {
     pub delta_pp: f64,
     pub mcnemar_p: f64,
     pub tok_ratio: f64,
+    /// True when no held-out items existed, so the receipt reuses the pilot items.
+    pub provisional: bool,
+    pub sweep_trials_count: usize,
+    pub multiplicity_adjusted_p: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -95,6 +103,13 @@ pub struct StackDiscovery {
     pub delta_vs_incumbent_pp: f64,
     pub mcnemar_p_vs_baseline: f64,
     pub tok_ratio: f64,
+    /// Immediate parent stack this candidate was confirmed against on the same items.
+    pub parent_id: String,
+    pub parent_acc: f64,
+    pub delta_vs_parent_pp: f64,
+    pub provisional: bool,
+    pub sweep_trials_count: usize,
+    pub multiplicity_adjusted_p: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -107,6 +122,14 @@ pub struct StackSweepReport {
     pub pruned_at_pilot: usize,
     pub best_stack: Vec<String>,
     pub best_acc: f64,
+    /// Items used only to select candidates.
+    pub pilot_n: usize,
+    /// Disjoint held-out items every accuracy in this report is measured on (equals `pilot_n` when provisional).
+    pub confirmation_n: usize,
+    /// True when the pack had no held-out items beyond the pilot.
+    pub provisional: bool,
+    /// Pilot-selected stacks that failed to beat their parent on the held-out slice.
+    pub rejected_at_confirmation: usize,
     pub discoveries: Vec<StackDiscovery>,
 }
 
@@ -189,14 +212,15 @@ async fn run_baseline_arm(
                 CancellationToken::new(),
             )
             .await?;
-        let ok = grade_item(root, item, &res.content);
+        let grade = grade_item_outcome(root, item, &res.content);
         out.push(BaselineItemRun {
             id: item.id.clone(),
             domain: item.domain.clone(),
-            ok,
+            ok: grade.is_pass(),
             tok: res.completion_tokens,
             trunc: res.finish_reason == "length",
             ms: res.wall_ms,
+            infra_error: grade.infra_detail().map(String::from),
         });
     }
     Ok(out)
@@ -237,21 +261,55 @@ async fn run_strategy_on_slice(
             0,
         )
         .await?;
-        let cand_ok = grade_item(root, item, &res.content);
+        let grade = grade_item_outcome(root, item, &res.content);
+        let infra_error_detail = base
+            .infra_error
+            .clone()
+            .or_else(|| grade.infra_detail().map(String::from));
         paired.push(PairedItem {
             id: item.id.clone(),
             domain: item.domain.clone(),
             baseline_ok: base.ok,
-            candidate_ok: cand_ok,
+            candidate_ok: grade.is_pass(),
             baseline_tok: base.tok,
             candidate_tok: res.total_completion_tokens,
             baseline_trunc: base.trunc,
             candidate_trunc: res.finish_reason == "length",
             baseline_ms: base.ms,
             candidate_ms: res.wall_ms,
+            infra_error: infra_error_detail.is_some(),
+            infra_error_detail,
         });
     }
     Ok(paired)
+}
+
+/// Loads an eval pack and proves its grader works before a single model call is spent on it.
+fn load_checked_pack(root: &Path, pack_path: &Path) -> Result<Vec<EvalItem>> {
+    let items = load_eval_pack(pack_path)?;
+    if items.is_empty() {
+        return Err(anyhow!("eval pack {} is empty", pack_path.display()));
+    }
+    preflight_eval_pack(root, &items)?;
+    Ok(items)
+}
+
+/// `benchmark.split` for a sweep receipt confirmed on items the selection stage never saw.
+const SPLIT_HELDOUT: &str = "heldout_confirmation";
+/// `benchmark.split` for a sweep receipt that had to reuse its pilot items (always `provisional`).
+const SPLIT_PILOT_PROVISIONAL: &str = "pilot_provisional";
+
+fn candidate_acc(paired: &[PairedItem]) -> f64 {
+    paired.iter().filter(|p| p.candidate_ok).count() as f64 / paired.len().max(1) as f64
+}
+
+fn avg_candidate_tok(paired: &[PairedItem]) -> f64 {
+    paired.iter().map(|p| p.candidate_tok as f64).sum::<f64>() / paired.len().max(1) as f64
+}
+
+/// Stack acceptance rule: strictly higher accuracy, or equal accuracy at >= 10% fewer tokens.
+fn beats(acc: f64, avg_tok: f64, ref_acc: f64, ref_avg_tok: f64) -> bool {
+    acc > ref_acc + 1e-9 || ((acc - ref_acc).abs() < 1e-9 && avg_tok < ref_avg_tok * 0.90)
 }
 
 /// Runs paired A-vs-B Champion reproduction against a user's live OpenAI endpoint
@@ -308,7 +366,7 @@ pub async fn run_reproduce(
             .map(PathBuf::from)
             .unwrap_or_else(|| default_pack_path(&registry.root, &manifest.slot.task_domain));
         if !cached_baselines.contains_key(&pack_path) {
-            let items = load_eval_pack(&pack_path)?;
+            let items = load_checked_pack(&registry.root, &pack_path)?;
             let base = run_baseline_arm(&registry.root, &client, &model, &items).await?;
             cached_baselines.insert(pack_path.clone(), (items, base));
         }
@@ -360,8 +418,10 @@ pub async fn run_reproduce(
 
 /// Systematic "Zombie-Synergy / Kill-Combinator" Auto-Lab sweep:
 /// Takes previously KILLED (and optionally Proven) declarative strategies, filters known
-/// collision blacklists, composes them with 4 structural operators, runs a 2-stage pilot->full
-/// futility funnel, and exports PR-ready `strategy.yaml` + `receipt.json` for discoveries.
+/// collision blacklists, composes them with 4 structural operators, and runs a 2-stage funnel:
+/// pilot items select candidates, then a disjoint held-out slice confirms them. Receipts carry only
+/// the held-out items plus `sweep_trials_count`, so a win is never certified by the data that picked it.
+/// A pack with no items beyond the pilot yields `provisional` receipts.
 #[allow(clippy::too_many_arguments)]
 pub async fn run_zombie_sweep(
     registry: &LoadedRegistry,
@@ -379,10 +439,7 @@ pub async fn run_zombie_sweep(
     let pack_path = eval_pack
         .map(PathBuf::from)
         .unwrap_or_else(|| default_pack_path(&registry.root, domain));
-    let items = load_eval_pack(&pack_path)?;
-    if items.is_empty() {
-        return Err(anyhow!("eval pack {} is empty", pack_path.display()));
-    }
+    let items = load_checked_pack(&registry.root, &pack_path)?;
 
     // Gather compatible killed (and optionally proven) proxy strategies
     let kills: Vec<StrategyManifest> = registry
@@ -421,7 +478,8 @@ pub async fn run_zombie_sweep(
     }
 
     let baseline = run_baseline_arm(&registry.root, &client, &model, &items).await?;
-    let eff_pilot = pilot_n.clamp(2, items.len());
+    let eff_pilot = pilot_n.max(2).min(items.len());
+    let has_heldout = eff_pilot < items.len();
 
     fs::create_dir_all(&cfg.out_dir)?;
 
@@ -429,7 +487,9 @@ pub async fn run_zombie_sweep(
     let mut skipped_conflicts = 0usize;
     let mut pruned_at_pilot = 0usize;
     let mut confirmed_stage2 = 0usize;
-    let mut discoveries = Vec::new();
+    // Wins wait here until the sweep ends: the multiplicity family is every candidate it tried.
+    let mut confirmed_wins: Vec<(String, String, &'static str, StrategyManifest, Receipt)> =
+        Vec::new();
     let mut seen_pairs: HashSet<(String, String, &'static str)> = HashSet::new();
 
     'outer: for a in &kills {
@@ -488,10 +548,10 @@ pub async fn run_zombie_sweep(
                     continue;
                 }
 
-                // Stage 2: Full paired confirmation on remaining items
-                let mut full_paired = pilot_paired;
-                if eff_pilot < items.len() {
-                    let rest = run_strategy_on_slice(
+                // Stage 2: confirm strictly on the disjoint held-out slice, so the pilot that
+                // selected this candidate never also certifies it.
+                let (confirm_paired, split) = if has_heldout {
+                    let heldout = run_strategy_on_slice(
                         &registry.root,
                         registry,
                         client.clone(),
@@ -501,56 +561,70 @@ pub async fn run_zombie_sweep(
                         &baseline[eff_pilot..],
                     )
                     .await?;
-                    full_paired.extend(rest);
-                }
+                    (heldout, SPLIT_HELDOUT)
+                } else {
+                    (pilot_paired, SPLIT_PILOT_PROVISIONAL)
+                };
 
                 confirmed_stage2 += 1;
-                let receipt = build_receipt(
+                let mut receipt = build_receipt(
                     cfg,
                     &model,
                     &candidate_manifest,
                     &pack_path,
-                    full_paired,
+                    confirm_paired,
                     false,
                     format!(
                         "Zombie-Synergy discovery ({combinator}) combining {} + {}",
                         a.id, b.id
                     ),
                 );
+                receipt.benchmark.split = split.into();
+                receipt.provisional = !has_heldout;
                 let stats = compute_receipt_stats(&receipt, Some(&candidate_manifest));
 
                 if stats.verdict == Verdict::VerifiedWin && !stats.cap_guard_failed {
-                    let strat_path = cfg
-                        .out_dir
-                        .join(format!("{}.yaml", candidate_manifest.id));
-                    let rec_path = cfg
-                        .out_dir
-                        .join(format!("receipt_{}.json", candidate_manifest.id.replace('-', "_")));
-                    fs::write(
-                        &strat_path,
-                        serde_yaml::to_string(&candidate_manifest)?,
-                    )?;
-                    fs::write(
-                        &rec_path,
-                        format!("{}\n", serde_json::to_string_pretty(&receipt)?),
-                    )?;
-
-                    discoveries.push(ZombieDiscovery {
-                        strategy_id: candidate_manifest.id.clone(),
-                        parent_a: a.id.clone(),
-                        parent_b: b.id.clone(),
-                        combinator: combinator.to_string(),
-                        strategy_path: strat_path,
-                        receipt_path: rec_path,
-                        baseline_acc: stats.baseline_acc,
-                        candidate_acc: stats.candidate_acc,
-                        delta_pp: stats.delta_pp,
-                        mcnemar_p: stats.mcnemar_p,
-                        tok_ratio: stats.tok_ratio,
-                    });
+                    confirmed_wins.push((
+                        a.id.clone(),
+                        b.id.clone(),
+                        combinator,
+                        candidate_manifest,
+                        receipt,
+                    ));
                 }
             }
         }
+    }
+
+    let mut discoveries = Vec::new();
+    for (parent_a, parent_b, combinator, manifest, mut receipt) in confirmed_wins {
+        receipt.sweep_trials_count = Some(combos_considered);
+        let stats = compute_receipt_stats(&receipt, Some(&manifest));
+        let strat_path = cfg.out_dir.join(format!("{}.yaml", manifest.id));
+        let rec_path = cfg
+            .out_dir
+            .join(format!("receipt_{}.json", manifest.id.replace('-', "_")));
+        fs::write(&strat_path, serde_yaml::to_string(&manifest)?)?;
+        fs::write(
+            &rec_path,
+            format!("{}\n", serde_json::to_string_pretty(&receipt)?),
+        )?;
+        discoveries.push(ZombieDiscovery {
+            strategy_id: manifest.id.clone(),
+            parent_a,
+            parent_b,
+            combinator: combinator.to_string(),
+            strategy_path: strat_path,
+            receipt_path: rec_path,
+            baseline_acc: stats.baseline_acc,
+            candidate_acc: stats.candidate_acc,
+            delta_pp: stats.delta_pp,
+            mcnemar_p: stats.mcnemar_p,
+            tok_ratio: stats.tok_ratio,
+            provisional: stats.provisional,
+            sweep_trials_count: combos_considered,
+            multiplicity_adjusted_p: stats.multiplicity_adjusted_p,
+        });
     }
 
     Ok(ZombieSweepReport {
@@ -859,9 +933,28 @@ fn build_receipt(
         negative_controls: Vec::new(),
         items,
         summary_override: None,
+        measurements: Vec::new(),
+        provisional: false,
+        sweep_trials_count: None,
+        parent_comparator: None,
+        parent_acc: None,
+        parent_delta_pp: None,
+        parent_tok_ratio: None,
         notes,
         source_artifact: None,
     }
+}
+
+/// Records the head-to-head against the immediate parent strategy (run on the exact same items).
+fn set_parent_comparator(receipt: &mut Receipt, parent_id: &str, parent: &[PairedItem]) {
+    let cand_acc = candidate_acc(&receipt.items);
+    let parent_acc = candidate_acc(parent);
+    let parent_tok = avg_candidate_tok(parent);
+    receipt.parent_comparator = Some(parent_id.to_string());
+    receipt.parent_acc = Some(parent_acc);
+    receipt.parent_delta_pp = Some((cand_acc - parent_acc) * 100.0);
+    receipt.parent_tok_ratio =
+        (parent_tok > 0.0).then(|| avg_candidate_tok(&receipt.items) / parent_tok);
 }
 
 fn short_slug(id: &str) -> String {
@@ -888,9 +981,10 @@ fn slugify(s: &str) -> String {
 }
 
 /// Greedy Forward Multi-Strategy Winner Stacker (`S1 -> S1+S2 -> S1+S2+S3 -> S1+S2+S3+S4`):
-/// Starts from the incumbent slot Champion `S1`, tests non-conflicting verified siblings head-to-head
-/// against BOTH `S1` and raw baseline, prunes regressions/token blowups via pilot funnel, and emits
-/// a declarative `op: stack` composite Champion YAML + paired receipt crediting all original authors!
+/// Starts from the incumbent slot Champion `S1` and, each round, uses ONLY the pilot items to pick the
+/// best non-conflicting partner. The pick is then confirmed once on the disjoint held-out slice against
+/// its immediate parent stack; the emitted receipt carries just those held-out items, the parent
+/// comparator, and `sweep_trials_count`. A pack with no items beyond the pilot yields `provisional` receipts.
 #[allow(clippy::too_many_arguments)]
 pub async fn run_stack_sweep(
     registry: &LoadedRegistry,
@@ -908,10 +1002,7 @@ pub async fn run_stack_sweep(
     let pack_path = eval_pack
         .map(PathBuf::from)
         .unwrap_or_else(|| default_pack_path(&registry.root, domain));
-    let items = load_eval_pack(&pack_path)?;
-    if items.is_empty() {
-        return Err(anyhow!("eval pack {} is empty", pack_path.display()));
-    }
+    let items = load_checked_pack(&registry.root, &pack_path)?;
 
     // Find incumbent active proxy Champion (or best verified proxy win) for this domain
     let incumbent_summary = registry
@@ -937,11 +1028,22 @@ pub async fn run_stack_sweep(
 
     let incumbent = incumbent_summary.manifest.clone();
 
+    // Pilot items select; the disjoint remainder confirms. Without a remainder the pilot does both (provisional).
+    let pilot_len = pilot_n.clamp(1, items.len());
+    let has_heldout = pilot_len < items.len();
+    let confirm_range = if has_heldout {
+        pilot_len..items.len()
+    } else {
+        0..pilot_len
+    };
+    let split = if has_heldout {
+        SPLIT_HELDOUT
+    } else {
+        SPLIT_PILOT_PROVISIONAL
+    };
+
     // Run raw baseline + incumbent head-to-head on exact same items
     let baseline = run_baseline_arm(&registry.root, &client, &model, &items).await?;
-    let base_ok = baseline.iter().filter(|b| b.ok).count();
-    let baseline_acc = base_ok as f64 / items.len() as f64;
-
     let inc_paired = run_strategy_on_slice(
         &registry.root,
         registry,
@@ -952,10 +1054,13 @@ pub async fn run_stack_sweep(
         &baseline,
     )
     .await?;
-    let inc_ok = inc_paired.iter().filter(|p| p.candidate_ok).count();
-    let incumbent_acc = inc_ok as f64 / items.len() as f64;
-    let inc_avg_tok = inc_paired.iter().map(|p| p.candidate_tok as f64).sum::<f64>()
-        / inc_paired.len().max(1) as f64;
+
+    let ok_rate = |runs: &[BaselineItemRun]| {
+        runs.iter().filter(|b| b.ok).count() as f64 / runs.len().max(1) as f64
+    };
+    let pilot_baseline_acc = ok_rate(&baseline[..pilot_len]);
+    let baseline_acc = ok_rate(&baseline[confirm_range.clone()]);
+    let incumbent_acc = candidate_acc(&inc_paired[confirm_range.clone()]);
 
     // Candidate pool: non-conflicting verified proxy wins in this domain + universal wrappers
     let pool: Vec<StrategyManifest> = registry
@@ -976,23 +1081,23 @@ pub async fn run_stack_sweep(
 
     fs::create_dir_all(&cfg.out_dir)?;
 
+    // The parent is the stack accepted so far (the incumbent `S1` at depth 2).
     let mut active_stack: Vec<String> = vec![incumbent.id.clone()];
+    let mut parent_id = incumbent.id.clone();
+    let mut parent_pilot: Vec<PairedItem> = inc_paired[..pilot_len].to_vec();
+    let mut parent_confirm: Vec<PairedItem> = inc_paired[confirm_range.clone()].to_vec();
     let mut best_acc = incumbent_acc;
-    let mut best_avg_tok = inc_avg_tok;
     let mut candidates_tested = 0usize;
     let mut pruned_at_pilot = 0usize;
+    let mut rejected_at_confirmation = 0usize;
     let mut discoveries = Vec::new();
-    let pilot_len = pilot_n.clamp(1, items.len());
 
     for _depth in 2..=depth_cap {
-        let mut round_best: Option<(
-            String,
-            StackMode,
-            StrategyManifest,
-            Vec<PairedItem>,
-            f64,
-            f64,
-        )> = None;
+        let parent_pilot_acc = candidate_acc(&parent_pilot);
+        let parent_pilot_tok = avg_candidate_tok(&parent_pilot);
+        // (partner id, mode, manifest, pilot runs, pilot acc, pilot avg tok)
+        let mut round_best: Option<(String, StackMode, StrategyManifest, Vec<PairedItem>, f64, f64)> =
+            None;
 
         for partner in &pool {
             if active_stack.contains(&partner.id) {
@@ -1020,7 +1125,7 @@ pub async fn run_stack_sweep(
                 candidates_tested += 1;
                 let cand = build_composite_stack_manifest(&next_ids, &mode, domain, registry, cfg);
 
-                // Stage 1: Pilot futility check against current stack accuracy & token budget
+                // Selection stage: pilot items only.
                 let pilot_paired = run_strategy_on_slice(
                     &registry.root,
                     registry,
@@ -1031,122 +1136,123 @@ pub async fn run_stack_sweep(
                     &baseline[..pilot_len],
                 )
                 .await?;
-                let p_cand_ok = pilot_paired.iter().filter(|p| p.candidate_ok).count() as f64
-                    / pilot_len as f64;
+                let p_acc = candidate_acc(&pilot_paired);
+                let p_tok = avg_candidate_tok(&pilot_paired);
                 let p_base_tok = pilot_paired
                     .iter()
                     .map(|p| p.baseline_tok as f64)
                     .sum::<f64>()
                     .max(1.0);
-                let p_cand_tok = pilot_paired
-                    .iter()
-                    .map(|p| p.candidate_tok as f64)
-                    .sum::<f64>();
-                if p_cand_ok < baseline_acc || (p_cand_tok / p_base_tok) > max_tok_ratio {
+                let p_tok_ratio = (p_tok * pilot_paired.len() as f64) / p_base_tok;
+                if p_acc < pilot_baseline_acc || p_tok_ratio > max_tok_ratio {
                     pruned_at_pilot += 1;
                     continue;
                 }
 
-                // Stage 2: Full paired run
-                let full_paired = if pilot_len == items.len() {
-                    pilot_paired
-                } else {
-                    let mut all = pilot_paired;
-                    let mut rest = run_strategy_on_slice(
-                        &registry.root,
-                        registry,
-                        client.clone(),
-                        &model,
-                        &cand,
-                        &items[pilot_len..],
-                        &baseline[pilot_len..],
-                    )
-                    .await?;
-                    all.append(&mut rest);
-                    all
-                };
-
-                let cand_acc = full_paired.iter().filter(|p| p.candidate_ok).count() as f64
-                    / full_paired.len().max(1) as f64;
-                let cand_avg_tok = full_paired
-                    .iter()
-                    .map(|p| p.candidate_tok as f64)
-                    .sum::<f64>()
-                    / full_paired.len().max(1) as f64;
-
-                // Strictly beat current stack on accuracy, OR match accuracy with >=10% fewer tokens (Pareto win)
-                let strictly_better = cand_acc > best_acc + 1e-9
-                    || ((cand_acc - best_acc).abs() < 1e-9 && cand_avg_tok < best_avg_tok * 0.90);
-                if strictly_better {
-                    let take = round_best
-                        .as_ref()
-                        .map(|(_, _, _, _, prev_acc, prev_tok)| {
-                            cand_acc > *prev_acc + 1e-9
-                                || ((cand_acc - *prev_acc).abs() < 1e-9 && cand_avg_tok < *prev_tok)
-                        })
-                        .unwrap_or(true);
-                    if take {
-                        round_best = Some((
-                            partner.id.clone(),
-                            mode,
-                            cand,
-                            full_paired,
-                            cand_acc,
-                            cand_avg_tok,
-                        ));
-                    }
+                let beats_round_best = round_best
+                    .as_ref()
+                    .map(|(_, _, _, _, prev_acc, prev_tok)| {
+                        p_acc > *prev_acc + 1e-9
+                            || ((p_acc - *prev_acc).abs() < 1e-9 && p_tok < *prev_tok)
+                    })
+                    .unwrap_or(true);
+                if beats(p_acc, p_tok, parent_pilot_acc, parent_pilot_tok) && beats_round_best {
+                    round_best = Some((partner.id.clone(), mode, cand, pilot_paired, p_acc, p_tok));
                 }
             }
         }
 
-        match round_best {
-            Some((added_id, mode, cand, full_paired, cand_acc, cand_avg_tok)) => {
-                active_stack.push(added_id);
-                best_acc = cand_acc;
-                best_avg_tok = cand_avg_tok;
+        // No partner improved the stack on the pilot: stop greedily.
+        let Some((added_id, mode, cand, pilot_paired, _, _)) = round_best else {
+            break;
+        };
 
-                let receipt = build_receipt(
-                    cfg,
-                    &model,
-                    &cand,
-                    &pack_path,
-                    full_paired,
-                    false,
-                    format!(
-                        "Verified composite stack [{}] ({mode:?}) beat incumbent '{}' ({:.1}% -> {:.1}%, {:+.1} pp head-to-head).",
-                        active_stack.join(" + "),
-                        incumbent.id,
-                        incumbent_acc * 100.0,
-                        cand_acc * 100.0,
-                        (cand_acc - incumbent_acc) * 100.0
-                    ),
-                );
-                let stats = compute_receipt_stats(&receipt, Some(&cand));
-
-                let spath = cfg.out_dir.join(format!("{}.yaml", cand.id));
-                let rpath = cfg
-                    .out_dir
-                    .join(format!("{}_{}.json", cand.id.replace('-', "_"), slugify(&model)));
-                fs::write(&spath, serde_yaml::to_string(&cand)?)?;
-                fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
-
-                discoveries.push(StackDiscovery {
-                    strategy_id: cand.id.clone(),
-                    stacked_ids: active_stack.clone(),
-                    mode,
-                    strategy_path: spath,
-                    receipt_path: rpath,
-                    baseline_acc: stats.baseline_acc,
-                    incumbent_acc,
-                    candidate_acc: stats.candidate_acc,
-                    delta_vs_baseline_pp: stats.delta_pp,
-                    delta_vs_incumbent_pp: (stats.candidate_acc - incumbent_acc) * 100.0,
-                    mcnemar_p_vs_baseline: stats.mcnemar_p,
-                    tok_ratio: stats.tok_ratio,
-                });
-            }
-            None => break, // No additional strategy improved the stack — stop greedily!
+        // Confirmation stage: one look at the held-out slice, head-to-head against the parent stack.
+        let confirm_paired = if has_heldout {
+            run_strategy_on_slice(
+                &registry.root,
+                registry,
+                client.clone(),
+                &model,
+                &cand,
+                &items[pilot_len..],
+                &baseline[pilot_len..],
+            )
+            .await?
+        } else {
+            pilot_paired.clone()
+        };
+        let cand_acc = candidate_acc(&confirm_paired);
+        let parent_acc = candidate_acc(&parent_confirm);
+        if !beats(
+            cand_acc,
+            avg_candidate_tok(&confirm_paired),
+            parent_acc,
+            avg_candidate_tok(&parent_confirm),
+        ) {
+            rejected_at_confirmation += 1;
+            break;
         }
+
+        active_stack.push(added_id);
+        best_acc = cand_acc;
+
+        let mut receipt = build_receipt(
+            cfg,
+            &model,
+            &cand,
+            &pack_path,
+            confirm_paired.clone(),
+            false,
+            format!(
+                "Composite stack [{}] ({mode:?}) beat its parent '{parent_id}' on {} {split} items ({:.1}% -> {:.1}%, {:+.1} pp head-to-head) after {candidates_tested} pilot-screened candidates.",
+                active_stack.join(" + "),
+                confirm_paired.len(),
+                parent_acc * 100.0,
+                cand_acc * 100.0,
+                (cand_acc - parent_acc) * 100.0
+            ),
+        );
+        receipt.benchmark.split = split.into();
+        receipt.provisional = !has_heldout;
+        receipt.sweep_trials_count = Some(candidates_tested);
+        set_parent_comparator(&mut receipt, &parent_id, &parent_confirm);
+        let stats = compute_receipt_stats(&receipt, Some(&cand));
+
+        let spath = cfg.out_dir.join(format!("{}.yaml", cand.id));
+        let rpath = cfg
+            .out_dir
+            .join(format!("{}_{}.json", cand.id.replace('-', "_"), slugify(&model)));
+        fs::write(&spath, serde_yaml::to_string(&cand)?)?;
+        fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
+
+        discoveries.push(StackDiscovery {
+            strategy_id: cand.id.clone(),
+            stacked_ids: active_stack.clone(),
+            mode,
+            strategy_path: spath,
+            receipt_path: rpath,
+            baseline_acc: stats.baseline_acc,
+            incumbent_acc,
+            candidate_acc: stats.candidate_acc,
+            delta_vs_baseline_pp: stats.delta_pp,
+            delta_vs_incumbent_pp: (stats.candidate_acc - incumbent_acc) * 100.0,
+            mcnemar_p_vs_baseline: stats.mcnemar_p,
+            tok_ratio: stats.tok_ratio,
+            parent_id: parent_id.clone(),
+            parent_acc,
+            delta_vs_parent_pp: (cand_acc - parent_acc) * 100.0,
+            provisional: stats.provisional,
+            sweep_trials_count: candidates_tested,
+            multiplicity_adjusted_p: multiplicity_adjusted_p(
+                stats.mcnemar_p,
+                Some(candidates_tested),
+            ),
+        });
+
+        parent_id = cand.id;
+        parent_pilot = pilot_paired;
+        parent_confirm = confirm_paired;
     }
 
     Ok(StackSweepReport {
@@ -1158,6 +1264,10 @@ pub async fn run_stack_sweep(
         pruned_at_pilot,
         best_stack: active_stack,
         best_acc,
+        pilot_n: pilot_len,
+        confirmation_n: confirm_range.len(),
+        provisional: !has_heldout,
+        rejected_at_confirmation,
         discoveries,
     })
 }
@@ -1264,6 +1374,17 @@ pub async fn run_bounty_crunch(
     max_jobs: usize,
     cancel: Option<CancellationToken>,
 ) -> Result<CrunchReport> {
+    run_bounty_crunch_targeted(registry, cfg, domain_filter, None, max_jobs, cancel).await
+}
+
+pub async fn run_bounty_crunch_targeted(
+    registry: &LoadedRegistry,
+    cfg: &LabConfig,
+    domain_filter: Option<&TaskDomain>,
+    bounty_id: Option<&str>,
+    max_jobs: usize,
+    cancel: Option<CancellationToken>,
+) -> Result<CrunchReport> {
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
     fs::create_dir_all(&cfg.out_dir)?;
@@ -1272,7 +1393,13 @@ pub async fn run_bounty_crunch(
         .hub
         .bounties
         .iter()
-        .filter(|b| domain_filter.map(|d| &b.domain == d).unwrap_or(true))
+        .filter(|b| {
+            if let Some(bid) = bounty_id.filter(|s| !s.trim().is_empty()) {
+                b.id == bid
+            } else {
+                domain_filter.map(|d| &b.domain == d).unwrap_or(true)
+            }
+        })
         .take(max_jobs.max(1))
         .cloned()
         .collect();
@@ -1287,25 +1414,29 @@ pub async fn run_bounty_crunch(
             break;
         }
         let pack_path = default_pack_path(&registry.root, &bounty.domain);
-        if !pack_path.exists() {
-            outcomes.push(CrunchedBountyOutcome {
-                bounty_id: bounty.id,
-                kind: bounty.kind,
-                domain: bounty.domain,
-                title: bounty.title,
-                status: "skipped".into(),
-                baseline_acc: None,
-                candidate_acc: None,
-                delta_pp: None,
-                tok_ratio: None,
-                strategy_path: None,
-                receipt_path: None,
-                note: format!("No eval pack found at {}", pack_path.display()),
-            });
-            continue;
-        }
         if !cached_baselines.contains_key(&pack_path) {
-            let items = load_eval_pack(&pack_path)?;
+            // A missing pack or a grader that fails preflight skips the bounty; it must never
+            // be scored as a model failure.
+            let items = match load_checked_pack(&registry.root, &pack_path) {
+                Ok(items) => items,
+                Err(err) => {
+                    outcomes.push(CrunchedBountyOutcome {
+                        bounty_id: bounty.id,
+                        kind: bounty.kind,
+                        domain: bounty.domain,
+                        title: bounty.title,
+                        status: "skipped".into(),
+                        baseline_acc: None,
+                        candidate_acc: None,
+                        delta_pp: None,
+                        tok_ratio: None,
+                        strategy_path: None,
+                        receipt_path: None,
+                        note: format!("Eval pack unavailable: {err}"),
+                    });
+                    continue;
+                }
+            };
             let base = run_baseline_arm(&registry.root, &client, &model, &items).await?;
             cached_baselines.insert(pack_path.clone(), (items, base));
         }
@@ -1333,9 +1464,15 @@ pub async fn run_bounty_crunch(
                     baseline,
                 )
                 .await?;
-                let inc_acc = if let Some(base_sid) = bounty.baseline_strategy.as_deref() {
-                    if let Some(bm) = registry.manifests.get(base_sid) {
-                        let bp = run_strategy_on_slice(
+                // Head-to-head parent: the incumbent Champion the bounty names, on the same items.
+                let parent_run = match bounty
+                    .baseline_strategy
+                    .as_deref()
+                    .and_then(|sid| registry.manifests.get(sid))
+                {
+                    Some(bm) => Some((
+                        bm.id.clone(),
+                        run_strategy_on_slice(
                             &registry.root,
                             registry,
                             client.clone(),
@@ -1344,15 +1481,15 @@ pub async fn run_bounty_crunch(
                             items,
                             baseline,
                         )
-                        .await?;
-                        bp.iter().filter(|p| p.candidate_ok).count() as f64 / bp.len().max(1) as f64
-                    } else {
-                        0.0
-                    }
-                } else {
-                    0.0
+                        .await?,
+                    )),
+                    None => None,
                 };
-                let receipt = build_receipt(
+                let inc_acc = parent_run
+                    .as_ref()
+                    .map(|(_, bp)| candidate_acc(bp))
+                    .unwrap_or(0.0);
+                let mut receipt = build_receipt(
                     cfg,
                     &model,
                     &cand,
@@ -1366,6 +1503,9 @@ pub async fn run_bounty_crunch(
                         inc_acc * 100.0
                     ),
                 );
+                if let Some((parent_id, bp)) = &parent_run {
+                    set_parent_comparator(&mut receipt, parent_id, bp);
+                }
                 let stats = compute_receipt_stats(&receipt, Some(&cand));
                 let spath = cfg.out_dir.join(format!("{}.yaml", cand.id));
                 let rpath = cfg.out_dir.join(format!(

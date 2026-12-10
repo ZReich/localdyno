@@ -1,21 +1,76 @@
 use crate::openai::ChatCompletionRequest;
 use axum::response::sse::{Event, KeepAlive, Sse};
-use axum::response::IntoResponse;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::Utc;
 use futures_util::stream;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::convert::Infallible;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 use tokio::net::TcpListener;
+
+/// Prompt marker: stream `FIRST_CHUNK` immediately, then `SECOND_CHUNK` after `DELAY_CHUNK_GAP`.
+pub const DELAY_CHUNK_MARKER: &str = "[DELAY_CHUNK_TEST]";
+pub const DELAY_CHUNK_GAP: Duration = Duration::from_millis(250);
+/// Prompt marker: stream `FIRST_CHUNK`, then stall for `HANG_CHUNK_GAP` (client-disconnect tests).
+pub const HANG_CHUNK_MARKER: &str = "[HANG_CHUNK_TEST]";
+pub const HANG_CHUNK_GAP: Duration = Duration::from_secs(30);
+/// Prompt marker: stream one `get_weather` tool call split across three `tool_calls` deltas.
+pub const TOOL_CALL_MARKER: &str = "[TOOL_CALL_TEST]";
+
+/// Stream lifecycle counters exposed at `GET /mock/stats` so tests can observe upstream cancellation.
+#[derive(Default)]
+struct MockStats {
+    completed_streams: AtomicUsize,
+    aborted_streams: AtomicUsize,
+}
+
+/// Counts a stream as completed if it was drained, aborted if the client dropped it first.
+struct StreamTracker {
+    stats: Arc<MockStats>,
+    finished: bool,
+}
+
+impl StreamTracker {
+    /// Marks the stream as fully drained, then drops the tracker.
+    fn finish(mut self) {
+        self.finished = true;
+    }
+}
+
+impl Drop for StreamTracker {
+    fn drop(&mut self) {
+        let counter = if self.finished {
+            &self.stats.completed_streams
+        } else {
+            &self.stats.aborted_streams
+        };
+        counter.fetch_add(1, Ordering::Relaxed);
+    }
+}
 
 /// Starts a deterministic, zero-GPU local mock OpenAI SSE server on `127.0.0.1:0`
 /// for `localdyno self-test`, CI verification, and offline strategy DAG debugging.
 pub async fn start_mock_openai_server(model_name: &str) -> anyhow::Result<SocketAddr> {
     let model = model_name.to_string();
+    let stats = Arc::new(MockStats::default());
     let app = Router::new()
+        .route(
+            "/mock/stats",
+            get({
+                let stats = stats.clone();
+                move || async move {
+                    Json(json!({
+                        "completed_streams": stats.completed_streams.load(Ordering::Relaxed),
+                        "aborted_streams": stats.aborted_streams.load(Ordering::Relaxed),
+                    }))
+                }
+            }),
+        )
         .route(
             "/v1/models",
             get({
@@ -34,7 +89,8 @@ pub async fn start_mock_openai_server(model_name: &str) -> anyhow::Result<Socket
                 let m = model.clone();
                 move |Json(req): Json<ChatCompletionRequest>| {
                     let m = m.clone();
-                    async move { handle_mock_chat(req, m).await }
+                    let stats = stats.clone();
+                    async move { handle_mock_chat(req, m, stats).await }
                 }
             }),
         );
@@ -47,7 +103,33 @@ pub async fn start_mock_openai_server(model_name: &str) -> anyhow::Result<Socket
     Ok(addr)
 }
 
-async fn handle_mock_chat(req: ChatCompletionRequest, model: String) -> impl IntoResponse {
+/// Sends each event after its own delay and records whether the client drained or dropped the stream.
+fn timed_sse(events: Vec<(Duration, Event)>, stats: Arc<MockStats>) -> Response {
+    let tracker = StreamTracker {
+        stats,
+        finished: false,
+    };
+    let body = stream::unfold(
+        (events.into_iter(), tracker),
+        |(mut pending, tracker)| async move {
+            let Some((delay, event)) = pending.next() else {
+                tracker.finish();
+                return None;
+            };
+            if !delay.is_zero() {
+                tokio::time::sleep(delay).await;
+            }
+            Some((Ok::<_, Infallible>(event), (pending, tracker)))
+        },
+    );
+    Sse::new(body).keep_alive(KeepAlive::default()).into_response()
+}
+
+async fn handle_mock_chat(
+    req: ChatCompletionRequest,
+    model: String,
+    stats: Arc<MockStats>,
+) -> Response {
     let sys_text: String = req
         .messages
         .iter()
@@ -180,43 +262,62 @@ async fn handle_mock_chat(req: ChatCompletionRequest, model: String) -> impl Int
 
     let now = Utc::now().timestamp();
     let id = format!("mock-cmpl-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0));
+    let chunk = |delta: Value, finish_reason: Option<&str>, usage: Option<Value>| {
+        let mut body = json!({
+            "id": id,
+            "object": "chat.completion.chunk",
+            "created": now,
+            "model": model,
+            "choices": [{ "index": 0, "delta": delta, "finish_reason": finish_reason }],
+        });
+        if let Some(u) = usage {
+            body["usage"] = u;
+        }
+        Event::default().data(body.to_string())
+    };
+    let usage = |p: u32, c: u32| json!({ "prompt_tokens": p, "completion_tokens": c, "total_tokens": p + c });
+    let at_once = Duration::ZERO;
 
-    let events: Vec<Result<Event, Infallible>> = vec![
-        Ok(Event::default().data(
-            json!({
-                "id": id,
-                "object": "chat.completion.chunk",
-                "created": now,
-                "model": model,
-                "choices": [{ "index": 0, "delta": { "role": "assistant", "reasoning_content": reasoning }, "finish_reason": null }]
-            })
-            .to_string(),
-        )),
-        Ok(Event::default().data(
-            json!({
-                "id": id,
-                "object": "chat.completion.chunk",
-                "created": now,
-                "model": model,
-                "choices": [{ "index": 0, "delta": { "content": content }, "finish_reason": null }]
-            })
-            .to_string(),
-        )),
-        Ok(Event::default().data(
-            json!({
-                "id": id,
-                "object": "chat.completion.chunk",
-                "created": now,
-                "model": model,
-                "choices": [{ "index": 0, "delta": {}, "finish_reason": "stop" }],
-                "usage": { "prompt_tokens": p_tok, "completion_tokens": c_tok, "total_tokens": p_tok + c_tok }
-            })
-            .to_string(),
-        )),
-        Ok(Event::default().data("[DONE]")),
-    ];
+    let mut events: Vec<(Duration, Event)> = if user_text.contains(TOOL_CALL_MARKER) {
+        let fragment = |function: Value| json!({ "tool_calls": [{ "index": 0, "function": function }] });
+        vec![
+            (
+                at_once,
+                chunk(
+                    json!({ "role": "assistant", "tool_calls": [{
+                        "index": 0, "id": "call_mock_1", "type": "function",
+                        "function": { "name": "get_weather", "arguments": "" }
+                    }] }),
+                    None,
+                    None,
+                ),
+            ),
+            (at_once, chunk(fragment(json!({ "arguments": "{\"city\":" })), None, None)),
+            (at_once, chunk(fragment(json!({ "arguments": "\"Austin\"}" })), None, None)),
+            (at_once, chunk(json!({}), Some("tool_calls"), Some(usage(50, 18)))),
+        ]
+    } else if user_text.contains(DELAY_CHUNK_MARKER) || user_text.contains(HANG_CHUNK_MARKER) {
+        let gap = if user_text.contains(HANG_CHUNK_MARKER) {
+            HANG_CHUNK_GAP
+        } else {
+            DELAY_CHUNK_GAP
+        };
+        vec![
+            (at_once, chunk(json!({ "role": "assistant", "content": "FIRST_CHUNK" }), None, None)),
+            (gap, chunk(json!({ "content": " SECOND_CHUNK" }), None, None)),
+            (at_once, chunk(json!({}), Some("stop"), Some(usage(20, 8)))),
+        ]
+    } else {
+        vec![
+            (
+                at_once,
+                chunk(json!({ "role": "assistant", "reasoning_content": reasoning }), None, None),
+            ),
+            (at_once, chunk(json!({ "content": content }), None, None)),
+            (at_once, chunk(json!({}), Some("stop"), Some(usage(p_tok, c_tok)))),
+        ]
+    };
+    events.push((at_once, Event::default().data("[DONE]")));
 
-    Sse::new(stream::iter(events))
-        .keep_alive(KeepAlive::default())
-        .into_response()
+    timed_sse(events, stats)
 }

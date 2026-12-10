@@ -69,6 +69,8 @@ localdyno serve \
 ```
 
 * **OpenAI-Compatible Endpoints:** `POST /v1/chat/completions` (both JSON & SSE `stream: true`), `GET /v1/models`
+* **True Incremental SSE:** Passthrough and single-call strategies forward upstream `content`, `reasoning_content`, and `tool_calls` deltas as they arrive, and a client disconnect cancels the upstream request. Judged / voted / stacked strategies buffer until a winner is selected (`x-dyno-stream: live | buffered`).
+* **Shareable Dyno Cards:** `GET /dyno/card/<strategy-id>` or `localdyno share <strategy-id | receipt.json> --out card.svg` renders a self-contained SVG scorecard (accuracy, signed delta, Wilson CI, McNemar p, paired flips, typed cost, replication status).
 * **Auto-Detected Hardware & Live Pairing Cockpit:** Open `http://127.0.0.1:8080/` in your browser! `localdyno serve` automatically detects local GPUs (`nvidia-smi` / host fallback), probes your upstream `/v1/models` to classify engine & `model_class` (`moe_500b_plus`, `moe_30b_a3b`, `dense_7b_32b`, `dual_rig_heterogeneous`), pairs each domain to its `O(1)` Champion DAG, lets you hot-swap overrides live (`POST /dyno/override`), fire live test prompts (`POST /dyno/test`), and watch real-time DAG node execution (`GET /dyno/events`, `GET /dyno/rig`, `GET /dyno/slots`).
 * **Zero-GPU Live Demo Mode:** Run `localdyno serve --upstream mock --bind 127.0.0.1:8080` to test live routing, `WILD-I2` escalation, and the Cockpit UI with zero GPU required.
 * **Per-Request Routing Controls:**

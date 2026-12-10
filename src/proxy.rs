@@ -1,30 +1,32 @@
 use crate::composer::compose_model_stack;
-use crate::dag::execute_strategy_dag_in_registry;
-use crate::lab::{run_bounty_crunch, CrunchReport, LabConfig};
+use crate::dag::{execute_strategy_dag_in_registry, streamable_terminal_node};
+use crate::lab::{run_bounty_crunch_targeted, CrunchReport, LabConfig};
 use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
-    UpstreamClient, Usage,
+    UpstreamClient,
+};
+use crate::proxy_stream::{
+    gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
+    record_strategy_run, stream_passthrough_live, stream_strategy_live, usage_of, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot, detect_local_hardware, HardwareProfile};
 use crate::schema::{
-    receipt_v1_json_schema, strategy_v1_json_schema, CallParams, ComputeTier, ModelClass,
-    TaskDomain,
+    receipt_v1_json_schema, strategy_v1_json_schema, ComputeTier, ModelClass, TaskDomain,
 };
+use crate::share::render_dyno_card;
+use crate::sse::{buffered_sse, ChunkMeta};
 use crate::sync::{audit_submission, sync_registry};
 use anyhow::Result;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
-use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::Utc;
-use futures_util::stream;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -112,6 +114,7 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/rig", get(rig_handler))
         .route("/dyno/stack", get(stack_handler))
         .route("/dyno/bounties", get(bounties_handler))
+        .route("/dyno/card/:id", get(dyno_card_handler))
         .route("/dyno/crunch", post(crunch_handler))
         .route("/dyno/sync", post(sync_handler))
         .route("/dyno/validate-upload", post(validate_upload_handler))
@@ -190,6 +193,28 @@ async fn stack_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     Json(stack)
 }
 
+/// `GET /dyno/card/:id` (optional `.svg` suffix): shareable SVG Dyno Card for a registered strategy.
+async fn dyno_card_handler(State(state): State<ProxyState>, Path(id): Path<String>) -> Response {
+    let id = id.strip_suffix(".svg").unwrap_or(&id);
+    let reg = state.registry.read().await;
+    match reg.hub.strategies.iter().find(|s| s.id == id) {
+        Some(summary) => (
+            StatusCode::OK,
+            [
+                (header::CONTENT_TYPE, "image/svg+xml; charset=utf-8"),
+                (header::CACHE_CONTROL, "no-cache"),
+            ],
+            render_dyno_card(summary, summary.receipts.first()),
+        )
+            .into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": format!("unknown strategy '{id}'") })),
+        )
+            .into_response(),
+    }
+}
+
 async fn bounties_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     let reg = state.registry.read().await;
     let last_crunch = state.last_crunch.read().await.clone();
@@ -204,6 +229,7 @@ async fn bounties_handler(State(state): State<ProxyState>) -> impl IntoResponse 
 #[derive(Debug, Deserialize, Default)]
 struct CrunchReq {
     domain: Option<String>,
+    bounty_id: Option<String>,
     max_jobs: Option<usize>,
     submitter_github: Option<String>,
 }
@@ -240,7 +266,15 @@ async fn crunch_handler(
     };
     let cancel = CancellationToken::new();
     *state.active_crunch_cancel.write().await = Some(cancel.clone());
-    let res = run_bounty_crunch(&reg, &cfg, dom.as_ref(), max_jobs, Some(cancel)).await;
+    let res = run_bounty_crunch_targeted(
+        &reg,
+        &cfg,
+        dom.as_ref(),
+        req.bounty_id.as_deref(),
+        max_jobs,
+        Some(cancel),
+    )
+    .await;
     *state.active_crunch_cancel.write().await = None;
     match res {
         Ok(rep) => {
@@ -685,28 +719,47 @@ async fn chat_completions_handler(
         (m, "default_passthrough".to_string())
     };
 
-    let prompt_preview = req
-        .messages
-        .iter()
-        .rev()
-        .find(|m| m.role == "user")
-        .map(|m| m.content_as_str().chars().take(140).collect::<String>())
-        .unwrap_or_default();
-    let domain_str = domain
-        .as_ref()
-        .map(|d| d.to_string())
-        .unwrap_or_else(|| "general".to_string());
-
-    let now = Utc::now().timestamp();
-    let req_id = format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0));
+    let ctx = RouteCtx {
+        meta: ChunkMeta {
+            id: format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
+            created: Utc::now().timestamp(),
+            // Same precedence the upstream call uses: a pinned upstream model wins over the request's.
+            model: state
+                .upstream
+                .primary
+                .model
+                .clone()
+                .unwrap_or_else(|| req.model.clone()),
+        },
+        domain: domain
+            .as_ref()
+            .map(|d| d.to_string())
+            .unwrap_or_else(|| "general".to_string()),
+        match_reason,
+        prompt_preview: req
+            .messages
+            .iter()
+            .rev()
+            .find(|m| m.role == "user")
+            .map(|m| m.content_as_str().chars().take(140).collect::<String>())
+            .unwrap_or_default(),
+    };
 
     match chosen_strategy {
         Some(manifest) => {
             state.metrics.strategy_routed.fetch_add(1, Ordering::Relaxed);
+            let frames = Arc::new(reg_snap.frames.clone());
+            let manifests = Arc::new(reg_snap.manifests.clone());
+            // A single terminal chat_call has nothing downstream that could retract its output,
+            // so its deltas go to the client as they arrive. Judged / voted / relayed strategies
+            // stay buffered until the winner is selected.
+            if want_stream && streamable_terminal_node(&manifest).is_some() {
+                return stream_strategy_live(state, manifest, frames, manifests, req, ctx).await;
+            }
             match execute_strategy_dag_in_registry(
                 &manifest,
-                Arc::new(reg_snap.frames.clone()),
-                Arc::new(reg_snap.manifests.clone()),
+                frames,
+                manifests,
                 state.upstream.clone(),
                 &req,
                 0,
@@ -714,94 +767,52 @@ async fn chat_completions_handler(
             .await
             {
                 Ok(res) => {
-                    if res.escalated {
-                        state
-                            .metrics
-                            .escalations_total
-                            .fetch_add(1, Ordering::Relaxed);
-                    }
-                    if res.branches_cancelled > 0 {
-                        state
-                            .metrics
-                            .cancelled_branches_total
-                            .fetch_add(res.branches_cancelled as u64, Ordering::Relaxed);
-                    }
-
-                    let seq = state.metrics.requests_total.load(Ordering::Relaxed);
-                    record_live_event(
-                        &state,
-                        LiveRouteEvent {
-                            seq,
-                            timestamp: Utc::now().to_rfc3339(),
-                            domain: domain_str.clone(),
-                            strategy_id: res.strategy_id.clone(),
-                            match_reason: match_reason.clone(),
-                            nodes_run: res
-                                .nodes
-                                .iter()
-                                .filter(|n| !n.skipped)
-                                .map(|n| format!("{}({})", n.op, n.node_id))
-                                .collect(),
-                            escalated: res.escalated,
-                            branches_cancelled: res.branches_cancelled,
-                            total_tokens: res.total_completion_tokens,
-                            wall_ms: res.wall_ms,
-                            prompt_preview: prompt_preview.clone(),
-                            answer_preview: res.content.chars().take(90).collect(),
-                        },
-                    )
-                    .await;
-
+                    record_strategy_run(&state, &ctx, &res).await;
                     let trace_val = if include_trace {
                         serde_json::to_value(&res).ok()
                     } else {
                         None
                     };
-
-                    if want_stream {
-                        return sse_completion_response(
-                            req_id,
-                            now,
-                            res.model_used,
-                            res.content,
-                            res.reasoning,
-                            res.finish_reason,
-                            &res.strategy_id,
-                            res.total_completion_tokens,
-                            res.escalated,
-                            res.branches_cancelled,
-                            res.wall_ms,
-                        );
-                    }
-
-                    let body = ChatCompletionResponse {
-                        id: req_id,
-                        object: "chat.completion".into(),
-                        created: now,
+                    let meta = ChunkMeta {
                         model: res.model_used,
-                        choices: vec![ResponseChoice {
-                            index: 0,
-                            message: ResponseMessage {
-                                role: "assistant".into(),
-                                content: Some(res.content),
-                                reasoning_content: if res.reasoning.is_empty() {
-                                    None
-                                } else {
-                                    Some(res.reasoning)
-                                },
-                                tool_calls: res.tool_calls,
-                            },
-                            finish_reason: Some(res.finish_reason),
-                        }],
-                        usage: Usage {
-                            prompt_tokens: res.total_prompt_tokens,
-                            completion_tokens: res.total_completion_tokens,
-                            total_tokens: res.total_prompt_tokens + res.total_completion_tokens,
-                        },
-                        localdyno_trace: trace_val,
+                        ..ctx.meta
                     };
-
-                    let mut resp = Json(body).into_response();
+                    let mut resp = if want_stream {
+                        mark_stream_mode(
+                            buffered_sse(
+                                &meta,
+                                res.content,
+                                res.reasoning,
+                                res.tool_calls.as_ref(),
+                                &res.finish_reason,
+                            ),
+                            "buffered",
+                        )
+                    } else {
+                        Json(ChatCompletionResponse {
+                            id: meta.id,
+                            object: "chat.completion".into(),
+                            created: meta.created,
+                            model: meta.model,
+                            choices: vec![ResponseChoice {
+                                index: 0,
+                                message: ResponseMessage {
+                                    role: "assistant".into(),
+                                    content: Some(res.content),
+                                    reasoning_content: if res.reasoning.is_empty() {
+                                        None
+                                    } else {
+                                        Some(res.reasoning)
+                                    },
+                                    tool_calls: res.tool_calls,
+                                },
+                                finish_reason: Some(res.finish_reason),
+                            }],
+                            usage: usage_of(res.total_prompt_tokens, res.total_completion_tokens),
+                            localdyno_trace: trace_val,
+                        })
+                        .into_response()
+                    };
                     attach_dyno_headers(
                         resp.headers_mut(),
                         &res.strategy_id,
@@ -812,11 +823,7 @@ async fn chat_completions_handler(
                     );
                     resp
                 }
-                Err(err) => (
-                    StatusCode::BAD_GATEWAY,
-                    Json(json!({ "error": { "message": err.to_string(), "type": "dyno_dag_error" } })),
-                )
-                    .into_response(),
+                Err(err) => gateway_error(&err.to_string(), "dyno_dag_error"),
             }
         }
         None => {
@@ -824,20 +831,16 @@ async fn chat_completions_handler(
                 .metrics
                 .passthrough_total
                 .fetch_add(1, Ordering::Relaxed);
-            let params = CallParams {
-                reasoning_effort: req.reasoning_effort.clone(),
-                temperature: req.temperature,
-                top_p: req.top_p,
-                max_tokens: req.max_tokens,
-                seed: req.seed,
-            };
+            if want_stream {
+                return stream_passthrough_live(state, req, ctx).await;
+            }
             match state
                 .upstream
                 .call_chat(
                     false,
                     Some(&req.model),
                     req.messages.clone(),
-                    &params,
+                    &passthrough_params(&req),
                     req.tools.as_ref(),
                     req.tool_choice.as_ref(),
                     None,
@@ -846,44 +849,11 @@ async fn chat_completions_handler(
                 .await
             {
                 Ok(out) => {
-                    let seq = state.metrics.requests_total.load(Ordering::Relaxed);
-                    record_live_event(
-                        &state,
-                        LiveRouteEvent {
-                            seq,
-                            timestamp: Utc::now().to_rfc3339(),
-                            domain: domain_str.clone(),
-                            strategy_id: "passthrough".into(),
-                            match_reason: match_reason.clone(),
-                            nodes_run: vec!["passthrough".into()],
-                            escalated: false,
-                            branches_cancelled: 0,
-                            total_tokens: out.completion_tokens,
-                            wall_ms: out.wall_ms,
-                            prompt_preview: prompt_preview.clone(),
-                            answer_preview: out.content.chars().take(90).collect(),
-                        },
-                    )
-                    .await;
-                    if want_stream {
-                        return sse_completion_response(
-                            req_id,
-                            now,
-                            out.model_used,
-                            out.content,
-                            out.reasoning,
-                            out.finish_reason,
-                            "passthrough",
-                            out.completion_tokens,
-                            false,
-                            0,
-                            out.wall_ms,
-                        );
-                    }
+                    record_passthrough_run(&state, &ctx, &out).await;
                     let body = ChatCompletionResponse {
-                        id: req_id,
+                        id: ctx.meta.id,
                         object: "chat.completion".into(),
-                        created: now,
+                        created: ctx.meta.created,
                         model: out.model_used,
                         choices: vec![ResponseChoice {
                             index: 0,
@@ -899,11 +869,7 @@ async fn chat_completions_handler(
                             },
                             finish_reason: Some(out.finish_reason),
                         }],
-                        usage: Usage {
-                            prompt_tokens: out.prompt_tokens,
-                            completion_tokens: out.completion_tokens,
-                            total_tokens: out.prompt_tokens + out.completion_tokens,
-                        },
+                        usage: usage_of(out.prompt_tokens, out.completion_tokens),
                         localdyno_trace: None,
                     };
                     let mut resp = Json(body).into_response();
@@ -917,79 +883,18 @@ async fn chat_completions_handler(
                     );
                     resp
                 }
-                Err(err) => (
-                    StatusCode::BAD_GATEWAY,
-                    Json(json!({ "error": { "message": err.to_string(), "type": "upstream_error" } })),
-                )
-                    .into_response(),
+                Err(err) => gateway_error(&err.to_string(), "upstream_error"),
             }
         }
     }
 }
 
-async fn record_live_event(state: &ProxyState, ev: LiveRouteEvent) {
+pub(crate) async fn record_live_event(state: &ProxyState, ev: LiveRouteEvent) {
     let mut ring = state.events.write().await;
     if ring.len() >= 50 {
         ring.pop_back();
     }
     ring.push_front(ev);
-}
-
-#[allow(clippy::too_many_arguments)]
-fn sse_completion_response(
-    req_id: String,
-    created: i64,
-    model: String,
-    content: String,
-    reasoning: String,
-    finish_reason: String,
-    strategy_id: &str,
-    tokens: u32,
-    escalated: bool,
-    cancelled: usize,
-    wall_ms: u64,
-) -> Response {
-    let mut events: Vec<Result<Event, Infallible>> = Vec::new();
-    if !reasoning.is_empty() {
-        let chunk = json!({
-            "id": req_id,
-            "object": "chat.completion.chunk",
-            "created": created,
-            "model": model,
-            "choices": [{ "index": 0, "delta": { "role": "assistant", "reasoning_content": reasoning }, "finish_reason": null }]
-        });
-        events.push(Ok(Event::default().data(chunk.to_string())));
-    }
-    let content_chunk = json!({
-        "id": req_id,
-        "object": "chat.completion.chunk",
-        "created": created,
-        "model": model,
-        "choices": [{ "index": 0, "delta": { "role": "assistant", "content": content }, "finish_reason": null }]
-    });
-    events.push(Ok(Event::default().data(content_chunk.to_string())));
-    let end_chunk = json!({
-        "id": req_id,
-        "object": "chat.completion.chunk",
-        "created": created,
-        "model": model,
-        "choices": [{ "index": 0, "delta": {}, "finish_reason": finish_reason }]
-    });
-    events.push(Ok(Event::default().data(end_chunk.to_string())));
-    events.push(Ok(Event::default().data("[DONE]")));
-
-    let mut resp = Sse::new(stream::iter(events))
-        .keep_alive(KeepAlive::default())
-        .into_response();
-    attach_dyno_headers(
-        resp.headers_mut(),
-        strategy_id,
-        tokens,
-        escalated,
-        cancelled,
-        wall_ms,
-    );
-    resp
 }
 
 fn attach_dyno_headers(

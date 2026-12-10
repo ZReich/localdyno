@@ -43,7 +43,7 @@ localdyno lab zombie-sweep \
   --out-dir local_runs/zombies
 ```
 
-Any combination that beats the baseline through both the Stage-1 pilot funnel and Stage-2 full confirmation emits a ready-to-PR composite `strategy.yaml` (with `lineage.is_zombie_synergy: true`) and its paired `receipt.json`.
+Any combination that survives the Stage-1 pilot funnel and then beats the baseline on the Stage-2 **disjoint held-out items** (the receipt carries only those items plus `sweep_trials_count`; a pack with no held-out items yields a `provisional` receipt that cannot dethrone a confirmed Champion) emits a ready-to-PR composite `strategy.yaml` (with `lineage.is_zombie_synergy: true`) and its paired `receipt.json`.
 
 ## 4. Non-Negotiable Scientific & Privacy Gates (Enforced Automatically in CI)
 

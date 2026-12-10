@@ -459,7 +459,10 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                         "receipt_path": d.receipt_path,
                         "delta_pp": d.delta_pp,
                         "mcnemar_p": d.mcnemar_p,
-                        "tok_ratio": d.tok_ratio
+                        "tok_ratio": d.tok_ratio,
+                        "provisional": d.provisional,
+                        "sweep_trials_count": d.sweep_trials_count,
+                        "multiplicity_adjusted_p": d.multiplicity_adjusted_p
                     })
                 })
                 .collect();

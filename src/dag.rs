@@ -1,4 +1,6 @@
-use crate::openai::{CallOutcome, ChatCompletionRequest, ChatMessage, StreamWatchConfig, UpstreamClient};
+use crate::openai::{
+    CallOutcome, ChatCompletionRequest, ChatMessage, DeltaSink, StreamWatchConfig, UpstreamClient,
+};
 use crate::schema::{
     CallParams, ComputeTier, ContributorRef, ContributorRole, ControlRequirements, DagNode, DagOp,
     DagSpec, ExtractorKind, ExtractorSpec, FrameCatalog, JudgeTrigger, Layer, ModelClass,
@@ -80,6 +82,8 @@ struct ExecEnv {
     traces: Arc<Mutex<Vec<NodeTrace>>>,
     escalated: Arc<Mutex<bool>>,
     cancelled_branches: Arc<Mutex<usize>>,
+    /// `(node id, sink)`: the one terminal `chat_call` whose upstream deltas are forwarded live.
+    live_stream: Option<(String, DeltaSink)>,
 }
 
 /// Executes a strictly declarative StrategyManifest DAG against the configured upstream(s).
@@ -111,6 +115,61 @@ pub async fn execute_strategy_dag_in_registry(
     req: &ChatCompletionRequest,
     depth: usize,
 ) -> Result<DagExecutionResult> {
+    run_dag(
+        manifest,
+        frames,
+        manifests,
+        client,
+        req,
+        depth,
+        None,
+        CancellationToken::new(),
+    )
+    .await
+}
+
+/// The node whose upstream deltas are safe to forward live: the DAG output must resolve, through
+/// `select` hops only, to a single `chat_call`. Any judge / vote / verify / relay / watch downstream
+/// could still retract the answer, so those strategies stay buffered until a winner exists.
+pub fn streamable_terminal_node(manifest: &StrategyManifest) -> Option<String> {
+    let dag = manifest.dag.as_ref()?;
+    let mut node_id = dag.output.as_str();
+    for _ in 0..=dag.nodes.len() {
+        match &dag.nodes.iter().find(|n| n.id == node_id)?.op {
+            DagOp::ChatCall { .. } => return Some(node_id.to_string()),
+            DagOp::Select { source } => node_id = source,
+            _ => return None,
+        }
+    }
+    None
+}
+
+/// Executes a strategy whose `streamable_terminal_node` exists, forwarding that call's deltas to `sink`
+/// as they arrive. Cancelling `cancel` (downstream client gone) aborts the upstream request.
+pub async fn execute_strategy_dag_streaming(
+    manifest: &StrategyManifest,
+    frames: Arc<FrameCatalog>,
+    manifests: Arc<BTreeMap<String, StrategyManifest>>,
+    client: Arc<UpstreamClient>,
+    req: &ChatCompletionRequest,
+    sink: DeltaSink,
+    cancel: CancellationToken,
+) -> Result<DagExecutionResult> {
+    let live_stream = streamable_terminal_node(manifest).map(|node_id| (node_id, sink));
+    run_dag(manifest, frames, manifests, client, req, 0, live_stream, cancel).await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn run_dag(
+    manifest: &StrategyManifest,
+    frames: Arc<FrameCatalog>,
+    manifests: Arc<BTreeMap<String, StrategyManifest>>,
+    client: Arc<UpstreamClient>,
+    req: &ChatCompletionRequest,
+    depth: usize,
+    live_stream: Option<(String, DeltaSink)>,
+    root_cancel: CancellationToken,
+) -> Result<DagExecutionResult> {
     if depth > MAX_STACK_DEPTH {
         return Err(anyhow!(
             "strategy '{}' exceeded maximum composition depth ({MAX_STACK_DEPTH})",
@@ -138,10 +197,10 @@ pub async fn execute_strategy_dag_in_registry(
         traces: Arc::new(Mutex::new(Vec::new())),
         escalated: Arc::new(Mutex::new(false)),
         cancelled_branches: Arc::new(Mutex::new(0)),
+        live_stream,
     };
 
     let t0 = Instant::now();
-    let root_cancel = CancellationToken::new();
     let out = eval_node(&env, &dag.output, root_cancel).await?;
 
     let traces = env.traces.lock().await.clone();
@@ -744,9 +803,14 @@ async fn run_chat_call(
     }
 
     let merged = merge_params(&env.req, params);
+    let sink = env
+        .live_stream
+        .as_ref()
+        .filter(|(id, _)| id == node_id && watch.is_none())
+        .map(|(_, tx)| tx);
     let outcome = env
         .client
-        .call_chat(
+        .call_chat_streaming(
             matches!(upstream, UpstreamSlot::Secondary),
             Some(&env.req.model),
             msgs,
@@ -755,6 +819,7 @@ async fn run_chat_call(
             env.req.tool_choice.as_ref(),
             watch,
             cancel,
+            sink,
         )
         .await?;
 
@@ -1388,5 +1453,46 @@ mod tests {
             extract_mcq("Eliminating A, C, D leaves ANSWER: B"),
             Some("B".into())
         );
+    }
+
+    fn manifest_with_dag(dag_yaml: &str) -> StrategyManifest {
+        let mut m = synthesize_adhoc_stack_manifest(
+            &["a".to_string(), "b".to_string()],
+            &BTreeMap::from([("a".to_string(), leaf()), ("b".to_string(), leaf())]),
+            StackMode::SequentialRefine,
+        )
+        .unwrap();
+        m.dag = Some(serde_yaml::from_str(dag_yaml).unwrap());
+        m
+    }
+
+    fn leaf() -> StrategyManifest {
+        serde_yaml::from_str(
+            "id: leaf\nversion: 1.0.0\ntitle: t\nplain_summary: p\nengineer_summary: e\nslot: {layer: proxy_dag, model_class: universal, task_domain: general, compute_tier: single_low}\nauthors: [{name: n, github: g}]\ndag: {output: solo, nodes: [{id: solo, op: chat_call}]}\n",
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn only_single_terminal_chat_calls_are_streamable() {
+        // One terminal call, directly or behind `select` hops: safe to stream live.
+        assert_eq!(streamable_terminal_node(&leaf()), Some("solo".into()));
+        let via_select = manifest_with_dag(
+            "output: pick\nnodes:\n  - {id: solo, op: chat_call}\n  - {id: pick, op: select, source: solo}\n",
+        );
+        assert_eq!(streamable_terminal_node(&via_select), Some("solo".into()));
+
+        // Anything that can still retract the answer must stay buffered.
+        for dag in [
+            "output: judge\nnodes:\n  - {id: a, op: chat_call}\n  - {id: b, op: chat_call}\n  - {id: judge, op: blind_judge, candidates: [a, b], fallback: a}\n",
+            "output: fan\nnodes:\n  - {id: a, op: chat_call}\n  - {id: fan, op: parallel, branches: [a]}\n",
+            "output: relay\nnodes:\n  - {id: a, op: chat_call}\n  - {id: relay, op: detox_relay, input: a}\n",
+            "output: watch\nnodes:\n  - {id: a, op: chat_call}\n  - {id: watch, op: stream_watch, source: a, on_exceed: a}\n",
+            "output: verify\nnodes:\n  - {id: a, op: chat_call}\n  - {id: verify, op: same_ctx_verify, input: a}\n",
+            "output: stacked\nnodes:\n  - {id: stacked, op: stack, strategies: [a, b]}\n",
+            "output: loop_a\nnodes:\n  - {id: loop_a, op: select, source: loop_b}\n  - {id: loop_b, op: select, source: loop_a}\n",
+        ] {
+            assert_eq!(streamable_terminal_node(&manifest_with_dag(dag)), None, "{dag}");
+        }
     }
 }

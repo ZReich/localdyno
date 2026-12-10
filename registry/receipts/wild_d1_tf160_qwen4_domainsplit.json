@@ -1956,6 +1956,17 @@
       "candidate_ms": 70710
     }
   ],
+  "measurements": [
+    {
+      "kind": "throughput_tok_s",
+      "unit": "tok/s",
+      "label": "Speculative decode throughput",
+      "baseline": 124.3,
+      "candidate": 133.6,
+      "lower_is_better": false,
+      "workload": "speculative decode, aggregate tok/s"
+    }
+  ],
   "notes": "Zero-FLOP static BF16 L8..L34 shared_expert.down_proj *= 1.35: GPQA-100 67% -> 71% (+5/-1, +4.0pp) AND +7.5% faster speculative decode (124.3 -> 133.6 agg tok/s), but AIME-60 dipped 41/60 -> 38/60 (-5.0pp). Honest cross-domain split!",
   "source_artifact": "wild_w6_stock.json + wild_w6_wild_d1.json",
   "summary_override": {

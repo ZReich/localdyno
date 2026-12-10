@@ -506,6 +506,16 @@ pub struct PairedItem {
     pub baseline_ms: u64,
     #[serde(default)]
     pub candidate_ms: u64,
+    /// True when the grader itself could not run for either arm (missing interpreter, broken sandbox helper).
+    /// Such items stay in the denominator but never count as a model pass, fail, or flip.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub infra_error: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub infra_error_detail: Option<String>,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 fn default_domain() -> String {
@@ -523,6 +533,32 @@ impl Default for VerificationLevel {
     fn default() -> Self {
         VerificationLevel::ItemVerified
     }
+}
+
+/// Canonical `(kind, unit)` pairs accepted for `TypedMeasurement`.
+pub const MEASUREMENT_KINDS: [(&str, &str); 6] = [
+    ("kv_bitwidth_bpw", "bpw"),
+    ("weight_bitwidth_bpw", "bpw"),
+    ("kl_divergence", "kld"),
+    ("throughput_tok_s", "tok/s"),
+    ("ttft_ms", "ms"),
+    ("speedup_pct", "%"),
+];
+
+/// A physical measurement with an explicit unit, so bit-widths, KL divergence, and throughput
+/// never get smuggled into token-count fields.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TypedMeasurement {
+    /// One of `MEASUREMENT_KINDS` (e.g. `kv_bitwidth_bpw`, `kl_divergence`, `throughput_tok_s`).
+    pub kind: String,
+    /// Unit matching `kind` (`bpw` | `kld` | `tok/s` | `ms` | `%`).
+    pub unit: String,
+    pub label: String,
+    pub baseline: f64,
+    pub candidate: f64,
+    pub lower_is_better: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workload: Option<String>,
 }
 
 /// Optional fallback metrics strictly for imported historical receipts whose raw per-item logs
@@ -567,6 +603,24 @@ pub struct Receipt {
     pub items: Vec<PairedItem>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary_override: Option<SummaryMetrics>,
+    /// Typed physical measurements (bit-widths, KL divergence, throughput) with explicit units.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub measurements: Vec<TypedMeasurement>,
+    /// True when the receipt reuses its sweep-selection (pilot) items, so it cannot dethrone a confirmed Champion.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub provisional: bool,
+    /// Number of candidates the sweep tried before selecting this one (multiplicity family size).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sweep_trials_count: Option<usize>,
+    /// Immediate parent strategy this candidate was compared against on the exact same items (e.g. stack `S1`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_comparator: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_acc: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_delta_pp: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_tok_ratio: Option<f64>,
     #[serde(default)]
     pub notes: String,
     #[serde(default)]
@@ -651,6 +705,24 @@ pub struct ComputedReceiptStats {
     pub domain_breakdown: Vec<DomainStat>,
     pub verdict: Verdict,
     pub tok_s_delta_pct: Option<f64>,
+    /// Unit of `tok_ratio`: `tok` (completion tokens) or `bpw` (bit-width ratio from a typed measurement
+    /// when the receipt carries no token counts).
+    #[serde(default = "default_cost_unit")]
+    pub cost_unit: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub measurements: Vec<TypedMeasurement>,
+    /// Items whose grader could not run. They stay in `n_items` and force the verdict to `inconclusive`.
+    #[serde(default)]
+    pub infra_error_count: usize,
+    #[serde(default)]
+    pub provisional: bool,
+    /// Bonferroni upper bound `min(1, mcnemar_p * sweep_trials_count)` when the receipt came from a sweep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub multiplicity_adjusted_p: Option<f64>,
+}
+
+fn default_cost_unit() -> String {
+    "tok".to_string()
 }
 
 /// Prompt frame registry (`prompts/frames.yaml`).
@@ -854,10 +926,35 @@ pub fn receipt_v1_json_schema() -> serde_json::Value {
                         "baseline_trunc": { "type": "boolean" },
                         "candidate_trunc": { "type": "boolean" },
                         "baseline_ms": { "type": "integer" },
-                        "candidate_ms": { "type": "integer" }
+                        "candidate_ms": { "type": "integer" },
+                        "infra_error": { "type": "boolean", "description": "Grader could not run for this item (setup error, not a model failure)." },
+                        "infra_error_detail": { "type": "string" }
                     }
                 }
             },
+            "measurements": {
+                "type": "array",
+                "description": "Typed physical measurements. Never store bit-widths, KL, or throughput in token fields.",
+                "items": {
+                    "type": "object",
+                    "required": ["kind", "unit", "label", "baseline", "candidate", "lower_is_better"],
+                    "properties": {
+                        "kind": { "enum": MEASUREMENT_KINDS.iter().map(|(k, _)| *k).collect::<Vec<_>>() },
+                        "unit": { "enum": ["bpw", "kld", "tok/s", "ms", "%"] },
+                        "label": { "type": "string" },
+                        "baseline": { "type": "number" },
+                        "candidate": { "type": "number" },
+                        "lower_is_better": { "type": "boolean" },
+                        "workload": { "type": "string" }
+                    }
+                }
+            },
+            "provisional": { "type": "boolean", "description": "Receipt reuses sweep-selection items; cannot dethrone a confirmed Champion." },
+            "sweep_trials_count": { "type": "integer", "description": "Candidates tried by the sweep that selected this one." },
+            "parent_comparator": { "type": "string", "description": "Immediate parent strategy compared on the same items." },
+            "parent_acc": { "type": "number" },
+            "parent_delta_pp": { "type": "number" },
+            "parent_tok_ratio": { "type": "number" },
             "notes": { "type": "string" }
         }
     })

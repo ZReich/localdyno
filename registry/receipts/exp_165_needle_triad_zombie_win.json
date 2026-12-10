@@ -41,9 +41,29 @@
     "candidate_correct": 20,
     "n01_improved": 1,
     "n10_regressed": 0,
-    "avg_baseline_tok": 2.0,
-    "avg_candidate_tok": 1.75
+    "avg_baseline_tok": 0.0,
+    "avg_candidate_tok": 0.0
   },
-  "notes": "Verified Kill+Kill Zombie Synergy: partitioning EXP-134 (Kill) sharpening strictly to top-50% LOHQ retrieval heads and EXP-132 (Kill) V-Norm demotion strictly to bottom-50% diffuse heads beat uniform 2.00b KV (KL 0.001789 vs 0.001819, 100% vs 95% Needle) at 1.75 bpw!",
+  "measurements": [
+    {
+      "kind": "kv_bitwidth_bpw",
+      "unit": "bpw",
+      "label": "KV cache bit-width",
+      "baseline": 2.0,
+      "candidate": 1.75,
+      "lower_is_better": true,
+      "workload": "inkling2_needle_kv_eval"
+    },
+    {
+      "kind": "kl_divergence",
+      "unit": "kld",
+      "label": "KL divergence",
+      "baseline": 0.001819,
+      "candidate": 0.001789,
+      "lower_is_better": true,
+      "workload": "inkling2_needle_kv_eval"
+    }
+  ],
+  "notes": "Verified Kill+Kill Zombie Synergy: partitioning EXP-134 (Kill) sharpening strictly to top-50% LOHQ retrieval heads and EXP-132 (Kill) V-Norm demotion strictly to bottom-50% diffuse heads beat uniform 2.00b KV (KL 0.001789 vs 0.001819, 100% vs 95% Needle) at 1.75 bpw! Cost representation: this receipt has no token counts, so the token fields are 0.0 and the cost lives in typed measurements (kv_bitwidth_bpw 2.0 -> 1.75); LocalDyno reports cost_unit bpw with ratio 0.875.",
   "source_artifact": "ZReich/local-ai-lab:results/wave11_zombie15.json"
 }

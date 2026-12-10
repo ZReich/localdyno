@@ -5,12 +5,16 @@ use localdyno::lab::{
     run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig,
 };
 use localdyno::mcp::{handle_mcp_request, run_mcp_stdio};
-use localdyno::mock_server::start_mock_openai_server;
+use localdyno::mock_server::{
+    start_mock_openai_server, DELAY_CHUNK_GAP, DELAY_CHUNK_MARKER, TOOL_CALL_MARKER,
+};
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
 use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyState};
 use localdyno::registry::{validate_and_load, write_hub_index};
 use localdyno::rig::{build_rig_snapshot, detect_local_hardware};
 use localdyno::schema::{ComputeTier, TaskDomain};
+use localdyno::share::{card_for_target, signed_delta};
+use localdyno::sse::{probe_sse_timing, tool_calls_from_sse};
 use localdyno::sync::{
     execute_batch_dir_submit, execute_cli_submit, run_pr_gatekeeper_check, sync_registry,
 };
@@ -20,7 +24,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tracing_subscriber::EnvFilter;
@@ -161,6 +165,15 @@ enum Commands {
 
     /// Print the O(1) 4-Axis King-of-the-Hill Champion dispatch table
     Slots,
+
+    /// Export a shareable SVG Dyno Card for a strategy ID or a receipt JSON file
+    Share {
+        /// Registered strategy ID, or a path to a receipt.json for that strategy
+        target: String,
+        /// Write the SVG to this path (omit to print it to stdout)
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
 
     /// Auto-Lab runner: reproduce Champions or hunt Kill+Kill Zombie Synergies on your local model
     Lab {
@@ -482,6 +495,34 @@ async fn main() -> Result<()> {
                         s.slot_id, champ, acc, delta, tok
                     );
                 }
+            }
+        }
+
+        Commands::Share { target, out } => {
+            let (loaded, report) = validate_and_load(&cli.registry)?;
+            if !report.is_ok() {
+                return Err(anyhow!("registry has {} validation errors", report.errors.len()));
+            }
+            let (strategy_id, svg) = card_for_target(&loaded, &target)?;
+            if let Some(path) = &out {
+                if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    fs::create_dir_all(parent)?;
+                }
+                fs::write(path, &svg)?;
+            }
+            if json_out {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "strategy_id": strategy_id,
+                        "svg_path": out,
+                        "svg": svg,
+                    }))?
+                );
+            } else if let Some(path) = &out {
+                println!("Wrote Dyno Card for {strategy_id} -> {}", path.display());
+            } else {
+                print!("{svg}");
             }
         }
 
@@ -942,6 +983,9 @@ async fn main() -> Result<()> {
                                 "delta_pp": d.delta_pp,
                                 "mcnemar_p": d.mcnemar_p,
                                 "tok_ratio": d.tok_ratio,
+                                "provisional": d.provisional,
+                                "sweep_trials_count": d.sweep_trials_count,
+                                "multiplicity_adjusted_p": d.multiplicity_adjusted_p,
                                 "strategy_path": d.strategy_path,
                                 "receipt_path": d.receipt_path,
                             })
@@ -968,7 +1012,8 @@ async fn main() -> Result<()> {
                     );
                     for d in report.discoveries {
                         println!(
-                            "  ZOMBIE WIN: {} ({} + {} via {}) -> {:5.1}% vs {:5.1}% ({:+5.1}pp, p={:.4}, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
+                            "  ZOMBIE WIN{}: {} ({} + {} via {}) -> {:5.1}% vs {:5.1}% ({:+5.1}pp, p={:.4}, sweep-adjusted p<={:.4} over {} trials, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
+                            if d.provisional { " [PROVISIONAL: no held-out items]" } else { " (held-out confirmed)" },
                             d.strategy_id,
                             d.parent_a,
                             d.parent_b,
@@ -977,6 +1022,8 @@ async fn main() -> Result<()> {
                             d.baseline_acc * 100.0,
                             d.delta_pp,
                             d.mcnemar_p,
+                            d.multiplicity_adjusted_p.unwrap_or(d.mcnemar_p),
+                            d.sweep_trials_count,
                             d.tok_ratio,
                             d.strategy_path.display(),
                             d.receipt_path.display()
@@ -1045,10 +1092,13 @@ async fn main() -> Result<()> {
                     );
                     for d in rep.discoveries {
                         println!(
-                            "  STACK WIN: {} [{}] -> {:.1}% ({:+.1}pp vs incumbent, {:+.1}pp vs baseline, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
+                            "  STACK WIN{}: {} [{}] -> {:.1}% ({:+.1}pp vs parent {}, {:+.1}pp vs incumbent, {:+.1}pp vs baseline, {:.2}x tok)\n    Strategy: {}\n    Receipt:  {}",
+                            if d.provisional { " [PROVISIONAL: no held-out items]" } else { " (held-out confirmed)" },
                             d.strategy_id,
                             d.stacked_ids.join(" + "),
                             d.candidate_acc * 100.0,
+                            d.delta_vs_parent_pp,
+                            d.parent_id,
                             d.delta_vs_incumbent_pp,
                             d.delta_vs_baseline_pp,
                             d.tok_ratio,
@@ -1492,12 +1542,128 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         }))
         .send()
         .await?;
+    let r_sse_mode = r_sse
+        .headers()
+        .get("x-dyno-stream")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
     let sse_text = r_sse.text().await?;
     if !sse_text.contains("ANSWER: A") || !sse_text.contains("[DONE]") {
         return Err(anyhow!("SSE streaming WILD-J2 check failed: {sse_text}"));
     }
+    if r_sse_mode != "buffered" {
+        return Err(anyhow!("judged WILD-J2 stream must stay buffered, got x-dyno-stream='{r_sse_mode}'"));
+    }
+
+    // 3e. Verify TRUE incremental SSE: passthrough and a single-call terminal strategy must deliver
+    // chunk 1 before the upstream has even sent chunk 2.
+    let mut stream_timings = Vec::new();
+    for (route, header, value) in [
+        ("passthrough", "x-dyno-bypass", "1"),
+        ("single-call strategy", "x-dyno-strategy", "wild-k1-mistake-playbook-kill"),
+    ] {
+        let started = Instant::now();
+        let resp = http
+            .post(format!("http://{proxy_addr}/v1/chat/completions"))
+            .header(header, value)
+            .json(&serde_json::json!({
+                "model": "Mock-Local-35B",
+                "stream": true,
+                "messages": [{"role":"user","content": format!("{DELAY_CHUNK_MARKER} stream two chunks")}]
+            }))
+            .send()
+            .await?;
+        let mode = resp
+            .headers()
+            .get("x-dyno-stream")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let timing = probe_sse_timing(resp, started, "FIRST_CHUNK", "SECOND_CHUNK").await?;
+        if mode != "live"
+            || timing.first_marker >= Duration::from_millis(180)
+            || timing.total < DELAY_CHUNK_GAP - Duration::from_millis(10)
+        {
+            return Err(anyhow!(
+                "{route} SSE was not incremental (mode={mode}, first chunk {:?}, total {:?})",
+                timing.first_marker,
+                timing.total
+            ));
+        }
+        stream_timings.push(format!(
+            "{route} chunk1 {}ms / done {}ms",
+            timing.first_marker.as_millis(),
+            timing.total.as_millis()
+        ));
+    }
+
+    // 3f. Verify tool_calls deltas survive both the live and the buffered SSE paths.
+    for (route, header, value) in [
+        ("live passthrough", "x-dyno-bypass", "1"),
+        ("buffered strategy", "x-dyno-strategy", "wild-g1-same-ctx-check"),
+    ] {
+        let body = http
+            .post(format!("http://{proxy_addr}/v1/chat/completions"))
+            .header(header, value)
+            .json(&serde_json::json!({
+                "model": "Mock-Local-35B",
+                "stream": true,
+                "messages": [{"role":"user","content": format!("{TOOL_CALL_MARKER} look up the weather")}]
+            }))
+            .send()
+            .await?
+            .text()
+            .await?;
+        let calls = tool_calls_from_sse(&body);
+        if calls.len() != 1
+            || calls[0]["function"]["name"] != "get_weather"
+            || calls[0]["function"]["arguments"] != "{\"city\":\"Austin\"}"
+        {
+            return Err(anyhow!("{route} SSE lost tool_calls: {body}"));
+        }
+    }
+
+    // 3g. Verify the shareable SVG Dyno Card endpoint.
+    let a6 = loaded
+        .hub
+        .strategies
+        .iter()
+        .find(|s| s.id == "wild-a6-ortho-triad")
+        .ok_or_else(|| anyhow!("wild-a6-ortho-triad missing from registry"))?;
+    let a6_delta = signed_delta(a6.best_delta_pp.unwrap_or(0.0));
+    let card_resp = http
+        .get(format!("http://{proxy_addr}/dyno/card/wild-a6-ortho-triad"))
+        .send()
+        .await?;
+    let card_status = card_resp.status();
+    let card_type = card_resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let card_svg = card_resp.text().await?;
+    if !card_status.is_success()
+        || !card_type.starts_with("image/svg+xml")
+        || !card_svg.starts_with("<svg")
+        || !card_svg.contains("WILD-A6")
+        || !card_svg.contains(&a6_delta)
+    {
+        return Err(anyhow!(
+            "GET /dyno/card/wild-a6-ortho-triad failed (HTTP {card_status}, {card_type}, expected delta {a6_delta})"
+        ));
+    }
+    let missing_card = http
+        .get(format!("http://{proxy_addr}/dyno/card/no-such-strategy"))
+        .send()
+        .await?;
+    if missing_card.status() != reqwest::StatusCode::NOT_FOUND {
+        return Err(anyhow!("GET /dyno/card/<unknown> should be 404, got {}", missing_card.status()));
+    }
     println!(
-        "[3/5] Live Proxy PASS (WILD-A6={strat_hdr}, WILD-I2 escalated={esc_hdr}, WILD-J2 SSE stream OK)"
+        "[3/5] Live Proxy PASS (WILD-A6={strat_hdr}, WILD-I2 escalated={esc_hdr}, WILD-J2 buffered SSE OK, incremental SSE [{}] + tool_calls OK, Dyno Card {a6_delta}pp OK)",
+        stream_timings.join("; ")
     );
 
     // 4. Verify `lab reproduce` end-to-end
@@ -1555,6 +1721,21 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         return Err(anyhow!(
             "lab zombie-sweep expected at least 1 Kill+Kill discovery on mock server (report: {:?})",
             zrep
+        ));
+    }
+    // The win must be certified by held-out items the pilot never touched, with its sweep size recorded.
+    let z_receipt: localdyno::schema::Receipt =
+        serde_json::from_str(&fs::read_to_string(&zrep.discoveries[0].receipt_path)?)?;
+    if z_receipt.provisional
+        || z_receipt.benchmark.split != "heldout_confirmation"
+        || z_receipt.sweep_trials_count != Some(zrep.combos_considered)
+        || z_receipt.items.iter().any(|i| i.id == "sci_01" || i.id == "sci_02")
+    {
+        return Err(anyhow!(
+            "zombie-sweep receipt must be a disjoint held-out confirmation (split={}, provisional={}, trials={:?})",
+            z_receipt.benchmark.split,
+            z_receipt.provisional,
+            z_receipt.sweep_trials_count
         ));
     }
     println!(

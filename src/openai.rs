@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
+use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -171,6 +172,75 @@ pub struct CallOutcome {
     pub model_used: String,
 }
 
+/// One incremental upstream SSE delta, forwarded to a downstream client as it arrives.
+#[derive(Debug, Clone, PartialEq)]
+pub enum StreamDelta {
+    Reasoning(String),
+    Content(String),
+    /// Raw OpenAI `delta.tool_calls` fragment (index / id / function name / argument pieces).
+    ToolCalls(Value),
+}
+
+/// Receives live deltas while `call_chat_streaming` is still reading the upstream stream.
+pub type DeltaSink = UnboundedSender<StreamDelta>;
+
+fn emit_delta(sink: Option<&DeltaSink>, delta: StreamDelta) {
+    let empty = match &delta {
+        StreamDelta::Reasoning(t) | StreamDelta::Content(t) => t.is_empty(),
+        StreamDelta::ToolCalls(v) => v.as_array().map(|a| a.is_empty()).unwrap_or(true),
+    };
+    if let (Some(tx), false) = (sink, empty) {
+        // A closed receiver means the client left; the caller's CancellationToken stops the read loop.
+        let _ = tx.send(delta);
+    }
+}
+
+const MAX_TOOL_CALLS: usize = 64;
+
+/// Folds one streamed `delta.tool_calls` fragment into complete `message.tool_calls` entries.
+/// Fragments address their call by `index`; engines that omit it are matched by `id`, else appended to the last call.
+pub fn merge_tool_call_delta(calls: &mut Vec<Value>, delta: &Value) {
+    let Some(fragments) = delta.as_array() else {
+        return;
+    };
+    for frag in fragments {
+        let frag_id = frag.get("id").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+        let idx = match frag.get("index").and_then(|v| v.as_u64()) {
+            Some(i) => i as usize,
+            None => frag_id
+                .and_then(|id| calls.iter().position(|c| c["id"] == id))
+                .unwrap_or(if frag_id.is_some() {
+                    calls.len()
+                } else {
+                    calls.len().saturating_sub(1)
+                }),
+        };
+        if idx >= MAX_TOOL_CALLS {
+            continue;
+        }
+        while calls.len() <= idx {
+            calls.push(json!({ "type": "function", "function": { "name": "", "arguments": "" } }));
+        }
+        let call = &mut calls[idx];
+        if let Some(id) = frag_id {
+            call["id"] = json!(id);
+        }
+        if let Some(kind) = frag.get("type").and_then(|v| v.as_str()) {
+            call["type"] = json!(kind);
+        }
+        for field in ["name", "arguments"] {
+            if let Some(piece) = frag
+                .get("function")
+                .and_then(|f| f.get(field))
+                .and_then(|v| v.as_str())
+            {
+                let merged = format!("{}{piece}", call["function"][field].as_str().unwrap_or(""));
+                call["function"][field] = json!(merged);
+            }
+        }
+    }
+}
+
 impl UpstreamClient {
     pub fn new(primary: UpstreamEndpoint, secondary: Option<UpstreamEndpoint>) -> Result<Self> {
         let http = Client::builder()
@@ -218,6 +288,7 @@ impl UpstreamClient {
 
     /// Executes an upstream chat call over SSE when streaming/watching/cancellable,
     /// cleanly falling back to non-streaming JSON if the upstream ignores `stream: true`.
+    #[allow(clippy::too_many_arguments)]
     pub async fn call_chat(
         &self,
         use_secondary: bool,
@@ -228,6 +299,35 @@ impl UpstreamClient {
         passthrough_tool_choice: Option<&Value>,
         watch: Option<StreamWatchConfig>,
         cancel: CancellationToken,
+    ) -> Result<CallOutcome> {
+        self.call_chat_streaming(
+            use_secondary,
+            model_override,
+            messages,
+            params,
+            passthrough_tools,
+            passthrough_tool_choice,
+            watch,
+            cancel,
+            None,
+        )
+        .await
+    }
+
+    /// `call_chat` that also forwards every `content` / `reasoning_content` / `tool_calls` delta to `sink`
+    /// the moment it arrives. Cancelling `cancel` drops the upstream connection mid-stream.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn call_chat_streaming(
+        &self,
+        use_secondary: bool,
+        model_override: Option<&str>,
+        messages: Vec<ChatMessage>,
+        params: &CallParams,
+        passthrough_tools: Option<&Value>,
+        passthrough_tool_choice: Option<&Value>,
+        watch: Option<StreamWatchConfig>,
+        cancel: CancellationToken,
+        sink: Option<&DeltaSink>,
     ) -> Result<CallOutcome> {
         let ep = self.endpoint_for(use_secondary);
         let model = ep
@@ -309,14 +409,21 @@ impl UpstreamClient {
         // If upstream returned plain JSON instead of text/event-stream, decode cleanly.
         if content_type.contains("application/json") {
             let body: Value = resp.json().await?;
-            return Ok(parse_non_stream_json(&body, &model, t0.elapsed().as_millis() as u64, watch.as_ref()));
+            let out =
+                parse_non_stream_json(&body, &model, t0.elapsed().as_millis() as u64, watch.as_ref());
+            emit_delta(sink, StreamDelta::Reasoning(out.reasoning.clone()));
+            emit_delta(sink, StreamDelta::Content(out.content.clone()));
+            if let Some(calls) = &out.tool_calls {
+                emit_delta(sink, StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+            }
+            return Ok(out);
         }
 
         let mut stream = resp.bytes_stream();
         let mut buf = String::new();
         let mut content = String::new();
         let mut reasoning = String::new();
-        let mut tool_calls_accum: Option<Value> = None;
+        let mut tool_calls: Vec<Value> = Vec::new();
         let mut finish_reason = "stop".to_string();
         let mut prompt_tokens = 0u32;
         let mut completion_tokens = 0u32;
@@ -391,6 +498,7 @@ impl UpstreamClient {
                         {
                             reasoning.push_str(rc);
                             est_reasoning_tokens += estimate_delta_tokens(rc);
+                            emit_delta(sink, StreamDelta::Reasoning(rc.to_string()));
                         }
                         if let Some(c) = delta.get("content").and_then(|v| v.as_str()) {
                             // Track inline <think>...</think> blocks cleanly in real time
@@ -406,9 +514,11 @@ impl UpstreamClient {
                                 inside_think_tag = false;
                             }
                             content.push_str(c);
+                            emit_delta(sink, StreamDelta::Content(c.to_string()));
                         }
                         if let Some(tc) = delta.get("tool_calls") {
-                            tool_calls_accum = Some(tc.clone());
+                            merge_tool_call_delta(&mut tool_calls, tc);
+                            emit_delta(sink, StreamDelta::ToolCalls(tc.clone()));
                         }
                     }
                 }
@@ -476,7 +586,7 @@ impl UpstreamClient {
         Ok(CallOutcome {
             content: final_content,
             reasoning,
-            tool_calls: tool_calls_accum,
+            tool_calls: (!tool_calls.is_empty()).then_some(Value::Array(tool_calls)),
             prompt_tokens,
             completion_tokens: final_completion_tok,
             reasoning_tokens: final_reasoning_tok,
@@ -576,6 +686,25 @@ fn parse_non_stream_json(
     }
 }
 
+/// Complete `message.tool_calls` re-shaped as a streaming delta: every entry needs an `index`.
+pub fn indexed_tool_calls(calls: &Value) -> Value {
+    let Some(arr) = calls.as_array() else {
+        return calls.clone();
+    };
+    Value::Array(
+        arr.iter()
+            .enumerate()
+            .map(|(i, call)| {
+                let mut call = call.clone();
+                if let Some(obj) = call.as_object_mut() {
+                    obj.entry("index").or_insert(json!(i));
+                }
+                call
+            })
+            .collect(),
+    )
+}
+
 pub fn split_think_tags(raw: &str) -> (String, String) {
     if let (Some(start), Some(end)) = (raw.find("<think>"), raw.find("</think>")) {
         if end > start + 7 {
@@ -620,5 +749,37 @@ mod tests {
         let (c, r) = split_think_tags("<think>step 1\nstep 2</think>\nANSWER: B");
         assert_eq!(c, "ANSWER: B");
         assert_eq!(r, "step 1\nstep 2");
+    }
+
+    #[test]
+    fn merges_fragmented_tool_call_deltas() {
+        let mut calls = Vec::new();
+        for frag in [
+            json!([{ "index": 0, "id": "call_a", "type": "function", "function": { "name": "get_weather", "arguments": "{\"city\":" } }]),
+            json!([{ "index": 0, "function": { "arguments": "\"Austin\"}" } }]),
+            json!([{ "index": 1, "id": "call_b", "function": { "name": "get_time", "arguments": "{}" } }]),
+        ] {
+            merge_tool_call_delta(&mut calls, &frag);
+        }
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0]["id"], "call_a");
+        assert_eq!(calls[0]["function"]["name"], "get_weather");
+        assert_eq!(calls[0]["function"]["arguments"], "{\"city\":\"Austin\"}");
+        assert_eq!(calls[1]["function"]["name"], "get_time");
+    }
+
+    #[test]
+    fn merges_index_less_tool_calls_by_id() {
+        let mut calls = Vec::new();
+        merge_tool_call_delta(&mut calls, &json!([{ "id": "a", "function": { "name": "f", "arguments": "{" } }]));
+        merge_tool_call_delta(&mut calls, &json!([{ "function": { "arguments": "}" } }]));
+        merge_tool_call_delta(&mut calls, &json!([{ "id": "b", "function": { "name": "g", "arguments": "{}" } }]));
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0]["function"]["arguments"], "{}");
+        assert_eq!(calls[1]["id"], "b");
+        // Absurd indexes from a hostile upstream are ignored instead of allocating.
+        merge_tool_call_delta(&mut calls, &json!([{ "index": 9_000_000, "function": { "name": "x" } }]));
+        assert_eq!(calls.len(), 2);
+        assert_eq!(indexed_tool_calls(&Value::Array(calls))[1]["index"], 1);
     }
 }

@@ -259,6 +259,17 @@ pub fn audit_submission(
                         stats.n_items
                     ));
                 }
+                if stats.infra_error_count > 0 {
+                    warnings.push(format!(
+                        "{} of {} items hit a grader infrastructure error (not a model failure); verdict forced to inconclusive.",
+                        stats.infra_error_count, stats.n_items
+                    ));
+                }
+                if stats.provisional {
+                    warnings.push(
+                        "Provisional receipt: it reuses its sweep-selection (pilot) items and cannot dethrone a confirmed Champion. Re-run with a larger eval pack for a held-out confirmation.".into(),
+                    );
+                }
                 receipt_stats = Some(stats);
                 parsed_receipt = Some(r);
             }
@@ -370,7 +381,12 @@ pub fn audit_submission(
         .iter()
         .all(|e| !e.contains("schema_version") && !e.contains("Invalid ") && !e.contains("dag."));
     let privacy_ok = privacy_findings.is_empty();
-    let paired_ok = receipt_stats.as_ref().map(|s| s.n_items > 0).unwrap_or(true);
+    let infra_errors = receipt_stats
+        .as_ref()
+        .map(|s| s.infra_error_count)
+        .unwrap_or(0);
+    let paired_ok = receipt_stats.as_ref().map(|s| s.n_items > 0).unwrap_or(true)
+        && infra_errors == 0;
     let sample_30_ok = receipt_stats.as_ref().map(|s| s.n_items >= 30).unwrap_or(false);
     let guards_ok = receipt_stats
         .as_ref()
@@ -418,17 +434,27 @@ pub fn audit_submission(
             passed: paired_ok && parsed_receipt.is_some(),
             required: true,
             detail: match &receipt_stats {
+                Some(st) if st.infra_error_count > 0 => format!(
+                    "{} of {} paired items hit a grader infrastructure error — setup failures are not model failures, so this receipt proves nothing yet.",
+                    st.infra_error_count, st.n_items
+                ),
                 Some(st) => format!(
-                    "n={} paired items recomputed (base {:.1}% -> cand {:.1}%, {:+.1} pp, p={:.4}).",
+                    "n={} paired items recomputed (base {:.1}% -> cand {:.1}%, {:+.1} pp, p={:.4}{}){}.",
                     st.n_items,
                     st.baseline_acc * 100.0,
                     st.candidate_acc * 100.0,
                     st.delta_pp,
-                    st.mcnemar_p
+                    st.mcnemar_p,
+                    st.multiplicity_adjusted_p
+                        .map(|adj| format!(", sweep-adjusted p<={adj:.4}"))
+                        .unwrap_or_default(),
+                    if st.provisional { " [PROVISIONAL: pilot items reused]" } else { "" }
                 ),
                 None => "No receipt.json attached yet — paired evidence required for leaderboard promotion.".into(),
             },
-            fix_hint: if parsed_receipt.is_some() {
+            fix_hint: if infra_errors > 0 {
+                Some("Install Python 3 on PATH, keep scripts/code_sandbox_eval.py intact, then re-run the lab command (it preflights the grader).".into())
+            } else if parsed_receipt.is_some() {
                 if !sample_30_ok {
                     Some("Recommended: run >= 30 paired items for statistical power & Champion promotion.".into())
                 } else {

@@ -3,7 +3,8 @@ use crate::privacy;
 use crate::schema::{
     BountyItem, BountyKind, ComputedReceiptStats, ComputeTier, ContributorRef, DagOp, FrameCatalog,
     Layer, LegacyCatalogEntry, ModelClass, Receipt, SlotKey, StackMode, StrategyManifest,
-    TaskDomain, Verdict, VerificationLevel, RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
+    TaskDomain, TypedMeasurement, Verdict, VerificationLevel, MEASUREMENT_KINDS,
+    RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
 };
 use crate::stats::{compute_receipt_stats, pareto_dominates};
 use anyhow::{Context, Result};
@@ -56,9 +57,22 @@ pub struct StrategySummary {
     pub best_n10: usize,
     pub avg_candidate_tok: Option<f64>,
     pub best_tok_ratio: Option<f64>,
+    /// Unit of `best_tok_ratio`: `tok` (completion tokens) or `bpw` (bit-width ratio).
+    #[serde(default = "default_cost_unit")]
+    pub cost_unit: String,
+    /// Typed physical measurements from the primary receipt (bit-widths, KL divergence, throughput).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub measurements: Vec<TypedMeasurement>,
+    /// True when every receipt reuses its sweep-selection items: such a strategy cannot dethrone a confirmed Champion.
+    #[serde(default)]
+    pub provisional: bool,
     pub models_tested: Vec<String>,
     pub receipts: Vec<VerifiedReceiptRecord>,
     pub manifest: StrategyManifest,
+}
+
+fn default_cost_unit() -> String {
+    "tok".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -288,8 +302,15 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
                     "{rel}: legacy_summary receipt missing summary_override"
                 ));
             }
+            validate_measurements(&rel, &receipt.measurements, &mut report);
 
             let computed = compute_receipt_stats(&receipt, strategy);
+            if computed.infra_error_count > 0 {
+                report.warnings.push(format!(
+                    "{rel}: {} of {} items hit a grader infrastructure error; verdict forced to inconclusive. Fix the sandbox (`python` on PATH, scripts/code_sandbox_eval.py) and re-run.",
+                    computed.infra_error_count, computed.n_items
+                ));
+            }
             receipts_by_strategy
                 .entry(receipt.strategy_id.clone())
                 .or_default()
@@ -345,12 +366,27 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
     for (slot_id, idxs) in by_slot {
         let slot_key = summaries[idxs[0]].slot.clone();
         // Eligible winners inside this slot
-        let eligible: Vec<usize> = idxs
+        let winners: Vec<usize> = idxs
             .iter()
             .copied()
             .filter(|&i| {
                 let s = &summaries[i];
                 s.verdict == Verdict::VerifiedWin && s.best_acc.is_some()
+            })
+            .collect();
+        // A provisional win (evidence = its own sweep-selection items) may hold an otherwise empty
+        // throne, but it never competes against a confirmed winner for the same crown.
+        let same_crown = |a: usize, b: usize| {
+            slot_key.layer == Layer::ProxyDag || summaries[a].subsystem == summaries[b].subsystem
+        };
+        let eligible: Vec<usize> = winners
+            .iter()
+            .copied()
+            .filter(|&i| {
+                !summaries[i].provisional
+                    || !winners
+                        .iter()
+                        .any(|&j| !summaries[j].provisional && same_crown(i, j))
             })
             .collect();
 
@@ -709,11 +745,14 @@ fn build_strategy_summary(
     file: &str,
     mut receipts: Vec<VerifiedReceiptRecord>,
 ) -> StrategySummary {
-    // Prefer item-verified & larger N receipts first
+    // Prefer confirmed (non-provisional), then item-verified, then larger N receipts first
     receipts.sort_by(|a, b| {
         let la = matches!(a.receipt.verification_level, VerificationLevel::ItemVerified);
         let lb = matches!(b.receipt.verification_level, VerificationLevel::ItemVerified);
-        lb.cmp(&la)
+        a.computed
+            .provisional
+            .cmp(&b.computed.provisional)
+            .then_with(|| lb.cmp(&la))
             .then_with(|| b.computed.n_items.cmp(&a.computed.n_items))
             .then_with(|| a.receipt.receipt_id.cmp(&b.receipt.receipt_id))
     });
@@ -777,6 +816,10 @@ fn build_strategy_summary(
     if manifest.lineage.is_zombie_synergy {
         badges.push("zombie_synergy".to_string());
     }
+    let provisional = primary.map(|p| p.computed.provisional).unwrap_or(false);
+    if provisional {
+        badges.push("provisional".to_string());
+    }
 
     let dag_node_count = manifest.dag.as_ref().map(|d| d.nodes.len()).unwrap_or(0);
 
@@ -814,6 +857,13 @@ fn build_strategy_summary(
         best_n10: primary.map(|r| r.computed.n10_regressed).unwrap_or(0),
         avg_candidate_tok: primary.map(|r| r.computed.avg_candidate_tok),
         best_tok_ratio: primary.map(|r| r.computed.tok_ratio),
+        cost_unit: primary
+            .map(|r| r.computed.cost_unit.clone())
+            .unwrap_or_else(default_cost_unit),
+        measurements: primary
+            .map(|r| r.computed.measurements.clone())
+            .unwrap_or_default(),
+        provisional,
         models_tested,
         receipts,
         manifest: manifest.clone(),
@@ -1095,6 +1145,36 @@ fn validate_strategy(
                     .push(format!("{rel}: DAG contains a cycle involving '{nid}'"));
                 break;
             }
+        }
+    }
+}
+
+/// Typed measurements must use a known `(kind, unit)` pair and finite values, so a chart can
+/// never be handed a bit-width labelled as tokens or a KL value with no unit.
+fn validate_measurements(rel: &str, measurements: &[TypedMeasurement], report: &mut ValidationReport) {
+    for m in measurements {
+        match MEASUREMENT_KINDS.iter().find(|(kind, _)| *kind == m.kind) {
+            None => report.errors.push(format!(
+                "{rel}: measurement kind '{}' is not one of {:?}",
+                m.kind,
+                MEASUREMENT_KINDS.map(|(kind, _)| kind)
+            )),
+            Some((_, unit)) if *unit != m.unit => report.errors.push(format!(
+                "{rel}: measurement '{}' must use unit '{unit}' (got '{}')",
+                m.kind, m.unit
+            )),
+            Some(_) => {}
+        }
+        if !m.baseline.is_finite() || !m.candidate.is_finite() {
+            report.errors.push(format!(
+                "{rel}: measurement '{}' has a non-finite baseline or candidate",
+                m.kind
+            ));
+        }
+        if m.label.trim().is_empty() {
+            report
+                .errors
+                .push(format!("{rel}: measurement '{}' needs a label", m.kind));
         }
     }
 }
@@ -1385,4 +1465,100 @@ pub fn write_hub_index(root: &Path, hub: &HubIndex) -> Result<PathBuf> {
     let json = serde_json::to_string_pretty(hub)?;
     fs::write(&out, format!("{json}\n"))?;
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Writes a throwaway registry with two quant recipes competing for one slot.
+    fn two_strategy_registry(tag: &str, challenger_provisional: bool, measurement_unit: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("localdyno_registry_test_{tag}_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("registry/strategies")).unwrap();
+        fs::create_dir_all(root.join("registry/receipts")).unwrap();
+
+        for id in ["confirmed-recipe", "pilot-only-recipe"] {
+            fs::write(
+                root.join(format!("registry/strategies/{id}.yaml")),
+                format!(
+                    "schema_version: localdyno-strategy-v1\nid: {id}\nversion: 1.0.0\ntitle: {id}\nplain_summary: p\nengineer_summary: e\nslot: {{layer: quant_recipe, model_class: universal, task_domain: general, compute_tier: zero_extra_flops}}\nauthors: [{{name: T, github: t}}]\n"
+                ),
+            )
+            .unwrap();
+        }
+
+        let receipt = |strategy: &str, candidate_ok: usize, provisional: bool| {
+            let items: Vec<_> = (0..10)
+                .map(|i| serde_json::json!({ "id": format!("i{i}"), "baseline_ok": i < 5, "candidate_ok": i < candidate_ok }))
+                .collect();
+            serde_json::json!({
+                "schema_version": RECEIPT_SCHEMA_VERSION,
+                "receipt_id": format!("r-{strategy}"), "strategy_id": strategy,
+                "created_at": "2026-01-01T00:00:00Z",
+                "submitter": { "name": "T", "github": "t" },
+                "fingerprint": { "engine": "e", "model_id": "m", "hardware_chip": "h" },
+                "benchmark": { "dataset_id": "d", "baseline_arm": "a", "candidate_arm": "b" },
+                "provisional": provisional,
+                "measurements": [{
+                    "kind": "weight_bitwidth_bpw", "unit": measurement_unit, "label": "Weight bit-width",
+                    "baseline": 4.0, "candidate": 3.0, "lower_is_better": true
+                }],
+                "items": items
+            })
+            .to_string()
+        };
+        fs::write(root.join("registry/receipts/confirmed.json"), receipt("confirmed-recipe", 8, false)).unwrap();
+        fs::write(
+            root.join("registry/receipts/pilot.json"),
+            receipt("pilot-only-recipe", 10, challenger_provisional),
+        )
+        .unwrap();
+        root
+    }
+
+    fn champion_of(root: &Path) -> (Option<String>, LoadedRegistry) {
+        let (loaded, report) = validate_and_load(root).unwrap();
+        assert!(report.is_ok(), "{:?}", report.errors);
+        (loaded.hub.slots[0].champion_id.clone(), loaded)
+    }
+
+    #[test]
+    fn provisional_receipt_alone_cannot_dethrone_a_confirmed_champion() {
+        let root = two_strategy_registry("provisional", true, "bpw");
+        let (champion, loaded) = champion_of(&root);
+        assert_eq!(champion.as_deref(), Some("confirmed-recipe"));
+        let pilot = loaded.hub.strategies.iter().find(|s| s.id == "pilot-only-recipe").unwrap();
+        assert!(pilot.provisional && !pilot.is_champion && !pilot.on_pareto_frontier);
+        assert!(pilot.badges.contains(&"provisional".to_string()));
+        assert_eq!(pilot.verdict, Verdict::VerifiedWin, "still a recorded win, just not crowned");
+        let _ = fs::remove_dir_all(&root);
+
+        // Control: the same higher-accuracy evidence, once confirmed on held-out items, does take the crown.
+        let root = two_strategy_registry("confirmed", false, "bpw");
+        assert_eq!(champion_of(&root).0.as_deref(), Some("pilot-only-recipe"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn typed_measurements_surface_in_summaries_and_reject_unit_mixing() {
+        let root = two_strategy_registry("measure_ok", false, "bpw");
+        let (_, loaded) = champion_of(&root);
+        let s = &loaded.hub.strategies[0];
+        assert_eq!(s.measurements[0].kind, "weight_bitwidth_bpw");
+        assert_eq!(s.receipts[0].computed.measurements, s.measurements);
+        // No token counts in these receipts, so cost is the bit-width ratio.
+        assert_eq!(s.cost_unit, "bpw");
+        assert_eq!(s.best_tok_ratio, Some(0.75));
+        let _ = fs::remove_dir_all(&root);
+
+        let root = two_strategy_registry("measure_bad", false, "tok");
+        let (_, report) = validate_and_load(&root).unwrap();
+        assert!(
+            report.errors.iter().any(|e| e.contains("must use unit 'bpw'")),
+            "{:?}",
+            report.errors
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
 }
