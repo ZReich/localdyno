@@ -418,7 +418,7 @@ fn footer(svg: &mut String, summary: &StrategySummary, record: Option<&VerifiedR
         let credit = match author.x_handle.as_deref() {
             Some(xh) if !xh.trim().is_empty() => {
                 let clean_x = privacy_safe(xh.trim().trim_start_matches('@'));
-                format!("@{gh} · X @{clean_x}")
+                format!("@{gh} · on X @{clean_x}")
             }
             _ => format!("@{gh}"),
         };

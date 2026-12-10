@@ -5,17 +5,18 @@
 <h1 align="center">LocalDyno</h1>
 
 <p align="center">
-  Run tested inference strategies in front of your local LLM server, then share paired results showing what helped, what failed, and what it cost.
+  <b>An open home for local LLM research — and a drop-in Rust shim that overlays proven intelligence and speed wins right on top of your local inference engine.</b>
 </p>
 
-<p align="center"><b>Wins get reproduced. Kills get published.</b></p>
+<p align="center"><b>Wins get reproduced. Kills get published. Synergies get stacked.</b></p>
 
 <p align="center">
   <a href="https://zreich.github.io/localdyno/"><b>Live Hub &amp; Charts</b></a> ·
+  <a href="#why-localdyno-exists">Why This Exists</a> ·
+  <a href="#how-the-shim-works">How the Shim Works</a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="docs/community-radar.md">Community Test Queue</a> ·
-  <a href="CONTRIBUTING.md">Submit a Receipt</a> ·
-  <a href="docs/architecture.md">Architecture &amp; CLI</a>
+  <a href="CONTRIBUTING.md">Submit Your Research</a>
 </p>
 
 <p align="center">
@@ -26,43 +27,97 @@
 
 ---
 
-## Where the Shim Sits
+## Why LocalDyno Exists
 
-Point your app or AI coding agent's OpenAI base URL at **LocalDyno** instead of talking directly to your model server. LocalDyno does a constant-time lookup for the current verified strategy for your model, task, and compute budget, runs its typed YAML flow against your engine, and streams tokens back with live SSE.
+Most local LLM researchers, kernel hackers, and weekend builders work in silos.
 
-```mermaid
-flowchart LR
-  A["Your apps & coding agents<br/>Claude Code · Antigravity · Open WebUI · curl"] -->|"/v1/chat/completions"| S
-  subgraph S["LocalDyno shim · one Rust binary"]
-    direction TB
-    L["1 · Constant-time champion lookup<br/>layer × model class × task × budget"]
-    D["2 · Strategy runner<br/>typed YAML (10 safe ops, no scripts)<br/>live SSE streaming + tool_calls"]
-    L --> D
-  end
-  S -->|"HTTP / SSE"| E["Your local model server<br/>TensorFold · vLLM · SGLang · llama.cpp · ExLlamaV3"]
-  B["Engine & weight recipes<br/>engine_kernel · quant_recipe · whitebox_hooks"] -.->|"cross-checked launch plan<br/>via localdyno tune"| E
-  H[("Open strategy registry<br/>paired receipts · champions · kills")] -.->|"verified champions"| L
-  LAB["Auto-Lab CLI / MCP<br/>reproduce · stack-sweep · zombie-sweep"] -.->|"gated PRs"| H
-  LAB --> E
-```
+Breakthroughs get buried in X threads, Discord screenshots, or private Python scripts. Nobody knows whether a trick that worked on one model actually transfers to another GPU or architecture. Worse, almost nobody publishes **dead ends** — so hundreds of people burn GPU hours re-testing the exact same ideas that already failed, and nobody ever checks whether two winning ideas (or two failed ideas!) combine into something even stronger.
 
-### Where Each of the 5 Layers Lives
+**LocalDyno exists to break those silos and move the entire local LLM and inference community forward together:**
 
-| Layer | What It Changes | Applied Where |
+1. **One shared place for everyone's research:** Upload an experiment once (as a simple typed YAML + paired JSON receipt) so the community can inspect it, reproduce it on new hardware/models, stress-test it, and build directly on top of it.
+2. **A drop-in Rust shim that turns research into real gains:** Instead of leaving proven techniques rotting in lab notebooks, LocalDyno sits right over your local engine (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`) and automatically applies the best verified strategies to make your local models **smarter and faster**.
+3. **Synergistic stacking, not blind bloat:** When multiple winning techniques fit together cleanly — across engine kernels, quantization recipes, sampling presets, and multi-step reasoning flows — LocalDyno tests them head-to-head and stacks every piece that genuinely compounds, while blocking known collisions.
+
+---
+
+## How the Shim Works
+
+Think of **LocalDyno** like a drop-in ECU / performance overlay sitting between your AI tools and your local model server.
+
+You **do not** have to rewrite your apps and you **do not** have to fork your inference engine:
+- Point your client (`Claude Code`, `Antigravity`, `Open WebUI`, `Cursor`, or any OpenAI-compatible SDK) at LocalDyno (`http://127.0.0.1:8080/v1`), and leave your engine running underneath.
+- LocalDyno automatically detects your GPU hardware and loaded model, looks up the proven **Champion strategy** for the task you are running (math, science, coding, tool calling, anti-sycophancy), and executes its safe declarative YAML flow against your engine — streaming live SSE tokens and `tool_calls` right back to your app.
+- For engine-level optimizations (`engine_kernel`, `quant_recipe`, `whitebox_hooks`), `localdyno tune` audits compatibility across all 5 layers so you know exactly which speed/quant wins stack cleanly with your live shim without silent quality regressions.
+
+<p align="center">
+  <img src="docs/assets/readme/architecture.svg" width="100%" alt="LocalDyno Architecture: How the Rust Shim Overlays Proven Synergistic Experiments Above Any Local LLM Engine">
+</p>
+
+### Where Each of the 5 Stackable Layers Lives
+
+| Layer | What It Improves | Applied Where |
 | :--- | :--- | :--- |
-| **`proxy_dag`** | Multi-step request orchestration (parallel fresh-KV fan-out, early cancel, length routing, blind judge, 2–4× stacks) | Inside the LocalDyno shim, per request |
-| **`sampling`** | Sampler presets (`temperature`, `top_p`, grammar/shortlist rules) | Inside the LocalDyno shim, layered under `proxy_dag` |
-| **`whitebox_hooks`** | Opt-in runtime layer/head weight hooks | Engine launch / patch stack (audited by `localdyno tune`) |
-| **`quant_recipe`** | Weight and KV-cache bit-width allocation (`bpw` vs. KL divergence) | Offline weight prep / engine KV flags |
-| **`engine_kernel`** | Fused CUDA / Zig / C++ decode & prefill kernels, speculative drafters | Engine build / launch flags (paired quality guard required) |
+| **`proxy_dag`** | Multi-step reasoning & orchestration (parallel fresh-KV solvers, early SSE cancellation, thinking-length routing, randomized blind judges, 2–4× stacks) | **Inside the LocalDyno shim**, per request |
+| **`sampling`** | Verified sampler presets (`temperature`, `top_p`, grammar/shortlist rules) | **Inside the LocalDyno shim**, layered under `proxy_dag` |
+| **`whitebox_hooks`** | Opt-in runtime layer/head scaling and recurrent state hooks | **Engine launch / patch stack** (cross-checked by `localdyno tune`) |
+| **`quant_recipe`** | Mixed-precision weight & KV-cache bit-width allocation (`bpw` vs. KL divergence) | **Offline weight prep / engine KV flags** |
+| **`engine_kernel`** | Fused CUDA / Zig / C++ decode & prefill kernels, speculative drafters | **Engine build / launch flags** (paired quality guard required) |
+
+---
+
+## Why Upload Your Research Here?
+
+Whether you're hacking CUDA kernels, tuning KV quantization, testing reasoning loops, or running Claude Code / Antigravity benchmarks on a home rig, uploading your experiments to LocalDyno pays off immediately:
+
+- **Your research stops living in a silo — and gets tested on other people's hardware:** The moment your strategy lands, it enters the **Untested Bounties Queue** and **Cross-Model Transfer Map**. Other builders can claim a `+ test` cell on their GPUs/models in one click, giving you independent reproductions and cross-model data automatically.
+- **Find out if your idea stacks with everyone else's:** `localdyno lab stack-sweep` tests whether combining your discovery with existing Champions (`Champion + S2 → + S3 → + S4`) pushes models even higher, and `localdyno lab zombie-sweep` tests whether two solo **Honest Kills** revive each other into a verified breakthrough.
+- **Permanent, visible credit (GitHub + X):** Every strategy, reproduction, honest kill, and composite stack credits your GitHub and optional **on X `@handle`** in the Contributor Hall of Fame and on shareable SVG Dyno Cards — and if someone later stacks your strategy into an even stronger composite Champion, you keep automatic co-author credit.
+- **Your discovery upgrades every local user running the shim:** Once an experiment clears our automated 6-gate paired A-vs-B CI, anyone running `localdyno serve` can hot-sync the new Champion straight into their proxy with zero restarts.
+
+---
+
+## What Worked — and What Wasted Tokens
+
+Every claim in LocalDyno is backed by a paired A-vs-B JSON receipt run on identical items (recomputing exact two-sided McNemar `p`, Wilson 95% CI, token/bit-width cost, and truncation cap-guards in Rust). We give **Honest Kills** the exact same visibility as wins — knowing what wasted 2× tokens for zero gain is just as valuable as finding a winner.
+
+<p align="center">
+  <a href="registry/receipts/wild_a6_gpqa198_inkling2.json">
+    <img src="docs/assets/readme/gpqa-triad.svg" width="800" alt="Verified Win Dyno Card: Two fresh-KV solvers + blind arbiter on GPQA Diamond (+6.1 pp, +14/-2)">
+  </a>
+</p>
+<p align="center">
+  <sub><b>Verified Win:</b> Two cheap low-effort solvers from orthogonal angles + blind arbiter on disagreement (<code>wild-a6-ortho-triad</code>). 173/198 vs. 161/198 on GPQA Diamond (+14 fixed, −2 broken, 2.21× tokens). Seeded by <a href="https://github.com/ZReich">@ZReich</a> (on X <a href="https://x.com/Drain29">@Drain29</a>).</sub>
+</p>
+
+<p align="center">
+  <a href="registry/receipts/wild_g1_freshkv_firewall_bfcl96_kill.json">
+    <img src="docs/assets/readme/tool-check-tie.svg" width="800" alt="Honest Kill Dyno Card: Fresh-KV tool check tie on BFCL v3 (85/96 vs 85/96, 2.35x tokens)">
+  </a>
+</p>
+<p align="center">
+  <sub><b>Honest Kill:</b> Checking tool calls in a fresh context (<code>wild-g1-fresh-kv-kill</code>) tied baseline 85/96 vs. 85/96 (+1/−1) at 2.35× tokens — proving why keeping the same context matters for schema verification.</sub>
+</p>
+
+---
+
+## Explore Visual Charts & Claim an Open Experiment
+
+Open the **[Live Hub](https://zreich.github.io/localdyno/)** to browse five interactive visual views — **Pareto Frontier**, **Per-Benchmark Forest Plots + Diverging Flip Bars**, **Quantization `bpw` vs. KLD & Speed Curves**, **Stack Staircase**, and the **Cross-Model Transfer Map**. Click any empty **`+ test`** cell to copy the exact reproduction command for your rig:
+
+<p align="center">
+  <a href="https://zreich.github.io/localdyno/">
+    <img src="docs/assets/readme/transfer-map.png" width="800" alt="LocalDyno Cross-Model Transfer Heatmap and Visual Bounty Map">
+  </a>
+</p>
 
 ---
 
 ## Quickstart
 
-### 1. Zero-GPU Demo (Source Quickstart)
+### 1. Try the Zero-GPU Demo (Source Quickstart)
 
-Try the live proxy, 5 Visual Dyno chart views, and mock dual-rig cockpit with no GPU or running model server required:
+Test the live shim, 5 Visual Dyno charts, and mock dual-rig cockpit with no GPU or running model server required:
 
 ```bash
 git clone https://github.com/ZReich/localdyno.git
@@ -72,15 +127,15 @@ cargo build --release
 # Verify registry schemas, live SSE streaming, 3-state coding grader, MCP & sweeps:
 ./target/release/localdyno self-test
 
-# Launch the proxy + embedded Visual Dyno Cockpit against the built-in mock server:
+# Launch the shim + embedded Visual Dyno Cockpit against the built-in mock server:
 ./target/release/localdyno serve --upstream mock --bind 127.0.0.1:8080
 ```
 
-Open `http://127.0.0.1:8080/` in your browser (or hit `http://127.0.0.1:8080/v1/models`).
+Open `http://127.0.0.1:8080/` in your browser (or check `http://127.0.0.1:8080/v1/models`).
 
-### 2. Connect Your Real Local Model Server
+### 2. Overlay the Shim on Your Local Model Server
 
-Replace `mock` with your **TensorFold**, **vLLM**, **SGLang**, **llama.cpp**, or **ExLlamaV3** server URL (optionally pass `--secondary` for dual-rig strategies):
+Replace `mock` with your **TensorFold**, **vLLM**, **SGLang**, **llama.cpp**, or **ExLlamaV3** server URL (optionally add `--secondary` for dual-rig strategies):
 
 ```bash
 ./target/release/localdyno serve \
@@ -88,7 +143,7 @@ Replace `mock` with your **TensorFold**, **vLLM**, **SGLang**, **llama.cpp**, or
   --bind 127.0.0.1:8080
 ```
 
-Then point any OpenAI-compatible client at `http://127.0.0.1:8080/v1`, or compare a verified strategy head-to-head against raw baseline in one curl:
+Point any OpenAI-compatible app at `http://127.0.0.1:8080/v1`, or compare a Champion strategy against raw baseline in one curl:
 
 ```bash
 # Run the active science MCQ champion (two fresh-KV solvers + blind arbiter on disagreement):
@@ -104,74 +159,36 @@ curl -s http://127.0.0.1:8080/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"..."}]}'
 ```
 
----
+### 3. Screen Fast, Reproduce, Stack & Submit
 
-## What Worked — and What Wasted Tokens
-
-Every claim in LocalDyno links to a paired A-vs-B JSON receipt evaluated on identical items (exact two-sided McNemar `p`, Wilson 95% CI, token/bit-width cost, and truncation cap-guard). We publish **Honest Kills** right beside wins so nobody burns GPU hours re-testing dead ends — and so two ideas that failed alone can be tested together for unexpected synergies.
-
-<p align="center">
-  <a href="registry/receipts/wild_a6_gpqa198_inkling2.json">
-    <img src="docs/assets/readme/gpqa-triad.svg" width="760" alt="Verified Win Dyno Card: Two fresh-KV solvers + blind arbiter on GPQA Diamond (+6.1 pp, +14/-2)">
-  </a>
-</p>
-<p align="center">
-  <sub><b>Verified Win:</b> Two cheap low-effort solvers from orthogonal angles + blind arbiter on disagreement (<code>wild-a6-ortho-triad</code>). 173/198 vs. 161/198 on GPQA Diamond (+14 fixed, −2 broken, 2.21× tokens). Seeded by <a href="https://github.com/ZReich">@ZReich</a> (<a href="https://x.com/Drain29">@Drain29</a>).</sub>
-</p>
-
-<p align="center">
-  <a href="registry/receipts/wild_g1_freshkv_firewall_bfcl96_kill.json">
-    <img src="docs/assets/readme/tool-check-tie.svg" width="760" alt="Honest Kill Dyno Card: Fresh-KV tool check tie on BFCL v3 (85/96 vs 85/96, 2.35x tokens)">
-  </a>
-</p>
-<p align="center">
-  <sub><b>Honest Kill:</b> Checking tool calls in a fresh context (<code>wild-g1-fresh-kv-kill</code>) tied baseline 85/96 vs. 85/96 (+1/−1) at 2.35× tokens — proving why keeping the same context matters for schema verification.</sub>
-</p>
-
----
-
-## Where Another Run Teaches the Community Something
-
-Open the **[Live Hub](https://zreich.github.io/localdyno/)** for five interactive chart views (**Pareto Frontier**, **Per-Benchmark Forest Plots + Diverging Flip Bars**, **Quantization `bpw` vs. KLD & Speed Curves**, **Stack Staircase**, and the **Cross-Model Transfer Map**). Click any empty **`+ test`** cell to copy the exact reproduction command for your hardware:
-
-<p align="center">
-  <a href="https://zreich.github.io/localdyno/">
-    <img src="docs/assets/readme/transfer-map.png" width="760" alt="LocalDyno Cross-Model Transfer Heatmap and Visual Bounty Map">
-  </a>
-</p>
-
----
-
-## Verify Something in 20 Minutes
-
-Start with a 2-minute `--quick` viability screen (never pollutes the registry), then run a full paired reproduction or sweep and submit a gated PR:
+Run a 2-minute `--quick` viability check first (stamped `SCREEN ONLY — NOT A RECEIPT` so fast screens never pollute the registry), then run a full paired test and submit a gated PR:
 
 ```bash
-# 1. Fast n<=4 viability screen (stamped SCREEN ONLY — NOT A RECEIPT):
+# 1. Fast n<=4 viability screen (fails fast before burning hours of GPU time):
 localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --quick
 
-# 2. Full paired reproduction -> PR-ready receipt.json (credit both GitHub & optional X handle):
+# 2. Full paired reproduction -> PR-ready receipt.json (credit both GitHub & on X @handle):
 localdyno lab reproduce \
   --endpoint http://127.0.0.1:8890/v1 \
   --domain science_mcq \
   --submitter-github yourhandle \
   --submitter-x @yourxhandle
 
-# 3. Stack 2..4 verified strategies head-to-head against the incumbent Champion (held-out confirmation):
+# 3. Test stacking 2..4 verified strategies head-to-head against the incumbent Champion:
 localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3
 
-# 4. Validate all 6 PR gates locally and open a PR:
+# 4. Check all 6 PR gates locally and open a PR:
 localdyno submit --receipt local_runs/repro_*.json --check-only
 localdyno submit --receipt local_runs/repro_*.json --open-pr
 ```
 
-Want to contribute idle GPU time? Pass `--auto-crunch --crunch-idle-secs 60` to `localdyno serve` — it crunches prioritized untested bounties only while idle, yields immediately when live user traffic arrives, and bundles results into one batch PR (`localdyno submit --dir local_runs/crunch --open-pr`).
+Want to contribute idle GPU time? Pass `--auto-crunch --crunch-idle-secs 60` to `localdyno serve` — it crunches prioritized untested bounties only while your GPU is idle, yields immediately the millisecond live user traffic arrives, and bundles results into one clean batch PR (`localdyno submit --dir local_runs/crunch --open-pr`).
 
 ---
 
 ## Built for AI Coding Agents (Claude Code · Antigravity · Codex · OpenCode)
 
-You don't need to hand-write YAML or JSON receipts. LocalDyno ships a zero-dependency pure-Rust stdio MCP server (`localdyno mcp`), global `--json` output across CLI commands, and machine-readable schemas (`/llms.txt`, `/schemas/strategy-v1.json`, `/schemas/receipt-v1.json`):
+Nobody needs to hand-write YAML or JSON receipts. LocalDyno ships a zero-dependency pure-Rust stdio MCP server (`localdyno mcp`), global `--json` output across CLI commands, and machine-readable schemas (`/llms.txt`, `/schemas/strategy-v1.json`, `/schemas/receipt-v1.json`):
 
 ```bash
 # Connect Claude Code in one command:
@@ -187,7 +204,7 @@ See [AGENTS.md](AGENTS.md) and [skills/localdyno/SKILL.md](skills/localdyno/SKIL
 
 ## Early Registry & Honest Status
 
-LocalDyno is an **early open registry**. Seed entries come primarily from multi-rig Blackwell and DGX Spark runs by [@ZReich](https://github.com/ZReich) ([@Drain29](https://x.com/Drain29)) across three open-weight models — **reproducing any strategy on your own hardware or model is the single highest-value contribution right now.** Sweeps are confirmed on held-out items and corrected for multiple comparisons, and every PR runs through an automated 6-gate CI scorecard before merge.
+LocalDyno is an **early open registry**. Seed entries come primarily from multi-rig Blackwell and DGX Spark runs by [@ZReich](https://github.com/ZReich) (on X [@Drain29](https://x.com/Drain29)) across three open-weight models — **reproducing any strategy on your own hardware or submitting your own tested research is the single highest-value contribution right now.** Sweeps are confirmed on held-out items and corrected for multiple comparisons, and every PR runs through an automated 6-gate CI scorecard before merge.
 
 ---
 
