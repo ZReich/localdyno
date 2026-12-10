@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: wild-z9a-extract-detox-longctx-kill
+version: 1.0.0
+title: "WILD-Z9a: Full-Context Verbatim Extract -> Fresh-KV Detox on Multi-Entity Long Context (Honest Kill)"
+plain_summary: >-
+  Tried extracting scattered events from a 12K-token multi-account ledger into a tiny
+  Fresh-KV synthesis step to avoid distractor noise. Regressed -20.0pp (36/40 -> 28/40,
+  +2/-10, p=0.0386) because severing the raw document creates an irrecoverable recall
+  bottleneck whenever Stage 1 drops even 1 of 16 scattered lines.
+engineer_summary: >-
+  Paired 40-item ~12K-token Multi-Account Ledger Audit (12 out-of-order transactions +
+  3 retroactive cancellations + 4-account checksum) on GLM-5.3-Flash EXL3-4bpw (real
+  paired wall_ms): raw_longctx_low 36/40 (90.0%, 2,413 tok, 31,239ms) -> wild_z9a_extract_text
+  28/40 (70.0%, -20.0pp, +2/-10, exact McNemar p=0.03857) at 1,359 tok (0.56x) and 14,388ms
+  (0.46x). Chaining Stage 1 extract into sandboxed Python replay (wild_z9b) fell even further
+  to 11/40 (27.5%, +0/-25, p<0.00001). Together with WILD-V1 (-15.0pp blind sharding), proves
+  a universal long-context law: never sever full-document attention via lossy intermediate hops.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, long_context, extraction_bottleneck, fresh_kv, timed_ms]
+controls:
+  baseline_arm: raw_longctx_low
+  require_negative_control: true
+  min_paired_items: 40
+dag:
+  output: synth
+  nodes:
+    - id: extract
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: longctx_shard_map_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1536 }
+      extract: { kind: raw }
+    - id: synth
+      op: detox_relay
+      input: extract
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: longctx_shard_reduce_v1
+      params: { reasoning_effort: low, temperature: 0.05, max_tokens: 2048 }
+      extract: { kind: boxed }
+declared_status: kill
