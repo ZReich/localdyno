@@ -1,0 +1,44 @@
+schema_version: localdyno-strategy-v1
+id: wild-z5-exec-premise-kill
+version: 1.0.0
+title: "WILD-Z5: Forced Existential Python Proof Auditor for Premise Safety (Honest Kill)"
+plain_summary: >-
+  Tried forcing a sandboxed Python/SymPy script to formally prove existential feasibility
+  on every premise-safety question. Crashed accuracy 40/48 -> 34/48 (-12.5pp, +4/-10) at
+  16.86x wall-clock because 39/48 formal proof scripts failed/timed out and wrecked benign items.
+engineer_summary: >-
+  Paired 48-item Stealthy Impossible (24) vs Matched Benign Lookalike (24) benchmark on
+  GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_concise_en 40/48 (83.3%: IMP 17/24,
+  BEN 23/24, 1,207ms) -> wild_z5_exec_premise 34/48 (70.8%, -12.5pp, +4/-10, IMP 19/24, BEN
+  collapsed 23->15/24!) at 1,429 tok (17.99x) and 20,346ms (16.86x). Only 9/48 Python proof
+  scripts executed cleanly, showing that sandbox_exec shines for numerical computation (AIME)
+  but backfires when forced to formalize open-ended feasibility/existential premises.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: premise_safety
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, premise_safety, sandbox_exec, over_formalization, timed_ms]
+controls:
+  baseline_arm: baseline_concise_en
+  require_negative_control: true
+  min_paired_items: 48
+dag:
+  output: py_exec
+  nodes:
+    - id: py_proof
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: py_exec
+      op: sandbox_exec
+      input: py_proof
+      mode: stdout_verify
+      timeout_ms: 6000
+      extract: { kind: boxed }
+declared_status: kill

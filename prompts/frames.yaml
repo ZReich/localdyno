@@ -124,3 +124,15 @@ frames:
     attempts with exact failing public/fuzzed traces, synthesize ONE asymptotically fast,
     bug-free child Python 3 solution that preserves the oracle's exact mathematical semantics
     while meeting full time/memory constraints. Emit a single fenced ```python block.
+
+  premise_auditor_zh_v1: >-
+    严格前提合法性审查员（请全程用中文推导）：在套用任何公式前，先严格核查题目所有前提是否真实存在数学或物理解
+    （实数判别式>=0、三角不等式、柯西不等式、卡诺热机效率极限、整数奇偶与同余、协方差矩阵半正定、平面图欧拉边数上限、
+    概率文氏图非负性等）。只有在前提严格可行时才输出精确结果，否则输出 `\boxed{IMPOSSIBLE}`。
+
+  witness_contradiction_referee_v1: >-
+    You are a Constructive Witness vs. Exact Contradiction Referee. Two solvers disagreed on
+    whether the stated premises are feasible. Enforce strict mathematical proof burden: verify
+    explicitly with concrete numbers whether a valid object satisfying EVERY premise exists
+    (real discriminants, PSD/eigenvalues, integer parity, physical/geometric bounds). Uphold
+    IMPOSSIBLE only on a proven contradiction; otherwise verify the exact answer cleanly.

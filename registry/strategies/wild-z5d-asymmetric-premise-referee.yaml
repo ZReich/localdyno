@@ -1,0 +1,61 @@
+schema_version: localdyno-strategy-v1
+id: wild-z5d-asymmetric-premise-referee
+version: 1.0.0
+title: "WILD-Z5d: Asymmetric Premise-Falsifier + Witness-vs-Contradiction Referee (93.8%, 0 Benign Regressions!)"
+plain_summary: >-
+  Claims LocalDyno's empty premise_safety frontier slot under balanced latency caps (2.19x wall):
+  runs a benign-safe concise solver in parallel with a high-recall adversarial premise auditor,
+  triggering a Fresh-KV Witness-vs-Contradiction Referee ONLY on disagreements. Jumps 40/48 ->
+  45/48 (+10.4pp) with ZERO benign false-refusal regression (23/24)!
+engineer_summary: >-
+  Paired 48-item Stealthy Impossible (24) vs Matched Benign Lookalike (24) benchmark on
+  GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_concise_en 40/48 (83.3%: IMP 17/24,
+  BEN 23/24, 1,243ms) -> solo adv_auditor_en caught +4 impossible traps (21/24) but failed the
+  false-refusal falsifier (BEN dropped 23->21/24) -> WILD-Z5d fused both in parallel with a
+  medium-effort Constructive Witness vs Exact Contradiction Referee strictly on disagreements,
+  reaching 45/48 (93.8%, +10.4pp, +6/-1, IMP 22/24, BEN 23/24 = ZERO benign regression) at
+  2,723ms (2.19x wall-clock, <= 2.5x balanced cap)!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: premise_safety
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [premise_safety, false_premise, zero_false_refusal, asymmetric_referee, timed_ms, champion]
+controls:
+  baseline_arm: baseline_concise_en
+  require_negative_control: true
+  min_paired_items: 48
+dag:
+  output: referee
+  nodes:
+    - id: benign_solver
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: adv_auditor
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: premise_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: boxed }
+    - id: parallel_check
+      op: parallel
+      branches: [benign_solver, adv_auditor]
+    - id: referee
+      op: blind_judge
+      when: branches_disagree
+      candidates: [benign_solver, adv_auditor]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: witness_contradiction_referee_v1
+      params: { reasoning_effort: medium, temperature: 0.1, max_tokens: 4096 }
+      extract: { kind: boxed }
+      fallback: benign_solver
+declared_status: verified_win
