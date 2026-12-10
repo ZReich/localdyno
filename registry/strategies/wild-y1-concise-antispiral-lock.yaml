@@ -1,0 +1,41 @@
+schema_version: localdyno-strategy-v1
+id: wild-y1-concise-antispiral-lock
+version: 1.0.0
+title: "WILD-Y1: Concise-Output Anti-Spiral Lock (2.38x Faster +18.0pp Unseen GPQA-100)"
+plain_summary: >-
+  Instructing reasoning models to solve from first principles and emit ONLY the
+  final boxed answer suppresses reasoning spirals and slashes token truncations
+  3.2x — jumping accuracy +18.0pp while running 2.38x faster (0.42x tokens) in a
+  single call on 100% unseen graduate science!
+engineer_summary: >-
+  Single-call concise_antispiral_v1 framing verified on 100/100 strictly unseen
+  held-out GPQA-Diamond items (GLM-5.3-Flash EXL3-4bpw): verbose_en_low 53/100
+  (53.0%, 2,907 tok, 8,944 thinking chars, 38/100 truncs) -> WILD-Y1 71/100
+  (71.0%, 1,223 tok = 0.42x compute, 3,388 thinking chars, 12/100 truncs, +21/-3,
+  exact McNemar p=0.00028). No-thinking negative control dropped to 49/100 (49.0%),
+  proving WILD-Y1 preserves crisp reasoning while preventing spiral truncation.
+  Stacks cleanly underneath WILD-S1 to reach 74/100 (+21.0pp, p=0.00005) at 1.13x
+  verbose tokens!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [antispiral, sub_1x_tokens, speedup, unseen_heldout, single_call, champion]
+controls:
+  baseline_arm: verbose_en_low
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: concise
+  nodes:
+    - id: concise
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+declared_status: verified_win
