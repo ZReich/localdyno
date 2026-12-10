@@ -1335,19 +1335,28 @@
 
   <!-- ══════════ TAB 6B: REPO SCOUT ══════════ -->
   <section id="panel-scout" class="panel">
-    <div class="card" style="margin-bottom:14px;padding:14px 16px;border-color:rgba(246,196,69,0.28);background:radial-gradient(620px 220px at 92% 0%,rgba(56,189,248,0.05),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
+    <div class="card" style="margin-bottom:14px;padding:14px 16px;border-color:rgba(25,230,160,0.28);background:radial-gradient(620px 220px at 92% 0%,rgba(56,189,248,0.06),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div>
-          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;">AUTOMATED REPO SCOUT · UNVERIFIED COMMUNITY LEADS</div>
-          <div style="font-size:12.6px;color:var(--text-dim);max-width:80ch;">
-            Ideas, claimed wins, and failed experiments automatically scanned from public local-AI GitHub repos.
-            Everything here stays <strong>quarantined out of the live proxy</strong> until someone tests it head-to-head in LocalDyno and passes all 6 PR verification gates.
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--mint);margin-bottom:4px;">CROSS-MODEL RESEARCH SCOUT · QUARANTINED COMMUNITY LEADS</div>
+          <div style="font-size:12.6px;color:var(--text-dim);max-width:86ch;">
+            Model-agnostic inference, test-time scaling, and sampling research scanned from public GitHub repos —
+            <strong>engine-specific CUDA kernels are excluded</strong> (those belong upstream in TensorFold/vLLM/llama.cpp).
+            <strong>Any-Model Proxy</strong> leads can be tested on any local LLM today; <strong>Optional Quant</strong> leads are kept separate so the community can decide whether they're worth auditing.
           </div>
         </div>
         <button class="btn sm ignite" type="button" onclick="copyText('localdyno scout --watchlist --write','Copied `localdyno scout --watchlist --write`')">Copy <code>localdyno scout</code></button>
       </div>
     </div>
     <div class="filters">
+      <div class="filter-group">
+        <label for="sc-port">Portability</label>
+        <select id="sc-port" onchange="renderScout()">
+          <option value="all">All Portable Leads</option>
+          <option value="all_models_proxy">Works on Any Model (Proxy / Sampling)</option>
+          <option value="opt_in_quant_or_hook">Optional Quant / Hook Audit</option>
+        </select>
+      </div>
       <div class="filter-group">
         <label for="sc-repo">Source Repo</label>
         <select id="sc-repo" onchange="renderScout()"><option value="all">All Repos</option></select>
@@ -1366,15 +1375,6 @@
         <select id="sc-layer" onchange="renderScout()"><option value="all">All Layers</option></select>
       </div>
       <div class="filter-group">
-        <label for="sc-status">Verification Status</label>
-        <select id="sc-status" onchange="renderScout()">
-          <option value="all">All Statuses</option>
-          <option value="untested">Untested in LocalDyno</option>
-          <option value="in_silicon_ledger">In 203-Run Archive (Needs Receipt)</option>
-          <option value="already_verified">Already Verified on Leaderboard</option>
-        </select>
-      </div>
-      <div class="filter-group">
         <label for="sc-search">Search Leads</label>
         <input id="sc-search" type="search" placeholder="Search leads…" oninput="renderScout()" />
       </div>
@@ -1383,7 +1383,7 @@
       <table>
         <thead>
           <tr>
-            <th>Source Repo &amp; License</th><th>Claim</th><th>Layer / Status</th>
+            <th>Source Repo &amp; License</th><th>Claim</th><th>Layer &amp; Scope</th>
             <th>Idea &amp; Claimed Results</th><th>Suggested Head-to-Head Test</th><th>Action</th>
           </tr>
         </thead>
@@ -3240,48 +3240,53 @@ function renderLegacy() {
 function renderScout() {
   const body = document.getElementById('scout-body');
   if (!body) return;
+  const port = (document.getElementById('sc-port') || {}).value || 'all';
   const repo = document.getElementById('sc-repo').value;
   const claim = document.getElementById('sc-claim').value;
   const layer = document.getElementById('sc-layer').value;
-  const status = document.getElementById('sc-status').value;
   const q = document.getElementById('sc-search').value.trim().toLowerCase();
   const all = HUB.scout_intake || [];
+  const portOf = r => r.portability || ((r.inferred_layer === 'proxy_dag' || r.inferred_layer === 'sampling') ? 'all_models_proxy' : 'opt_in_quant_or_hook');
   const rows = all.filter(r => {
+    if (port !== 'all' && portOf(r) !== port) return false;
     if (repo !== 'all' && r.repo !== repo) return false;
     if (claim !== 'all' && r.claim_kind !== claim) return false;
     if (layer !== 'all' && r.inferred_layer !== layer) return false;
-    if (status !== 'all' && r.registry_status !== status) return false;
     if (q) {
       const hay = [r.id, r.repo, r.author, r.title, r.metrics_snippet, r.suggested_matchup, r.source_file].join(' ').toLowerCase();
       if (hay.indexOf(q) < 0) return false;
     }
     return true;
   });
-  const wCnt = rows.filter(r => r.claim_kind === 'win_claim').length;
-  const kCnt = rows.filter(r => r.claim_kind === 'kill_claim').length;
+  const proxyCnt = rows.filter(r => portOf(r) === 'all_models_proxy').length;
+  const optCnt = rows.length - proxyCnt;
   document.getElementById('scout-count').textContent =
-    rows.length + ' of ' + all.length + ' scouted leads shown (' + wCnt + ' win claims · ' + kCnt + ' kill claims) · refreshed via `localdyno scout --watchlist --write`';
+    rows.length + ' of ' + all.length + ' cross-model leads shown (' + proxyCnt + ' work on any model · ' + optCnt + ' optional quant/hook audits) · engine kernels excluded';
   body.innerHTML = rows.map(r => {
+    const isProxy = portOf(r) === 'all_models_proxy';
     const cCls = r.claim_kind === 'win_claim' ? 'win' : r.claim_kind === 'kill_claim' ? 'kill' : 'split';
     const cLbl = r.claim_kind === 'win_claim' ? 'WIN CLAIM' : r.claim_kind === 'kill_claim' ? 'KILL CLAIM' : 'IDEA';
-    const sCls = r.registry_status === 'already_verified' ? 'champion' : r.registry_status === 'in_silicon_ledger' ? 'split' : '';
-    const sLbl = r.registry_status === 'already_verified' ? 'VERIFIED' : r.registry_status === 'in_silicon_ledger' ? 'IN ARCHIVE' : 'UNTESTED';
+    const pCls = isProxy ? 'champion' : '';
+    const pLbl = isProxy ? 'ANY MODEL · PROXY' : 'OPTIONAL QUANT';
     const xl = xHandleLink(r.x_handle);
     const repoLink = /^https?:\/\//.test(r.repo_url || '')
       ? '<a href="' + esc(r.repo_url) + '" target="_blank" rel="noopener" style="color:var(--text);font-weight:700;">' + esc(r.repo) + '</a>'
       : '<strong>' + esc(r.repo) + '</strong>';
     const draftCmd = 'localdyno scout --draft ' + r.id + ' --out-dir local_runs/drafts';
+    const actionHtml = isProxy
+      ? '<button class="btn sm ignite" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied test draft command for ' + esc(r.id) + '\')">Copy Test Draft</button>'
+      : '<button class="btn sm" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied optional audit draft for ' + esc(r.id) + '\')">Copy Audit Draft</button>';
     return '<tr>' +
       '<td style="min-width:170px;">' + repoLink +
         '<div style="font-size:11px;color:var(--text-dim);margin-top:2px;">' + esc(r.author) + (xl ? ' · ' + xl : '') + '</div>' +
         '<div class="num" style="font-size:10.5px;color:var(--text-mute);margin-top:2px;">' + esc(r.license) + ' · ' + esc(r.source_file) + '</div></td>' +
       '<td class="nowrap"><span class="tag ' + cCls + '">' + cLbl + '</span></td>' +
       '<td class="num" style="font-size:11px;"><div>' + esc(layerLabel(r.inferred_layer)) + '</div>' +
-        '<div style="margin-top:4px;"><span class="tag ' + sCls + '">' + sLbl + '</span></div></td>' +
+        '<div style="margin-top:4px;"><span class="tag ' + pCls + '">' + pLbl + '</span></div></td>' +
       '<td style="max-width:44ch;"><div style="font-weight:600;color:var(--text);">' + esc(r.title) + '</div>' +
         '<div style="font-size:11.8px;color:var(--text-dim);margin-top:3px;">' + esc(r.metrics_snippet) + '</div></td>' +
       '<td style="font-size:11.8px;color:var(--text-dim);max-width:28ch;">' + fmtCode(r.suggested_matchup) + '</td>' +
-      '<td class="nowrap"><button class="btn sm" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied test draft command for ' + esc(r.id) + '\')">Copy Test Draft</button></td>' +
+      '<td class="nowrap">' + actionHtml + '</td>' +
     '</tr>';
   }).join('') || '<tr><td colspan="6" class="empty-state">No scouted leads match the filter. Run <code>localdyno scout --watchlist --write</code> to refresh.</td></tr>';
 }

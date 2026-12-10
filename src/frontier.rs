@@ -2329,12 +2329,13 @@ pub fn build_agent_missions(
         });
     }
 
-    // 4. Safe Structured Scout Leads (strict ID + repo slug validation; ZERO raw scraped prose!)
+    // 4. Safe Structured Scout Leads (proxy/sampling portable leads only; ZERO raw scraped prose!)
     for lead in scout_leads
         .iter()
         .filter(|l| {
             l.registry_status != "already_verified"
                 && l.claim_kind == "win_claim"
+                && matches!(l.inferred_layer, Layer::ProxyDag | Layer::Sampling)
                 && is_safe_scout_id(&l.id)
                 && is_safe_repo_slug(&l.repo)
         })

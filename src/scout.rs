@@ -87,6 +87,10 @@ pub struct ScoutLead {
     pub claim_kind: String,
     /// `"untested"` | `"in_silicon_ledger"` | `"already_verified"`
     pub registry_status: String,
+    /// `"all_models_proxy"` (proxy_dag / sampling — testable on any model today)
+    /// or `"opt_in_quant_or_hook"` (quant_recipe / whitebox_hooks — optional community audit).
+    #[serde(default = "default_portability")]
+    pub portability: String,
     pub inferred_layer: Layer,
     pub inferred_domain: TaskDomain,
     pub metrics_snippet: String,
@@ -108,6 +112,24 @@ pub struct ScoutIntakeFile {
 
 fn default_intake_schema() -> String {
     INTAKE_SCHEMA_VERSION.to_string()
+}
+
+fn default_portability() -> String {
+    "all_models_proxy".to_string()
+}
+
+fn portability_for(layer: &Layer) -> &'static str {
+    match layer {
+        Layer::ProxyDag | Layer::Sampling => "all_models_proxy",
+        _ => "opt_in_quant_or_hook",
+    }
+}
+
+fn portability_rank(p: &str) -> u8 {
+    match p {
+        "all_models_proxy" => 0,
+        _ => 1,
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -435,8 +457,9 @@ pub async fn run_scout(
     }
     let mut leads: Vec<ScoutLead> = dedup.into_values().collect();
     leads.sort_by(|a, b| {
-        status_rank(&a.registry_status)
-            .cmp(&status_rank(&b.registry_status))
+        portability_rank(&a.portability)
+            .cmp(&portability_rank(&b.portability))
+            .then_with(|| status_rank(&a.registry_status).cmp(&status_rank(&b.registry_status)))
             .then_with(|| claim_rank(&a.claim_kind).cmp(&claim_rank(&b.claim_kind)))
             .then_with(|| a.repo.cmp(&b.repo))
             .then_with(|| a.id.cmp(&b.id))
@@ -455,8 +478,9 @@ pub async fn run_scout(
             }
             let mut m: Vec<ScoutLead> = by_id.into_values().collect();
             m.sort_by(|a, b| {
-                status_rank(&a.registry_status)
-                    .cmp(&status_rank(&b.registry_status))
+                portability_rank(&a.portability)
+                    .cmp(&portability_rank(&b.portability))
+                    .then_with(|| status_rank(&a.registry_status).cmp(&status_rank(&b.registry_status)))
                     .then_with(|| claim_rank(&a.claim_kind).cmp(&claim_rank(&b.claim_kind)))
                     .then_with(|| a.repo.cmp(&b.repo))
                     .then_with(|| a.id.cmp(&b.id))
@@ -923,11 +947,11 @@ fn extract_from_markdown(rel_path: &str, text: &str) -> Vec<RawLead> {
     )
     .unwrap();
     let kill_re = Regex::new(
-        r"(?i)\b(honest kill|kill|failed|fail|rejected|reverted|discarded|dead end|dead-end|worse|regressed|regression|no gain|0\.000|lost to|never 4-bit)\b",
+        r"(?i)\b(honest kill|kill|failed|fail|rejected|reverted|discarded|dead end|dead-end|worse|regressed|regression|no gain|lost to|never 4-bit)\b",
     )
     .unwrap();
     let win_re = Regex::new(
-        r"(?i)\b(verified win|proven win|pass \(win\)|breakthrough|speedup|faster|beats|beat|improved|gain|\+\d+(?:\.\d+)?\s*(?:pp|%)|-\d+(?:\.\d+)?%\s*(?:kl|latency|sync|tax)|100%\s*(?:bit-exact|needle|top-1))\b",
+        r"(?i)(?:\b(?:verified win|proven win|pass \(win\)|breakthrough|speedup|faster|beats|beat|improved|gain|pass@\d+)\b|\+\d+(?:\.\d+)?\s*(?:pp|%|points|pts)\b|-\d+(?:\.\d+)?%\s*(?:kl|latency|sync|tax)\b|\b100%\s*(?:bit-exact|needle|top-1)\b)",
     )
     .unwrap();
     let exp_id_re = Regex::new(r"\b((?:EXP|WILD|PR|BENCH)-[A-Za-z0-9_.-]+)\b").unwrap();
@@ -965,15 +989,23 @@ fn extract_from_markdown(rel_path: &str, text: &str) -> Vec<RawLead> {
         if !has_metric && !is_kill && !is_win {
             continue;
         }
+        // Skip bare baseline comparison rows (e.g. `| AIME 2025 | Baseline | ... |`)
+        if cells.len() >= 2 && cells[1].eq_ignore_ascii_case("baseline") {
+            continue;
+        }
         // Skip badge / license / link / year / config-key / generic-header rows
         let low_first = cells[0].to_ascii_lowercase();
         let is_pure_date_or_num = cells[0]
             .chars()
             .all(|c| c.is_ascii_digit() || matches!(c, '-' | '/' | '.' | ' '));
+        let is_size_range = cells[0]
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, 'b' | 'B' | '-' | '–' | '/' | '.' | ' '));
         let is_snake_param = cells[0].contains('_')
             && !cells[0].contains(' ')
             && !cells[0].chars().any(|c| c.is_ascii_uppercase());
         if is_pure_date_or_num
+            || is_size_range
             || is_snake_param
             || matches!(
                 low_first.as_str(),
@@ -995,6 +1027,17 @@ fn extract_from_markdown(rel_path: &str, text: &str) -> Vec<RawLead> {
                     | "concurrent aggregate tokens/sec"
                     | "throughput"
                     | "latency"
+                    | "broad evidence"
+                    | "gsm8k"
+                    | "aime 2024"
+                    | "aime 2025"
+                    | "imo 2025"
+                    | "math500"
+                    | "math-500"
+                    | "gpqa"
+                    | "gpqa-diamond"
+                    | "livecodebench"
+                    | "livecodebench v5/v6"
             )
             || cells[0].len() < 3
         {
@@ -1146,13 +1189,36 @@ fn finalize_repo_leads(
             "untested"
         };
 
+        // Entries already imported into the 203-Run Archive or verified on the Leaderboard
+        // already have their own dedicated tabs — keep Repo Scout focused on net-new leads.
+        if registry_status != "untested" {
+            continue;
+        }
+
         let combined = format!("{title_safe} {snippet_safe}");
         let inferred_layer = rl
             .layer_hint
             .or_else(|| infer_layer(&combined))
             .or_else(|| target.focus_layers.first().cloned())
             .unwrap_or(Layer::ProxyDag);
+
+        // Engine kernels are hardware/engine-specific (belong upstream in TensorFold/vLLM/llama.cpp),
+        // never portable across all models in LocalDyno's Repo Scout.
+        if inferred_layer == Layer::EngineKernel {
+            continue;
+        }
+        // If the watchlist restricts focus_layers for this repo, honor that scope cleanly.
+        if !target.focus_layers.is_empty() && !target.focus_layers.contains(&inferred_layer) {
+            continue;
+        }
+        // Filter out non-portable hardware compatibility tables, offline quantizer conversion
+        // microbenchmarks, and generic README boilerplate rows.
+        if is_scout_noise(&title_safe, &snippet_safe, &inferred_layer) {
+            continue;
+        }
+
         let inferred_domain = infer_domain(&combined);
+        let portability = portability_for(&inferred_layer).to_string();
 
         let leaf_slug = rl
             .ext_id
@@ -1198,6 +1264,7 @@ fn finalize_repo_leads(
             title: title_safe,
             claim_kind: rl.claim_kind,
             registry_status: registry_status.into(),
+            portability,
             inferred_layer,
             inferred_domain,
             metrics_snippet: snippet_safe,
@@ -1365,18 +1432,285 @@ fn parse_layer_hint(s: &str) -> Option<Layer> {
     }
 }
 
+fn is_scout_noise(title: &str, snippet: &str, layer: &Layer) -> bool {
+    let t = title.trim().to_ascii_lowercase();
+    let s = snippet.to_ascii_lowercase();
+    let both = format!("{t} {s}");
+
+    // Drop generic README headings, model-spec rows, and setup boilerplate
+    let boilerplate_titles = [
+        "installation",
+        "quickstart",
+        "quick start",
+        "getting started",
+        "usage",
+        "prerequisites",
+        "requirements",
+        "citation",
+        "acknowledg",
+        "contributing",
+        "changelog",
+        "roadmap",
+        "supported models",
+        "model size",
+        "parameters",
+        "context length",
+        "training examples",
+        "training data",
+        "release date",
+        "download",
+        "links",
+        "resources",
+        "paper",
+        "blog",
+        "huggingface",
+        "checkpoint",
+        "base model",
+        "baseline",
+        "average",
+        "mean",
+        "instant improvements",
+        "about 3× smaller",
+        "about 3x smaller",
+    ];
+    if boilerplate_titles.iter().any(|b| t == *b || t.starts_with(&format!("{b} "))) {
+        return true;
+    }
+
+    // Drop GPU / OS / hardware-compatibility matrix rows and offline kernel/conversion benches
+    let hardware_or_kernel_noise = [
+        "high-bandwidth hbm",
+        "unified-memory arm64",
+        "windows-on-arm",
+        "apple silicon",
+        "quantize_tiles",
+        "moe conversion",
+        "--chunk ",
+        "conversion time",
+        "calibration time",
+        "compile time",
+        "build time",
+        "allreduce",
+        "nccl",
+        "roce",
+        "sm_120",
+        "sm_121",
+        "ptx ",
+        "nvcc",
+        "cutlass",
+        "cublas",
+        "triton kernel",
+        "cuda kernel",
+        "megakernel",
+        "fp4 gemm",
+        "gemv",
+        "tflops",
+        "gb/s",
+        "tb/s",
+        "cmp 170hx",
+        "rtx 4090",
+        "rtx 5090",
+        "rtx pro 6000",
+        "h100",
+        "h200",
+        "b200",
+        "a100",
+    ];
+    if hardware_or_kernel_noise.iter().any(|k| t.contains(k)) {
+        return true;
+    }
+    let hard_kernel_body = [
+        "quantize_tiles",
+        "2-layer moe conversion",
+        "allreduce",
+        "nccl",
+        "roce",
+        "cutlass",
+        "cublaslt",
+        "ptx",
+        "megakernel",
+        "cuda kernel",
+        "triton kernel",
+        "gemm kernel",
+        "gemv kernel",
+        "gddr7",
+        "300 w",
+        "300.0 w",
+        "mhz",
+        "tma-prefetch",
+        "tma prefetch",
+        "clocksurge",
+        "cmos-zeroboost",
+        "kv-interleaved",
+        "1x a100",
+        "3x a100",
+        "8x h100",
+    ];
+    if hard_kernel_body.iter().any(|k| both.contains(k)) {
+        return true;
+    }
+
+    // For optional quant_recipe leads, require an actual quality/KL/accuracy/KV signal
+    // (drop pure offline quantizer speed / file-size rows).
+    if *layer == Layer::QuantRecipe {
+        let has_quality_signal = [
+            "kl",
+            "kld",
+            "ppl",
+            "perplexity",
+            "gpqa",
+            "aime",
+            "math",
+            "code",
+            "needle",
+            "niah",
+            "accuracy",
+            "loss",
+            "kv",
+            "k8v8",
+            "kv4",
+            "fp8",
+            "bpw",
+            "pass",
+            "kill",
+            "falsif",
+            "degrad",
+            "regress",
+        ]
+        .iter()
+        .any(|k| both.contains(k));
+        if !has_quality_signal {
+            return true;
+        }
+    }
+
+    false
+}
+
 fn infer_layer(text: &str) -> Option<Layer> {
     let low = text.to_ascii_lowercase();
-    if low.contains("grammar") || low.contains("cfg") || low.contains("shortlist") || low.contains("temperature") {
-        Some(Layer::Sampling)
-    } else if low.contains("steering") || low.contains("layer scaling") || low.contains("gate bias") || low.contains("gdn") || low.contains("loop") || low.contains("whitebox") {
-        Some(Layer::WhiteboxHooks)
-    } else if low.contains("bpw") || low.contains("kv4") || low.contains("k8v8") || low.contains("exl3") || low.contains("nvfp4") || low.contains("fp8") || low.contains("quant") || low.contains("int3") || low.contains("trellis") || low.contains("kl=") || low.contains("kld") {
-        Some(Layer::QuantRecipe)
-    } else if low.contains("cuda") || low.contains("kernel") || low.contains("sm_120") || low.contains("roce") || low.contains("dflash") || low.contains("drafter") || low.contains("pdl") || low.contains("allreduce") || low.contains("tok/s") {
+    // 1. Detect engine-specific CUDA/assembly/silicon/kernel work first so Scout cleanly prunes it
+    if low.contains("cuda")
+        || low.contains("kernel")
+        || low.contains("sm_120")
+        || low.contains("sm_121")
+        || low.contains("roce")
+        || low.contains("dflash")
+        || low.contains("drafter")
+        || low.contains("pdl")
+        || low.contains("allreduce")
+        || low.contains("triton")
+        || low.contains("cutlass")
+        || low.contains("cublaslt")
+        || low.contains("gddr7")
+        || low.contains("dsmem")
+        || low.contains("splitk")
+        || low.contains("split-k")
+        || low.contains("grace-")
+        || low.contains("uma-rans")
+        || low.contains("tma-prefetch")
+        || low.contains("tma prefetch")
+        || low.contains("clocksurge")
+        || low.contains("cmos-zeroboost")
+        || low.contains("kv-interleaved")
+        || low.contains("pin-spec")
+        || low.contains("clamp-spec")
+        || low.contains("shadow-draft")
+        || low.contains("wht-permute")
+        || low.contains("coalescence-swap")
+        || low.contains("gemm")
+        || low.contains("gemv")
+        || low.contains("flashattention")
+        || low.contains("flash-attn")
+        || low.contains("llm.asm")
+    {
         Some(Layer::EngineKernel)
-    } else if low.contains("triad") || low.contains("arbiter") || low.contains("judge") || low.contains("fresh-kv") || low.contains("fuzzer") || low.contains("race") || low.contains("router") || low.contains("agent") {
+    // 2. Portable sampling / constrained decoding
+    } else if low.contains("grammar")
+        || low.contains("cfg")
+        || low.contains("xgrammar")
+        || low.contains("llguidance")
+        || low.contains("constrained decoding")
+        || low.contains("shortlist")
+        || low.contains("min-p")
+        || low.contains("min_p")
+        || low.contains("adaptive sampling")
+        || low.contains("xtc")
+        || low.contains("dry penalty")
+        || low.contains("temperature")
+        || low.contains("logit")
+    {
+        Some(Layer::Sampling)
+    // 3. Portable proxy / test-time compute / prompt & multi-call strategies
+    } else if low.contains("test-time")
+        || low.contains("best-of-n")
+        || low.contains("best of n")
+        || low.contains("bon")
+        || low.contains("self-consistency")
+        || low.contains("beam search")
+        || low.contains("mcts")
+        || low.contains("budget forcing")
+        || low.contains("verifier")
+        || low.contains("prm")
+        || low.contains("critic")
+        || low.contains("triad")
+        || low.contains("arbiter")
+        || low.contains("judge")
+        || low.contains("fresh-kv")
+        || low.contains("detox")
+        || low.contains("reflection")
+        || low.contains("plansearch")
+        || low.contains("moa")
+        || low.contains("mixture of agents")
+        || low.contains("debate")
+        || low.contains("majority")
+        || low.contains("vote")
+        || low.contains("early stop")
+        || low.contains("early-stop")
+        || low.contains("rerank")
+        || low.contains("fuzzer")
+        || low.contains("race")
+        || low.contains("router")
+        || low.contains("agent")
+        || low.contains("cot")
+        || low.contains("chain-of-thought")
+        || low.contains("prompt")
+        || low.contains("dvts")
+        || low.contains("pvg")
+        || low.contains("leap")
+        || low.contains("mars")
+        || low.contains("cepo")
+        || low.contains("z3")
+    {
         Some(Layer::ProxyDag)
+    // 4. White-box / activation-level hooks
+    } else if low.contains("steering")
+        || low.contains("layer scaling")
+        || low.contains("gate bias")
+        || low.contains("gdn")
+        || low.contains("loop")
+        || low.contains("whitebox")
+        || low.contains("residual stream")
+    {
+        Some(Layer::WhiteboxHooks)
+    // 5. Quant / KV-cache quality recipes
+    } else if low.contains("bpw")
+        || low.contains("kv4")
+        || low.contains("k8v8")
+        || low.contains("kv cache")
+        || low.contains("kv-cache")
+        || low.contains("exl3")
+        || low.contains("nvfp4")
+        || low.contains("fp8")
+        || low.contains("quant")
+        || low.contains("int3")
+        || low.contains("trellis")
+        || low.contains("kl=")
+        || low.contains("kld")
+    {
+        Some(Layer::QuantRecipe)
+    } else if low.contains("tok/s") || low.contains("gb/s") || low.contains("tflops") {
+        Some(Layer::EngineKernel)
     } else {
         None
     }
@@ -1542,6 +1876,40 @@ mod tests {
         assert_eq!(jleads.len(), 2);
         assert!(jleads.iter().any(|l| l.ext_id.as_deref() == Some("EXP-900") && l.claim_kind == "win_claim"));
         assert!(jleads.iter().any(|l| l.ext_id.as_deref() == Some("EXP-901") && l.claim_kind == "kill_claim"));
+    }
+
+    #[test]
+    fn prunes_engine_kernels_and_hardware_table_noise() {
+        assert_eq!(
+            infer_layer("Fused CUDA kernel + PDL +18% tok/s on sm_120"),
+            Some(Layer::EngineKernel)
+        );
+        assert_eq!(
+            infer_layer("Best-of-N with MCTS and verifier reranking on AIME"),
+            Some(Layer::ProxyDag)
+        );
+        assert_eq!(
+            infer_layer("XGrammar portable CFG constrained decoding for JSON"),
+            Some(Layer::Sampling)
+        );
+        assert!(is_scout_noise(
+            "High-Bandwidth HBM GPUs (CMP 170HX / A100)",
+            "Supported GPUs table",
+            &Layer::QuantRecipe
+        ));
+        assert!(is_scout_noise(
+            "quantize_tiles K=2 (4,608 tiles, mcg)",
+            "12.4 ms conversion benchmark",
+            &Layer::QuantRecipe
+        ));
+        assert!(!is_scout_noise(
+            "Budget Forcing (Wait continuation)",
+            "+7.2 pp on AIME 2024 across models",
+            &Layer::ProxyDag
+        ));
+        assert_eq!(portability_for(&Layer::ProxyDag), "all_models_proxy");
+        assert_eq!(portability_for(&Layer::Sampling), "all_models_proxy");
+        assert_eq!(portability_for(&Layer::QuantRecipe), "opt_in_quant_or_hook");
     }
 
     #[test]
