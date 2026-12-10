@@ -1,0 +1,58 @@
+schema_version: localdyno-strategy-v1
+id: wild-z10b-bidir-prefix-longctx-kill
+version: 1.0.0
+title: "WILD-Z10b: Prefix-Shared Bidirectional Bottom-Up Long-Context Text Audit (Honest Kill)"
+plain_summary: >-
+  Tried pairing Top-Down and Bottom-Up VOID-first full-context text scans over a shared
+  12K system-role KV prefix with a disagreement referee. Collapsed 18/40 -> 5/40 (-32.5pp,
+  +2/-15, p=0.00235) at 2.71x wall-clock because reverse scanning broke chronological state tracking.
+engineer_summary: >-
+  Paired 40-item ~12K-token Multi-Account Ledger Audit on GLM-5.3-Flash EXL3-4bpw (real
+  paired wall_ms): raw_longctx_low (system-role doc) 18/40 (45.0%, 909 tok, 16,947ms) ->
+  wild_z10b_bidir_prefix 5/40 (12.5%, -32.5pp, +2/-15, exact McNemar p=0.00235) at 3,614
+  tok (3.97x) and 45,975ms (2.71x wall, 37/40 disagreements). Reverse-order event scanning
+  in system-role long context induced severe line-counting errors that misled the referee.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, long_context, reverse_scan, timed_ms]
+controls:
+  baseline_arm: raw_longctx_low
+  require_negative_control: true
+  min_paired_items: 40
+dag:
+  output: arbiter
+  nodes:
+    - id: fwd_scan
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 3072 }
+      extract: { kind: boxed }
+    - id: bwd_scan
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 3072 }
+      extract: { kind: boxed }
+    - id: parallel_scan
+      op: parallel
+      branches: [fwd_scan, bwd_scan]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [fwd_scan, bwd_scan]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: medium, temperature: 0.05, max_tokens: 3072 }
+      extract: { kind: boxed }
+      fallback: fwd_scan
+declared_status: kill

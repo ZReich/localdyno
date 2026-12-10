@@ -1,0 +1,47 @@
+schema_version: localdyno-strategy-v1
+id: wild-z11-sysdoc-direct-py
+version: 1.0.0
+title: "WILD-Z11: Direct Full-Context Sandboxed Python Replay for System-Role Documents (+25.0pp @ 0.70x Wall!)"
+plain_summary: >-
+  Claims LocalDyno's empty long_context proxy slot AND runs 1.44x faster than baseline!
+  When long documents live in role:system (standard RAG/prefix-cache setups), skipping
+  lossy Stage-1 extraction and emitting a direct sandboxed Python replay script jumps
+  12K multi-account audit accuracy +25.0pp (35.0% -> 60.0%, p=0.0213) at 0.70x wall-clock!
+engineer_summary: >-
+  Paired 2x2 causal long-context factorial experiment (40 ~12K-token multi-account ledgers
+  with 12 scattered TXs + 3 retroactive cancellations, GLM-5.3-Flash EXL3-4bpw, real paired
+  wall_ms): sys_role_text 14/40 (35.0%, 970 tok, 9,612ms) -> wild_z11_sysdoc_direct_py 24/40
+  (60.0%, +25.0pp, +13/-3, exact McNemar p=0.0213) at 778 tok (0.80x) and 6,682ms (0.70x =
+  1.44x faster!) with 40/40 clean sandbox execution. Revealed a massive 62.5pp 2x2 role
+  crossover: Direct Python thrives when the 12K document is isolated in role:system (60.0%
+  vs 30.0% in role:user, p=0.00049), while pure text thrives in role:user (67.5% vs 35.0%,
+  p=0.0044)!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [long_context, sandbox_exec, sub_1x_wall, fast_agent, role_crossover, timed_ms, champion]
+controls:
+  baseline_arm: sys_role_text
+  require_negative_control: true
+  min_paired_items: 40
+dag:
+  output: py_exec
+  nodes:
+    - id: py_code
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: code_block }
+    - id: py_exec
+      op: sandbox_exec
+      input: py_code
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: boxed }
+declared_status: verified_win
