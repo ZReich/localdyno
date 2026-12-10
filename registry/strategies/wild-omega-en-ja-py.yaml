@@ -1,0 +1,75 @@
+schema_version: localdyno-strategy-v1
+id: wild-omega-en-ja-py
+version: 1.0.0
+title: "WILD-OMEGA: Concise Anti-Spiral EN + Japanese Olympiad + Executed-Python Tri-Modal Super-Stack (86.7% AIME-60!)"
+plain_summary: >-
+  Combines our top 3 orthogonal discoveries into one live proxy DAG: WILD-Y1 Concise
+  English (0.73x tok), WILD-Y1 Japanese Olympiad (0.66x tok), and a sandboxed Python
+  execution oracle (0.73x tok) with an impartial arbiter on 3-way splits. Jumps full
+  AIME 2024+2025 from 58.3% to 86.7% (52/60, +28.3pp, +18/-1, p=0.000076) at 2.39x tok!
+engineer_summary: >-
+  Paired 60/60 full AIME-2024 + AIME-2025 on GLM-5.3-Flash EXL3-4bpw + DFlash2:
+  verbose_en_low 35/60 (58.3%, 18/30 AIME-24, 17/30 AIME-25, 2,612 tok, 11 truncs) ->
+  each solo branch scored identically at 39/60 (65.0%) at sub-1x compute (concise_en
+  0.73x, concise_ja 0.66x, blind_py 0.73x), yet stacking all three orthogonal modalities
+  compounded to 52/60 (86.7%, 27/30 = 90.0% AIME-24, 25/30 = 83.3% AIME-25, +28.3pp,
+  +18/-1, exact McNemar p=0.000076, 0 truncs) at just 2.39x verbose tokens — smashing
+  previous AIME-60 Champion WILD-S3 (42/60 = 70.0%) by +16.7pp (+10 problems solved)!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [omega_stack, trimodal, antispiral, japanese, sandbox_exec, olympiad_math, aime60_record, champion]
+controls:
+  baseline_arm: verbose_en_low
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: arbiter
+  nodes:
+    - id: concise_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: concise_ja
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ja_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: py_code
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: py_exec
+      op: sandbox_exec
+      input: py_code
+      mode: stdout_verify
+      timeout_ms: 8000
+      extract: { kind: boxed }
+    - id: trimodal_race
+      op: parallel
+      branches: [concise_en, concise_ja, py_exec]
+      early_cancel: { min_agree: 2 }
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [concise_en, concise_ja, py_exec]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: boxed }
+      fallback: py_exec
+declared_status: verified_win

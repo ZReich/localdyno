@@ -1,0 +1,64 @@
+schema_version: localdyno-strategy-v1
+id: wild-z1-targeted-refute-kill
+version: 1.0.0
+title: "WILD-Z1: Disagreement-Anchored Python Refutation Arbiter (Honest Kill)"
+plain_summary: >-
+  Tried replacing blind Python execution / text arbitration on disagreements with a
+  hypothesis-anchored Python refutation script handed both competing guesses. Dropped
+  full AIME-60 from 52/60 (86.7%) to 47/60 (78.3%) because anchoring the coder to two
+  competing answers crashed valid Python execution rate to just 5/30 (16.7%).
+engineer_summary: >-
+  Paired 60/60 full AIME-2024 + AIME-2025 ablation on GLM-5.3-Flash EXL3-4bpw:
+  wild_omega_en_ja_py (blind Executed-Python + clean 3-way arbiter) hit 52/60 (86.7%)
+  @ 6,231 tok, whereas swapping the 3-way tie-breaker to a disagreement-anchored Python
+  refuter (wild_z1_tri_refute) regressed to 47/60 (78.3%, -8.3pp @ 6,807 tok), and
+  standalone lazy EN+JA->Refute (wild_z1_lazy_refute) scored 44/60 (73.3%). Root cause:
+  anchoring code generation to competing guesses induced over-complicated verification
+  scripts that succeeded cleanly on only 5/30 triggered disputes.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, anchoring_bias, sandbox_exec, olympiad_math, ablation]
+controls:
+  baseline_arm: wild_omega_en_ja_py
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: refute_exec
+  nodes:
+    - id: concise_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: concise_ja
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ja_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: refute_script
+      op: blind_judge
+      when: branches_disagree
+      candidates: [concise_en, concise_ja]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+      fallback: concise_ja
+    - id: refute_exec
+      op: sandbox_exec
+      input: refute_script
+      mode: stdout_verify
+      timeout_ms: 8000
+      extract: { kind: boxed }
+declared_status: kill
