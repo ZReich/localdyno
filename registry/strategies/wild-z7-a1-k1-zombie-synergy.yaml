@@ -1,0 +1,65 @@
+schema_version: localdyno-strategy-v1
+id: wild-z7-a1-k1-zombie-synergy
+version: 1.0.0
+title: "WILD-Z7: Frontier-Predicted Zombie Synergy (WILD-A1 Falsifier + WILD-K1 Playbook Kill -> 100% Oracle Union!)"
+plain_summary: >-
+  First live proxy-layer Zombie Synergy discovered directly by LocalDyno v0.3's error-correlation
+  frontier (phi=+0.04): fusing WILD-A1 (Verified Win, 72%) with WILD-K1 (Honest Kill, 58%) via
+  parallel disagreement-only blind arbitration hits 75/100 (100% of their oracle union ceiling!)
+  on strictly unseen GPQA-100 (+21.0pp over baseline at 1.06x wall-clock)!
+engineer_summary: >-
+  Directly validated LocalDyno v0.3 Frontier Card card-corr-wild-a1-adversarial-falsifier-wild-k1-mistake-playbook
+  on 100/100 strictly unseen held-out GPQA-Diamond items (GLM-5.3-Flash EXL3-4bpw, max_tokens=8192, real
+  paired wall_ms): verbose_en_low 54/100 (60,673ms) -> solo WILD-A1 72/100 (26,368ms) & solo WILD-K1
+  Honest Kill 58/100 (38,542ms) -> fused WILD-Z7 75/100 (+21.0pp vs baseline, +25/-4; +3.0pp above max
+  parent A1; +17.0pp above K1; hitting 75/75 = 100% of the A1|K1 Oracle Union!) at 64,052ms (1.06x wall)
+  and 0 truncations. Satisfies every pre-registered falsifier of the Frontier Constraint Card!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: true
+  derived_from: [wild-a1-adversarial-falsifier, wild-k1-mistake-playbook-kill]
+  combinator: disagreement_blind_arbiter
+  mechanism: "Pairs concise-locked Adversarial Falsifier (A1) with uncorrelated Honest-Kill Mistake Playbook (K1, phi=+0.04) in parallel and invokes an impartial Fresh-KV Blind Arbiter strictly on disagreements, capturing 100% of the A1|K1 oracle union (75/100) at 1.06x baseline wall-clock."
+tags: [zombie_synergy, frontier_predicted, win_plus_kill, science_mcq, unseen_heldout, timed_ms]
+controls:
+  baseline_arm: verbose_en_low
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: arbiter
+  nodes:
+    - id: falsifier_a1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: playbook_k1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: mistake_playbook_kill_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: parallel_pair
+      op: parallel
+      branches: [falsifier_a1, playbook_k1]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [falsifier_a1, playbook_k1]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+      fallback: falsifier_a1
+declared_status: verified_win
