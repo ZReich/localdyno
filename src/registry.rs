@@ -124,12 +124,26 @@ pub struct HubMeta {
     pub legacy_catalog_count: usize,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EvaluatedOrgCredit {
+    pub org_slug: String,
+    pub org_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub org_url: Option<String>,
+    pub models: Vec<String>,
+    pub receipts: usize,
+    pub total_paired_items: usize,
+    pub engines: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HubIndex {
     pub meta: HubMeta,
     pub slots: Vec<SlotChampionEntry>,
     pub strategies: Vec<StrategySummary>,
     pub contributors: Vec<ContributorLeaderboardRow>,
+    #[serde(default)]
+    pub evaluated_orgs: Vec<EvaluatedOrgCredit>,
     #[serde(default)]
     pub bounties: Vec<BountyItem>,
     pub legacy_catalog: Vec<LegacyCatalogEntry>,
@@ -560,6 +574,9 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
     // Aggregate Contributor Hall of Fame (including automatic lineage co-credit for composite stacks!)
     let contributors = build_contributor_leaderboard(&summaries, &manifests);
 
+    // Automatically aggregate all evaluated open-weight labs & models directly from receipts
+    let evaluated_orgs = build_evaluated_orgs(&summaries);
+
     // Deterministically compute the Untested Bounties Queue so ZERO research ever gets lost!
     let bounties = build_bounty_queue(&summaries);
 
@@ -606,6 +623,7 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
         slots,
         strategies: summaries,
         contributors,
+        evaluated_orgs,
         bounties,
         legacy_catalog,
     };
@@ -1480,6 +1498,269 @@ fn build_bounty_queue(strategies: &[StrategySummary]) -> Vec<BountyItem> {
     bounties
 }
 
+const AUTO_MODELS_START: &str = "<!-- AUTO-MODELS-START -->";
+const AUTO_MODELS_END: &str = "<!-- AUTO-MODELS-END -->";
+const MAX_CREDITS_MODELS_PER_ORG: usize = 6;
+
+fn known_org_display_name(org_slug: &str) -> Option<&'static str> {
+    match org_slug.to_ascii_lowercase().as_str() {
+        "zai-org" | "thudm" => Some("Z.AI"),
+        "thinkingmachines" => Some("Thinking Machines Lab"),
+        "qwen" => Some("Qwen"),
+        "deepseek-ai" => Some("DeepSeek"),
+        "meta-llama" => Some("Meta Llama"),
+        "google" => Some("Google"),
+        "mistralai" => Some("Mistral AI"),
+        "nvidia" => Some("NVIDIA"),
+        "moonshotai" => Some("Moonshot AI"),
+        "minimaxai" => Some("MiniMax"),
+        "nousresearch" => Some("Nous Research"),
+        "allenai" => Some("AllenAI"),
+        "microsoft" => Some("Microsoft"),
+        "openai" => Some("OpenAI"),
+        "stepfun-ai" => Some("StepFun"),
+        "xiaomimimo" => Some("Xiaomi MiMo"),
+        "01-ai" => Some("01.AI"),
+        "baai" => Some("BAAI"),
+        "internlm" => Some("InternLM"),
+        _ => None,
+    }
+}
+
+fn is_valid_hf_org_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.len() <= 64
+        && slug
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+fn build_evaluated_orgs(summaries: &[StrategySummary]) -> Vec<EvaluatedOrgCredit> {
+    // Pass 1: discover canonical `<org>/<repo>` names so bare `<repo>` receipts (e.g. `GLM-5.3-Flash`)
+    // merge cleanly with their scoped counterpart (`zai-org/GLM-5.3-Flash`) without manual hardcoding.
+    let mut repo_to_scoped: HashMap<String, (String, String)> = HashMap::new();
+    for s in summaries {
+        for r in &s.receipts {
+            let raw = r.receipt.fingerprint.model_id.trim();
+            if let Some((org, repo)) = raw.split_once('/') {
+                let org_t = org.trim();
+                let repo_t = repo.trim();
+                if is_valid_hf_org_slug(org_t) && !repo_t.is_empty() {
+                    let key = repo_t.to_ascii_lowercase();
+                    repo_to_scoped
+                        .entry(key)
+                        .or_insert_with(|| (org_t.to_string(), format!("{org_t}/{repo_t}")));
+                }
+            }
+        }
+    }
+
+    #[derive(Default)]
+    struct OrgAcc {
+        org_slug: String,
+        models: BTreeSet<String>,
+        receipts: usize,
+        total_paired_items: usize,
+        engines: BTreeSet<String>,
+    }
+
+    let mut by_org: HashMap<String, OrgAcc> = HashMap::new();
+    for s in summaries {
+        for r in &s.receipts {
+            let raw = r.receipt.fingerprint.model_id.trim();
+            if raw.is_empty() {
+                continue;
+            }
+            let (org_slug, canonical_model) = if let Some((org, repo)) = raw.split_once('/') {
+                let org_t = org.trim();
+                let repo_t = repo.trim();
+                if is_valid_hf_org_slug(org_t) && !repo_t.is_empty() {
+                    (org_t.to_string(), format!("{org_t}/{repo_t}"))
+                } else {
+                    ("other".to_string(), raw.to_string())
+                }
+            } else if let Some((org, scoped)) = repo_to_scoped.get(&raw.to_ascii_lowercase()) {
+                (org.clone(), scoped.clone())
+            } else {
+                ("other".to_string(), raw.to_string())
+            };
+
+            let key = org_slug.to_ascii_lowercase();
+            let acc = by_org.entry(key).or_insert_with(|| OrgAcc {
+                org_slug: org_slug.clone(),
+                ..OrgAcc::default()
+            });
+            acc.models.insert(canonical_model);
+            acc.receipts += 1;
+            acc.total_paired_items += r.computed.n_items;
+            let eng = r.receipt.fingerprint.engine.trim();
+            if !eng.is_empty() {
+                acc.engines.insert(eng.to_string());
+            }
+        }
+    }
+
+    let mut rows: Vec<EvaluatedOrgCredit> = by_org
+        .into_values()
+        .map(|acc| {
+            let is_other = acc.org_slug == "other";
+            let org_name = if is_other {
+                "Other / Unscoped Local Models".to_string()
+            } else {
+                known_org_display_name(&acc.org_slug)
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| acc.org_slug.clone())
+            };
+            let org_url = if is_other {
+                None
+            } else {
+                Some(format!("https://huggingface.co/{}", acc.org_slug))
+            };
+            EvaluatedOrgCredit {
+                org_slug: acc.org_slug,
+                org_name,
+                org_url,
+                models: acc.models.into_iter().collect(),
+                receipts: acc.receipts,
+                total_paired_items: acc.total_paired_items,
+                engines: acc.engines.into_iter().collect(),
+            }
+        })
+        .collect();
+
+    rows.sort_by(|a, b| {
+        b.receipts
+            .cmp(&a.receipts)
+            .then_with(|| b.total_paired_items.cmp(&a.total_paired_items))
+            .then_with(|| a.org_slug.to_ascii_lowercase().cmp(&b.org_slug.to_ascii_lowercase()))
+    });
+    rows
+}
+
+fn format_thousands(n: usize) -> String {
+    let s = n.to_string();
+    let mut out = String::with_capacity(s.len() + s.len() / 3);
+    for (idx, ch) in s.chars().rev().enumerate() {
+        if idx > 0 && idx % 3 == 0 {
+            out.push(',');
+        }
+        out.push(ch);
+    }
+    out.chars().rev().collect()
+}
+
+pub fn render_evaluated_orgs_markdown(orgs: &[EvaluatedOrgCredit]) -> String {
+    if orgs.is_empty() {
+        return "_No evaluated models recorded in `registry/receipts/` yet._".to_string();
+    }
+    let mut out = String::new();
+    out.push_str("| Open-Weight Lab / Org | Models Evaluated | Receipts | Paired Items | Engines |\n");
+    out.push_str("| :--- | :--- | :---: | :---: | :--- |\n");
+
+    let mut total_models = 0usize;
+    let mut total_receipts = 0usize;
+    let mut total_items = 0usize;
+
+    for o in orgs {
+        total_models += o.models.len();
+        total_receipts += o.receipts;
+        total_items += o.total_paired_items;
+
+        let org_cell = match &o.org_url {
+            Some(url) if o.org_name.eq_ignore_ascii_case(&o.org_slug) => {
+                format!("[**{}**]({})", o.org_name, url)
+            }
+            Some(url) => format!("**{}** ([`{}`]({}))", o.org_name, o.org_slug, url),
+            None => format!("**{}**", o.org_name),
+        };
+
+        let shown: Vec<String> = o
+            .models
+            .iter()
+            .take(MAX_CREDITS_MODELS_PER_ORG)
+            .map(|m| format!("`{m}`"))
+            .collect();
+        let mut models_cell = shown.join(", ");
+        if o.models.len() > MAX_CREDITS_MODELS_PER_ORG {
+            let extra = o.models.len() - MAX_CREDITS_MODELS_PER_ORG;
+            models_cell.push_str(&format!(", *+{extra} more in `docs/data/hub.json`*"));
+        }
+
+        let engines_cell = if o.engines.is_empty() {
+            "—".to_string()
+        } else {
+            o.engines.join(", ")
+        };
+
+        out.push_str(&format!(
+            "| {org_cell} | {models_cell} | {} | {} | {engines_cell} |\n",
+            o.receipts,
+            format_thousands(o.total_paired_items)
+        ));
+    }
+
+    out.push_str(&format!(
+        "\n<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` ({} orgs · {} models · {} receipts · {} paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>",
+        orgs.len(),
+        total_models,
+        total_receipts,
+        format_thousands(total_items)
+    ));
+    out
+}
+
+fn replace_auto_models_block(existing: &str, hub: &HubIndex) -> Option<String> {
+    let start_idx = existing.find(AUTO_MODELS_START)?;
+    let end_idx = existing.find(AUTO_MODELS_END)?;
+    if end_idx < start_idx {
+        return None;
+    }
+    let after_start = start_idx + AUTO_MODELS_START.len();
+    let eol = if existing.contains("\r\n") { "\r\n" } else { "\n" };
+    let rendered = render_evaluated_orgs_markdown(&hub.evaluated_orgs);
+    let rendered_eol = if eol == "\r\n" {
+        rendered.replace('\n', "\r\n")
+    } else {
+        rendered
+    };
+    let mut updated = String::with_capacity(existing.len() + rendered_eol.len() + 32);
+    updated.push_str(&existing[..after_start]);
+    updated.push_str(eol);
+    updated.push_str(&rendered_eol);
+    updated.push_str(eol);
+    updated.push_str(&existing[end_idx..]);
+    Some(updated)
+}
+
+pub fn check_credits_models_sync(root: &Path, hub: &HubIndex) -> Result<bool> {
+    let credits_path = root.join("CREDITS.md");
+    if !credits_path.exists() {
+        return Ok(true);
+    }
+    let existing = fs::read_to_string(&credits_path)?;
+    let Some(expected) = replace_auto_models_block(&existing, hub) else {
+        return Ok(true);
+    };
+    Ok(existing.replace("\r\n", "\n") == expected.replace("\r\n", "\n"))
+}
+
+pub fn sync_credits_models_section(root: &Path, hub: &HubIndex) -> Result<bool> {
+    let credits_path = root.join("CREDITS.md");
+    if !credits_path.exists() {
+        return Ok(false);
+    }
+    let existing = fs::read_to_string(&credits_path)?;
+    let Some(updated) = replace_auto_models_block(&existing, hub) else {
+        return Ok(false);
+    };
+    if existing.replace("\r\n", "\n") != updated.replace("\r\n", "\n") {
+        fs::write(&credits_path, updated)?;
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
 pub fn write_hub_index(root: &Path, hub: &HubIndex) -> Result<PathBuf> {
     let out = root.join("docs").join("data").join("hub.json");
     if let Some(parent) = out.parent() {
@@ -1487,6 +1768,7 @@ pub fn write_hub_index(root: &Path, hub: &HubIndex) -> Result<PathBuf> {
     }
     let json = serde_json::to_string_pretty(hub)?;
     fs::write(&out, format!("{json}\n"))?;
+    let _ = sync_credits_models_section(root, hub)?;
     Ok(out)
 }
 
@@ -1582,6 +1864,78 @@ mod tests {
             "{:?}",
             report.errors
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn evaluated_orgs_auto_group_merge_bare_ids_and_sync_credits_md() {
+        let root = std::env::temp_dir().join(format!("localdyno_credits_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("registry/strategies")).unwrap();
+        fs::create_dir_all(root.join("registry/receipts")).unwrap();
+        fs::write(
+            root.join("registry/strategies/s1.yaml"),
+            "schema_version: localdyno-strategy-v1\nid: s1\nversion: 1.0.0\ntitle: S1\nplain_summary: p\nengineer_summary: e\nslot: {layer: quant_recipe, model_class: universal, task_domain: general, compute_tier: zero_extra_flops}\nauthors: [{name: T, github: t}]\n",
+        )
+        .unwrap();
+
+        let mk_receipt = |id: &str, model: &str, engine: &str| {
+            serde_json::json!({
+                "schema_version": RECEIPT_SCHEMA_VERSION,
+                "receipt_id": id,
+                "strategy_id": "s1",
+                "created_at": "2026-01-01T00:00:00Z",
+                "submitter": { "name": "T", "github": "t" },
+                "fingerprint": { "engine": engine, "model_id": model, "hardware_chip": "h" },
+                "benchmark": { "dataset_id": "d", "baseline_arm": "a", "candidate_arm": "b" },
+                "items": [{ "id": "i1", "baseline_ok": true, "candidate_ok": true }]
+            })
+            .to_string()
+        };
+        // Both scoped and bare GLM-5.3-Flash should merge cleanly into Z.AI; unknown org auto-credits too.
+        fs::write(root.join("registry/receipts/r1.json"), mk_receipt("r1", "zai-org/GLM-5.3-Flash", "TensorFold")).unwrap();
+        fs::write(root.join("registry/receipts/r2.json"), mk_receipt("r2", "GLM-5.3-Flash", "TensorFold")).unwrap();
+        fs::write(root.join("registry/receipts/r3.json"), mk_receipt("r3", "acme-lab/Acme-70B", "vLLM")).unwrap();
+        fs::write(
+            root.join("CREDITS.md"),
+            "# Credits\n\n<!-- AUTO-MODELS-START -->\nstale\n<!-- AUTO-MODELS-END -->\n",
+        )
+        .unwrap();
+
+        let (loaded, report) = validate_and_load(&root).unwrap();
+        assert!(report.is_ok(), "{:?}", report.errors);
+        assert_eq!(loaded.hub.evaluated_orgs.len(), 2);
+        let zai = &loaded.hub.evaluated_orgs[0];
+        assert_eq!(zai.org_slug, "zai-org");
+        assert_eq!(zai.org_name, "Z.AI");
+        assert_eq!(zai.receipts, 2);
+        assert_eq!(zai.models, vec!["zai-org/GLM-5.3-Flash".to_string()]);
+        let acme = &loaded.hub.evaluated_orgs[1];
+        assert_eq!(acme.org_slug, "acme-lab");
+        assert_eq!(acme.org_name, "acme-lab");
+        assert_eq!(acme.org_url.as_deref(), Some("https://huggingface.co/acme-lab"));
+
+        assert!(!check_credits_models_sync(&root, &loaded.hub).unwrap());
+        write_hub_index(&root, &loaded.hub).unwrap();
+        assert!(check_credits_models_sync(&root, &loaded.hub).unwrap());
+        let rendered = fs::read_to_string(root.join("CREDITS.md")).unwrap();
+        assert!(rendered.contains("**Z.AI** ([`zai-org`](https://huggingface.co/zai-org))"));
+        assert!(rendered.contains("`zai-org/GLM-5.3-Flash`"));
+        assert!(rendered.contains("`acme-lab/Acme-70B`"));
+
+        // >6 models under one org stays compact with "+ N more in docs/data/hub.json"
+        let many = EvaluatedOrgCredit {
+            org_slug: "mega-org".into(),
+            org_name: "Mega Org".into(),
+            org_url: Some("https://huggingface.co/mega-org".into()),
+            models: (1..=9).map(|i| format!("mega-org/M-{i}")).collect(),
+            receipts: 9,
+            total_paired_items: 90,
+            engines: vec!["vLLM".into()],
+        };
+        let md = render_evaluated_orgs_markdown(&[many]);
+        assert!(md.contains("+3 more in `docs/data/hub.json`"));
+
         let _ = fs::remove_dir_all(&root);
     }
 }

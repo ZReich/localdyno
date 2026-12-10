@@ -445,7 +445,12 @@ async fn main() -> Result<()> {
                         "docs/data/hub.json is out of sync with registry/; run `localdyno build-index`"
                     ));
                 }
-                println!("PASS: docs/data/hub.json is in sync with registry/.");
+                if !localdyno::registry::check_credits_models_sync(&cli.registry, &loaded.hub)? {
+                    return Err(anyhow!(
+                        "CREDITS.md evaluated models table is out of sync with registry/; run `localdyno build-index`"
+                    ));
+                }
+                println!("PASS: docs/data/hub.json and CREDITS.md are in sync with registry/.");
             } else {
                 let out = write_hub_index(&cli.registry, &loaded.hub)?;
                 println!(

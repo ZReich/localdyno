@@ -11,8 +11,21 @@
 | **MiaAI-Lab** | Mia's AI Lab | [`MiaAI-Lab`](https://github.com/MiaAI-Lab) (on X [`@MiaAI_lab`](https://x.com/MiaAI_lab)) | Open-source | `exl3-fast-quant`, DGX Spark & Blackwell serving recipes, and benchmark methodology reflected in seeded lab entries. |
 | **Strata & `llm.asm`** | Alexey Fateev | [`alesha-pro`](https://github.com/alesha-pro) (on X [`@superalesha`](https://x.com/superalesha)) | Open-source | Inspiration for SAM speculative drafters, CUDA Green Context watchdogs, and Mind-Git selective rollback in the seeded silicon catalog. |
 | **vLLM, SGLang, llama.cpp, ExLlamaV3** | Community maintainers | `vllm-project/vllm`, `sgl-project/sglang`, `ggml-org/llama.cpp`, `turboderp-org/exllamav3` | Apache-2.0 / MIT | Engine-agnostic OpenAI-compatible local inference targets supported by the LocalDyno proxy and Auto-Lab runner. |
-| **Thinking Machines Lab & Qwen** | Open-Weight Labs | `thinkingmachines/Inkling-2-*`, `Qwen/Qwen4-35B-A3B` | Apache-2.0 | Open weights evaluated across the seeded multi-rig receipts (`594B Inkling-2-Small` and `35B Qwen4-35B-A3B`). |
 | **DeepConf, Self-Consistency, Chain-of-Draft, DoLa, LASER, SLOT** | Academic & Open-Source Community | See per-strategy `inspired_by` metadata in `registry/strategies/*.yaml` and `CREDITS.md` in `ZReich/local-ai-lab` | Academic / MIT / CC-BY | Prior-art baselines and inspiration cited explicitly on each strategy card and YAML manifest. |
+
+## Evaluated Open-Weight Models & Labs (Auto-Generated)
+
+Because the community tests across dozens of open-weight models and labs, LocalDyno does **not** maintain this list by hand — `localdyno build-index` generates it straight from `registry/receipts/*.json` (grouping by org with automatic HuggingFace links and capping long model lists cleanly) and CI checks it for drift on every PR:
+
+<!-- AUTO-MODELS-START -->
+| Open-Weight Lab / Org | Models Evaluated | Receipts | Paired Items | Engines |
+| :--- | :--- | :---: | :---: | :--- |
+| **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Small-594B` | 25 | 1,629 | TensorFold |
+| **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `zai-org/GLM-5.3-Flash` | 17 | 918 | TensorFold |
+| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B` | 10 | 918 | PyTorch, TensorFold |
+
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (3 orgs · 3 models · 52 receipts · 3,465 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy
 

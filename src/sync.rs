@@ -665,7 +665,11 @@ pub fn execute_cli_submit(
             Ok(())
         };
         run_git(&["checkout", "-b", &branch])?;
-        run_git(&["add", "registry/", "docs/data/hub.json"])?;
+        if root.join("CREDITS.md").exists() {
+            run_git(&["add", "registry/", "docs/data/hub.json", "CREDITS.md"])?;
+        } else {
+            run_git(&["add", "registry/", "docs/data/hub.json"])?;
+        }
         run_git(&["commit", "-m", &audit.pr_title])?;
         let gh_st = Command::new("gh")
             .current_dir(root)
@@ -801,7 +805,11 @@ pub fn execute_batch_dir_submit(
             Ok(())
         };
         run_git(&["checkout", "-b", &branch])?;
-        run_git(&["add", "registry/", "docs/data/hub.json"])?;
+        if root.join("CREDITS.md").exists() {
+            run_git(&["add", "registry/", "docs/data/hub.json", "CREDITS.md"])?;
+        } else {
+            run_git(&["add", "registry/", "docs/data/hub.json"])?;
+        }
         run_git(&["commit", "-m", &summary.pr_title])?;
         let _ = Command::new("gh")
             .current_dir(root)
@@ -855,12 +863,14 @@ pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<Pr
     let touches_strategies = changed_files
         .iter()
         .any(|f| f.starts_with("registry/strategies/"));
+    let credits_in_sync = crate::registry::check_credits_models_sync(root, &loaded.hub).unwrap_or(false);
     let receipt_only = !changed_files.is_empty()
         && !touches_core
         && !touches_strategies
-        && changed_files
-            .iter()
-            .all(|f| f.starts_with("registry/receipts/") || f == "docs/data/hub.json");
+        && credits_in_sync
+        && changed_files.iter().all(|f| {
+            f.starts_with("registry/receipts/") || f == "docs/data/hub.json" || f == "CREDITS.md"
+        });
 
     let has_composite_win = changed_files.iter().any(|f| {
         if let Some(stem) = f
@@ -916,6 +926,10 @@ pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<Pr
     if !hub_in_sync {
         errors.push("docs/data/hub.json is out of sync with registry/ — run `localdyno build-index`.".into());
     }
+    if !credits_in_sync {
+        errors.push("CREDITS.md evaluated models table is out of sync with registry/ — run `localdyno build-index`.".into());
+    }
+    let index_in_sync = hub_in_sync && credits_in_sync;
     let pass = errors.is_empty();
     let requires_maintainer_review = pr_tier != "tier:receipt-only";
 
@@ -938,18 +952,18 @@ pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<Pr
             },
         },
         ReadinessCheck {
-            gate: "Hub Index Sync (`build-index --check`)".into(),
-            passed: hub_in_sync,
+            gate: "Hub Index & Model Credits Sync (`build-index --check`)".into(),
+            passed: index_in_sync,
             required: true,
-            detail: if hub_in_sync {
-                "docs/data/hub.json matches registry/ deterministically.".into()
+            detail: if index_in_sync {
+                "docs/data/hub.json and CREDITS.md match registry/ deterministically.".into()
             } else {
-                "docs/data/hub.json drift detected.".into()
+                "docs/data/hub.json or CREDITS.md drift detected.".into()
             },
-            fix_hint: if hub_in_sync {
+            fix_hint: if index_in_sync {
                 None
             } else {
-                Some("Run `localdyno build-index` and commit docs/data/hub.json.".into())
+                Some("Run `localdyno build-index` and commit docs/data/hub.json and CREDITS.md.".into())
             },
         },
         ReadinessCheck {
