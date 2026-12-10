@@ -106,6 +106,12 @@ localdyno lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --max-toke
 localdyno submit --dir local_runs/crunch --check-only
 localdyno submit --dir local_runs/crunch --open-pr
 
+# Scout community GitHub repos or local AI lab logs for claimed Wins & Kills (quarantined in registry/scout_intake.json)
+localdyno scout --watchlist --write
+localdyno scout --repo owner/repo --write
+localdyno scout --path ../local-ai-lab --write
+localdyno scout --draft <lead_id> --out-dir local_runs/drafts
+
 # Export a self-contained 800x420 SVG Dyno Card
 localdyno share registry/receipts/wild_a6_gpqa198_inkling2.json --out card.svg
 
@@ -118,4 +124,4 @@ localdyno self-test
 ```
 
 ### Built-In Pure-Rust MCP Server (`localdyno mcp --registry .`)
-Exposes **10 tools** (`localdyno_rig_and_stack`, `localdyno_list_slots`, `localdyno_list_bounties`, `localdyno_stack_sweep`, `localdyno_crunch_bounties`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`) and **4 resources** (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`). Run `localdyno agent-init` for ready-to-paste Claude Code, Antigravity, Cursor, and Windsurf configs.
+Exposes **11 tools** (`localdyno_rig_and_stack`, `localdyno_list_slots`, `localdyno_list_bounties`, `localdyno_stack_sweep`, `localdyno_crunch_bounties`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_scout_repos`) and **4 resources** (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`). Run `localdyno agent-init` for ready-to-paste Claude Code, OMP, Pi, Antigravity, Cursor, and Windsurf configs.

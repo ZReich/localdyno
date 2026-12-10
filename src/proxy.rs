@@ -114,6 +114,7 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/rig", get(rig_handler))
         .route("/dyno/stack", get(stack_handler))
         .route("/dyno/bounties", get(bounties_handler))
+        .route("/dyno/intake", get(intake_handler))
         .route("/dyno/card/:id", get(dyno_card_handler))
         .route("/dyno/crunch", post(crunch_handler))
         .route("/dyno/sync", post(sync_handler))
@@ -223,6 +224,24 @@ async fn bounties_handler(State(state): State<ProxyState>) -> impl IntoResponse 
         "auto_crunch_armed": state.auto_crunch_armed,
         "last_crunch": last_crunch,
         "bounties": reg.hub.bounties,
+    }))
+}
+
+async fn intake_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let reg = state.registry.read().await;
+    let leads = &reg.hub.scout_intake;
+    let win_claims = leads.iter().filter(|l| l.claim_kind == "win_claim").count();
+    let kill_claims = leads.iter().filter(|l| l.claim_kind == "kill_claim").count();
+    let untested = leads
+        .iter()
+        .filter(|l| l.registry_status != "already_verified")
+        .count();
+    Json(json!({
+        "total": leads.len(),
+        "win_claims": win_claims,
+        "kill_claims": kill_claims,
+        "untested": untested,
+        "leads": leads,
     }))
 }
 

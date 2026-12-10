@@ -121,6 +121,8 @@ pub struct HubMeta {
     pub total_slots: usize,
     #[serde(default)]
     pub untested_bounties: usize,
+    #[serde(default)]
+    pub scouted_leads: usize,
     pub legacy_catalog_count: usize,
 }
 
@@ -146,6 +148,8 @@ pub struct HubIndex {
     pub evaluated_orgs: Vec<EvaluatedOrgCredit>,
     #[serde(default)]
     pub bounties: Vec<BountyItem>,
+    #[serde(default)]
+    pub scout_intake: Vec<crate::scout::ScoutLead>,
     pub legacy_catalog: Vec<LegacyCatalogEntry>,
 }
 
@@ -580,6 +584,9 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
     // Deterministically compute the Untested Bounties Queue so ZERO research ever gets lost!
     let bounties = build_bounty_queue(&summaries);
 
+    // Load quarantined community scout leads (`registry/scout_intake.json`) if present
+    let scout_intake = crate::scout::load_scout_intake(root);
+
     let total_receipts: usize = summaries.iter().map(|s| s.receipt_count).sum();
     let total_paired_items: usize = summaries.iter().map(|s| s.total_items_tested).sum();
     let active_champions = summaries.iter().filter(|s| s.is_champion).count();
@@ -618,6 +625,7 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             zombie_synergies,
             total_slots: slots.len(),
             untested_bounties: bounties.len(),
+            scouted_leads: scout_intake.len(),
             legacy_catalog_count: legacy_catalog.len(),
         },
         slots,
@@ -625,6 +633,7 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
         contributors,
         evaluated_orgs,
         bounties,
+        scout_intake,
         legacy_catalog,
     };
 

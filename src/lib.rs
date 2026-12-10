@@ -12,6 +12,7 @@ pub mod registry;
 pub mod rig;
 pub mod sandbox;
 pub mod schema;
+pub mod scout;
 pub mod share;
 pub mod sse;
 pub mod stats;

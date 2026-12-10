@@ -883,6 +883,9 @@
       <button class="tab" type="button" data-tab="legacy" onclick="switchTab('legacy')">
         Silicon Ledger <span class="cnt" id="cnt-legacy">0</span>
       </button>
+      <button class="tab" type="button" data-tab="scout" onclick="switchTab('scout')">
+        Community Scout <span class="cnt" id="cnt-scout">0</span>
+      </button>
       <button class="tab" type="button" data-tab="submit" onclick="switchTab('submit')">
         Submit &amp; Sync <span class="cnt" id="cnt-submit">4</span>
       </button>
@@ -1237,6 +1240,66 @@
       </table>
     </div>
     <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="legacy-count"></div>
+  </section>
+
+  <!-- ══════════ TAB 6B: COMMUNITY SCOUT & INTAKE ══════════ -->
+  <section id="panel-scout" class="panel">
+    <div class="card" style="margin-bottom:14px;padding:14px 16px;border-color:rgba(245,158,11,0.35);background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(20,18,22,0.85));">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;">AUTOMATED REPO SCOUT · QUARANTINED INTAKE QUEUE</div>
+          <div style="font-size:12.6px;color:var(--text-dim);max-width:78ch;">
+            Automatically scanned from public local-AI repos (<code>registry/scout_watchlist.yaml</code>) and <code>ZReich/local-ai-lab</code>.
+            Every entry below is an <strong>unverified external claim</strong> (both Wins &amp; Kills) quarantined outside the live proxy until someone runs a paired LocalDyno eval and passes the 6-Gate PR Scorecard.
+          </div>
+        </div>
+        <button class="btn sm ignite" type="button" onclick="copyText('localdyno scout --watchlist --write','Copied `localdyno scout --watchlist --write`')">Copy <code>localdyno scout</code></button>
+      </div>
+    </div>
+    <div class="filters">
+      <div class="filter-group">
+        <label for="sc-repo">Source Repo</label>
+        <select id="sc-repo" onchange="renderScout()"><option value="all">All Repos</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="sc-claim">Claim Type</label>
+        <select id="sc-claim" onchange="renderScout()">
+          <option value="all">All Claims (Wins + Kills)</option>
+          <option value="win_claim">Win Claims</option>
+          <option value="kill_claim">Kill Claims (Zombie Fuel)</option>
+          <option value="idea">Ideas / Leads</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="sc-layer">Inferred Layer</label>
+        <select id="sc-layer" onchange="renderScout()"><option value="all">All Layers</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="sc-status">Verification Status</label>
+        <select id="sc-status" onchange="renderScout()">
+          <option value="all">All Statuses</option>
+          <option value="untested">Untested in LocalDyno</option>
+          <option value="in_silicon_ledger">In Silicon Ledger (Ready to Promote)</option>
+          <option value="already_verified">Already Verified in Registry</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="sc-search">Search Scout Queue</label>
+        <input id="sc-search" type="search" placeholder="PageGauge, ByteHinge, HybridQuant, dflash…" oninput="renderScout()" />
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Source Repo &amp; License</th><th>Claim</th><th>Layer / Status</th>
+            <th>Technique &amp; Scraped Evidence</th><th>Suggested LocalDyno Matchup</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="scout-body"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="scout-count"></div>
   </section>
 
   <!-- ══════════ TAB 7: SUBMIT & SYNC ══════════ -->
@@ -1718,6 +1781,8 @@ function renderKpis() {
   document.getElementById('cnt-zombie').textContent = fmtInt(m.zombie_synergies);
   document.getElementById('cnt-contributors').textContent = (HUB.contributors || []).length;
   document.getElementById('cnt-legacy').textContent = fmtInt(m.legacy_catalog_count);
+  const scEl = document.getElementById('cnt-scout');
+  if (scEl) scEl.textContent = fmtInt((HUB.scout_intake || []).length);
   document.getElementById('meta-stamp').textContent =
     'hub.json · ' + fmtInt(m.total_strategies) + ' strategies · ' + fmtInt(m.total_receipts) +
     ' receipts · ' + fmtInt(m.total_paired_items) + ' paired items';
@@ -1757,6 +1822,10 @@ function buildFacets() {
   fillSelect('l-layer', uniq(L.map(r => r.layer)).sort());
   fillSelect('l-cat', uniq(L.map(r => r.cat)).sort(), pretty);
   fillSelect('l-wave', uniq(L.map(r => r.wave)).sort());
+
+  const SC = HUB.scout_intake || [];
+  fillSelect('sc-repo', uniq(SC.map(r => r.repo)).sort());
+  fillSelect('sc-layer', uniq(SC.map(r => r.inferred_layer)).sort());
 
   const zdom = document.getElementById('z-dom');
   zdom.innerHTML = allDomains().map(d =>
@@ -2872,6 +2941,56 @@ function renderLegacy() {
   }).join('') || '<tr><td colspan="6" class="empty-state">No archive entries match the filter.</td></tr>';
 }
 
+/* ═══════════════════ community scout intake ═══════════════════ */
+function renderScout() {
+  const body = document.getElementById('scout-body');
+  if (!body) return;
+  const repo = document.getElementById('sc-repo').value;
+  const claim = document.getElementById('sc-claim').value;
+  const layer = document.getElementById('sc-layer').value;
+  const status = document.getElementById('sc-status').value;
+  const q = document.getElementById('sc-search').value.trim().toLowerCase();
+  const all = HUB.scout_intake || [];
+  const rows = all.filter(r => {
+    if (repo !== 'all' && r.repo !== repo) return false;
+    if (claim !== 'all' && r.claim_kind !== claim) return false;
+    if (layer !== 'all' && r.inferred_layer !== layer) return false;
+    if (status !== 'all' && r.registry_status !== status) return false;
+    if (q) {
+      const hay = [r.id, r.repo, r.author, r.title, r.metrics_snippet, r.suggested_matchup, r.source_file].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  const wCnt = rows.filter(r => r.claim_kind === 'win_claim').length;
+  const kCnt = rows.filter(r => r.claim_kind === 'kill_claim').length;
+  document.getElementById('scout-count').textContent =
+    rows.length + ' of ' + all.length + ' scouted leads shown (' + wCnt + ' win claims · ' + kCnt + ' kill claims) · refreshed via `localdyno scout --watchlist --write`';
+  body.innerHTML = rows.map(r => {
+    const cCls = r.claim_kind === 'win_claim' ? 'win' : r.claim_kind === 'kill_claim' ? 'kill' : 'split';
+    const cLbl = r.claim_kind === 'win_claim' ? 'WIN CLAIM' : r.claim_kind === 'kill_claim' ? 'KILL CLAIM' : 'IDEA';
+    const sCls = r.registry_status === 'already_verified' ? 'champion' : r.registry_status === 'in_silicon_ledger' ? 'split' : '';
+    const sLbl = r.registry_status === 'already_verified' ? 'VERIFIED' : r.registry_status === 'in_silicon_ledger' ? 'IN LEDGER' : 'UNTESTED';
+    const xl = xHandleLink(r.x_handle);
+    const repoLink = /^https?:\/\//.test(r.repo_url || '')
+      ? '<a href="' + esc(r.repo_url) + '" target="_blank" rel="noopener" style="color:var(--text);font-weight:700;">' + esc(r.repo) + '</a>'
+      : '<strong>' + esc(r.repo) + '</strong>';
+    const draftCmd = 'localdyno scout --draft ' + r.id + ' --out-dir local_runs/drafts';
+    return '<tr>' +
+      '<td style="min-width:170px;">' + repoLink +
+        '<div style="font-size:11px;color:var(--text-dim);margin-top:2px;">' + esc(r.author) + (xl ? ' · ' + xl : '') + '</div>' +
+        '<div class="num" style="font-size:10.5px;color:var(--text-mute);margin-top:2px;">' + esc(r.license) + ' · ' + esc(r.source_file) + '</div></td>' +
+      '<td class="nowrap"><span class="tag ' + cCls + '">' + cLbl + '</span></td>' +
+      '<td class="num" style="font-size:11px;"><div>' + esc(r.inferred_layer) + '</div>' +
+        '<div style="margin-top:4px;"><span class="tag ' + sCls + '">' + sLbl + '</span></div></td>' +
+      '<td style="max-width:44ch;"><div style="font-weight:600;color:var(--text);">' + esc(r.title) + '</div>' +
+        '<div style="font-size:11.8px;color:var(--text-dim);margin-top:3px;">' + esc(r.metrics_snippet) + '</div></td>' +
+      '<td style="font-size:11.8px;color:var(--text-dim);max-width:28ch;">' + esc(r.suggested_matchup) + '</td>' +
+      '<td class="nowrap"><button class="btn sm" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied draft scaffold command for ' + esc(r.id) + '\')">Copy Draft Cmd</button></td>' +
+    '</tr>';
+  }).join('') || '<tr><td colspan="6" class="empty-state">No scouted leads match the filter. Run <code>localdyno scout --watchlist --write</code> to refresh.</td></tr>';
+}
+
 /* ═══════════════════ inspector drawer ═══════════════════ */
 const HOT_OPS = ['fresh_kv', 'stream_watch', 'early_cancel', 'shuffle_candidates'];
 function isHot(n) {
@@ -3236,7 +3355,7 @@ async function syncProxyChampions(btn, useRemoteInput) {
       if (r.ok) HUB = await r.json();
     } catch (e) { /* keep current hub */ }
     renderKpis(); buildFacets(); renderLeaderboard(); renderSlots();
-    renderZombieLab(); renderContributors(); renderLegacy();
+    renderZombieLab(); renderContributors(); renderLegacy(); renderScout();
     try {
       const snap = await apiGet('dyno/rig');
       LIVE = !!snap.live_proxy;
@@ -3279,7 +3398,7 @@ async function syncHubNow(btn) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     HUB = await r.json();
     renderKpis(); buildFacets(); renderLeaderboard(); renderSlots();
-    renderZombieLab(); renderContributors(); renderLegacy();
+    renderZombieLab(); renderContributors(); renderLegacy(); renderScout();
     if (!LIVE) RIG = buildSimSnapshot();
     renderRig();
     await loadStack();

@@ -308,6 +308,22 @@ fn tool_definitions() -> Value {
                 },
                 "required": ["endpoint"]
             }
+        },
+        {
+            "name": "localdyno_scout_repos",
+            "description": "Scan community GitHub repos (from registry/scout_watchlist.yaml or specific `repo`) or local AI lab directories (`path`) for claimed Wins and Honest Kills, quarantine them in registry/scout_intake.json, or emit a starter strategy.yaml draft (`draft_lead_id`).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "repo": { "type": "string", "description": "Optional single GitHub owner/repo slug or URL to scan" },
+                    "path": { "type": "string", "description": "Optional local directory path to scan offline" },
+                    "watchlist": { "type": "boolean", "description": "Scan enabled repos from registry/scout_watchlist.yaml" },
+                    "max_repos": { "type": "integer", "description": "Optional cap on remote repos scanned" },
+                    "write": { "type": "boolean", "description": "Persist leads into registry/scout_intake.json and rebuild hub.json" },
+                    "draft_lead_id": { "type": "string", "description": "Emit a starter strategy.yaml for an existing scout lead ID" },
+                    "out_dir": { "type": "string", "description": "Output directory for draft YAML (default local_runs/drafts)" }
+                }
+            }
         }
     ])
 }
@@ -584,6 +600,49 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             Ok(serde_json::to_value(rep)?)
         }
 
+        "localdyno_scout_repos" => {
+            if let Some(lead_id) = args.get("draft_lead_id").and_then(|v| v.as_str()) {
+                let out_dir = PathBuf::from(
+                    args.get("out_dir")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("local_runs/drafts"),
+                );
+                let (draft_path, lead) =
+                    crate::scout::emit_draft_strategy(root, lead_id, &out_dir)?;
+                return Ok(json!({ "draft_path": draft_path, "lead": lead }));
+            }
+            let (loaded, _) = validate_and_load(root)?;
+            let repos: Vec<String> = args
+                .get("repo")
+                .and_then(|v| v.as_str())
+                .map(|s| vec![s.to_string()])
+                .unwrap_or_default();
+            let paths: Vec<PathBuf> = args
+                .get("path")
+                .and_then(|v| v.as_str())
+                .map(|s| vec![PathBuf::from(s)])
+                .unwrap_or_default();
+            let use_wl = args
+                .get("watchlist")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(repos.is_empty() && paths.is_empty());
+            let max_repos = args
+                .get("max_repos")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0) as usize;
+            let write = args.get("write").and_then(|v| v.as_bool()).unwrap_or(false);
+            let rep = crate::scout::run_scout(&loaded, &repos, &paths, use_wl, max_repos, write)
+                .await?;
+            if write {
+                if let Ok((reloaded, vr)) = validate_and_load(root) {
+                    if vr.is_ok() {
+                        let _ = crate::registry::write_hub_index(root, &reloaded.hub);
+                    }
+                }
+            }
+            Ok(serde_json::to_value(rep)?)
+        }
+
         _ => Err(anyhow::anyhow!("unknown MCP tool '{name}'")),
     }
 }
@@ -598,6 +657,6 @@ mod tests {
         let init = handle_mcp_request(root, "initialize", &json!({})).await.unwrap();
         assert_eq!(init["serverInfo"]["name"], "localdyno");
         let list = handle_mcp_request(root, "tools/list", &json!({})).await.unwrap();
-        assert_eq!(list["tools"].as_array().unwrap().len(), 10);
+        assert_eq!(list["tools"].as_array().unwrap().len(), 11);
     }
 }

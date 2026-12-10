@@ -17,17 +17,18 @@ Start or connect to the stdio MCP server (zero Python/Node deps):
 localdyno mcp --registry .
 ```
 
-### MCP Tools (10)
+### MCP Tools (11)
 1. `localdyno_list_slots` — List O(1) 4-axis King-of-the-Hill Champion slots (filterable by `layer`, `domain`) and hub totals.
 2. `localdyno_rig_and_stack` — Auto-detect local GPUs, probe an OpenAI-compatible upstream (or `"mock"`), and compose the full 5-layer model stack (`LiveInProxy` vs `EngineOrWeights`) with pairwise collision & Speed-vs-Quality audit.
 3. `localdyno_validate_submission` — Validate a draft `strategy.yaml` and/or `receipt.json`, recompute exact two-sided McNemar `p` & Wilson 95% CI, check privacy hygiene, output the **6-Gate PR Readiness Checklist + `pr_tier`**, and cross-check against every active Champion.
 4. `localdyno_reproduce_champion` — Run paired A-vs-B reproduction of a verified Champion DAG against a local endpoint and emit a PR-ready `receipt.json`.
 5. `localdyno_zombie_sweep` — Systematically combine previously KILLED ideas via LocalDyno's 2-stage pilot futility funnel + collision blacklist to hunt Kill+Kill Zombie Synergies and emit PR-ready `strategy.yaml` + `receipt.json`.
-6. `localdyno_stack_sweep` — Greedy multi-strategy winner stacker (`Champion -> +S2 -> +S3 -> +S4`) tested head-to-head against the incumbent Champion, emitting a verified `op: stack` composite Champion YAML + paired receipt crediting all original authors.
+6. `localdyno_stack_sweep` — Greedy multi-strategy winner stacker (`Champion -> +S2 -> ... -> up to 8x`) tested head-to-head against the incumbent Champion within token & latency budgets, emitting a verified `op: stack` composite Champion YAML + paired receipt crediting all original authors.
 7. `localdyno_list_bounties` — Return prioritized untested work items (`untested_stack`, `needs_reproduction`, `untested_zombie`) so zero community research gets lost (newly graduated Zombie Synergy wins automatically enter Priority #1 stack bounties!).
 8. `localdyno_crunch_bounties` — Crunch up to `max_jobs` untested bounties against the local endpoint and emit PR-ready receipts + batch manifest (`localdyno submit --dir local_runs/crunch --open-pr`).
 9. `localdyno_submit` — Validate, stage files into `registry/`, rebuild `docs/data/hub.json`, and optionally open a GitHub PR (`open_pr: true`).
 10. `localdyno_sync_hub` — Sync and validate the latest verified Champions from a remote hub URL or local `registry/`.
+11. `localdyno_scout_repos` — Automatically scan community GitHub repos (`registry/scout_watchlist.yaml` or `repo`) or local AI lab folders (`path`) for claimed Wins & Kills, quarantine them in `registry/scout_intake.json`, or scaffold a starter `strategy.yaml` (`draft_lead_id`).
 
 ### MCP Resources (4)
 - `localdyno://llms.txt` — Compact agent operating guide & enum reference.

@@ -4,7 +4,7 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
 
 ## Quick Start for Agents
 
-1. **MCP Server (Recommended):** Run `localdyno mcp --registry .` (pure-Rust stdio JSON-RPC 2.0, zero external runtimes). Exposes **10 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_stack_sweep`, `localdyno_list_bounties`, `localdyno_crunch_bounties`, `localdyno_submit`, `localdyno_sync_hub`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
+1. **MCP Server (Recommended):** Run `localdyno mcp --registry .` (pure-Rust stdio JSON-RPC 2.0, zero external runtimes). Exposes **11 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_stack_sweep`, `localdyno_list_bounties`, `localdyno_crunch_bounties`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_scout_repos`) and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).
 2. **CLI with `--json`:** Every inspection/lab/submit command accepts global `--json` and emits clean JSON to stdout (logs go to stderr).
    - `localdyno --json slots`
    - `localdyno --json bounties`
@@ -25,6 +25,7 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
 
 - `registry/strategies/*.yaml` — Declarative `localdyno-strategy-v1` manifests (no untrusted code).
 - `registry/receipts/*.json` — Paired A-vs-B `localdyno-receipt-v1` evidence files (Wins AND Honest Kills).
+- `registry/scout_watchlist.yaml` & `registry/scout_intake.json` — Automated community repo watchlist & quarantined scout leads (unverified external wins/kills until paired LocalDyno eval passes).
 - `docs/data/hub.json` — **Generated file**; never hand-edit. Always rebuild via `localdyno build-index` and verify via `localdyno build-index --check`.
 - `skills/localdyno/SKILL.md` — Portable Agent Skill ready to copy into `.agents/skills/` or `.claude/skills/`.
 - `docs/testing-and-promotion.md` — Full testing battery, exact Rust verdict/ranking formulas, and always-on synergy stacking lifecycle.

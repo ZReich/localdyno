@@ -190,6 +190,31 @@ enum Commands {
 
     /// Print ready-to-paste setup snippets & prompt to connect Claude Code, OMP, Pi, Antigravity, Codex, or OpenCode
     AgentInit,
+
+    /// Automated Community Repo & Lab-Log Scout: scan GitHub repos or local AI labs for claimed Wins & Kills
+    Scout {
+        /// GitHub repo slug(s) or URLs to scan (e.g. --repo ZReich/local-ai-lab --repo skytinstone/hybridquant)
+        #[arg(long)]
+        repo: Vec<String>,
+        /// Local lab repo folder(s) to scan offline (e.g. --path ../local-ai-lab)
+        #[arg(long)]
+        path: Vec<PathBuf>,
+        /// Scan all enabled community repos from registry/scout_watchlist.yaml
+        #[arg(long, default_value_t = false)]
+        watchlist: bool,
+        /// Cap number of remote repos scanned in one run (0 = all)
+        #[arg(long, default_value_t = 0)]
+        max_repos: usize,
+        /// Write quarantined leads into registry/scout_intake.json and rebuild docs/data/hub.json
+        #[arg(long, default_value_t = false)]
+        write: bool,
+        /// Generate a starter strategy.yaml draft for a specific scouted lead ID from registry/scout_intake.json
+        #[arg(long)]
+        draft: Option<String>,
+        /// Output directory for `--draft` strategy YAML files
+        #[arg(long, default_value = "local_runs/drafts")]
+        out_dir: PathBuf,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -1266,6 +1291,118 @@ async fn async_main() -> Result<()> {
         Commands::AgentInit => {
             print_agent_init(&cli.registry, json_out)?;
         }
+
+        Commands::Scout {
+            repo,
+            path,
+            watchlist,
+            max_repos,
+            write,
+            draft,
+            out_dir,
+        } => {
+            if let Some(lead_id) = draft {
+                let (draft_path, lead) =
+                    localdyno::scout::emit_draft_strategy(&cli.registry, &lead_id, &out_dir)?;
+                if json_out {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "draft_path": draft_path,
+                            "lead": lead,
+                            "next_step": format!(
+                                "Edit {} if needed, run a 2-min --quick screen, then full paired eval + `localdyno submit --check-only`.",
+                                draft_path.display()
+                            )
+                        }))?
+                    );
+                } else {
+                    println!(
+                        "Wrote draft strategy for `{}` ({}) -> {}",
+                        lead.id,
+                        lead.repo,
+                        draft_path.display()
+                    );
+                    println!("  Matchup: {}", lead.suggested_matchup);
+                    println!("  License: {} · Source: {}", lead.license, lead.source_file);
+                    println!(
+                        "  Next:    inspect {}, then run paired eval & `localdyno submit --strategy {} --receipt <receipt.json> --check-only`",
+                        draft_path.display(),
+                        draft_path.display()
+                    );
+                }
+            } else {
+                let (loaded, _) = validate_and_load(&cli.registry)?;
+                let report = localdyno::scout::run_scout(
+                    &loaded,
+                    &repo,
+                    &path,
+                    watchlist,
+                    max_repos,
+                    write,
+                )
+                .await?;
+                if write {
+                    let (reloaded, rep) = validate_and_load(&cli.registry)?;
+                    if rep.is_ok() {
+                        let _ = write_hub_index(&cli.registry, &reloaded.hub)?;
+                    }
+                }
+                if json_out {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                } else {
+                    println!(
+                        "\nLocalDyno Community Repo Scout: {}/{} repos scanned | {} leads ({} win claims, {} kill claims) | {} untested · {} in Silicon Ledger · {} already verified",
+                        report.repos_succeeded,
+                        report.repos_attempted,
+                        report.total_leads,
+                        report.win_claims,
+                        report.kill_claims,
+                        report.new_untested,
+                        report.in_silicon_ledger,
+                        report.already_verified
+                    );
+                    for s in &report.repo_summaries {
+                        if let Some(err) = &s.error {
+                            println!("  [ERR] {:<42} — {}", s.repo, err);
+                        } else {
+                            println!(
+                                "  [OK ] {:<42} | {:<11} | {:>2} files | {:>2} leads ({}W / {}K · {} new)",
+                                s.repo,
+                                s.license,
+                                s.files_inspected,
+                                s.leads_found,
+                                s.win_claims,
+                                s.kill_claims,
+                                s.new_untested
+                            );
+                        }
+                    }
+                    if let Some(p) = &report.wrote_intake_path {
+                        println!(
+                            "\nWrote quarantined scout intake -> {} (and refreshed docs/data/hub.json)",
+                            p.display()
+                        );
+                    }
+                    println!("\nTop actionable untested leads (generate starter YAML with `localdyno scout --draft <id>`):");
+                    for l in report
+                        .leads
+                        .iter()
+                        .filter(|l| l.registry_status != "already_verified")
+                        .take(12)
+                    {
+                        println!(
+                            "  [{:<10}] {:<36} | {} ({}) — {}",
+                            l.claim_kind.to_uppercase(),
+                            l.id,
+                            l.repo,
+                            l.inferred_layer,
+                            l.title
+                        );
+                    }
+                }
+            }
+        }
     }
 
     Ok(())
@@ -1308,7 +1445,8 @@ fn print_agent_init(registry_root: &PathBuf, json_out: bool) -> Result<()> {
                     "localdyno_list_bounties",
                     "localdyno_crunch_bounties",
                     "localdyno_submit",
-                    "localdyno_sync_hub"
+                    "localdyno_sync_hub",
+                    "localdyno_scout_repos"
                 ],
                 "starter_prompt": agent_prompt,
             }))?

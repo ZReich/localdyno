@@ -195,6 +195,12 @@ localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_m
 # 4. Check all 6 PR gates locally and open a PR:
 localdyno submit --receipt local_runs/repro_*.json --check-only
 localdyno submit --receipt local_runs/repro_*.json --open-pr
+
+# 5. Automatically scout community GitHub repos & local AI lab logs for new Wins & Kills to test:
+localdyno scout --watchlist --write
+localdyno scout --repo owner/repo --write
+localdyno scout --path ../my-ai-lab --write
+localdyno scout --draft <lead_id> --out-dir local_runs/drafts
 ```
 
 Want to contribute idle GPU time? Pass `--auto-crunch --crunch-idle-secs 60` to `localdyno serve` — it crunches prioritized untested bounties only while your GPU is idle, yields immediately the millisecond live user traffic arrives, and bundles results into one clean batch PR (`localdyno submit --dir local_runs/crunch --open-pr`).
