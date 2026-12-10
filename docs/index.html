@@ -160,10 +160,10 @@
     white-space: nowrap;
   }
   .conn.live { border-color: rgba(25,230,160,0.5); background: var(--mint-tint); color: var(--mint); }
-  .conn.static { border-color: rgba(255,146,43,0.42); background: var(--flame-tint); color: var(--flame-2); }
+  .conn.static { border-color: rgba(56,189,248,0.34); background: rgba(56,189,248,0.08); color: var(--cyan); }
   .led { width: 8px; height: 8px; border-radius: 50%; background: var(--text-mute); flex: none; }
   .conn.live .led { background: var(--mint); animation: beacon 1.5s var(--ease) infinite; }
-  .conn.static .led { background: var(--flame-2); animation: beacon 2.6s var(--ease) infinite; }
+  .conn.static .led { background: var(--cyan); animation: beacon 2.6s var(--ease) infinite; }
   @keyframes beacon {
     0%   { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
     70%  { box-shadow: 0 0 0 7px rgba(0,0,0,0); opacity: .55; }
@@ -494,8 +494,10 @@
 
   .empty-state { text-align: center; padding: 34px 16px; color: var(--text-dim); font-size: 13.2px; }
   .notice {
-    border: 1px solid rgba(255,146,43,0.32); background: var(--flame-tint); border-radius: 11px;
-    padding: 11px 13px; font-size: 12.4px; color: #ffd9c2; margin-bottom: 13px;
+    border: 1px solid rgba(56,189,248,0.24);
+    background: linear-gradient(180deg, rgba(56,189,248,0.06), rgba(13,16,23,0.88));
+    border-radius: 11px;
+    padding: 11px 14px; font-size: 12.5px; color: #dbe7f5; line-height: 1.5; margin-bottom: 13px;
   }
   .scrollbox { max-height: 520px; overflow-y: auto; padding-right: 4px; }
   .scrollbox::-webkit-scrollbar { width: 9px; }
@@ -927,10 +929,10 @@
 
   <nav class="nav-bar">
     <div class="tabs">
-      <button class="tab active" type="button" data-tab="rig" onclick="switchTab('rig')">
+      <button class="tab" type="button" data-tab="rig" onclick="switchTab('rig')">
         Live Rig &amp; Proxy <span class="cnt" id="cnt-rig">—</span>
       </button>
-      <button class="tab" type="button" data-tab="leaderboard" onclick="switchTab('leaderboard')">
+      <button class="tab active" type="button" data-tab="leaderboard" onclick="switchTab('leaderboard')">
         Strategy Leaderboard <span class="cnt" id="cnt-strategies">0</span>
       </button>
       <button class="tab" type="button" data-tab="slots" onclick="switchTab('slots')">
@@ -959,7 +961,7 @@
   </nav>
 
   <!-- ══════════ TAB 1: LIVE RIG & PROXY ══════════ -->
-  <section id="panel-rig" class="panel active">
+  <section id="panel-rig" class="panel">
     <div class="card pipeline" id="pipeline"></div>
 
     <div id="sim-controls"></div>
@@ -1015,7 +1017,7 @@
   </section>
 
   <!-- ══════════ TAB 2: STRATEGY LEADERBOARD ══════════ -->
-  <section id="panel-leaderboard" class="panel">
+  <section id="panel-leaderboard" class="panel active">
     <div class="filters">
       <div class="filter-group">
         <label for="f-layer">Axis 1: Layer</label>
@@ -2149,8 +2151,8 @@ let SIM_OVERRIDES = {};
 function serveCommand() {
   const p = RIG && RIG.primary && RIG.primary.base_url ? RIG.primary.base_url : 'http://127.0.0.1:8890/v1';
   const s = RIG && RIG.secondary && RIG.secondary.base_url ? RIG.secondary.base_url : null;
-  let cmd = 'localdyno serve --upstream ' + p;
-  if (s && RIG && RIG.dual_rig_active) cmd += ' --secondary-upstream ' + s;
+  let cmd = 'localdyno serve --upstream ' + p + ' --profile ' + (ACTIVE_PROFILE || 'balanced');
+  if (s && RIG && RIG.dual_rig_active) cmd += ' --secondary ' + s;
   cmd += ' --bind 127.0.0.1:8080';
   return cmd;
 }
@@ -2164,7 +2166,7 @@ function renderConnBadge() {
   t.textContent = LIVE
     ? ('LIVE PROXY' + (RIG && RIG.dual_rig_active ? ' · DUAL-RIG' : ''))
     : 'PUBLIC HUB';
-  document.getElementById('cnt-rig').textContent = LIVE ? 'LIVE' : 'SIM';
+  document.getElementById('cnt-rig').textContent = LIVE ? 'LIVE' : 'PREVIEW';
   const umh = document.getElementById('up-mode-hint');
   if (umh) {
     umh.textContent = LIVE
@@ -2210,10 +2212,8 @@ function renderSimControls() {
     '<option value="' + esc(k) + '"' + (k === SIM_KEY ? ' selected' : '') + '>' + esc(SIM_PROFILES[k].label) + '</option>').join('');
   box.innerHTML =
     '<div class="card" style="margin-bottom:14px;">' +
-      '<div class="notice"><strong>Static hub mode.</strong> <code>GET /dyno/rig</code> is unavailable on GitHub Pages, ' +
-      'so the pairing matrix below is computed locally from <code>data/hub.json</code> for a simulated rig. ' +
-      'Run <code>localdyno serve</code> to get real telemetry, live overrides and DAG traces.</div>' +
-      '<h3>Simulate Your Local Rig</h3>' +
+      '<div class="notice"><strong>Interactive Rig Preview.</strong> You are browsing the public web hub — pick any hardware preset below to see which verified Champions LocalDyno pairs automatically. Run <code>localdyno serve</code> on your own machine to connect your live GPUs, live overrides, and real request traces.</div>' +
+      '<h3>Preview Your Local Hardware</h3>' +
       '<div class="filters" style="margin:0 0 4px;padding:11px;">' +
         '<div class="filter-group"><label for="sim-sel">Rig Profile</label>' +
           '<select id="sim-sel" onchange="setSim(this.value)">' + opts + '</select></div>' +
@@ -5882,7 +5882,7 @@ async function boot() {
   updateSyncCmd();
   wireDropZone('dz-strategy', 'up-strategy', 'dz-strategy-name');
   wireDropZone('dz-receipt', 'up-receipt', 'dz-receipt-name');
-  switchTab('rig');
+  switchTab(LIVE ? 'rig' : 'leaderboard');
   loadEvents(false);
 }
 boot();
