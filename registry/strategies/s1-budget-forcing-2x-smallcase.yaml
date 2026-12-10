@@ -1,0 +1,56 @@
+schema_version: localdyno-strategy-v1
+id: s1-budget-forcing-2x-smallcase
+version: 1.0.0
+title: "Community simplescaling/s1 2x Budget Forcing + Small-Case Check (+11.7pp on Full AIME-60!)"
+plain_summary: >-
+  Apples-to-apples Community Repo Scout evaluation of Stanford's simplescaling/s1 Budget
+  Forcing on top of WILD-Y1 across all 60 AIME 2024+2025 problems. While 1x generic Wait
+  tied (+8/-8), a 2nd Wait hop forcing a concrete small-case/alternative-method check jumped
+  +11.7pp (39/60 -> 46/60, +10/-3, p=0.092) at 2.87x Y1 wall — still trailing parallel
+  WILD-OMEGA (52/60 = 86.7%) at equal tokens!
+engineer_summary: >-
+  Paired 60/60 full AIME 2024+2025 benchmark on GLM-5.3-Flash EXL3-4bpw (real paired
+  wall_ms): WILD-Y1 baseline 39/60 (65.0%, 1,916 tok, 28.9s) -> 1x generic Wait tied at
+  39/60 (+8/-8 @ 58.9s) -> 2x Budget Forcing with small-case boundary check jumped to 46/60
+  (76.7%, +11.7pp, +10/-3, exact McNemar p=0.092) at 5,905 tok (3.08x Y1) and 82.8s (2.87x
+  wall). Directly contrasts sequential test-time budget forcing (46/60 @ 5,905 tok) against
+  parallel tri-modal WILD-OMEGA (52/60 = 86.7% @ 6,231 tok).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: validator }
+inspired_by:
+  - { title: "s1: Simple test-time scaling (simplescaling/s1)", author: "Muennighoff et al. (Stanford / UW / AI2)", url: "https://github.com/simplescaling/s1", license: "Apache-2.0" }
+tags: [community_scout, s1, budget_forcing, small_case_check, olympiad_math, timed_ms]
+controls:
+  baseline_arm: wild_y1_concise_en
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: wait_2
+  nodes:
+    - id: draft
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: wait_1
+      op: same_ctx_verify
+      input: draft
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: wait_2
+      op: same_ctx_verify
+      input: wait_1
+      upstream: primary
+      system_prompt_id: s1_wait_smallcase_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: boxed }
+declared_status: verified_win

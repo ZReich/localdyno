@@ -1,0 +1,47 @@
+schema_version: localdyno-strategy-v1
+id: s1-budget-forcing-1x-generic-kill
+version: 1.0.0
+title: "Community simplescaling/s1 1x Generic Wait Continuation on WILD-Y1 (Honest Kill)"
+plain_summary: >-
+  Appending a single generic "Wait — double-check every algebraic step..." continuation
+  on top of WILD-Y1 tied 39/60 vs 39/60 (+8/-8 net zero) across full AIME-60 while
+  doubling latency (2.04x wall, 2.15x tokens) — showing generic self-critique flips as
+  many correct answers as it rescues!
+engineer_summary: >-
+  Paired 60/60 full AIME 2024+2025 ablation on GLM-5.3-Flash EXL3-4bpw (real paired
+  wall_ms): WILD-Y1 baseline 39/60 (65.0%, 1,916 tok, 28.9s) -> 1x generic Wait 39/60
+  (65.0%, +0.0pp, +8/-8, p=1.000) at 4,117 tok (2.15x) and 58.9s (2.04x wall). Short-trap
+  adaptive gating (<800 tok) also regressed to 37/60 (+5/-7). Proves budget-forcing gains
+  require concrete boundary/small-case falsification rather than generic second-guessing.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: validator }
+inspired_by:
+  - { title: "s1: Simple test-time scaling (simplescaling/s1)", author: "Muennighoff et al. (Stanford / UW / AI2)", url: "https://github.com/simplescaling/s1", license: "Apache-2.0" }
+tags: [honest_kill, community_scout, s1, budget_forcing, second_guessing, olympiad_math, timed_ms]
+controls:
+  baseline_arm: wild_y1_concise_en
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: wait_1
+  nodes:
+    - id: draft
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: wait_1
+      op: same_ctx_verify
+      input: draft
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+declared_status: kill

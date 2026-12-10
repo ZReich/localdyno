@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-10T23:37:59.700912500+00:00",
+    "generated_at": "2026-12-10T23:53:28.007460900+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 64,
-    "proxy_executable_strategies": 52,
-    "total_receipts": 81,
-    "total_paired_items": 5285,
-    "active_champions": 19,
-    "verified_wins": 33,
+    "total_strategies": 66,
+    "proxy_executable_strategies": 54,
+    "total_receipts": 83,
+    "total_paired_items": 5405,
+    "active_champions": 20,
+    "verified_wins": 34,
     "domain_splits": 2,
-    "honest_kills": 28,
+    "honest_kills": 29,
     "zombie_synergies": 3,
     "total_slots": 29,
-    "untested_bounties": 60,
+    "untested_bounties": 64,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -240,14 +240,16 @@
         "task_domain": "olympiad_math",
         "compute_tier": "multi_call_heavy"
       },
-      "champion_id": null,
-      "champion_title": null,
-      "champion_acc": null,
-      "champion_delta_pp": null,
-      "champion_tok_ratio": null,
-      "pareto_frontier_ids": [],
-      "total_strategies": 1,
-      "verified_wins": 0,
+      "champion_id": "s1-budget-forcing-2x-smallcase",
+      "champion_title": "Community simplescaling/s1 2x Budget Forcing + Small-Case Check (+11.7pp on Full AIME-60!)",
+      "champion_acc": 0.7666666666666667,
+      "champion_delta_pp": 11.66666666666667,
+      "champion_tok_ratio": 3.081581533698044,
+      "pareto_frontier_ids": [
+        "s1-budget-forcing-2x-smallcase"
+      ],
+      "total_strategies": 2,
+      "verified_wins": 1,
       "honest_kills": 1
     },
     {
@@ -287,9 +289,9 @@
         "wild-a5-detox-relay",
         "wild-i2-think-router"
       ],
-      "total_strategies": 6,
+      "total_strategies": 7,
       "verified_wins": 4,
-      "honest_kills": 2
+      "honest_kills": 3
     },
     {
       "slot_id": "proxy_dag::universal::premise_safety::multi_call_heavy",
@@ -12800,6 +12802,988 @@
                 "kind": "code_block"
               },
               "fallback": "alg_a"
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "s1-budget-forcing-2x-smallcase",
+      "version": "1.0.0",
+      "sha256": "446287914bc0c7b1f82d9be12ff49ad4759bb085a42042f2c2cb15d904e7422d",
+      "file": "registry/strategies/s1-budget-forcing-2x-smallcase.yaml",
+      "title": "Community simplescaling/s1 2x Budget Forcing + Small-Case Check (+11.7pp on Full AIME-60!)",
+      "plain_summary": "Apples-to-apples Community Repo Scout evaluation of Stanford's simplescaling/s1 Budget Forcing on top of WILD-Y1 across all 60 AIME 2024+2025 problems. While 1x generic Wait tied (+8/-8), a 2nd Wait hop forcing a concrete small-case/alternative-method check jumped +11.7pp (39/60 -> 46/60, +10/-3, p=0.092) at 2.87x Y1 wall — still trailing parallel WILD-OMEGA (52/60 = 86.7%) at equal tokens!",
+      "engineer_summary": "Paired 60/60 full AIME 2024+2025 benchmark on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): WILD-Y1 baseline 39/60 (65.0%, 1,916 tok, 28.9s) -> 1x generic Wait tied at 39/60 (+8/-8 @ 58.9s) -> 2x Budget Forcing with small-case boundary check jumped to 46/60 (76.7%, +11.7pp, +10/-3, exact McNemar p=0.092) at 5,905 tok (3.08x Y1) and 82.8s (2.87x wall). Directly contrasts sequential test-time budget forcing (46/60 @ 5,905 tok) against parallel tri-modal WILD-OMEGA (52/60 = 86.7% @ 6,231 tok).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "olympiad_math",
+        "compute_tier": "multi_call_heavy"
+      },
+      "slot_id": "proxy_dag::universal::olympiad_math::multi_call_heavy",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "validator"
+        }
+      ],
+      "tags": [
+        "community_scout",
+        "s1",
+        "budget_forcing",
+        "small_case_check",
+        "olympiad_math",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [],
+      "combinator": null,
+      "executable_in_proxy": true,
+      "dag_node_count": 3,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win",
+        "pareto_frontier",
+        "champion"
+      ],
+      "is_champion": true,
+      "on_pareto_frontier": true,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.7666666666666667,
+      "best_baseline_acc": 0.65,
+      "best_delta_pp": 11.66666666666667,
+      "best_mcnemar_p": 0.09228515625000003,
+      "best_n01": 10,
+      "best_n10": 3,
+      "avg_candidate_tok": 5905.183333333333,
+      "best_tok_ratio": 3.081581533698044,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "WILD-Y1-CONCISE-EN",
+      "best_wall_ratio": 2.8699386822016644,
+      "has_token_telemetry": true,
+      "best_ci90_low": 1.2896852795762483,
+      "best_ci90_high": 21.290959881714077,
+      "underpowered": false,
+      "dag_topology_hash": "4820d1c083e58c53",
+      "models_tested": [
+        "zai-org/GLM-5.3-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/s1_budget_forcing_2x_aime60_glm53.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "s1-budget-forcing-2x-aime60-glm53",
+            "strategy_id": "s1-budget-forcing-2x-smallcase",
+            "created_at": "2026-12-10T23:55:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "validator"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "glm53-dflash2-tp2",
+              "model_id": "zai-org/GLM-5.3-Flash",
+              "quant_format": "EXL3-4bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dflash2-parallel7",
+              "temperature": 0.3,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "aime_2024_2025_full60",
+              "split": "60_full_aime24_aime25",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "wild_y1_concise_en",
+              "candidate_arm": "s1_budget_forcing_2x"
+            },
+            "negative_controls": [
+              {
+                "name": "1x_generic_wait_and_adaptive_short_ablations",
+                "passed": true,
+                "detail": "1x generic Wait tied 39/60 (+8/-8) and adaptive <800-tok gating slipped to 37/60 (+5/-7), whereas adding Turn 2 small-case/alternative-method verification jumped to 46/60 (76.7%, +11.7pp, +10/-3, p=0.092) at 5,905 tok (still trailing parallel WILD-OMEGA 52/60 = 86.7% @ 6,231 tok)."
+              }
+            ],
+            "items": [
+              {
+                "id": "aime24_00",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 113,
+                "candidate_tok": 382,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1699,
+                "candidate_ms": 4664
+              },
+              {
+                "id": "aime24_01",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2961,
+                "candidate_tok": 5563,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 35875,
+                "candidate_ms": 66189
+              },
+              {
+                "id": "aime24_02",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 42,
+                "candidate_tok": 15765,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 1090,
+                "candidate_ms": 234662
+              },
+              {
+                "id": "aime24_03",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 8444,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 124564,
+                "candidate_ms": 128420
+              },
+              {
+                "id": "aime24_04",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1563,
+                "candidate_tok": 3764,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21434,
+                "candidate_ms": 51376
+              },
+              {
+                "id": "aime24_05",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 381,
+                "candidate_tok": 2070,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4241,
+                "candidate_ms": 22132
+              },
+              {
+                "id": "aime24_06",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1869,
+                "candidate_tok": 2171,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 26242,
+                "candidate_ms": 31412
+              },
+              {
+                "id": "aime24_07",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 13,
+                "candidate_tok": 736,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 311,
+                "candidate_ms": 9754
+              },
+              {
+                "id": "aime24_08",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 229,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1106,
+                "candidate_ms": 3284
+              },
+              {
+                "id": "aime24_09",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 63,
+                "candidate_tok": 254,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1089,
+                "candidate_ms": 3027
+              },
+              {
+                "id": "aime24_10",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 793,
+                "candidate_tok": 3450,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9400,
+                "candidate_ms": 46192
+              },
+              {
+                "id": "aime24_11",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5555,
+                "candidate_tok": 5789,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 96611,
+                "candidate_ms": 100342
+              },
+              {
+                "id": "aime24_12",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 171,
+                "candidate_tok": 1013,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2202,
+                "candidate_ms": 13402
+              },
+              {
+                "id": "aime24_13",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 24576,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 120164,
+                "candidate_ms": 420307
+              },
+              {
+                "id": "aime24_14",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 495,
+                "candidate_tok": 4096,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6544,
+                "candidate_ms": 59699
+              },
+              {
+                "id": "aime24_15",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 401,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1630,
+                "candidate_ms": 4922
+              },
+              {
+                "id": "aime24_16",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1515,
+                "candidate_tok": 3502,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21342,
+                "candidate_ms": 47433
+              },
+              {
+                "id": "aime24_17",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 455,
+                "candidate_tok": 2177,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5933,
+                "candidate_ms": 29302
+              },
+              {
+                "id": "aime24_18",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7757,
+                "candidate_tok": 9361,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 114742,
+                "candidate_ms": 134790
+              },
+              {
+                "id": "aime24_19",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 344,
+                "candidate_tok": 1106,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4448,
+                "candidate_ms": 12897
+              },
+              {
+                "id": "aime24_20",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 134,
+                "candidate_tok": 7229,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2441,
+                "candidate_ms": 109612
+              },
+              {
+                "id": "aime24_21",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 121,
+                "candidate_tok": 193,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2047,
+                "candidate_ms": 3488
+              },
+              {
+                "id": "aime24_22",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 147,
+                "candidate_tok": 6260,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2550,
+                "candidate_ms": 100399
+              },
+              {
+                "id": "aime24_23",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 15,
+                "candidate_tok": 1949,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 390,
+                "candidate_ms": 28224
+              },
+              {
+                "id": "aime24_24",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 679,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2494,
+                "candidate_ms": 7673
+              },
+              {
+                "id": "aime24_25",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 1332,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2018,
+                "candidate_ms": 20268
+              },
+              {
+                "id": "aime24_26",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 1056,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4046,
+                "candidate_ms": 12764
+              },
+              {
+                "id": "aime24_27",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2119,
+                "candidate_tok": 10432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 30908,
+                "candidate_ms": 125463
+              },
+              {
+                "id": "aime24_28",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7264,
+                "candidate_tok": 8328,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 131977,
+                "candidate_ms": 149077
+              },
+              {
+                "id": "aime24_29",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 34,
+                "candidate_tok": 109,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 770,
+                "candidate_ms": 2234
+              },
+              {
+                "id": "aime25_00",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 90,
+                "candidate_tok": 283,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1264,
+                "candidate_ms": 3726
+              },
+              {
+                "id": "aime25_01",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 42,
+                "candidate_tok": 8797,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 904,
+                "candidate_ms": 127064
+              },
+              {
+                "id": "aime25_02",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 90,
+                "candidate_tok": 394,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1088,
+                "candidate_ms": 5085
+              },
+              {
+                "id": "aime25_03",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 679,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1896,
+                "candidate_ms": 8899
+              },
+              {
+                "id": "aime25_04",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 723,
+                "candidate_tok": 1862,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13529,
+                "candidate_ms": 30950
+              },
+              {
+                "id": "aime25_05",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 193,
+                "candidate_tok": 481,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2663,
+                "candidate_ms": 7546
+              },
+              {
+                "id": "aime25_06",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 537,
+                "candidate_tok": 2332,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12311,
+                "candidate_ms": 43357
+              },
+              {
+                "id": "aime25_07",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 335,
+                "candidate_tok": 1138,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3989,
+                "candidate_ms": 14676
+              },
+              {
+                "id": "aime25_08",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4019,
+                "candidate_tok": 18830,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 52957,
+                "candidate_ms": 231545
+              },
+              {
+                "id": "aime25_09",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6059,
+                "candidate_tok": 11003,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 102242,
+                "candidate_ms": 180999
+              },
+              {
+                "id": "aime25_10",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6359,
+                "candidate_tok": 21571,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 90603,
+                "candidate_ms": 289136
+              },
+              {
+                "id": "aime25_11",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1068,
+                "candidate_tok": 3496,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 16002,
+                "candidate_ms": 47849
+              },
+              {
+                "id": "aime25_12",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 24576,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 127677,
+                "candidate_ms": 381578
+              },
+              {
+                "id": "aime25_13",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 24576,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 110542,
+                "candidate_ms": 316599
+              },
+              {
+                "id": "aime25_14",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 24576,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 130258,
+                "candidate_ms": 346372
+              },
+              {
+                "id": "aime25_15",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1431,
+                "candidate_tok": 1888,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21265,
+                "candidate_ms": 27049
+              },
+              {
+                "id": "aime25_16",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 123,
+                "candidate_tok": 436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1782,
+                "candidate_ms": 5482
+              },
+              {
+                "id": "aime25_17",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 8192,
+                "candidate_tok": 11323,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 126714,
+                "candidate_ms": 175841
+              },
+              {
+                "id": "aime25_18",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 404,
+                "candidate_tok": 1262,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4639,
+                "candidate_ms": 14977
+              },
+              {
+                "id": "aime25_19",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 405,
+                "candidate_tok": 4435,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7743,
+                "candidate_ms": 68195
+              },
+              {
+                "id": "aime25_20",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 1427,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4690,
+                "candidate_ms": 20084
+              },
+              {
+                "id": "aime25_21",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 234,
+                "candidate_tok": 701,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3807,
+                "candidate_ms": 11105
+              },
+              {
+                "id": "aime25_22",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 59,
+                "candidate_tok": 7144,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1226,
+                "candidate_ms": 107992
+              },
+              {
+                "id": "aime25_23",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 390,
+                "candidate_tok": 922,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5206,
+                "candidate_ms": 13126
+              },
+              {
+                "id": "aime25_24",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 470,
+                "candidate_tok": 1880,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6232,
+                "candidate_ms": 26976
+              },
+              {
+                "id": "aime25_25",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 413,
+                "candidate_tok": 1768,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6323,
+                "candidate_ms": 29380
+              },
+              {
+                "id": "aime25_26",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 36,
+                "candidate_tok": 4943,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 869,
+                "candidate_ms": 76695
+              },
+              {
+                "id": "aime25_27",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2130,
+                "candidate_tok": 18514,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 26185,
+                "candidate_ms": 160668
+              },
+              {
+                "id": "aime25_28",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1424,
+                "candidate_tok": 8926,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17268,
+                "candidate_ms": 90619
+              },
+              {
+                "id": "aime25_29",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3500,
+                "candidate_tok": 11732,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 48963,
+                "candidate_ms": 121302
+              }
+            ],
+            "notes": "Wave 48 Community Repo Scout benchmark of Stanford simplescaling/s1 2x Budget Forcing vs WILD-Y1 on full AIME-60 (+11.7pp, +10/-3).",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 39,
+            "candidate_ok": 46,
+            "baseline_acc": 0.65,
+            "candidate_acc": 0.7666666666666667,
+            "delta_pp": 11.66666666666667,
+            "wilson_95_low": 0.6456372962239805,
+            "wilson_95_high": 0.8556043826335717,
+            "n01_improved": 10,
+            "n10_regressed": 3,
+            "mcnemar_p": 0.09228515625000003,
+            "avg_baseline_tok": 1916.2833333333333,
+            "avg_candidate_tok": 5905.183333333333,
+            "tok_ratio": 3.081581533698044,
+            "baseline_trunc_pct": 10.0,
+            "candidate_trunc_pct": 10.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "olympiad_math",
+                "n_items": 60,
+                "baseline_ok": 39,
+                "candidate_ok": 46,
+                "delta_pp": 11.666666666666666,
+                "n01": 10,
+                "n10": 3
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "WILD-Y1-CONCISE-EN",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 28852.416666666668,
+            "avg_candidate_ms": 82804.66666666667,
+            "wall_ratio": 2.8699386822016644,
+            "paired_delta_ci90_low": 1.2896852795762483,
+            "paired_delta_ci90_high": 21.290959881714077,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "s1-budget-forcing-2x-smallcase",
+        "version": "1.0.0",
+        "title": "Community simplescaling/s1 2x Budget Forcing + Small-Case Check (+11.7pp on Full AIME-60!)",
+        "plain_summary": "Apples-to-apples Community Repo Scout evaluation of Stanford's simplescaling/s1 Budget Forcing on top of WILD-Y1 across all 60 AIME 2024+2025 problems. While 1x generic Wait tied (+8/-8), a 2nd Wait hop forcing a concrete small-case/alternative-method check jumped +11.7pp (39/60 -> 46/60, +10/-3, p=0.092) at 2.87x Y1 wall — still trailing parallel WILD-OMEGA (52/60 = 86.7%) at equal tokens!",
+        "engineer_summary": "Paired 60/60 full AIME 2024+2025 benchmark on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): WILD-Y1 baseline 39/60 (65.0%, 1,916 tok, 28.9s) -> 1x generic Wait tied at 39/60 (+8/-8 @ 58.9s) -> 2x Budget Forcing with small-case boundary check jumped to 46/60 (76.7%, +11.7pp, +10/-3, exact McNemar p=0.092) at 5,905 tok (3.08x Y1) and 82.8s (2.87x wall). Directly contrasts sequential test-time budget forcing (46/60 @ 5,905 tok) against parallel tri-modal WILD-OMEGA (52/60 = 86.7% @ 6,231 tok).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "olympiad_math",
+          "compute_tier": "multi_call_heavy"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "validator"
+          }
+        ],
+        "inspired_by": [
+          {
+            "title": "s1: Simple test-time scaling (simplescaling/s1)",
+            "author": "Muennighoff et al. (Stanford / UW / AI2)",
+            "url": "https://github.com/simplescaling/s1",
+            "license": "Apache-2.0"
+          }
+        ],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": []
+        },
+        "conflicts_with": [],
+        "tags": [
+          "community_scout",
+          "s1",
+          "budget_forcing",
+          "small_case_check",
+          "olympiad_math",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "wild_y1_concise_en",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "wait_2",
+          "nodes": [
+            {
+              "id": "draft",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.3,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            },
+            {
+              "id": "wait_1",
+              "op": "same_ctx_verify",
+              "input": "draft",
+              "upstream": "primary",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.25,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            },
+            {
+              "id": "wait_2",
+              "op": "same_ctx_verify",
+              "input": "wait_1",
+              "upstream": "primary",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.2,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "boxed"
+              }
             }
           ]
         },
@@ -53423,6 +54407,974 @@
       }
     },
     {
+      "id": "s1-budget-forcing-1x-generic-kill",
+      "version": "1.0.0",
+      "sha256": "03c93343c53f5564db51996b9fb75144a54a2085ff8b6ede4b877fa7f546d7fd",
+      "file": "registry/strategies/s1-budget-forcing-1x-generic-kill.yaml",
+      "title": "Community simplescaling/s1 1x Generic Wait Continuation on WILD-Y1 (Honest Kill)",
+      "plain_summary": "Appending a single generic \"Wait — double-check every algebraic step...\" continuation on top of WILD-Y1 tied 39/60 vs 39/60 (+8/-8 net zero) across full AIME-60 while doubling latency (2.04x wall, 2.15x tokens) — showing generic self-critique flips as many correct answers as it rescues!",
+      "engineer_summary": "Paired 60/60 full AIME 2024+2025 ablation on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): WILD-Y1 baseline 39/60 (65.0%, 1,916 tok, 28.9s) -> 1x generic Wait 39/60 (65.0%, +0.0pp, +8/-8, p=1.000) at 4,117 tok (2.15x) and 58.9s (2.04x wall). Short-trap adaptive gating (<800 tok) also regressed to 37/60 (+5/-7). Proves budget-forcing gains require concrete boundary/small-case falsification rather than generic second-guessing.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "olympiad_math",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::olympiad_math::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "validator"
+        }
+      ],
+      "tags": [
+        "honest_kill",
+        "community_scout",
+        "s1",
+        "budget_forcing",
+        "second_guessing",
+        "olympiad_math",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [],
+      "combinator": null,
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "honest_kill",
+      "badges": [
+        "submitted",
+        "honest_kill"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.65,
+      "best_baseline_acc": 0.65,
+      "best_delta_pp": 0.0,
+      "best_mcnemar_p": 1.0,
+      "best_n01": 8,
+      "best_n10": 8,
+      "avg_candidate_tok": 4116.65,
+      "best_tok_ratio": 2.1482470407124903,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "WILD-Y1-CONCISE-EN",
+      "best_wall_ratio": 2.041606566752063,
+      "has_token_telemetry": true,
+      "best_ci90_low": -11.255682132354908,
+      "best_ci90_high": 11.255682132354908,
+      "underpowered": true,
+      "dag_topology_hash": "7ce7eb143bab7849",
+      "models_tested": [
+        "zai-org/GLM-5.3-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/s1_budget_forcing_1x_aime60_glm53_kill.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "s1-budget-forcing-1x-aime60-glm53-kill",
+            "strategy_id": "s1-budget-forcing-1x-generic-kill",
+            "created_at": "2026-12-10T23:55:01Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "validator"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "glm53-dflash2-tp2",
+              "model_id": "zai-org/GLM-5.3-Flash",
+              "quant_format": "EXL3-4bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dflash2-parallel7",
+              "temperature": 0.3,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "aime_2024_2025_full60",
+              "split": "60_full_aime24_aime25",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "wild_y1_concise_en",
+              "candidate_arm": "s1_budget_forcing_1x"
+            },
+            "negative_controls": [
+              {
+                "name": "flip_symmetry_audit",
+                "passed": true,
+                "detail": "1x generic Wait flipped 8 correct answers wrong and 8 wrong answers right (+8/-8 = +0.0pp) while doubling tokens (2.15x) and wall time (2.04x)."
+              }
+            ],
+            "items": [
+              {
+                "id": "aime24_00",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 113,
+                "candidate_tok": 271,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1699,
+                "candidate_ms": 3361
+              },
+              {
+                "id": "aime24_01",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2961,
+                "candidate_tok": 4467,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 35875,
+                "candidate_ms": 53352
+              },
+              {
+                "id": "aime24_02",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 42,
+                "candidate_tok": 7573,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1090,
+                "candidate_ms": 114926
+              },
+              {
+                "id": "aime24_03",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 8421,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 124564,
+                "candidate_ms": 127914
+              },
+              {
+                "id": "aime24_04",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1563,
+                "candidate_tok": 2863,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21434,
+                "candidate_ms": 38727
+              },
+              {
+                "id": "aime24_05",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 381,
+                "candidate_tok": 1419,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4241,
+                "candidate_ms": 15547
+              },
+              {
+                "id": "aime24_06",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1869,
+                "candidate_tok": 2033,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 26242,
+                "candidate_ms": 28701
+              },
+              {
+                "id": "aime24_07",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 13,
+                "candidate_tok": 283,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 311,
+                "candidate_ms": 3955
+              },
+              {
+                "id": "aime24_08",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 155,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1106,
+                "candidate_ms": 2276
+              },
+              {
+                "id": "aime24_09",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 63,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1089,
+                "candidate_ms": 2179
+              },
+              {
+                "id": "aime24_10",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 793,
+                "candidate_tok": 1211,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9400,
+                "candidate_ms": 14795
+              },
+              {
+                "id": "aime24_11",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5555,
+                "candidate_tok": 5684,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 96611,
+                "candidate_ms": 98588
+              },
+              {
+                "id": "aime24_12",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 171,
+                "candidate_tok": 880,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2202,
+                "candidate_ms": 11942
+              },
+              {
+                "id": "aime24_13",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 16384,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 120164,
+                "candidate_ms": 271552
+              },
+              {
+                "id": "aime24_14",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 495,
+                "candidate_tok": 3192,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6544,
+                "candidate_ms": 46877
+              },
+              {
+                "id": "aime24_15",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 255,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1630,
+                "candidate_ms": 3096
+              },
+              {
+                "id": "aime24_16",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1515,
+                "candidate_tok": 2489,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21342,
+                "candidate_ms": 33851
+              },
+              {
+                "id": "aime24_17",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 455,
+                "candidate_tok": 1405,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5933,
+                "candidate_ms": 18868
+              },
+              {
+                "id": "aime24_18",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7757,
+                "candidate_tok": 8599,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 114742,
+                "candidate_ms": 124752
+              },
+              {
+                "id": "aime24_19",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 344,
+                "candidate_tok": 732,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4448,
+                "candidate_ms": 8724
+              },
+              {
+                "id": "aime24_20",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 134,
+                "candidate_tok": 1913,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2441,
+                "candidate_ms": 30603
+              },
+              {
+                "id": "aime24_21",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 121,
+                "candidate_tok": 156,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2047,
+                "candidate_ms": 2717
+              },
+              {
+                "id": "aime24_22",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 147,
+                "candidate_tok": 1699,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2550,
+                "candidate_ms": 27738
+              },
+              {
+                "id": "aime24_23",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 15,
+                "candidate_tok": 321,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 390,
+                "candidate_ms": 4369
+              },
+              {
+                "id": "aime24_24",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 433,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2494,
+                "candidate_ms": 5019
+              },
+              {
+                "id": "aime24_25",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 198,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2018,
+                "candidate_ms": 3202
+              },
+              {
+                "id": "aime24_26",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 876,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4046,
+                "candidate_ms": 10599
+              },
+              {
+                "id": "aime24_27",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2119,
+                "candidate_tok": 8884,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 30908,
+                "candidate_ms": 104906
+              },
+              {
+                "id": "aime24_28",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7264,
+                "candidate_tok": 7971,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 131977,
+                "candidate_ms": 143162
+              },
+              {
+                "id": "aime24_29",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 34,
+                "candidate_tok": 68,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 770,
+                "candidate_ms": 1392
+              },
+              {
+                "id": "aime25_00",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 90,
+                "candidate_tok": 169,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1264,
+                "candidate_ms": 2301
+              },
+              {
+                "id": "aime25_01",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 42,
+                "candidate_tok": 8206,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 904,
+                "candidate_ms": 121279
+              },
+              {
+                "id": "aime25_02",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 90,
+                "candidate_tok": 288,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1088,
+                "candidate_ms": 3721
+              },
+              {
+                "id": "aime25_03",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 137,
+                "candidate_tok": 399,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1896,
+                "candidate_ms": 5223
+              },
+              {
+                "id": "aime25_04",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 723,
+                "candidate_tok": 1482,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13529,
+                "candidate_ms": 26219
+              },
+              {
+                "id": "aime25_05",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 193,
+                "candidate_tok": 340,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2663,
+                "candidate_ms": 4582
+              },
+              {
+                "id": "aime25_06",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 537,
+                "candidate_tok": 1516,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12311,
+                "candidate_ms": 30064
+              },
+              {
+                "id": "aime25_07",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 335,
+                "candidate_tok": 792,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3989,
+                "candidate_ms": 10721
+              },
+              {
+                "id": "aime25_08",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4019,
+                "candidate_tok": 12211,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 52957,
+                "candidate_ms": 146719
+              },
+              {
+                "id": "aime25_09",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6059,
+                "candidate_tok": 10965,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 102242,
+                "candidate_ms": 180046
+              },
+              {
+                "id": "aime25_10",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6359,
+                "candidate_tok": 14551,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 90603,
+                "candidate_ms": 203125
+              },
+              {
+                "id": "aime25_11",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 1068,
+                "candidate_tok": 2417,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 16002,
+                "candidate_ms": 33674
+              },
+              {
+                "id": "aime25_12",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 16384,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 127677,
+                "candidate_ms": 259317
+              },
+              {
+                "id": "aime25_13",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 16384,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 110542,
+                "candidate_ms": 206527
+              },
+              {
+                "id": "aime25_14",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 16384,
+                "baseline_trunc": true,
+                "candidate_trunc": true,
+                "baseline_ms": 130258,
+                "candidate_ms": 243554
+              },
+              {
+                "id": "aime25_15",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1431,
+                "candidate_tok": 1668,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21265,
+                "candidate_ms": 24119
+              },
+              {
+                "id": "aime25_16",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 123,
+                "candidate_tok": 276,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1782,
+                "candidate_ms": 3540
+              },
+              {
+                "id": "aime25_17",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 8192,
+                "candidate_tok": 8205,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 126714,
+                "candidate_ms": 127068
+              },
+              {
+                "id": "aime25_18",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 404,
+                "candidate_tok": 939,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4639,
+                "candidate_ms": 10977
+              },
+              {
+                "id": "aime25_19",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 405,
+                "candidate_tok": 858,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7743,
+                "candidate_ms": 16771
+              },
+              {
+                "id": "aime25_20",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 1115,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4690,
+                "candidate_ms": 16340
+              },
+              {
+                "id": "aime25_21",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 234,
+                "candidate_tok": 491,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3807,
+                "candidate_ms": 7850
+              },
+              {
+                "id": "aime25_22",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 59,
+                "candidate_tok": 7063,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1226,
+                "candidate_ms": 105939
+              },
+              {
+                "id": "aime25_23",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 390,
+                "candidate_tok": 655,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5206,
+                "candidate_ms": 8838
+              },
+              {
+                "id": "aime25_24",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 470,
+                "candidate_tok": 1074,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6232,
+                "candidate_ms": 15599
+              },
+              {
+                "id": "aime25_25",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 413,
+                "candidate_tok": 1396,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6323,
+                "candidate_ms": 23962
+              },
+              {
+                "id": "aime25_26",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 36,
+                "candidate_tok": 4100,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 869,
+                "candidate_ms": 65776
+              },
+              {
+                "id": "aime25_27",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2130,
+                "candidate_tok": 10322,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 26185,
+                "candidate_ms": 110714
+              },
+              {
+                "id": "aime25_28",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1424,
+                "candidate_tok": 3654,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17268,
+                "candidate_ms": 41268
+              },
+              {
+                "id": "aime25_29",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3500,
+                "candidate_tok": 11692,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 48963,
+                "candidate_ms": 120794
+              }
+            ],
+            "notes": "Wave 48 Honest Kill: 1x generic Wait continuation tied WILD-Y1 39/60 (+8/-8) at 2.04x wall-clock.",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 39,
+            "candidate_ok": 39,
+            "baseline_acc": 0.65,
+            "candidate_acc": 0.65,
+            "delta_pp": 0.0,
+            "wilson_95_low": 0.5236261884175486,
+            "wilson_95_high": 0.7583222559398244,
+            "n01_improved": 8,
+            "n10_regressed": 8,
+            "mcnemar_p": 1.0,
+            "avg_baseline_tok": 1916.2833333333333,
+            "avg_candidate_tok": 4116.65,
+            "tok_ratio": 2.1482470407124903,
+            "baseline_trunc_pct": 10.0,
+            "candidate_trunc_pct": 13.333333333333334,
+            "trunc_delta_pp": 3.333333333333334,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "olympiad_math",
+                "n_items": 60,
+                "baseline_ok": 39,
+                "candidate_ok": 39,
+                "delta_pp": 0.0,
+                "n01": 8,
+                "n10": 8
+              }
+            ],
+            "verdict": "honest_kill",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "WILD-Y1-CONCISE-EN",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 28852.416666666668,
+            "avg_candidate_ms": 58905.28333333333,
+            "wall_ratio": 2.041606566752063,
+            "paired_delta_ci90_low": -11.255682132354908,
+            "paired_delta_ci90_high": 11.255682132354908,
+            "is_underpowered": true
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "s1-budget-forcing-1x-generic-kill",
+        "version": "1.0.0",
+        "title": "Community simplescaling/s1 1x Generic Wait Continuation on WILD-Y1 (Honest Kill)",
+        "plain_summary": "Appending a single generic \"Wait — double-check every algebraic step...\" continuation on top of WILD-Y1 tied 39/60 vs 39/60 (+8/-8 net zero) across full AIME-60 while doubling latency (2.04x wall, 2.15x tokens) — showing generic self-critique flips as many correct answers as it rescues!",
+        "engineer_summary": "Paired 60/60 full AIME 2024+2025 ablation on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): WILD-Y1 baseline 39/60 (65.0%, 1,916 tok, 28.9s) -> 1x generic Wait 39/60 (65.0%, +0.0pp, +8/-8, p=1.000) at 4,117 tok (2.15x) and 58.9s (2.04x wall). Short-trap adaptive gating (<800 tok) also regressed to 37/60 (+5/-7). Proves budget-forcing gains require concrete boundary/small-case falsification rather than generic second-guessing.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "olympiad_math",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "validator"
+          }
+        ],
+        "inspired_by": [
+          {
+            "title": "s1: Simple test-time scaling (simplescaling/s1)",
+            "author": "Muennighoff et al. (Stanford / UW / AI2)",
+            "url": "https://github.com/simplescaling/s1",
+            "license": "Apache-2.0"
+          }
+        ],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": []
+        },
+        "conflicts_with": [],
+        "tags": [
+          "honest_kill",
+          "community_scout",
+          "s1",
+          "budget_forcing",
+          "second_guessing",
+          "olympiad_math",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "wild_y1_concise_en",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "wait_1",
+          "nodes": [
+            {
+              "id": "draft",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.3,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            },
+            {
+              "id": "wait_1",
+              "op": "same_ctx_verify",
+              "input": "draft",
+              "upstream": "primary",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.25,
+                "max_tokens": 8192
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            }
+          ]
+        },
+        "declared_status": "kill"
+      }
+    },
+    {
       "id": "sys-prompt-anti-sycophancy-kill",
       "version": "1.0.0",
       "sha256": "a9b3dc04881a92ebba17fd9e4df917ac78b10bfc33a31dc01794a55ae1a307e7",
@@ -74102,14 +76054,14 @@
       "github": "ZReich",
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
-      "champions_held": 19,
-      "verified_wins": 33,
-      "honest_kills": 28,
+      "champions_held": 20,
+      "verified_wins": 34,
+      "honest_kills": 29,
       "zombie_synergies": 3,
       "reproductions": 17,
-      "strategies_authored": 64,
-      "total_paired_items": 5285,
-      "credit_score": 4695
+      "strategies_authored": 66,
+      "total_paired_items": 5405,
+      "credit_score": 4860
     }
   ],
   "evaluated_orgs": [
@@ -74120,8 +76072,8 @@
       "models": [
         "zai-org/GLM-5.3-Flash"
       ],
-      "receipts": 42,
-      "total_paired_items": 2570,
+      "receipts": 44,
+      "total_paired_items": 2690,
       "engines": [
         "TensorFold"
       ]
@@ -74156,15 +76108,15 @@
   ],
   "bounties": [
     {
-      "id": "bounty-stack-exp-224-early-cancel-race-wild-a5-detox-relay",
+      "id": "bounty-stack-exp-224-early-cancel-race-s1-budget-forcing-2x-smallcase",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "olympiad_math",
-      "title": "Stack Test: exp-224-early-cancel-race + wild-a5-detox-relay",
-      "rationale": "Both 'exp-224-early-cancel-race' and 'wild-a5-detox-relay' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'exp-224-early-cancel-race' on olympiad_math.",
+      "title": "Stack Test: exp-224-early-cancel-race + s1-budget-forcing-2x-smallcase",
+      "rationale": "Both 'exp-224-early-cancel-race' and 's1-budget-forcing-2x-smallcase' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'exp-224-early-cancel-race' on olympiad_math.",
       "strategies": [
         "exp-224-early-cancel-race",
-        "wild-a5-detox-relay"
+        "s1-budget-forcing-2x-smallcase"
       ],
       "baseline_strategy": "exp-224-early-cancel-race",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
@@ -74201,6 +76153,36 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
+      "id": "bounty-stack-s1-budget-forcing-2x-smallcase-wild-omega-en-ja-py",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "olympiad_math",
+      "title": "Stack Test: s1-budget-forcing-2x-smallcase + wild-omega-en-ja-py",
+      "rationale": "Both 's1-budget-forcing-2x-smallcase' and 'wild-omega-en-ja-py' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 's1-budget-forcing-2x-smallcase' on olympiad_math.",
+      "strategies": [
+        "s1-budget-forcing-2x-smallcase",
+        "wild-omega-en-ja-py"
+      ],
+      "baseline_strategy": "s1-budget-forcing-2x-smallcase",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-s1-budget-forcing-2x-smallcase-wild-s2-trimodal-orthogonality",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "olympiad_math",
+      "title": "Stack Test: s1-budget-forcing-2x-smallcase + wild-s2-trimodal-orthogonality",
+      "rationale": "Both 's1-budget-forcing-2x-smallcase' and 'wild-s2-trimodal-orthogonality' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 's1-budget-forcing-2x-smallcase' on olympiad_math.",
+      "strategies": [
+        "s1-budget-forcing-2x-smallcase",
+        "wild-s2-trimodal-orthogonality"
+      ],
+      "baseline_strategy": "s1-budget-forcing-2x-smallcase",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
       "id": "bounty-stack-wild-a2-ortho-med-triad-wild-q2-cross-lingual-triad",
       "kind": "untested_stack",
       "priority": 1,
@@ -74213,6 +76195,21 @@
       ],
       "baseline_strategy": "wild-a2-ortho-med-triad",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-wild-a5-detox-relay-exp-224-early-cancel-race",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "olympiad_math",
+      "title": "Stack Test: wild-a5-detox-relay + exp-224-early-cancel-race",
+      "rationale": "Both 'wild-a5-detox-relay' and 'exp-224-early-cancel-race' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-a5-detox-relay' on olympiad_math.",
+      "strategies": [
+        "wild-a5-detox-relay",
+        "exp-224-early-cancel-race"
+      ],
+      "baseline_strategy": "wild-a5-detox-relay",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
@@ -74681,6 +76678,20 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
+      "id": "bounty-repro-s1-budget-forcing-2x-smallcase",
+      "kind": "needs_reproduction",
+      "priority": 2,
+      "domain": "olympiad_math",
+      "title": "Reproduce s1-budget-forcing-2x-smallcase: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "s1-budget-forcing-2x-smallcase"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-wild-a2-ortho-med-triad",
       "kind": "needs_reproduction",
       "priority": 2,
@@ -74947,6 +76958,21 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-zombie-wild-x2-logprob-probe-kill-s1-budget-forcing-1x-generic-kill",
+      "kind": "untested_zombie",
+      "priority": 4,
+      "domain": "general",
+      "title": "Zombie Hunt: wild-x2-logprob-probe-kill + s1-budget-forcing-1x-generic-kill",
+      "rationale": "Both 'wild-x2-logprob-probe-kill' and 's1-budget-forcing-1x-generic-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
+      "strategies": [
+        "wild-x2-logprob-probe-kill",
+        "s1-budget-forcing-1x-generic-kill"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
+      "mcp_tool": "localdyno_zombie_sweep"
+    },
+    {
       "id": "bounty-zombie-wild-x2-logprob-probe-kill-sys-prompt-anti-sycophancy-kill",
       "kind": "untested_zombie",
       "priority": 4,
@@ -75016,21 +77042,6 @@
       "strategies": [
         "wild-x2-logprob-probe-kill",
         "wild-m1-full-cades-kill"
-      ],
-      "baseline_strategy": null,
-      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
-      "mcp_tool": "localdyno_zombie_sweep"
-    },
-    {
-      "id": "bounty-zombie-wild-x2-logprob-probe-kill-wild-q3-steelman-flip-mcq-kill",
-      "kind": "untested_zombie",
-      "priority": 4,
-      "domain": "general",
-      "title": "Zombie Hunt: wild-x2-logprob-probe-kill + wild-q3-steelman-flip-mcq-kill",
-      "rationale": "Both 'wild-x2-logprob-probe-kill' and 'wild-q3-steelman-flip-mcq-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
-      "strategies": [
-        "wild-x2-logprob-probe-kill",
-        "wild-q3-steelman-flip-mcq-kill"
       ],
       "baseline_strategy": null,
       "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
@@ -75684,7 +77695,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 33,
+      "eligible_wins_count": 34,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -75877,6 +77888,7 @@
         "wild-i2-think-router",
         "wild-m1-ortho-best-of-2",
         "wild-z5d-asymmetric-premise-referee",
+        "s1-budget-forcing-2x-smallcase",
         "wild-t1-taboo-challenger",
         "wild-j2-blind-audit",
         "wild-i1-cross-family-arbiter",
@@ -76398,10 +78410,10 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 42,
-      "total_paired_items": 2570,
-      "wins_count": 28,
-      "kills_count": 12,
+      "total_receipts": 44,
+      "total_paired_items": 2690,
+      "wins_count": 29,
+      "kills_count": 13,
       "domain_splits_count": 1,
       "untimed_receipts_count": 21,
       "domains_tested": [
@@ -76838,6 +78850,33 @@
           "quant_format": "EXL3-4bpw"
         },
         {
+          "receipt_id": "s1-budget-forcing-2x-aime60-glm53",
+          "strategy_id": "s1-budget-forcing-2x-smallcase",
+          "strategy_title": "Community simplescaling/s1 2x Budget Forcing + Small-Case Check (+11.7pp on Full AIME-60!)",
+          "domain": "olympiad_math",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": true,
+          "dataset_id": "aime_2024_2025_full60",
+          "comparator_label": "WILD-Y1-CONCISE-EN",
+          "baseline_acc": 0.65,
+          "candidate_acc": 0.7666666666666667,
+          "delta_pp": 11.66666666666667,
+          "ci90_low": 1.2896852795762483,
+          "ci90_high": 21.290959881714077,
+          "n_items": 60,
+          "n01": 10,
+          "n10": 3,
+          "mcnemar_p": 0.09228515625000003,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 3.081581533698044,
+          "cost_unit": "tok",
+          "wall_ratio": 2.8699386822016644,
+          "engine": "TensorFold",
+          "quant_format": "EXL3-4bpw"
+        },
+        {
           "receipt_id": "wild-j2-antisycophancy47-glm53",
           "strategy_id": "wild-j2-blind-audit",
           "strategy_title": "WILD-J2: Anti-Sycophancy Fresh-KV Blind Audit",
@@ -77203,6 +79242,33 @@
           "provisional": false,
           "tok_ratio": 3.659040011082123,
           "cost_unit": "tok",
+          "engine": "TensorFold",
+          "quant_format": "EXL3-4bpw"
+        },
+        {
+          "receipt_id": "s1-budget-forcing-1x-aime60-glm53-kill",
+          "strategy_id": "s1-budget-forcing-1x-generic-kill",
+          "strategy_title": "Community simplescaling/s1 1x Generic Wait Continuation on WILD-Y1 (Honest Kill)",
+          "domain": "olympiad_math",
+          "layer": "proxy_dag",
+          "verdict": "honest_kill",
+          "is_champion": false,
+          "dataset_id": "aime_2024_2025_full60",
+          "comparator_label": "WILD-Y1-CONCISE-EN",
+          "baseline_acc": 0.65,
+          "candidate_acc": 0.65,
+          "delta_pp": 0.0,
+          "ci90_low": -11.255682132354908,
+          "ci90_high": 11.255682132354908,
+          "n_items": 60,
+          "n01": 8,
+          "n10": 8,
+          "mcnemar_p": 1.0,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 2.1482470407124903,
+          "cost_unit": "tok",
+          "wall_ratio": 2.041606566752063,
           "engine": "TensorFold",
           "quant_format": "EXL3-4bpw"
         },
@@ -80048,6 +82114,23 @@
         ]
       },
       {
+        "model_id": "zai-org/GLM-5.3-Flash",
+        "dataset_id": "aime_2024_2025_full60",
+        "domain": "olympiad_math",
+        "n_common_items": 60,
+        "strategies_compared": 5,
+        "best_single_strategy_id": "wild-omega-en-ja-py",
+        "best_single_acc": 0.8666666666666667,
+        "union_oracle_acc": 0.9333333333333333,
+        "headroom_pp": 6.666666666666665,
+        "diagnosis": "selector_or_crossover_opportunity",
+        "unique_rescuer_ids": [
+          "s1-budget-forcing-2x-smallcase",
+          "s1-budget-forcing-1x-generic-kill",
+          "wild-y1-concise-antispiral-lock"
+        ]
+      },
+      {
         "model_id": "thinkingmachines/Inkling-2-Small-594B",
         "dataset_id": "livecodebench_v6",
         "domain": "hard_coding",
@@ -80090,22 +82173,6 @@
         "diagnosis": "new_information_source_needed",
         "unique_rescuer_ids": [
           "optillm-plansearch-solo-kill"
-        ]
-      },
-      {
-        "model_id": "zai-org/GLM-5.3-Flash",
-        "dataset_id": "aime_2024_2025_full60",
-        "domain": "olympiad_math",
-        "n_common_items": 60,
-        "strategies_compared": 3,
-        "best_single_strategy_id": "wild-omega-en-ja-py",
-        "best_single_acc": 0.8666666666666667,
-        "union_oracle_acc": 0.8833333333333333,
-        "headroom_pp": 1.6666666666666607,
-        "diagnosis": "new_information_source_needed",
-        "unique_rescuer_ids": [
-          "wild-y1-concise-antispiral-lock",
-          "wild-z1-targeted-refute-kill"
         ]
       },
       {
@@ -80206,6 +82273,24 @@
         "recommendation": "High-signal Zombie Synergy candidate: both killed solo on this cohort, yet phi=0.30 gives +9.4 pp union ceiling (9 + 3 mutual saves)."
       },
       {
+        "model_id": "zai-org/GLM-5.3-Flash",
+        "dataset_id": "aime_2024_2025_full60",
+        "domain": "olympiad_math",
+        "strategy_a": "wild-y1-concise-antispiral-lock",
+        "strategy_b": "s1-budget-forcing-1x-generic-kill",
+        "verdict_a": "verified_win",
+        "verdict_b": "honest_kill",
+        "n_overlap": 60,
+        "error_correlation": 0.414,
+        "a_saves_b": 8,
+        "b_saves_a": 8,
+        "best_solo_acc": 0.65,
+        "union_acc": 0.7833333333333333,
+        "union_lift_pp": 13.33333333333333,
+        "both_killed": false,
+        "recommendation": "Low error overlap (phi=0.41): combining wild-y1-concise-antispiral-lock and s1-budget-forcing-1x-generic-kill unlocks +13.3 pp oracle headroom (8 / 8 rescues)."
+      },
+      {
         "model_id": "thinkingmachines/Inkling-2-Small-594B",
         "dataset_id": "gpqa_diamond",
         "domain": "science_mcq",
@@ -80258,6 +82343,24 @@
         "union_lift_pp": 11.23595505617978,
         "both_killed": false,
         "recommendation": "Low error overlap (phi=0.42): combining wild-t1-taboo-challenger and wild-q2-cross-lingual-triad unlocks +11.2 pp oracle headroom (11 / 10 rescues)."
+      },
+      {
+        "model_id": "zai-org/GLM-5.3-Flash",
+        "dataset_id": "aime_2024_2025_full60",
+        "domain": "olympiad_math",
+        "strategy_a": "s1-budget-forcing-2x-smallcase",
+        "strategy_b": "wild-z1-targeted-refute-kill",
+        "verdict_a": "verified_win",
+        "verdict_b": "honest_kill",
+        "n_overlap": 60,
+        "error_correlation": 0.379,
+        "a_saves_b": 6,
+        "b_saves_a": 7,
+        "best_solo_acc": 0.7833333333333333,
+        "union_acc": 0.8833333333333333,
+        "union_lift_pp": 9.999999999999998,
+        "both_killed": false,
+        "recommendation": "Low error overlap (phi=0.38): combining s1-budget-forcing-2x-smallcase and wild-z1-targeted-refute-kill unlocks +10.0 pp oracle headroom (6 / 7 rescues)."
       },
       {
         "model_id": "thinkingmachines/Inkling-2-Small-594B",
@@ -80405,6 +82508,24 @@
       },
       {
         "model_id": "zai-org/GLM-5.3-Flash",
+        "dataset_id": "aime_2024_2025_full60",
+        "domain": "olympiad_math",
+        "strategy_a": "s1-budget-forcing-1x-generic-kill",
+        "strategy_b": "wild-z1-targeted-refute-kill",
+        "verdict_a": "honest_kill",
+        "verdict_b": "honest_kill",
+        "n_overlap": 60,
+        "error_correlation": 0.462,
+        "a_saves_b": 3,
+        "b_saves_a": 11,
+        "best_solo_acc": 0.7833333333333333,
+        "union_acc": 0.8333333333333334,
+        "union_lift_pp": 5.000000000000004,
+        "both_killed": true,
+        "recommendation": "High-signal Zombie Synergy candidate: both killed solo on this cohort, yet phi=0.46 gives +5.0 pp union ceiling (3 + 11 mutual saves)."
+      },
+      {
+        "model_id": "zai-org/GLM-5.3-Flash",
         "dataset_id": "gpqa59_aime25_30",
         "domain": "olympiad_math",
         "strategy_a": "wild-x2-lazy-en-zh-py-gate",
@@ -80456,60 +82577,6 @@
         "union_lift_pp": 7.9999999999999964,
         "both_killed": false,
         "recommendation": "Low error overlap (phi=0.51): combining wild-z12-option-permutation-race and wild-z8c-codeswitch-science-triad unlocks +8.0 pp oracle headroom (11 / 8 rescues)."
-      },
-      {
-        "model_id": "zai-org/GLM-5.3-Flash",
-        "dataset_id": "gpqa_diamond_unseen100",
-        "domain": "science_mcq",
-        "strategy_a": "wild-s1-executable-thought-triad",
-        "strategy_b": "wild-z12-option-permutation-race",
-        "verdict_a": "verified_win",
-        "verdict_b": "verified_win",
-        "n_overlap": 100,
-        "error_correlation": 0.553,
-        "a_saves_b": 8,
-        "b_saves_a": 9,
-        "best_solo_acc": 0.75,
-        "union_acc": 0.83,
-        "union_lift_pp": 7.9999999999999964,
-        "both_killed": false,
-        "recommendation": "Low error overlap (phi=0.55): combining wild-s1-executable-thought-triad and wild-z12-option-permutation-race unlocks +8.0 pp oracle headroom (8 / 9 rescues)."
-      },
-      {
-        "model_id": "zai-org/GLM-5.3-Flash",
-        "dataset_id": "longctx_multi_account_ledger40",
-        "domain": "long_context",
-        "strategy_a": "wild-z9a-extract-detox-longctx-kill",
-        "strategy_b": "wild-z10b-bidir-prefix-longctx-kill",
-        "verdict_a": "honest_kill",
-        "verdict_b": "honest_kill",
-        "n_overlap": 40,
-        "error_correlation": 0.082,
-        "a_saves_b": 24,
-        "b_saves_a": 1,
-        "best_solo_acc": 0.7,
-        "union_acc": 0.725,
-        "union_lift_pp": 2.500000000000002,
-        "both_killed": true,
-        "recommendation": "High-signal Zombie Synergy candidate: both killed solo on this cohort, yet phi=0.08 gives +2.5 pp union ceiling (24 + 1 mutual saves)."
-      },
-      {
-        "model_id": "zai-org/GLM-5.3-Flash",
-        "dataset_id": "gpqa59_aime25_30",
-        "domain": "olympiad_math",
-        "strategy_a": "wild-q2-cross-lingual-triad",
-        "strategy_b": "wild-d1-ungated-moe-kill",
-        "verdict_a": "verified_win",
-        "verdict_b": "honest_kill",
-        "n_overlap": 89,
-        "error_correlation": 0.368,
-        "a_saves_b": 23,
-        "b_saves_a": 6,
-        "best_solo_acc": 0.7078651685393258,
-        "union_acc": 0.7752808988764045,
-        "union_lift_pp": 6.741573033707871,
-        "both_killed": false,
-        "recommendation": "Low error overlap (phi=0.37): combining wild-q2-cross-lingual-triad and wild-d1-ungated-moe-kill unlocks +6.7 pp oracle headroom (23 / 6 rescues)."
       }
     ],
     "cold_slots": [
@@ -80764,7 +82831,7 @@
       },
       {
         "domain": "olympiad_math",
-        "kill_count": 3,
+        "kill_count": 4,
         "kills": [
           {
             "strategy_id": "wild-z1-targeted-refute-kill",
@@ -80795,6 +82862,16 @@
             "n10": 3,
             "n_items": 60,
             "tok_ratio": 1.1401779574485817
+          },
+          {
+            "strategy_id": "s1-budget-forcing-1x-generic-kill",
+            "title": "Community simplescaling/s1 1x Generic Wait Continuation on WILD-Y1 (Honest Kill)",
+            "comparator": "WILD-Y1-CONCISE-EN",
+            "delta_pp": 0.0,
+            "n01": 8,
+            "n10": 8,
+            "n_items": 60,
+            "tok_ratio": 2.1482470407124903
           }
         ],
         "changed_condition_rule": "Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap."
@@ -81011,6 +83088,8 @@
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
       "optillm-plansearch-solo-kill": "7371b270359fae0a",
+      "s1-budget-forcing-1x-generic-kill": "7ce7eb143bab7849",
+      "s1-budget-forcing-2x-smallcase": "4820d1c083e58c53",
       "sys-prompt-anti-sycophancy-kill": "696607103967acfe",
       "wild-a1-adversarial-falsifier": "34e2f7ec851c2289",
       "wild-a2-ortho-med-triad": "30a55152483ea5d7",
@@ -81062,8 +83141,8 @@
       "wild-z9a-extract-detox-longctx-kill": "68fb5d4eb8b3261d"
     },
     "cross_llm_verified_count": 3,
-    "single_family_champions_count": 16,
-    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 3 Champion(s) verified across >=2 model families vs. 16 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `long_context` on `longctx_multi_account_ledger40` (`zai-org/GLM-5.3-Flash`, n=40): union oracle **90.0%** vs best single `wild-z9a-extract-detox-longctx-kill` **70.0%** -> **+20.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-z11-sysdoc-direct-py, wild-z10b-bidir-prefix-longctx-kill)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **88.0%** vs best single `wild-y1-concise-antispiral-lock` **78.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-z12-option-permutation-race, wild-z7-a1-k1-zombie-synergy, wild-s1-executable-thought-triad)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z11-sysdoc-direct-py` + `wild-z9a-extract-detox-longctx-kill` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (7 / 11 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n- `wild-z4-codeforces-hacker-kill` + `optillm-plansearch-solo-kill` on `hard_coding` (n=32): error phi=0.30, union lift **+9.4 pp** (9 / 3 mutual saves) **[BOTH KILLED SOLO -> ZOMBIE CANDIDATE]**\n- `wild-a1-adversarial-falsifier` + `wild-e2-single-dualphase-kill` on `science_mcq` (n=59): error phi=0.06, union lift **+11.9 pp** (14 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-long_context] Capture +20.0 pp Unclaimed Oracle Headroom on `long_context` (longctx_multi_account_ledger40)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 90.0% vs best single 70.0% (unique rescuers: wild-z11-sysdoc-direct-py, wild-z10b-bidir-prefix-longctx-kill).\n- **Nearest Win:** `wild-z11-sysdoc-direct-py (+25.0 pp, +13/-3, 0.80x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-g1-same-ctx-check (+2.1 pp, +2/-0, 1.86x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z11-sysdoc-direct-py-wild-z9a-extract-detox-longc] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z11-sysdoc-direct-py` + `wild-z9a-extract-detox-longctx-kill` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z11-sysdoc-direct-py and wild-z9a-extract-detox-longctx-kill unlocks +17.5 pp oracle headroom (7 / 11 rescues).\n- **Nearest Win:** `wild-z11-sysdoc-direct-py (+25.0 pp, +13/-3, 0.80x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-r3-neural-routing-swarm-kill (-8.3 pp, +2/-5, 1.00x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (1 kills — `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (5 kills — `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5), `wild-d1-ungated-moe-kill` (-7.9pp, +6/-13), `exp-163-sure-w13-collision-kill` (-7.5pp, +0/-3)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (3 kills — `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-m1-full-cades-kill` (+0.0pp, +2/-2), `wild-z4-codeforces-hacker-kill` (+0.0pp, +0/-0)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (3 kills — `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15), `wild-z9a-extract-detox-longctx-kill` (-20.0pp, +2/-10), `wild-v1-longctx-sharding-kill` (-15.0pp, +0/-6)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (3 kills — `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4), `wild-l2-hard-trunc-3800-kill` (-3.3pp, +1/-3)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
+    "single_family_champions_count": 17,
+    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 3 Champion(s) verified across >=2 model families vs. 17 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `long_context` on `longctx_multi_account_ledger40` (`zai-org/GLM-5.3-Flash`, n=40): union oracle **90.0%** vs best single `wild-z9a-extract-detox-longctx-kill` **70.0%** -> **+20.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-z11-sysdoc-direct-py, wild-z10b-bidir-prefix-longctx-kill)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **88.0%** vs best single `wild-y1-concise-antispiral-lock` **78.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-z12-option-permutation-race, wild-z7-a1-k1-zombie-synergy, wild-s1-executable-thought-triad)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z11-sysdoc-direct-py` + `wild-z9a-extract-detox-longctx-kill` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (7 / 11 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n- `wild-z4-codeforces-hacker-kill` + `optillm-plansearch-solo-kill` on `hard_coding` (n=32): error phi=0.30, union lift **+9.4 pp** (9 / 3 mutual saves) **[BOTH KILLED SOLO -> ZOMBIE CANDIDATE]**\n- `wild-y1-concise-antispiral-lock` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.41, union lift **+13.3 pp** (8 / 8 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-long_context] Capture +20.0 pp Unclaimed Oracle Headroom on `long_context` (longctx_multi_account_ledger40)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 90.0% vs best single 70.0% (unique rescuers: wild-z11-sysdoc-direct-py, wild-z10b-bidir-prefix-longctx-kill).\n- **Nearest Win:** `wild-z11-sysdoc-direct-py (+25.0 pp, +13/-3, 0.80x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-g1-same-ctx-check (+2.1 pp, +2/-0, 1.86x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z11-sysdoc-direct-py-wild-z9a-extract-detox-longc] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z11-sysdoc-direct-py` + `wild-z9a-extract-detox-longctx-kill` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z11-sysdoc-direct-py and wild-z9a-extract-detox-longctx-kill unlocks +17.5 pp oracle headroom (7 / 11 rescues).\n- **Nearest Win:** `wild-z11-sysdoc-direct-py (+25.0 pp, +13/-3, 0.80x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-r3-neural-routing-swarm-kill (-8.3 pp, +2/-5, 1.00x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (1 kills — `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (5 kills — `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5), `wild-d1-ungated-moe-kill` (-7.9pp, +6/-13), `exp-163-sure-w13-collision-kill` (-7.5pp, +0/-3)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (3 kills — `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-m1-full-cades-kill` (+0.0pp, +2/-2), `wild-z4-codeforces-hacker-kill` (+0.0pp, +0/-0)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (3 kills — `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15), `wild-z9a-extract-detox-longctx-kill` (-20.0pp, +2/-10), `wild-v1-longctx-sharding-kill` (-15.0pp, +0/-6)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (4 kills — `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4), `wild-l2-hard-trunc-3800-kill` (-3.3pp, +1/-3)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
   },
   "agent_missions": [
     {
@@ -81164,6 +83243,26 @@
       "structured_payload": {
         "existing_win_families": "glm",
         "strategy_id": "wild-z11-sysdoc-direct-py"
+      }
+    },
+    {
+      "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
+      "kind": "cross_family_transfer",
+      "priority_score": 86.0,
+      "est_gpu_mins": 4,
+      "domain": "olympiad_math",
+      "target_profile": "balanced",
+      "title": "Cross-LLM Transfer: verify `s1-budget-forcing-2x-smallcase` on a 2nd model family",
+      "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+      "strategies": [
+        "s1-budget-forcing-2x-smallcase"
+      ],
+      "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math --quick",
+      "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math",
+      "mcp_tool": "localdyno_reproduce_champion",
+      "structured_payload": {
+        "existing_win_families": "glm",
+        "strategy_id": "s1-budget-forcing-2x-smallcase"
       }
     },
     {
@@ -81451,6 +83550,30 @@
       }
     },
     {
+      "id": "mission-corr-wild-y1-concise-antispiral-lock-s1-budget-forcing-1x-generic-kill",
+      "kind": "correlated_stack_or_zombie",
+      "priority_score": 80.66666666666667,
+      "est_gpu_mins": 6,
+      "domain": "olympiad_math",
+      "target_profile": "balanced",
+      "title": "Kill+Proven Revival Pair: `wild-y1-concise-antispiral-lock` + `s1-budget-forcing-1x-generic-kill` (+13.3 pp union ceiling)",
+      "decision_unblocked": "Low error overlap (phi=0.41): combining wild-y1-concise-antispiral-lock and s1-budget-forcing-1x-generic-kill unlocks +13.3 pp oracle headroom (8 / 8 rescues).",
+      "strategies": [
+        "wild-y1-concise-antispiral-lock",
+        "s1-budget-forcing-1x-generic-kill"
+      ],
+      "quick_screen_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --include-proven --max-combos 4",
+      "full_confirm_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --include-proven --max-combos 6",
+      "mcp_tool": "localdyno_zombie_sweep",
+      "structured_payload": {
+        "both_killed": "false",
+        "error_phi": "0.414",
+        "strategy_a": "wild-y1-concise-antispiral-lock",
+        "strategy_b": "s1-budget-forcing-1x-generic-kill",
+        "union_lift_pp": "13.3"
+      }
+    },
+    {
       "id": "mission-corr-wild-p1-early-cancel-code-race-wild-p2-diff-fuzzer",
       "kind": "correlated_stack_or_zombie",
       "priority_score": 80.25,
@@ -81520,54 +83643,6 @@
         "strategy_a": "wild-a1-adversarial-falsifier",
         "strategy_b": "wild-k1-mistake-playbook-kill",
         "union_lift_pp": "11.9"
-      }
-    },
-    {
-      "id": "mission-corr-wild-t1-taboo-challenger-wild-q2-cross-lingual-triad",
-      "kind": "correlated_stack_or_zombie",
-      "priority_score": 79.6179775280899,
-      "est_gpu_mins": 6,
-      "domain": "olympiad_math",
-      "target_profile": "balanced",
-      "title": "Low-Correlation Stack: `wild-t1-taboo-challenger` + `wild-q2-cross-lingual-triad` (+11.2 pp union ceiling)",
-      "decision_unblocked": "Low error overlap (phi=0.42): combining wild-t1-taboo-challenger and wild-q2-cross-lingual-triad unlocks +11.2 pp oracle headroom (11 / 10 rescues).",
-      "strategies": [
-        "wild-t1-taboo-challenger",
-        "wild-q2-cross-lingual-triad"
-      ],
-      "quick_screen_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --quick",
-      "full_confirm_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math",
-      "mcp_tool": "localdyno_stack_sweep",
-      "structured_payload": {
-        "both_killed": "false",
-        "error_phi": "0.423",
-        "strategy_a": "wild-t1-taboo-challenger",
-        "strategy_b": "wild-q2-cross-lingual-triad",
-        "union_lift_pp": "11.2"
-      }
-    },
-    {
-      "id": "mission-corr-wild-z4-codeforces-hacker-kill-optillm-plansearch-solo-kill",
-      "kind": "correlated_stack_or_zombie",
-      "priority_score": 78.6875,
-      "est_gpu_mins": 6,
-      "domain": "hard_coding",
-      "target_profile": "balanced",
-      "title": "High-Signal Zombie Pair: `wild-z4-codeforces-hacker-kill` + `optillm-plansearch-solo-kill` (+9.4 pp union ceiling)",
-      "decision_unblocked": "High-signal Zombie Synergy candidate: both killed solo on this cohort, yet phi=0.30 gives +9.4 pp union ceiling (9 + 3 mutual saves).",
-      "strategies": [
-        "wild-z4-codeforces-hacker-kill",
-        "optillm-plansearch-solo-kill"
-      ],
-      "quick_screen_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 4",
-      "full_confirm_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 6",
-      "mcp_tool": "localdyno_zombie_sweep",
-      "structured_payload": {
-        "both_killed": "true",
-        "error_phi": "0.296",
-        "strategy_a": "wild-z4-codeforces-hacker-kill",
-        "strategy_b": "optillm-plansearch-solo-kill",
-        "union_lift_pp": "9.4"
       }
     }
   ],
@@ -81674,6 +83749,26 @@
         }
       },
       {
+        "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "olympiad_math",
+        "target_profile": "balanced",
+        "title": "Cross-LLM Transfer: verify `s1-budget-forcing-2x-smallcase` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "s1-budget-forcing-2x-smallcase"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "s1-budget-forcing-2x-smallcase"
+        }
+      },
+      {
         "id": "mission-xfam-wild-a2-ortho-med-triad",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -81831,26 +83926,6 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "exp-224-early-cancel-race"
-        }
-      },
-      {
-        "id": "mission-timing-wild-a5-detox-relay",
-        "kind": "timing_repro",
-        "priority_score": 84.0,
-        "est_gpu_mins": 3,
-        "domain": "olympiad_math",
-        "target_profile": "fast-agent",
-        "title": "Measure wall timing for `wild-a5-detox-relay` (unblocks `fast-agent`)",
-        "decision_unblocked": "`wild-a5-detox-relay` is a Verified Win (0.90x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
-        "strategies": [
-          "wild-a5-detox-relay"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
-          "strategy_id": "wild-a5-detox-relay"
         }
       }
     ],
@@ -81956,6 +84031,26 @@
         }
       },
       {
+        "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "olympiad_math",
+        "target_profile": "coding-agent",
+        "title": "Cross-LLM Transfer: verify `s1-budget-forcing-2x-smallcase` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "s1-budget-forcing-2x-smallcase"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "s1-budget-forcing-2x-smallcase"
+        }
+      },
+      {
         "id": "mission-xfam-wild-a2-ortho-med-triad",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -82113,26 +84208,6 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "exp-224-early-cancel-race"
-        }
-      },
-      {
-        "id": "mission-timing-wild-a5-detox-relay",
-        "kind": "timing_repro",
-        "priority_score": 84.0,
-        "est_gpu_mins": 3,
-        "domain": "olympiad_math",
-        "target_profile": "fast-agent",
-        "title": "Measure wall timing for `wild-a5-detox-relay` (unblocks `fast-agent`)",
-        "decision_unblocked": "`wild-a5-detox-relay` is a Verified Win (0.90x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
-        "strategies": [
-          "wild-a5-detox-relay"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
-          "strategy_id": "wild-a5-detox-relay"
         }
       }
     ],
@@ -82298,6 +84373,26 @@
         }
       },
       {
+        "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "olympiad_math",
+        "target_profile": "fast-agent",
+        "title": "Cross-LLM Transfer: verify `s1-budget-forcing-2x-smallcase` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "s1-budget-forcing-2x-smallcase"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "s1-budget-forcing-2x-smallcase"
+        }
+      },
+      {
         "id": "mission-xfam-wild-a2-ortho-med-triad",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -82396,26 +84491,6 @@
           "existing_win_families": "glm",
           "strategy_id": "wild-s1-executable-thought-triad"
         }
-      },
-      {
-        "id": "mission-xfam-wild-t1-taboo-challenger",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "general",
-        "target_profile": "fast-agent",
-        "title": "Cross-LLM Transfer: verify `wild-t1-taboo-challenger` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-t1-taboo-challenger"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-t1-taboo-challenger --domain general --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-t1-taboo-challenger --domain general",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-t1-taboo-challenger"
-        }
       }
     ],
     "low-vram": [
@@ -82477,6 +84552,26 @@
         "structured_payload": {
           "existing_win_families": "glm",
           "strategy_id": "wild-z11-sysdoc-direct-py"
+        }
+      },
+      {
+        "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "olympiad_math",
+        "target_profile": "low-vram",
+        "title": "Cross-LLM Transfer: verify `s1-budget-forcing-2x-smallcase` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "s1-budget-forcing-2x-smallcase"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "s1-budget-forcing-2x-smallcase"
         }
       },
       {
@@ -82677,26 +84772,6 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "exp-224-early-cancel-race"
-        }
-      },
-      {
-        "id": "mission-timing-wild-a5-detox-relay",
-        "kind": "timing_repro",
-        "priority_score": 84.0,
-        "est_gpu_mins": 3,
-        "domain": "olympiad_math",
-        "target_profile": "fast-agent",
-        "title": "Measure wall timing for `wild-a5-detox-relay` (unblocks `fast-agent`)",
-        "decision_unblocked": "`wild-a5-detox-relay` is a Verified Win (0.90x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
-        "strategies": [
-          "wild-a5-detox-relay"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
-          "strategy_id": "wild-a5-detox-relay"
         }
       }
     ],
@@ -82822,6 +84897,26 @@
         }
       },
       {
+        "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "olympiad_math",
+        "target_profile": "max-iq",
+        "title": "Cross-LLM Transfer: verify `s1-budget-forcing-2x-smallcase` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "s1-budget-forcing-2x-smallcase"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy s1-budget-forcing-2x-smallcase --domain olympiad_math",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "s1-budget-forcing-2x-smallcase"
+        }
+      },
+      {
         "id": "mission-xfam-wild-a2-ortho-med-triad",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -82959,26 +85054,6 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "exp-224-early-cancel-race"
-        }
-      },
-      {
-        "id": "mission-timing-wild-a5-detox-relay",
-        "kind": "timing_repro",
-        "priority_score": 84.0,
-        "est_gpu_mins": 3,
-        "domain": "olympiad_math",
-        "target_profile": "fast-agent",
-        "title": "Measure wall timing for `wild-a5-detox-relay` (unblocks `fast-agent`)",
-        "decision_unblocked": "`wild-a5-detox-relay` is a Verified Win (0.90x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
-        "strategies": [
-          "wild-a5-detox-relay"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a5-detox-relay --domain olympiad_math",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
-          "strategy_id": "wild-a5-detox-relay"
         }
       }
     ]
