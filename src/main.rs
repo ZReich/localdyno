@@ -4,7 +4,7 @@ use localdyno::composer::compose_model_stack;
 use localdyno::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use localdyno::lab::{
     run_bounty_crunch, run_bounty_crunch_opts, run_reproduce, run_reproduce_opts, run_stack_sweep,
-    run_stack_sweep_opts, run_zombie_sweep, LabConfig, DEFAULT_LAB_MAX_TOKENS,
+    run_stack_sweep_opts, run_zombie_sweep, CrunchOptions, LabConfig, DEFAULT_LAB_MAX_TOKENS,
 };
 use localdyno::mcp::{handle_mcp_request, run_mcp_stdio};
 use localdyno::mock_server::{
@@ -411,9 +411,19 @@ enum LabAction {
         /// Optional custom JSONL eval pack path (defaults to domain smoke pack)
         #[arg(long)]
         eval_pack: Option<PathBuf>,
-        /// Maximum number of untested bounties to crunch in this run
-        #[arg(long, default_value_t = 3)]
-        max_jobs: usize,
+        /// Maximum number of untested bounties to crunch in this run (default 3; unlimited when
+        /// `--hours` or `--until-empty` is set without an explicit `--max-jobs`)
+        #[arg(long)]
+        max_jobs: Option<usize>,
+        /// Time budget in hours (e.g. `--hours 8` overnight, `--hours 24` all day). Stops cleanly at the limit.
+        #[arg(long)]
+        hours: Option<f64>,
+        /// Run through every remaining uncompleted bounty until the queue is empty
+        #[arg(long, default_value_t = false)]
+        until_empty: bool,
+        /// Ignore the crunch resume ledger and re-run bounties this model already finished
+        #[arg(long, default_value_t = false)]
+        no_resume: bool,
         /// Fast n<=12 viability screen only (never writes PR files to disk)
         #[arg(long, default_value_t = false)]
         quick: bool,
@@ -1025,17 +1035,31 @@ async fn async_main() -> Result<()> {
                             max_tokens: DEFAULT_LAB_MAX_TOKENS,
                             out_dir: root_dir.join("local_runs").join("crunch"),
                         };
-                        if let Ok(rep) = run_bounty_crunch(&reg, &cfg, None, crunch_max_jobs, Some(tok)).await {
+                        // resume: every idle sweep continues down the queue and never repeats a
+                        // bounty this model already finished.
+                        let crunch_opts = CrunchOptions {
+                            max_jobs: crunch_max_jobs,
+                            ..CrunchOptions::default()
+                        };
+                        if let Ok(rep) =
+                            run_bounty_crunch_opts(&reg, &cfg, None, None, None, &crunch_opts, Some(tok)).await
+                        {
                             tracing::info!(
-                                "LocalDyno idle --auto-crunch finished {} bounty job(s) ({} wins/repros -> {})",
+                                "LocalDyno idle --auto-crunch finished {} bounty job(s) ({} wins/repros, {} already done, stopped: {} -> {})",
                                 rep.jobs_attempted,
                                 rep.wins_or_repros,
+                                rep.skipped_completed,
+                                rep.stopped_reason,
                                 rep.out_dir.display()
                             );
-                            *c_state.last_crunch.write().await = Some(rep);
+                            // A sweep that only skipped already-finished bounties must not wipe the
+                            // last real results shown in the dashboard.
+                            if rep.jobs_attempted > 0 {
+                                *c_state.last_crunch.write().await = Some(rep);
+                            }
                         }
                         *c_state.active_crunch_cancel.write().await = None;
-                        // Back off after a completed idle batch so we don't spin endlessly on identical bounties
+                        // Back off between idle batches; the resume ledger keeps each one moving down the queue
                         tokio::time::sleep(Duration::from_secs(crunch_idle_secs.max(300))).await;
                     }
                 });
@@ -1365,6 +1389,9 @@ async fn async_main() -> Result<()> {
                 bounty_id,
                 eval_pack,
                 max_jobs,
+                hours,
+                until_empty,
+                no_resume,
                 quick,
                 max_tokens,
                 engine,
@@ -1375,6 +1402,19 @@ async fn async_main() -> Result<()> {
                 submitter_x,
                 out_dir,
             } => {
+                let max_duration_secs = match hours {
+                    Some(h) if h.is_finite() && h > 0.0 => Some(((h * 3600.0).ceil() as u64).max(1)),
+                    Some(h) => return Err(anyhow!("--hours must be a finite number greater than 0 (got {h})")),
+                    None => None,
+                };
+                let opts = CrunchOptions {
+                    // 0 = no job cap; only reachable alongside --hours / --until-empty.
+                    max_jobs: max_jobs.unwrap_or(if max_duration_secs.is_some() || until_empty { 0 } else { 3 }),
+                    max_duration_secs,
+                    until_empty,
+                    resume: !no_resume,
+                    quick,
+                };
                 let (loaded, _) = validate_and_load(&cli.registry)?;
                 let dom = domain.as_deref().and_then(parse_domain);
                 let cfg = LabConfig {
@@ -1398,8 +1438,7 @@ async fn async_main() -> Result<()> {
                     dom.as_ref(),
                     bounty_id.as_deref(),
                     eval_pack.as_deref(),
-                    max_jobs,
-                    quick,
+                    &opts,
                     None,
                 )
                 .await?;
@@ -1412,6 +1451,10 @@ async fn async_main() -> Result<()> {
                         rep.jobs_attempted,
                         rep.wins_or_repros,
                         rep.out_dir.display()
+                    );
+                    println!(
+                        "  elapsed: {}s | skipped (already completed on this model): {} | stopped: {}",
+                        rep.elapsed_secs, rep.skipped_completed, rep.stopped_reason
                     );
                     for o in &rep.outcomes {
                         println!("  [{}] {} — {}", o.status.to_uppercase(), o.title, o.note);

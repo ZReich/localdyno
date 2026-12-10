@@ -1,7 +1,7 @@
 use crate::composer::compose_model_stack;
 use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{
-    run_bounty_crunch, run_reproduce, run_stack_sweep, run_zombie_sweep, LabConfig,
+    run_bounty_crunch_opts, run_reproduce, run_stack_sweep, run_zombie_sweep, CrunchOptions, LabConfig,
     DEFAULT_LAB_MAX_TOKENS,
 };
 use crate::mock_server::start_mock_openai_server;
@@ -300,13 +300,16 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "localdyno_crunch_bounties",
-            "description": "Automatically crunch up to max_jobs untested bounties (stacks, reproductions, zombies) against the user's local endpoint and emit PR-ready receipts + batch manifest.",
+            "description": "Automatically crunch untested bounties (stacks, reproductions, zombies) against the user's local endpoint and emit PR-ready receipts + batch manifest. Resumable: finished (bounty, model) pairs are recorded and skipped on the next call. Use `hours` for an overnight/all-day time budget or `until_empty` to drain the queue.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "endpoint": { "type": "string", "description": "Local OpenAI-compatible base URL" },
                     "domain": { "type": "string" },
-                    "max_jobs": { "type": "integer", "description": "Number of untested bounties to crunch (default 3)" },
+                    "max_jobs": { "type": "integer", "description": "Number of untested bounties to crunch (default 3; unlimited when hours or until_empty is set without max_jobs)" },
+                    "hours": { "type": "number", "description": "Optional time budget in hours, e.g. 8 (overnight) or 24. Must be > 0. Stops cleanly at the limit." },
+                    "until_empty": { "type": "boolean", "description": "Run through every remaining uncompleted bounty (default false)" },
+                    "resume": { "type": "boolean", "description": "Skip bounties this model already finished per the crunch ledger (default true)" },
                     "submitter_github": { "type": "string" },
                     "out_dir": { "type": "string" }
                 },
@@ -622,7 +625,26 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 .get("domain")
                 .and_then(|v| v.as_str())
                 .and_then(parse_domain);
-            let max_jobs = args.get("max_jobs").and_then(|v| v.as_u64()).unwrap_or(3) as usize;
+            let max_duration_secs = match args.get("hours").filter(|v| !v.is_null()) {
+                None => None,
+                Some(v) => match v.as_f64() {
+                    Some(h) if h.is_finite() && h > 0.0 => Some(((h * 3600.0).ceil() as u64).max(1)),
+                    _ => return Err(anyhow::anyhow!("'hours' must be a number greater than 0")),
+                },
+            };
+            let until_empty = args.get("until_empty").and_then(|v| v.as_bool()).unwrap_or(false);
+            let opts = CrunchOptions {
+                // 0 = no job cap; only reachable alongside hours / until_empty.
+                max_jobs: args
+                    .get("max_jobs")
+                    .and_then(|v| v.as_u64())
+                    .map(|n| n as usize)
+                    .unwrap_or(if max_duration_secs.is_some() || until_empty { 0 } else { 3 }),
+                max_duration_secs,
+                until_empty,
+                resume: args.get("resume").and_then(|v| v.as_bool()).unwrap_or(true),
+                quick: false,
+            };
             let cfg = LabConfig {
                 endpoint: endpoint.to_string(),
                 model: args.get("model").and_then(|v| v.as_str()).map(String::from),
@@ -638,7 +660,8 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 max_tokens: args.get("max_tokens").and_then(|v| v.as_u64()).unwrap_or(DEFAULT_LAB_MAX_TOKENS as u64) as u32,
                 out_dir: PathBuf::from(args.get("out_dir").and_then(|v| v.as_str()).unwrap_or("local_runs/crunch")),
             };
-            let rep = run_bounty_crunch(&loaded, &cfg, dom.as_ref(), max_jobs, None).await?;
+            let rep =
+                run_bounty_crunch_opts(&loaded, &cfg, dom.as_ref(), None, None, &opts, None).await?;
             Ok(serde_json::to_value(rep)?)
         }
 

@@ -29,7 +29,7 @@
     /* Molten tachometer ignition */
     --flame:      #ff5e2b;
     --flame-2:    #ff922b;
-    --flame-tint: rgba(255,94,43,0.12);
+    --flame-deep: #14161d;
     --flame-aura: rgba(255,94,43,0.35);
 
     /* Champion / verified win */
@@ -39,7 +39,6 @@
 
     /* Zombie synergy */
     --gold:       #f6c445;
-    --gold-tint:  rgba(246,196,69,0.10);
     --gold-deep:  #14151c;
 
     /* Honest kill */
@@ -89,7 +88,7 @@
     -webkit-mask-image: radial-gradient(1200px 800px at 50% 12%, #000 0%, transparent 78%);
   }
 
-  .wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 24px 22px 96px; }
+  .wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 18px 22px 96px; }
 
   a { color: #dbe3f1; text-decoration: none; border-bottom: 1px solid var(--line-hi); }
   a:hover { color: #fff; border-bottom-color: var(--flame); }
@@ -130,13 +129,6 @@
   .card h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; }
   .card p { margin: 0 0 10px; font-size: 13px; color: var(--text-dim); }
 
-  /* ───────── header: one sleek machined row ───────── */
-  header { padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; flex-wrap: wrap; min-height: 54px;
-  }
-  .brand-row { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; min-width: 0; }
   .brand-logo {
     width: 42px; height: 42px; flex: none; display: block; object-fit: cover;
     border-radius: 10px;
@@ -144,13 +136,6 @@
     box-shadow: 0 6px 20px rgba(0,0,0,0.55);
   }
   .wordmark { margin: 0; font-size: 25px; font-weight: 700; line-height: 1.05; white-space: nowrap; }
-  .brand .sub {
-    color: var(--text-mute); font-size: 12.8px; max-width: 110ch;
-    margin: 11px 0 0; line-height: 1.5;
-  }
-  .header-actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
-  @media (max-width: 760px) { .wordmark { font-size: 21px; } }
-
   /* live badge */
   .conn {
     display: inline-flex; align-items: center; gap: 8px;
@@ -188,7 +173,7 @@
   }
   .btn.ignite:hover { box-shadow: 0 0 28px -4px rgba(255,94,43,0.6), 0 1px 0 rgba(255,255,255,0.35) inset; }
   .btn.mint { border-color: rgba(25,230,160,0.45); color: var(--mint); background: var(--mint-tint); }
-  .btn.gold { border-color: rgba(246,196,69,0.45); color: var(--gold); background: var(--gold-tint); }
+  .btn.gold { border-color: rgba(246,196,69,0.45); color: var(--gold); background: var(--gold-deep); }
   .btn.sm { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
 
   .mode-switch {
@@ -207,48 +192,7 @@
     box-shadow: 0 0 16px -6px var(--flame-aura);
   }
 
-  /* ───────── KPI telemetry ribbon (single machined instrument bar) ───────── */
-  .kpi-grid {
-    display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
-    margin-bottom: 20px; border-radius: 14px; overflow: hidden;
-    background: linear-gradient(180deg, #111319 0%, #0b0c10 100%);
-    border: 1px solid rgba(255,255,255,0.08);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 26px 54px -34px rgba(0,0,0,0.95);
-  }
-  .kpi { padding: 14px 16px 15px; overflow: hidden; border-left: 1px solid rgba(255,255,255,0.06); }
-  .kpi:first-child { border-left: none; }
-  @media (max-width: 900px) {
-    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-    .kpi { border-left: none; border-top: 1px solid rgba(255,255,255,0.06); }
-    .kpi:nth-child(odd) { border-right: 1px solid rgba(255,255,255,0.06); }
-    .kpi:nth-child(1), .kpi:nth-child(2) { border-top: none; }
-  }
-  @media (max-width: 520px) {
-    .kpi-grid { grid-template-columns: 1fr; }
-    .kpi:nth-child(odd) { border-right: none; }
-    .kpi:nth-child(2) { border-top: 1px solid rgba(255,255,255,0.06); }
-  }
-  .kpi .lbl {
-    font-size: 10px; text-transform: uppercase; letter-spacing: 0.11em;
-    color: var(--text-mute); font-weight: 700;
-  }
-  .kpi .val { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 27px; font-weight: 700; line-height: 1.15; margin-top: 4px; }
-  .kpi .sub { font-size: 11px; color: var(--text-dim); margin-top: 3px; line-height: 1.35; }
-  .kpi.mint .val   { color: var(--mint);    text-shadow: 0 0 22px rgba(25,230,160,0.3); }
-  .kpi.crimson .val{ color: var(--crimson); text-shadow: 0 0 22px rgba(255,77,109,0.28); }
-  .kpi.gold .val   { color: var(--gold);    text-shadow: 0 0 22px rgba(246,196,69,0.3); }
-  .kpi.cyan .val   { color: var(--cyan);    text-shadow: 0 0 22px rgba(56,189,248,0.28); }
-  .kpi.flame .val  { color: var(--flame-2); text-shadow: 0 0 22px var(--flame-aura); }
-
-  /* ───────── tabs ───────── */
-  .nav-bar {
-    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-    padding: 11px 0 12px; margin-bottom: 20px;
-    border-bottom: 1px solid var(--line);
-    position: sticky; top: 0; z-index: 30;
-    background: linear-gradient(180deg, rgba(5,5,7,0.97) 70%, rgba(5,5,7,0.82));
-    backdrop-filter: blur(14px) saturate(130%);
-  }
+  /* ───────── destination tabs ───────── */
   .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   .tab {
     padding: 7px 13px; border-radius: 9px; font-size: 12.8px; font-weight: 600; cursor: pointer;
@@ -280,7 +224,7 @@
   .tag.kill    { border-color: rgba(255,77,109,0.42); background: var(--crimson-deep); color: var(--crimson); }
   .tag.zombie  { border-color: rgba(246,196,69,0.55); background: var(--gold-deep);    color: var(--gold); box-shadow: 0 0 14px -6px rgba(246,196,69,.75); }
   .tag.split   { border-color: rgba(56,189,248,0.45); background: var(--cyan-deep);    color: var(--cyan); }
-  .tag.flame   { border-color: rgba(255,146,43,0.5);  background: var(--flame-tint);   color: var(--flame-2); }
+  .tag.flame   { border-color: rgba(255,146,43,0.5);  background: var(--flame-deep);   color: var(--flame-2); }
 
   /* ───────── filters ───────── */
   .filters {
@@ -300,7 +244,7 @@
     transition: border-color .3s var(--ease); appearance: none;
   }
   .filter-group select:focus, .filter-group input:focus, select.pick:focus {
-    outline: none; border-color: var(--flame); box-shadow: 0 0 0 3px var(--flame-tint);
+    outline: none; border-color: var(--flame); box-shadow: 0 0 0 1px var(--flame);
   }
   select.pick { padding: 5px 8px; font-size: 11.8px; font-family: var(--mono); min-width: 150px; }
 
@@ -369,7 +313,7 @@
   td { padding: 11px 13px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: top; }
   tr:last-child td { border-bottom: none; }
   tbody tr.clickable { cursor: pointer; transition: background .25s var(--ease); }
-  tbody tr.clickable:hover { background: rgba(255,146,43,0.045); }
+  tbody tr.clickable:hover { background: rgba(255,255,255,0.035); }
   .strat-title { font-weight: 700; font-family: var(--display); font-size: 13.8px; margin-bottom: 3px; }
   .strat-desc { font-size: 12.2px; color: var(--text-dim); max-width: 56ch; }
   .badge-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -513,10 +457,10 @@
     cursor: pointer; text-align: left; transition: border-color .3s var(--ease);
   }
   .ld-trigger:hover { border-color: rgba(255,255,255,0.26); }
-  .ld-trigger:focus { outline: none; border-color: var(--flame); box-shadow: 0 0 0 3px var(--flame-tint); }
+  .ld-trigger:focus { outline: none; border-color: var(--flame); box-shadow: 0 0 0 1px var(--flame); }
   .ld-trigger .ld-cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ld-trigger .ld-caret { flex: none; font-size: 9px; color: var(--text-mute); transition: transform .25s var(--ease); }
-  .ld-select.open .ld-trigger { border-color: var(--flame); box-shadow: 0 0 0 3px var(--flame-tint); }
+  .ld-select.open .ld-trigger { border-color: var(--flame); box-shadow: 0 0 0 1px var(--flame); }
   .ld-select.open .ld-caret { transform: rotate(180deg); color: var(--flame-2); }
   .ld-select.mono { min-width: 150px; }
   .ld-select.mono .ld-trigger { font-family: var(--mono); font-size: 11.8px; padding: 5px 8px; }
@@ -537,7 +481,7 @@
   }
   .ld-opt .ld-lbl { overflow: hidden; text-overflow: ellipsis; }
   .ld-opt:hover, .ld-opt.focus { background: rgba(255,255,255,0.055); color: var(--text); }
-  .ld-opt.active { color: var(--flame-2); background: var(--flame-tint); font-weight: 600; }
+  .ld-opt.active { color: var(--flame-2); background: var(--flame-deep); font-weight: 600; }
   .ld-opt .ld-check { flex: none; color: var(--flame-2); font-size: 11px; opacity: 0; }
   .ld-opt.active .ld-check { opacity: 1; }
   .ld-select.mono .ld-opt { font-family: var(--mono); font-size: 11.6px; }
@@ -583,7 +527,7 @@
     border: 1px dashed rgba(255,255,255,0.17); border-radius: 12px; padding: 10px;
     background: var(--sunk); transition: all .25s var(--ease);
   }
-  .drop-zone.drag { border-color: var(--flame); background: var(--flame-tint); }
+  .drop-zone.drag { border-color: var(--flame); background: var(--flame-deep); }
   .drop-zone .dz-head {
     display: flex; justify-content: space-between; align-items: center; gap: 9px;
     margin-bottom: 7px; font-size: 10px; text-transform: uppercase;
@@ -594,7 +538,7 @@
     background: #05060a; color: #e3ecfb; border: 1px solid var(--line); border-radius: 9px;
     padding: 10px 11px; font-family: var(--mono); font-size: 11.6px; line-height: 1.55;
   }
-  textarea.code-area:focus { outline: none; border-color: var(--flame); box-shadow: 0 0 0 3px var(--flame-tint); }
+  textarea.code-area:focus { outline: none; border-color: var(--flame); box-shadow: 0 0 0 1px var(--flame); }
 
   /* ───────── agent-native connect card ───────── */
   .agent-hero {
@@ -609,7 +553,7 @@
   .agent-badge {
     display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
     font-family: var(--mono); font-size: 10.2px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--flame-2); background: var(--flame-tint); border: 1px solid rgba(255,94,43,0.38);
+    color: var(--flame-2); background: var(--flame-deep); border: 1px solid rgba(255,94,43,0.38);
     margin-bottom: 7px;
   }
   .agent-tabs {
@@ -623,7 +567,7 @@
   }
   .agent-tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
   .agent-tab.active {
-    color: #fff; background: rgba(255,94,43,0.16); border-color: rgba(255,94,43,0.42);
+    color: #fff; background: var(--flame-deep); border-color: var(--flame);
   }
   .agent-pane { display: none; }
   .agent-pane.active { display: block; }
@@ -706,7 +650,7 @@
   }
   .fx-axis .ticks { display: flex; justify-content: space-between; white-space: nowrap; gap: 6px; overflow: hidden; }
   .fx-row { padding: 5px; margin: 0 -5px; border-radius: 7px; cursor: pointer; transition: background .2s var(--ease); }
-  .fx-row:hover { background: rgba(255,146,43,0.06); }
+  .fx-row:hover { background: rgba(255,255,255,0.04); }
   .fx-code { font-family: var(--mono); font-size: 11.3px; font-weight: 700; display: flex; align-items: center; gap: 6px; min-width: 0; }
   .fx-code b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .fx-code .fx-pp { margin-left: auto; flex: none; font-size: 10.8px; }
@@ -765,7 +709,7 @@
     background: var(--sunk); border: 1px dashed var(--line-hi); transition: all .25s var(--ease);
   }
   .toggle-pill:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
-  .toggle-pill.on { color: var(--flame-2); border: 1px solid rgba(255,146,43,0.55); background: var(--flame-tint); }
+  .toggle-pill.on { color: var(--flame-2); border: 1px solid rgba(255,146,43,0.55); background: var(--flame-deep); }
   .toggle-pill .led { width: 7px; height: 7px; }
   .toggle-pill.on .led { background: var(--flame-2); }
 
@@ -808,7 +752,7 @@
     background: repeating-linear-gradient(135deg, rgba(255,255,255,0.014) 0 6px, transparent 6px 12px);
     border: 1px dashed rgba(255,255,255,0.1); color: var(--text-mute); font-size: 10.2px; font-weight: 600;
   }
-  .tm-cell.tm-empty:hover { border-color: var(--flame); color: var(--flame-2); background: var(--flame-tint); }
+  .tm-cell.tm-empty:hover { border-color: var(--flame); color: var(--flame-2); background: var(--flame-deep); }
   .tm-cell.tm-link { color: var(--text-dim); border-style: dotted; }
   .tm-card { margin-bottom: 14px; }
 
@@ -833,27 +777,12 @@
   .dom-bar .dn small { color: var(--text-mute); font-size: 9.6px; }
   .dom-bar .dd { font-size: 10.8px; text-align: right; }
 
-  /* ───────── goal profile ribbon (v0.3) ───────── */
-  .profile-bar {
-    display: flex; flex-direction: column; gap: 9px;
-    padding: 11px 14px; margin-bottom: 16px; border-radius: 13px;
-    background: linear-gradient(180deg, #12151c, #0b0d12);
-    border: 1px solid rgba(255,255,255,0.09);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset;
-  }
-  .profile-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .profile-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .profile-tagline { font-size: 12.2px; color: var(--text-dim); line-height: 1.45; }
-  .profile-tagline strong { color: var(--text); font-weight: 600; }
+  /* ───────── table key + goal pills ───────── */
   .table-key {
     display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     font-size: 11.8px; color: var(--text-mute); margin: 0 2px 8px;
   }
   .table-key strong { color: var(--text-dim); font-weight: 600; }
-  .profile-kicker {
-    font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
-    text-transform: uppercase; color: var(--flame-2); margin-right: 4px;
-  }
   .prof-pill {
     padding: 5px 11px; border-radius: 8px; border: 1px solid var(--line-hi);
     background: var(--sunk); color: var(--text-dim); font-family: var(--sans);
@@ -867,11 +796,6 @@
     box-shadow: 0 0 18px -6px var(--flame-aura);
   }
   .prof-pill .pbadge { font-family: var(--mono); font-size: 9.2px; opacity: 0.78; text-transform: uppercase; }
-  .profile-meta {
-    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
-    font-size: 11.5px; color: var(--text-dim);
-  }
-
   /* ───────── paired before->after dumbbell (v0.3) ───────── */
   .db-box { min-width: 146px; }
   .db-svg { display: block; width: 140px; height: 22px; overflow: visible; }
@@ -879,10 +803,10 @@
   .db-meta { font-family: var(--mono); font-size: 10.4px; color: var(--text-mute); line-height: 1.45; margin-top: 2px; }
   .tag.underpowered {
     border-style: dashed; border-color: rgba(246,196,69,0.45);
-    background: rgba(246,196,69,0.08); color: var(--gold);
+    background: var(--gold-deep); color: var(--gold);
   }
   .tag.profile-champ {
-    border-color: rgba(255,146,43,0.62); background: rgba(255,94,43,0.16); color: var(--flame-2);
+    border-color: rgba(255,146,43,0.62); background: var(--flame-deep); color: var(--flame-2);
   }
 
   /* ───────── model dyno sheet & wild frontier (v0.3) ───────── */
@@ -900,192 +824,503 @@
     font-family: var(--mono); font-size: 11.4px; line-height: 1.58; color: #e6eefc;
     white-space: pre-wrap; word-break: break-word;
   }
+
+  /* ═════════ 4-DESTINATION FLOW: sticky bar · My Setup · Leaderboard · Lab · Contribute ═════════ */
+  [hidden] { display: none !important; }
+  body.mode-plain .eng-only { display: none !important; }
+  .c-mint { color: var(--mint); } .c-crimson { color: var(--crimson); }
+  .c-gold { color: var(--gold); } .c-cyan { color: var(--cyan); }
+
+  /* one sticky top bar: brand · destinations · rig/goal · depth · connect */
+  .topnav {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(5,5,7,0.95);
+    -webkit-backdrop-filter: blur(14px) saturate(130%); backdrop-filter: blur(14px) saturate(130%);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 16px 30px -26px #000;
+  }
+  .topnav-in {
+    max-width: 1400px; margin: 0 auto; padding: 0 22px; min-height: 52px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
+  }
+  .tn-left, .tn-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .topnav .brand-logo { width: 30px; height: 30px; border-radius: 8px; box-shadow: none; }
+  .topnav .wordmark { font-size: 18px; }
+  .topnav .conn { cursor: pointer; font-size: 10px; padding: 4px 10px 4px 8px; transition: border-color .25s var(--ease); }
+  .topnav .conn:hover { border-color: rgba(255,255,255,0.34); }
+  .topnav .tabs { gap: 3px; flex-wrap: nowrap; }
+  .topnav .tab { padding: 6px 13px; font-size: 13px; border-color: transparent; background: transparent; white-space: nowrap; }
+  .topnav .tab:hover { background: rgba(255,255,255,0.045); border-color: transparent; }
+  .topnav .tab.active { border-color: rgba(255,94,43,0.6); background: linear-gradient(180deg, var(--flame-2), var(--flame)); }
+  .topnav .btn { padding: 6px 12px; white-space: nowrap; }
+  @media (max-width: 1180px) {
+    .topnav-in { padding: 7px 14px; }
+    .topnav .tabs { order: 3; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none; }
+    .topnav .tabs::-webkit-scrollbar { display: none; }
+  }
+  @media (max-width: 640px) {
+    .topnav .wordmark { display: none; }
+    .tn-right { flex-wrap: wrap; justify-content: flex-end; }
+  }
+
+  /* [Rig · Goal ▾] context pill + popover */
+  .ctx-wrap { position: relative; min-width: 0; }
+  .ctx-pill {
+    display: inline-flex; align-items: center; gap: 7px; max-width: 290px;
+    padding: 6px 10px 6px 12px; border-radius: 9px; cursor: pointer;
+    border: 1px solid rgba(56,189,248,0.4); background: var(--sunk); color: var(--text);
+    font-family: var(--mono); font-size: 11.6px; font-weight: 600; white-space: nowrap;
+    transition: border-color .25s var(--ease);
+  }
+  .ctx-pill.live { border-color: rgba(25,230,160,0.55); }
+  .ctx-pill:hover, .ctx-pill[aria-expanded="true"] { border-color: var(--flame); }
+  .ctx-rig { overflow: hidden; text-overflow: ellipsis; }
+  .ctx-sep { color: var(--text-mute); }
+  .ctx-goal { color: var(--flame-2); }
+  .ctx-pill .ld-caret { font-size: 9px; color: var(--text-mute); }
+  .ctx-pop {
+    display: none; position: absolute; right: 0; top: calc(100% + 9px); z-index: 50;
+    width: min(440px, calc(100vw - 24px)); padding: 14px 15px 12px; text-align: left;
+    background: #0c0e13; border: 1px solid rgba(255,255,255,0.14); border-radius: 13px;
+    box-shadow: 0 26px 60px rgba(0,0,0,0.86), 0 1px 0 rgba(255,255,255,0.05) inset;
+  }
+  .ctx-pop.open { display: block; animation: fadein .2s var(--ease); }
+  .ctx-sec + .ctx-sec { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .ctx-h {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.11em; color: var(--text-mute); font-weight: 700;
+  }
+  .ctx-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
+  @media (max-width: 640px) { .ctx-pop { position: fixed; left: 12px; right: 12px; top: 96px; width: auto; } }
+
+  /* shared pills, chips, segmented switches */
+  .pill-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip-btn {
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--line-hi); background: var(--sunk);
+    color: var(--text-dim); font-family: var(--mono); font-size: 11.4px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: all .22s var(--ease);
+  }
+  .chip-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.28); }
+  .chip-btn.active {
+    color: #1b0803; border-color: rgba(255,94,43,0.65);
+    background: linear-gradient(180deg, var(--flame-2), var(--flame)); box-shadow: 0 0 18px -6px var(--flame-aura);
+  }
+  .seg {
+    display: inline-flex; gap: 3px; padding: 3px; border-radius: 11px; flex-wrap: wrap;
+    background: #050608; border: 1px solid var(--line-hi); box-shadow: 0 2px 10px -6px #000 inset;
+  }
+  .seg-btn, .sub-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 8px;
+    border: none; background: transparent; color: var(--text-dim);
+    font-size: 12.3px; font-weight: 600; font-family: var(--sans);
+    cursor: pointer; white-space: nowrap; transition: all .25s var(--ease);
+  }
+  .seg-btn:hover, .sub-pill:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .seg-btn.active, .sub-pill.active {
+    background: linear-gradient(180deg, var(--flame-2), var(--flame)); color: #1b0803;
+    box-shadow: 0 0 16px -6px var(--flame-aura);
+  }
+  .sub-pill .cnt { font-family: var(--mono); font-size: 10.5px; opacity: 0.75; }
+  .subview { display: none; }
+  .subview.active { display: block; animation: fadein .3s var(--ease); }
+  .cmd-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 7px; }
+  .cmd-row .section-lbl { margin: 0; }
+  .cmd-row .hint { font-size: 12px; color: var(--text-mute); }
+
+  /* My Setup: hero + 4 guided steps */
+  .setup-hero { padding: 8px 2px 16px; }
+  .hero-h { margin: 0; font-size: clamp(21px, 2.6vw, 30px); font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; }
+  .hero-proof { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; margin-top: 9px; font-size: 13px; color: var(--text-dim); }
+  .proof-seg, .proof-go {
+    background: none; border: none; border-bottom: 1px solid transparent; padding: 2px 0;
+    font: inherit; cursor: pointer; transition: color .2s var(--ease), border-color .2s var(--ease);
+  }
+  .proof-seg { color: var(--text-dim); }
+  .proof-seg strong { color: var(--text); font-weight: 700; }
+  .proof-seg strong.c-mint { color: var(--mint); } .proof-seg strong.c-crimson { color: var(--crimson); }
+  .proof-seg:hover { color: var(--text); border-bottom-color: var(--flame); }
+  .proof-dot { color: var(--text-mute); }
+  .proof-go { margin-left: 8px; color: var(--flame-2); font-weight: 600; }
+  .proof-go:hover { color: #fff; border-bottom-color: var(--flame); }
+
+  .step-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 900px) { .step-grid { grid-template-columns: 1fr; } }
+  .step { margin-bottom: 14px; }
+  .step-grid .step { margin-bottom: 0; }
+  .step-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .step-head h3 { margin: 0; font-size: 16px; }
+  .step-head .hint { margin-left: auto; font-size: 12px; color: var(--text-mute); text-align: right; }
+  .step-n {
+    width: 24px; height: 24px; flex: none; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: #1b0803;
+    background: linear-gradient(180deg, var(--flame-2), var(--flame)); box-shadow: 0 0 16px -6px var(--flame-aura);
+  }
+  .hw-sum { display: flex; flex-direction: column; gap: 2px; margin-top: 11px; font-size: 13px; }
+  .hw-sum .num { font-size: 11.4px; color: var(--text-mute); }
+  .card p.step-note, .step-note { margin: 9px 0 0; font-size: 12px; color: var(--text-mute); line-height: 1.5; }
+  .step-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 11px; }
+  .step-foot .hint { font-size: 11.6px; color: var(--text-mute); }
+  .goal-tag { margin-top: 11px; font-size: 13px; color: var(--text); line-height: 1.45; }
+  .goal-caps { margin-top: 5px; font-size: 11.4px; color: var(--text-mute); }
+
+  .launch-box { margin-top: 16px; padding: 13px 14px 14px; border-radius: 12px; background: var(--sunk); border: 1px solid var(--line); }
+  .launch-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .launch-head .hint { font-family: var(--mono); font-size: 11px; color: var(--text-mute); }
+  .launch-pane, .don-pane { display: none; }
+  .launch-pane.active, .don-pane.active { display: block; animation: fadein .25s var(--ease); }
+  #launch-agent-prompt { max-height: 300px; overflow: auto; white-space: pre-wrap; }
+  .don-pane { margin-top: 13px; }
+  .don-pane .v20 { margin-bottom: 0; }
+  .don-controls { display: flex; gap: 14px 28px; flex-wrap: wrap; align-items: flex-end; }
+  .don-gh { min-width: 230px; }
+  .don-notes { margin: 11px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+  .don-notes li { padding: 9px 11px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .don-notes strong { display: block; margin-bottom: 2px; color: var(--mint); font-weight: 600; }
+
+  /* progressive disclosure: closed in Plain, open in Engineer */
+  details.fold {
+    margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px;
+    background: linear-gradient(180deg, var(--card-hi), var(--card-lo));
+  }
+  details.fold > summary {
+    list-style: none; cursor: pointer; padding: 12px 15px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    font-family: var(--display); font-size: 14.5px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::before {
+    content: '▸'; display: inline-block; color: var(--flame-2); font-family: var(--mono); font-size: 12px;
+    transition: transform .2s var(--ease);
+  }
+  details.fold[open] > summary::before { transform: rotate(90deg); }
+  details.fold > summary:hover { color: #fff; }
+  .fold-sub { font-family: var(--sans); font-weight: 400; font-size: 12px; letter-spacing: 0; color: var(--text-mute); }
+  .fold-body { padding: 2px 15px 15px; }
+  .fold-body .pipeline { margin-bottom: 0; }
+  #feed-live-slot > #feed-block { margin: 18px 0 16px; }
+
+  /* Leaderboard: sub-views, outcome pills, compact filters */
+  .sub-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .data-stamp { display: flex; align-items: center; gap: 9px; margin-left: auto; font-size: 11.3px; color: var(--text-mute); }
+  .btn.quiet { background: transparent; border-color: var(--line); color: var(--text-mute); box-shadow: none; }
+  .btn.quiet:hover { color: var(--text); }
+  .outcome-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+  .outcome-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px;
+    border: 1px solid var(--line-hi); background: linear-gradient(180deg, var(--card-hi), var(--card-lo));
+    color: var(--text-dim); font-family: var(--sans); font-size: 12.4px; font-weight: 600;
+    cursor: pointer; transition: all .22s var(--ease);
+  }
+  .outcome-pill .n { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .outcome-pill .n.c-mint { color: var(--mint); } .outcome-pill .n.c-crimson { color: var(--crimson); }
+  .outcome-pill .n.c-gold { color: var(--gold); } .outcome-pill .n.c-cyan { color: var(--cyan); }
+  .outcome-pill:hover { color: var(--text); border-color: rgba(255,255,255,0.28); }
+  .outcome-pill.active { color: var(--text); border-color: var(--flame); box-shadow: 0 0 0 1px var(--flame) inset, 0 0 18px -8px var(--flame-aura); }
+  .lb-filters { grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(150px, 1fr) auto; margin-bottom: 10px; }
+  @media (max-width: 820px) { .lb-filters { grid-template-columns: 1fr 1fr; } }
+  .more-toggle .btn { width: 100%; justify-content: center; white-space: nowrap; }
+  #more-filters { margin-bottom: 14px; }
+  #lb-strategies .lb-filters:has(+ #more-filters[hidden]) { margin-bottom: 14px; }
+
+  /* Lab: 4-stage research funnel */
+  .lab-hero { margin-bottom: 14px; padding: 14px 16px; }
+  .lab-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .lab-hero .kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--flame-2); margin-bottom: 3px; }
+  .lab-hero p { margin: 0; }
+  .stage-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 860px) { .stage-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stage {
+    display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--line-hi); background: var(--sunk); color: var(--text-dim);
+    font-family: var(--display); font-size: 13.2px; font-weight: 700; text-align: left;
+    cursor: pointer; transition: all .22s var(--ease);
+  }
+  .stage:hover { color: var(--text); border-color: rgba(255,255,255,0.28); }
+  .stage-n {
+    width: 21px; height: 21px; flex: none; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11px; border: 1px solid var(--line-hi); color: var(--text-dim);
+  }
+  .stage-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stage .cnt { margin-left: auto; font-family: var(--mono); font-size: 10.5px; opacity: 0.75; }
+  .stage.active { color: var(--text); border-color: var(--flame); box-shadow: 0 0 0 1px var(--flame) inset, 0 0 20px -9px var(--flame-aura); }
+  .stage.active .stage-n { color: #1b0803; border-color: transparent; background: linear-gradient(180deg, var(--flame-2), var(--flame)); }
+  .three-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  #agent-connect-card, #contributors-anchor, details.fold { scroll-margin-top: 70px; }
 </style>
 </head>
 <body>
 <div class="ambient"></div>
 <div class="grain"></div>
 
+<div class="topnav" id="topnav">
+  <div class="topnav-in">
+    <div class="tn-left">
+      <img src="assets/logo.png" alt="LocalDyno" class="brand-logo" />
+      <h1 class="wordmark">LocalDyno</h1>
+      <button class="conn static" id="conn-badge" type="button" onclick="refreshRig()" title="Click to re-probe for a live local proxy"><i class="led"></i><span id="conn-text">PROBING…</span></button>
+    </div>
+    <nav class="tabs" aria-label="Primary destinations">
+      <button class="tab active" type="button" data-tab="setup" onclick="switchTab('setup')">My Setup</button>
+      <button class="tab" type="button" data-tab="leaderboard" onclick="switchTab('leaderboard')">Leaderboard <span class="cnt" id="cnt-strategies"></span></button>
+      <button class="tab" type="button" data-tab="lab" onclick="switchTab('lab')">Lab <span class="cnt" id="cnt-lab"></span></button>
+      <button class="tab" type="button" data-tab="contribute" onclick="switchTab('contribute')">Contribute</button>
+    </nav>
+    <div class="tn-right">
+      <div class="ctx-wrap" id="ctx-wrap">
+        <button class="ctx-pill" id="ctx-pill" type="button" aria-haspopup="dialog" aria-expanded="false" onclick="toggleCtxPop(event)" title="Change your hardware or goal from any tab">
+          <span class="ctx-rig" id="ctx-rig">Detecting rig…</span><span class="ctx-sep">·</span><span class="ctx-goal" id="ctx-goal">Balanced</span><span class="ld-caret">▼</span>
+        </button>
+        <div class="ctx-pop" id="ctx-pop" role="dialog" aria-label="Rig and goal"></div>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Explanation depth" title="Plain = everyday English · Engineer = technical terminology">
+        <button class="mode-btn active" id="mode-plain" type="button" onclick="setMode('plain')">Plain</button>
+        <button class="mode-btn" id="mode-eng" type="button" onclick="setMode('eng')">Engineer</button>
+      </div>
+      <button class="btn ignite" type="button" onclick="openConnectAI()" title="Hand setup, testing, and PRs to your AI coding agent">Connect AI</button>
+    </div>
+  </div>
+</div>
+
 <div class="wrap">
-  <header>
-    <div class="topbar">
-      <div class="brand-row">
-        <img src="assets/logo.png" alt="LocalDyno" class="brand-logo" />
-        <h1 class="wordmark">LocalDyno</h1>
-        <span class="conn static" id="conn-badge"><i class="led"></i><span id="conn-text">PROBING LOCAL RIG…</span></span>
+  <!-- ══════════ DESTINATION 1: MY SETUP ══════════ -->
+  <section id="panel-setup" class="panel active">
+    <div class="setup-hero">
+      <h2 class="hero-h">Make your local LLM smarter &amp; faster — matched to your hardware.</h2>
+      <div class="hero-proof" id="setup-proof">Loading verified results…</div>
+    </div>
+
+    <div class="step-grid">
+      <div class="card step">
+        <div class="step-head"><span class="step-n">1</span><h3>Your Hardware</h3><span id="hw-badge"></span></div>
+        <div id="setup-hw"></div>
       </div>
-      <div class="header-actions">
-        <div class="mode-switch" role="group" aria-label="Explanation depth" title="Plain = everyday English · Engineer = technical terminology">
-          <button class="mode-btn active" id="mode-plain" type="button" onclick="setMode('plain')">Plain</button>
-          <button class="mode-btn" id="mode-eng" type="button" onclick="setMode('eng')">Engineer</button>
+      <div class="card step">
+        <div class="step-head"><span class="step-n">2</span><h3>Your Goal</h3><span class="hint">changes the matched stack below instantly</span></div>
+        <div id="setup-goal"></div>
+      </div>
+    </div>
+
+    <div class="card step" id="step-stack">
+      <div class="step-head"><span class="step-n">3</span><h3>Your Boosted Stack &amp; 1-Click Launch</h3>
+        <span class="hint" id="stack-step-hint">one verified Champion per task · Honest Kills are never used as a fallback</span></div>
+      <div id="profile-live-note"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Matched Champion</th>
+              <th>Expected Gain &amp; Cost</th>
+              <th>Model Fit</th>
+              <th>Override</th>
+              <th>Test</th>
+            </tr>
+          </thead>
+          <tbody id="pairings-body"></tbody>
+        </table>
+      </div>
+      <div id="test-result" style="margin-top:12px;"></div>
+
+      <div class="launch-box">
+        <div class="launch-head">
+          <div class="seg" role="tablist" aria-label="How to launch">
+            <button class="seg-btn active" id="ltab-agent" type="button" role="tab" onclick="setLaunchTab('agent')">Give to my AI agent</button>
+            <button class="seg-btn" id="ltab-cli" type="button" role="tab" onclick="setLaunchTab('cli')">Run it myself (CLI)</button>
+          </div>
+          <span class="hint" id="launch-hint"></span>
         </div>
-        <button class="btn" type="button" onclick="syncHubNow(this)" title="Reload the latest published benchmark data">Refresh</button>
-        <button class="btn ignite" type="button" onclick="switchTab('submit')">+ Connect AI / Submit</button>
+        <div class="launch-pane active" id="lpane-agent">
+          <div class="cmd-row">
+            <span class="section-lbl">Paste into Claude Code, Antigravity, OMP, Pi, Codex, or Cursor</span>
+            <button class="btn ignite" type="button" onclick="copyFrom('launch-agent-prompt','Copied setup prompt for your AI agent')">Copy Prompt</button>
+          </div>
+          <pre class="cmd" id="launch-agent-prompt"></pre>
+        </div>
+        <div class="launch-pane" id="lpane-cli">
+          <div class="cmd-row">
+            <span class="section-lbl">Start the proxy in front of your local model</span>
+            <button class="btn ignite" type="button" onclick="copyFrom('launch-cli-cmd','Copied `localdyno serve` command')">Copy Command</button>
+          </div>
+          <pre class="cmd" id="launch-cli-cmd"></pre>
+          <div id="launch-cli-extra"></div>
+        </div>
       </div>
     </div>
-    <div class="brand">
-      <div class="sub">
-        Make local LLMs smarter and faster with community-tested techniques. LocalDyno sits in front of
-        <strong>TensorFold, vLLM, SGLang, llama.cpp, or ExLlamaV3</strong>, automatically runs the best verified
-        strategies for your model, and publishes every real win alongside every honest failure.
+
+    <div class="card step" id="step-donate">
+      <div class="step-head"><span class="step-n">4</span><h3>Donate Spare GPU Time</h3>
+        <span class="hint">optional · every run adds a verified receipt to the public hub</span></div>
+      <div class="seg" id="don-seg" role="tablist" aria-label="Donation mode">
+        <button class="seg-btn active" type="button" role="tab" data-don="quick" onclick="setDonMode('quick')">Quick (~20 min)</button>
+        <button class="seg-btn" type="button" role="tab" data-don="overnight" onclick="setDonMode('overnight')">Overnight / All-Day</button>
+        <button class="seg-btn" type="button" role="tab" data-don="idle" onclick="setDonMode('idle')">Always-On Idle</button>
+      </div>
+
+      <div class="don-pane active" id="don-quick">
+        <div id="verify20"></div>
+        <div class="cmd-row">
+          <span class="section-lbl">Or crunch the top open bounty (1 job)</span>
+          <button class="btn sm" type="button" onclick="copyFrom('don-quick-cmd','Copied quick crunch command')">Copy</button>
+        </div>
+        <pre class="cmd" id="don-quick-cmd"></pre>
+      </div>
+
+      <div class="don-pane" id="don-overnight">
+        <div class="don-controls">
+          <div>
+            <div class="section-lbl" style="margin-top:0;">How long</div>
+            <div class="pill-row" id="don-durations">
+              <button class="chip-btn active" type="button" data-dur="8" onclick="setDonDuration('8')">8 Hours</button>
+              <button class="chip-btn" type="button" data-dur="24" onclick="setDonDuration('24')">24 Hours</button>
+              <button class="chip-btn" type="button" data-dur="empty" onclick="setDonDuration('empty')">Until Queue Empty</button>
+            </div>
+          </div>
+          <div class="filter-group don-gh">
+            <label for="don-gh">GitHub handle to credit</label>
+            <input id="don-gh" value="yourhandle" autocomplete="off" spellcheck="false" oninput="setGhHandle(this.value, this)" />
+          </div>
+        </div>
+        <div class="cmd-row">
+          <span class="section-lbl">Start it before bed · Ctrl-C any time</span>
+          <button class="btn ignite" type="button" onclick="copyFrom('don-overnight-cmd','Copied overnight crunch command')">Copy Command</button>
+        </div>
+        <pre class="cmd" id="don-overnight-cmd"></pre>
+        <ul class="don-notes">
+          <li><strong>Auto-resumes.</strong> Progress is saved after every finished job, so a reboot or Ctrl-C loses nothing.</li>
+          <li><strong>Never repeats.</strong> Bounties this model already finished are skipped on the next run.</li>
+          <li><strong>One PR folder.</strong> Results land in <code>local_runs/crunch</code>; submit them all with <code>localdyno submit --dir local_runs/crunch --open-pr</code>.</li>
+        </ul>
+      </div>
+
+      <div class="don-pane" id="don-idle">
+        <div class="cmd-row">
+          <span class="section-lbl">Run your proxy with idle auto-crunch armed</span>
+          <button class="btn ignite" type="button" onclick="copyFrom('don-idle-cmd','Copied idle --auto-crunch command')">Copy Command</button>
+        </div>
+        <pre class="cmd" id="don-idle-cmd"></pre>
+        <ul class="don-notes">
+          <li><strong>Only when idle.</strong> It checks proxy traffic and GPU load before each job.</li>
+          <li><strong>Pauses instantly.</strong> The moment a real request arrives, the background job is cancelled.</li>
+          <li><strong>Never repeats.</strong> Completed bounties are remembered per model, so each idle cycle moves down the queue.</li>
+        </ul>
       </div>
     </div>
-  </header>
 
-  <section class="kpi-grid" id="kpi-grid"></section>
+    <div id="feed-live-slot"></div>
 
-  <section class="profile-bar" id="profile-bar" aria-label="Goal Profile Tune Selector"></section>
+    <details class="fold" data-auto id="fold-pipeline">
+      <summary>How the Proxy Works <span class="fold-sub">5-step pipeline</span></summary>
+      <div class="fold-body"><div class="card pipeline" id="pipeline"></div></div>
+    </details>
 
-  <nav class="nav-bar">
-    <div class="tabs">
-      <button class="tab active" type="button" data-tab="leaderboard" onclick="switchTab('leaderboard')">
-        Leaderboard <span class="cnt" id="cnt-strategies">0</span>
-      </button>
-      <button class="tab" type="button" data-tab="slots" onclick="switchTab('slots')">
-        Champion Slots <span class="cnt" id="cnt-slots">0</span>
-      </button>
-      <button class="tab" type="button" data-tab="frontier" onclick="switchTab('frontier')">
-        Wild Frontier <span class="cnt" id="cnt-frontier">0</span>
-      </button>
-      <button class="tab" type="button" data-tab="zombie" onclick="switchTab('zombie')">
-        Stack &amp; Zombie Lab <span class="cnt" id="cnt-zombie">0</span>
-      </button>
-      <button class="tab" type="button" data-tab="rig" onclick="switchTab('rig')">
-        Your Rig &amp; Proxy <span class="cnt" id="cnt-rig">—</span>
-      </button>
-      <button class="tab" type="button" data-tab="contributors" onclick="switchTab('contributors')">
-        Contributors <span class="cnt" id="cnt-contributors">0</span>
-      </button>
-      <button class="tab" type="button" data-tab="legacy" onclick="switchTab('legacy')">
-        203-Run Archive <span class="cnt" id="cnt-legacy">0</span>
-      </button>
-      <button class="tab" type="button" data-tab="scout" onclick="switchTab('scout')">
-        Repo Scout <span class="cnt" id="cnt-scout">0</span>
-      </button>
-      <button class="tab" type="button" data-tab="submit" onclick="switchTab('submit')">
-        Connect AI / Submit <span class="cnt" id="cnt-submit">13 MCP</span>
-      </button>
-    </div>
-    <div class="num" style="font-size:11.5px;color:var(--text-mute);" id="meta-stamp">Loading verified results…</div>
-  </nav>
-
-  <!-- ══════════ TAB 1: LIVE RIG & PROXY ══════════ -->
-  <section id="panel-rig" class="panel">
-    <div class="card pipeline" id="pipeline"></div>
-
-    <div id="sim-controls"></div>
-    <div id="verify20"></div>
-
-    <div class="sec-head">
-      <h2>Hardware &amp; Connected Model Servers</h2>
-      <span class="hint" id="rig-source-hint"></span>
-    </div>
-    <div class="rig-grid" id="rig-cards"></div>
-
-    <div class="sec-head">
-      <h2>What LocalDyno Runs for Each Task</h2>
-      <span class="hint">Auto-matched to your hardware &amp; model · override any task below · green badge means verified on this exact model</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Task</th>
-            <th>Matched Champion</th>
-            <th>Expected Score</th>
-            <th>Model Match</th>
-            <th>Override</th>
-            <th>Test</th>
-          </tr>
-        </thead>
-        <tbody id="pairings-body"></tbody>
-      </table>
-    </div>
-    <div id="test-result" style="margin-top:12px;"></div>
-
-    <div class="sec-head">
-      <h2>Full 5-Layer Stack (Proxy Flows + Engine Recipes)</h2>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span class="hint" id="stack-hint"></span>
-        <button class="btn sm mint" id="btn-stack-sync" type="button" onclick="syncProxyChampions(this)">Sync Proxy Champions Now</button>
+    <details class="fold" data-auto id="fold-stack">
+      <summary>Full 5-Layer Stack <span class="fold-sub">proxy flows + engine &amp; quant recipes</span></summary>
+      <div class="fold-body">
+        <div class="cmd-row" style="margin-bottom:10px;">
+          <span class="hint" id="stack-hint"></span>
+          <button class="btn sm mint" id="btn-stack-sync" type="button" onclick="syncProxyChampions(this)">Sync Proxy Champions Now</button>
+        </div>
+        <div id="stack-panel"></div>
       </div>
-    </div>
-    <div id="stack-panel"></div>
+    </details>
 
-    <div class="sec-head">
-      <h2>Live Proxy Requests &amp; Step Traces</h2>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span class="hint" id="ev-poll-hint"></span>
-        <button class="btn sm" type="button" onclick="loadEvents(true)">Refresh</button>
+    <details class="fold" data-auto id="fold-hw">
+      <summary>Hardware &amp; Upstream Details <span class="fold-sub" id="rig-source-hint"></span></summary>
+      <div class="fold-body"><div class="rig-grid" id="rig-cards"></div></div>
+    </details>
+
+    <details class="fold" data-auto id="fold-feed">
+      <summary>Live Traffic Feed <span class="fold-sub">requests, routed strategies, tokens &amp; latency</span></summary>
+      <div class="fold-body" id="feed-fold-slot">
+        <div id="feed-block">
+          <div class="sec-head" style="margin-top:0;">
+            <h2>Live Traffic Feed</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <span class="hint" id="ev-poll-hint"></span>
+              <button class="btn sm" type="button" onclick="loadEvents(true)">Refresh</button>
+            </div>
+          </div>
+          <div class="stat-strip" id="ev-stats"></div>
+          <div class="card" style="padding:13px;">
+            <div class="scrollbox" id="ev-feed"></div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="stat-strip" id="ev-stats"></div>
-    <div class="card" style="padding:13px;">
-      <div class="scrollbox" id="ev-feed"></div>
-    </div>
+    </details>
   </section>
 
-  <!-- ══════════ TAB 2: STRATEGY LEADERBOARD ══════════ -->
-  <section id="panel-leaderboard" class="panel active">
-    <div class="filters">
-      <div class="filter-group">
-        <label for="f-layer">Layer</label>
-        <select id="f-layer" onchange="renderLeaderboard()"><option value="all">All Layers</option></select>
+  <!-- ══════════ DESTINATION 2: LEADERBOARD ══════════ -->
+  <section id="panel-leaderboard" class="panel">
+    <div class="sub-bar">
+      <div class="deck-pills" id="lb-subs" role="tablist" aria-label="Leaderboard views">
+        <button class="sub-pill active" type="button" role="tab" data-sub="strategies" onclick="setLbSub('strategies')">Strategies</button>
+        <button class="sub-pill" type="button" role="tab" data-sub="models" onclick="setLbSub('models')">By Model</button>
+        <button class="sub-pill" type="button" role="tab" data-sub="charts" onclick="setLbSub('charts')">Charts</button>
+        <button class="sub-pill" type="button" role="tab" data-sub="slots" onclick="setLbSub('slots')">Champion Slots <span class="cnt" id="cnt-slots"></span></button>
+        <button class="sub-pill" type="button" role="tab" data-sub="coverage" onclick="setLbSub('coverage')">Model Coverage</button>
+        <button class="sub-pill" type="button" role="tab" data-sub="archive" onclick="setLbSub('archive')"><span><span id="cnt-legacy">203</span>-Run Archive</span></button>
       </div>
-      <div class="filter-group">
-        <label for="f-model">Model Size</label>
-        <select id="f-model" onchange="renderLeaderboard()"><option value="all">All Model Sizes</option></select>
-      </div>
-      <div class="filter-group">
-        <label for="f-domain">Task</label>
-        <select id="f-domain" onchange="renderLeaderboard()"><option value="all">All Tasks</option></select>
-      </div>
-      <div class="filter-group">
-        <label for="f-tier">Compute Budget</label>
-        <select id="f-tier" onchange="renderLeaderboard()"><option value="all">All Budgets</option></select>
-      </div>
-      <div class="filter-group">
-        <label for="f-verdict">Outcome</label>
-        <select id="f-verdict" onchange="renderLeaderboard()">
-          <option value="all">All (Wins + Kills)</option>
-          <option value="champion">Active Champions Only</option>
-          <option value="verified_win">Verified Wins</option>
-          <option value="domain_split">Domain Splits (Mixed)</option>
-          <option value="kills">Honest Kills (Did Not Help)</option>
-          <option value="zombie">Zombie Synergies (Kill+Kill)</option>
-          <option value="proxy">Runs Live in Proxy</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="f-sort">Sort Order</label>
-        <select id="f-sort" onchange="renderLeaderboard()">
-          <option value="default">Active Profile Rank</option>
-          <option value="delta">Biggest Gain (+pp)</option>
-          <option value="samples">Most Questions Tested</option>
-          <option value="cost">Lowest Token Cost</option>
-        </select>
-      </div>
-      <div class="filter-group">
-        <label for="f-search">Search</label>
-        <input id="f-search" type="search" placeholder="Search strategies…" oninput="renderLeaderboard()" />
+      <div class="data-stamp">
+        <span class="num" id="meta-stamp">Loading verified results…</span>
+        <button class="btn sm quiet" type="button" onclick="syncHubNow(this)" title="Reload the latest published benchmark data">Reload</button>
       </div>
     </div>
 
-    <div class="card dyno-deck tip-host" id="dyno-deck">
-      <div class="deck-head">
-        <h2>Visual Charts
-          <span class="deck-kicker">every point comes from verified A/B test receipts · hover for details · click any item to inspect its full steps &amp; receipts</span>
-        </h2>
-        <div class="deck-pills" role="tablist" aria-label="Visual chart views">
-          <button class="deck-pill active" type="button" role="tab" data-view="pareto" onclick="setDeckView('pareto')">Accuracy vs Cost</button>
-          <button class="deck-pill" type="button" role="tab" data-view="models" onclick="setDeckView('models')">By Model (Before → After)</button>
-          <button class="deck-pill" type="button" role="tab" data-view="forest" onclick="setDeckView('forest')">By Benchmark</button>
-          <button class="deck-pill" type="button" role="tab" data-view="curves" onclick="setDeckView('curves')">Quant &amp; Speed</button>
-          <button class="deck-pill" type="button" role="tab" data-view="stack" onclick="setDeckView('stack')">Stacking Gains</button>
-          <button class="deck-pill" type="button" role="tab" data-view="transfer" onclick="setDeckView('transfer')">Model Coverage Map</button>
+    <div class="subview active" id="lb-strategies">
+      <div class="outcome-pills" id="outcome-pills" role="group" aria-label="Filter by outcome"></div>
+
+      <div class="filters lb-filters">
+        <div class="filter-group grow">
+          <label for="f-search">Search</label>
+          <input id="f-search" type="search" placeholder="Search strategies, authors, models…" oninput="renderLeaderboard()" />
+        </div>
+        <div class="filter-group">
+          <label for="f-domain">Task</label>
+          <select id="f-domain" onchange="renderLeaderboard()"><option value="all">All Tasks</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-model">Model</label>
+          <select id="f-model" onchange="renderLeaderboard()"><option value="all">All Model Sizes</option></select>
+        </div>
+        <div class="filter-group more-toggle">
+          <label>&nbsp;</label>
+          <button class="btn" id="more-filters-btn" type="button" aria-expanded="false" onclick="toggleMoreFilters()">More filters ▸</button>
+        </div>
+      </div>
+      <div class="filters" id="more-filters" hidden>
+        <div class="filter-group">
+          <label for="f-layer">Layer</label>
+          <select id="f-layer" onchange="renderLeaderboard()"><option value="all">All Layers</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-tier">Compute Budget</label>
+          <select id="f-tier" onchange="renderLeaderboard()"><option value="all">All Budgets</option></select>
+        </div>
+        <div class="filter-group">
+          <label for="f-sort">Sort Order</label>
+          <select id="f-sort" onchange="renderLeaderboard()">
+            <option value="default">Active Goal Rank</option>
+            <option value="delta">Biggest Gain (+pp)</option>
+            <option value="samples">Most Questions Tested</option>
+            <option value="cost">Lowest Token Cost</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="f-proxy">Runs Where</label>
+          <select id="f-proxy" onchange="renderLeaderboard()">
+            <option value="all">Anywhere</option>
+            <option value="proxy">Runs Live in Proxy</option>
+          </select>
         </div>
       </div>
 
+      <div class="card dyno-deck tip-host" id="dyno-deck">
+        <div class="deck-head">
+          <h2>Accuracy vs Cost
+            <span class="deck-kicker">every point comes from verified A/B test receipts · hover for details · click any point to inspect its steps &amp; receipts</span>
+          </h2>
+        </div>
       <div class="dyno-view active" id="dv-pareto">
         <div class="deck-sub">
           <div class="deck-cap"><strong>Higher = more accurate · further left = cheaper to run.</strong> Circles show token multiplier for proxy strategies; ◆ diamonds show bit-width (bpw) for quantization recipes. The green dashed line traces the best-value frontier.</div>
@@ -1101,13 +1336,8 @@
           <svg id="pareto-svg" class="pareto-svg" viewBox="0 0 980 330" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Accuracy versus cost multiplier"></svg>
         </div>
       </div>
-      <div class="dyno-view" id="dv-models"></div>
-      <div class="dyno-view" id="dv-forest"></div>
-      <div class="dyno-view" id="dv-curves"></div>
-      <div class="dyno-view" id="dv-stack"></div>
-      <div class="dyno-view" id="dv-transfer"></div>
-      <div id="pareto-tip" class="pareto-tip"></div>
-    </div>
+        <div id="pareto-tip" class="pareto-tip"></div>
+      </div>
 
     <div class="table-key">
       <span><strong>Click any row</strong> to see the full strategy flow, raw test receipts, and a copy-paste run command.</span>
@@ -1128,10 +1358,40 @@
         <tbody id="leaderboard-body"></tbody>
       </table>
     </div>
-  </section>
+    </div>
 
-  <!-- ══════════ TAB 3: CHAMPION SLOTS ══════════ -->
-  <section id="panel-slots" class="panel">
+    <div class="subview" id="lb-models">
+      <div class="card dyno-deck tip-host">
+        <div class="deck-head">
+          <h2>Model Dyno Sheet
+            <span class="deck-kicker">before → after on each tested model · what LocalDyno runs automatically for it</span>
+          </h2>
+        </div>
+        <div class="dyno-view active" id="dv-models"></div>
+        <div class="pareto-tip"></div>
+      </div>
+    </div>
+
+    <div class="subview" id="lb-charts">
+      <div class="card dyno-deck tip-host">
+        <div class="deck-head">
+          <h2>Charts
+            <span class="deck-kicker">hover for details · click any item to inspect its full steps &amp; receipts</span>
+          </h2>
+          <div class="deck-pills" role="tablist" aria-label="Chart views">
+            <button class="deck-pill active" type="button" role="tab" data-view="forest" onclick="setDeckView('forest')">By Benchmark</button>
+            <button class="deck-pill" type="button" role="tab" data-view="curves" onclick="setDeckView('curves')">Quant &amp; Speed</button>
+            <button class="deck-pill" type="button" role="tab" data-view="stack" onclick="setDeckView('stack')">Stacking Gains</button>
+          </div>
+        </div>
+        <div class="dyno-view active" id="dv-forest"></div>
+        <div class="dyno-view" id="dv-curves"></div>
+        <div class="dyno-view" id="dv-stack"></div>
+        <div class="pareto-tip"></div>
+      </div>
+    </div>
+
+    <div class="subview" id="lb-slots">
     <div class="card" style="margin-bottom:14px;">
       <h3>How LocalDyno Picks One Winner Per Category</h3>
       <p style="margin:0;">
@@ -1139,10 +1399,6 @@
         <strong>one active Champion per category</strong> (layer + model size + task + compute budget) in an instant lookup table.
         A challenger only takes the crown if it beats the current Champion on paired A/B tests without failing safety or cost guards.
       </p>
-    </div>
-    <div class="card tm-card tip-host" id="tm-slots-card">
-      <div id="tm-slots"></div>
-      <div class="pareto-tip"></div>
     </div>
     <div class="table-wrap">
       <table>
@@ -1160,139 +1416,16 @@
         <tbody id="slots-body"></tbody>
       </table>
     </div>
-  </section>
-
-  <!-- ══════════ TAB 4: STACK & ZOMBIE LAB ══════════ -->
-  <section id="panel-zombie" class="panel">
-    <div class="sec-head" style="margin-top:0;">
-      <h2>Untested Stacks &amp; Open Test Queue <span class="tag flame" id="bounty-count-badge" style="margin-left:8px;">0 OPEN</span></h2>
-      <span class="hint">nothing gets lost · newly discovered synergies are automatically queued to challenge current Champions</span>
     </div>
-    <div class="card" style="margin-bottom:16px;border-color:rgba(25,230,160,0.28);">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
-        <p style="margin:0;max-width:760px;">
-          Winning strategies can often stack together for bigger gains — and sometimes two ideas that <strong>failed on their own</strong>
-          fix each other's blind spots when combined (a <strong>Zombie Synergy</strong>). Every untested stack, reproduction, and Kill+Kill pair
-          is queued below. Run <code>localdyno lab crunch</code> manually, or add <code>--auto-crunch</code> to <code>localdyno serve</code>
-          so idle GPU time tests items in the background and pauses instantly whenever you send a real request.
-        </p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn mint" id="btn-live-crunch" type="button" onclick="runLiveCrunch(this)">Crunch 1 Bounty Live</button>
-          <button class="btn ignite" type="button" onclick="copyFrom('stack-cmd','Copied multi-strategy stack-sweep command')">Copy Stack-Sweep (2..8×)</button>
-          <button class="btn" type="button" onclick="copyFrom('autocrunch-cmd','Copied idle --auto-crunch command')">Copy Idle <code>--auto-crunch</code></button>
-        </div>
-      </div>
-      <div class="two-col" style="margin-bottom:10px;">
-        <div>
-          <div class="section-lbl">Stack Winning Strategies Together (up to 2..8× deep)</div>
-          <pre class="cmd" id="stack-cmd"></pre>
-        </div>
-        <div>
-          <div class="section-lbl">Auto-Test During Idle GPU Time (pauses instantly on live traffic)</div>
-          <pre class="cmd" id="autocrunch-cmd"></pre>
-        </div>
-      </div>
-      <div id="crunch-live-out" style="margin-bottom:10px;"></div>
-      <div class="table-wrap" style="max-height:310px;overflow:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Priority</th>
-              <th>Test Type</th>
-              <th>What Needs Testing &amp; Why</th>
-              <th>Strategies</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="bounties-body"></tbody>
-        </table>
+
+    <div class="subview" id="lb-coverage">
+      <div class="card tm-card tip-host" id="tm-coverage-card">
+        <div class="dyno-view active" id="dv-transfer"></div>
+        <div class="pareto-tip"></div>
       </div>
     </div>
 
-    <div class="two-col">
-      <div class="card">
-        <h3>Test Combos &amp; Reproduce Winners on Your Model</h3>
-        <p>
-          Point <code>localdyno lab</code> at any OpenAI-compatible local server to test Champions on your model or
-          recombine previously <strong>KILLED</strong> ideas. It runs a quick 12-question screen first to drop duds fast
-          and automatically skips known bad pairings.
-        </p>
-        <div class="filters" style="margin:0 0 4px;padding:11px;">
-          <div class="filter-group">
-            <label for="z-url">Your Local Server URL</label>
-            <input id="z-url" value="http://127.0.0.1:8890/v1" oninput="updateZombieCmd()" />
-          </div>
-          <div class="filter-group">
-            <label for="z-dom">Task</label>
-            <select id="z-dom" onchange="updateZombieCmd()"></select>
-          </div>
-          <div class="filter-group">
-            <label for="z-gh">Your GitHub Handle</label>
-            <input id="z-gh" value="yourhandle" oninput="updateZombieCmd()" />
-          </div>
-        </div>
-        <pre class="cmd" id="zombie-cmd"></pre>
-        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn gold" type="button" onclick="copyFrom('zombie-cmd','Copied zombie-sweep command')">Copy Kill+Kill Hunt</button>
-          <button class="btn" type="button" onclick="copyFrom('repro-cmd','Copied reproduce command')">Copy Reproduce Champions</button>
-        </div>
-        <pre class="cmd" id="repro-cmd"></pre>
-      </div>
-
-      <div class="card">
-        <h3>Known Bad Pairings (Do Not Stack)</h3>
-        <p>
-          Not every good idea stacks cleanly. Whenever two strategies interfere with each other in testing,
-          LocalDyno records the clash in <code>conflicts_with</code> so both the proxy and Auto-Lab keep them apart.
-        </p>
-        <div id="collisions-list" class="scrollbox"></div>
-      </div>
-    </div>
-
-    <div class="sec-head"><h2>Zombie Synergies &amp; Failed Ideas Ready to Recombine</h2></div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Strategy</th>
-            <th>Role</th>
-            <th>Combined From</th>
-            <th>Paired Result</th>
-            <th>How It Works</th>
-          </tr>
-        </thead>
-        <tbody id="zombie-body"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- ══════════ TAB 5: CONTRIBUTORS ══════════ -->
-  <section id="panel-contributors" class="panel">
-    <div class="card" style="margin-bottom:14px;">
-      <h3>Community Credit for Wins, Reproductions &amp; Honest Kills</h3>
-      <p style="margin:0;">
-        Every verified contribution earns visible credit: <strong>Active Champions (+100)</strong>,
-        <strong>Zombie-Synergy Discoveries (+60)</strong>, <strong>Verified Wins (+40)</strong>,
-        <strong>Independent Reproductions (+35)</strong>, and <strong>Honest Kills (+25)</strong> that save everyone
-        weeks of chasing dead ends.
-      </p>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Rank</th><th>Contributor</th><th>Champions</th><th>Verified Wins</th>
-            <th>Zombie Synergies</th><th>Reproductions</th><th>Honest Kills</th>
-            <th>Strategies</th><th>Paired Items</th><th>Credit</th>
-          </tr>
-        </thead>
-        <tbody id="contributors-body"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- ══════════ TAB 6: 203-RUN ARCHIVE ══════════ -->
-  <section id="panel-legacy" class="panel">
+    <div class="subview" id="lb-archive">
     <div class="card" style="margin-bottom:14px;">
       <h3>203-Experiment Historical Lab Archive</h3>
       <p style="margin:0;">
@@ -1331,10 +1464,43 @@
       </table>
     </div>
     <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="legacy-count"></div>
+    </div>
   </section>
 
-  <!-- ══════════ TAB 6B: REPO SCOUT ══════════ -->
-  <section id="panel-scout" class="panel">
+  <!-- ══════════ DESTINATION 3: LAB ══════════ -->
+  <section id="panel-lab" class="panel">
+    <div class="card lab-hero">
+      <div class="lab-hero-top">
+        <div style="min-width:0;">
+          <div class="kicker">RESEARCH FUNNEL · FROM RAW LEAD TO VERIFIED CHAMPION</div>
+          <p>Scout an idea, find where the gains are hiding, test it on idle GPUs, then stack the survivors.</p>
+        </div>
+        <button class="btn ignite" type="button" onclick="copyFrom('wild-prompt-pre','Copied Wild Research Prompt for your AI agent')">Copy 1-Click Wild Research Prompt</button>
+      </div>
+      <div class="stage-bar" id="lab-subs" role="tablist" aria-label="Research funnel stages">
+        <button class="stage active" type="button" role="tab" data-sub="leads" onclick="setLabSub('leads')"><span class="stage-n">1</span><span class="stage-t">Scout Leads</span><span class="cnt" id="cnt-scout"></span></button>
+        <button class="stage" type="button" role="tab" data-sub="gaps" onclick="setLabSub('gaps')"><span class="stage-n">2</span><span class="stage-t">Research Gaps</span><span class="cnt" id="cnt-frontier"></span></button>
+        <button class="stage" type="button" role="tab" data-sub="queue" onclick="setLabSub('queue')"><span class="stage-n">3</span><span class="stage-t">Test Queue</span><span class="cnt" id="cnt-queue"></span></button>
+        <button class="stage" type="button" role="tab" data-sub="combine" onclick="setLabSub('combine')"><span class="stage-n">4</span><span class="stage-t">Stack &amp; Zombie Lab</span><span class="cnt" id="cnt-zombie"></span></button>
+      </div>
+    </div>
+
+    <div class="filters" id="lab-settings" hidden>
+      <div class="filter-group">
+        <label for="z-url">Your Local Server URL</label>
+        <input id="z-url" value="http://127.0.0.1:8890/v1" oninput="updateZombieCmd()" />
+      </div>
+      <div class="filter-group">
+        <label for="z-dom">Task</label>
+        <select id="z-dom" onchange="updateZombieCmd()"></select>
+      </div>
+      <div class="filter-group">
+        <label for="z-gh">Your GitHub Handle</label>
+        <input id="z-gh" value="yourhandle" autocomplete="off" spellcheck="false" oninput="setGhHandle(this.value, this)" />
+      </div>
+    </div>
+
+    <div class="subview active" id="lab-leads">
     <div class="card" style="margin-bottom:14px;padding:14px 16px;border-color:rgba(25,230,160,0.28);background:radial-gradient(620px 220px at 92% 0%,rgba(56,189,248,0.06),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div>
@@ -1391,10 +1557,9 @@
       </table>
     </div>
     <div style="margin-top:10px;font-size:12px;color:var(--text-mute);" id="scout-count"></div>
-  </section>
+    </div>
 
-  <!-- ══════════ TAB 6C: WILD FRONTIER ══════════ -->
-  <section id="panel-frontier" class="panel">
+    <div class="subview" id="lab-gaps">
     <div class="card" style="margin-bottom:14px;padding:15px 17px;border-color:rgba(255,146,43,0.34);background:radial-gradient(640px 220px at 90% 0%,rgba(56,189,248,0.07),transparent 70%),linear-gradient(180deg,var(--card-hi),var(--card-lo));">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
         <div>
@@ -1462,6 +1627,14 @@
     </div>
 
     <div class="sec-head">
+      <h2>Untested Gaps &amp; Missing Coverage</h2>
+      <span class="hint">Tasks with no Champion yet, single-model-family results needing transfer tests, or strategies missing speed timing</span>
+    </div>
+    <div class="frontier-grid" id="frontier-cold"></div>
+    </div>
+
+    <div class="subview" id="lab-queue">
+    <div class="sec-head" style="margin-top:0;">
       <h2>Idle-GPU Research Missions (What to Test Next)</h2>
       <span class="hint">Ranked by value per GPU-minute · safe structured tasks · pauses instantly the moment a real request arrives</span>
     </div>
@@ -1480,14 +1653,103 @@
     </div>
 
     <div class="sec-head">
-      <h2>Untested Gaps &amp; Missing Coverage</h2>
-      <span class="hint">Tasks with no Champion yet, single-model-family results needing transfer tests, or strategies missing speed timing</span>
+      <h2>Open Bounties &amp; Donate GPU Time <span class="tag flame" id="bounty-count-badge" style="margin-left:8px;">0 OPEN</span></h2>
+      <span class="hint">nothing gets lost · newly discovered synergies are automatically queued to challenge current Champions</span>
     </div>
-    <div class="frontier-grid" id="frontier-cold"></div>
+    <div class="card" style="margin-bottom:16px;border-color:rgba(25,230,160,0.28);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+        <p style="margin:0;max-width:760px;">
+          Winning strategies can often stack together for bigger gains — and sometimes two ideas that <strong>failed on their own</strong>
+          fix each other's blind spots when combined (a <strong>Zombie Synergy</strong>). Every untested stack, reproduction, and Kill+Kill pair
+          is queued below. Run <code>localdyno lab crunch</code> manually, or add <code>--auto-crunch</code> to <code>localdyno serve</code>
+          so idle GPU time tests items in the background and pauses instantly whenever you send a real request.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn mint" id="btn-live-crunch" type="button" onclick="runLiveCrunch(this)">Crunch 1 Bounty Live</button>
+          <button class="btn" type="button" onclick="copyFrom('overnight-cmd','Copied overnight --hours 8 crunch command')">Copy Overnight <code>--hours 8</code></button>
+          <button class="btn ignite" type="button" onclick="copyFrom('stack-cmd','Copied multi-strategy stack-sweep command')">Copy Stack-Sweep (2..8×)</button>
+          <button class="btn" type="button" onclick="copyFrom('autocrunch-cmd','Copied idle --auto-crunch command')">Copy Idle <code>--auto-crunch</code></button>
+        </div>
+      </div>
+      <div class="three-col" style="margin-bottom:10px;">
+        <div>
+          <div class="section-lbl">Overnight / All-Day Donation (resumable · skips finished bounties)</div>
+          <pre class="cmd" id="overnight-cmd"></pre>
+        </div>
+        <div>
+          <div class="section-lbl">Auto-Test During Idle GPU Time (pauses instantly on live traffic)</div>
+          <pre class="cmd" id="autocrunch-cmd"></pre>
+        </div>
+        <div>
+          <div class="section-lbl">Stack Winning Strategies Together (up to 2..8× deep)</div>
+          <pre class="cmd" id="stack-cmd"></pre>
+        </div>
+      </div>
+      <div id="crunch-live-out" style="margin-bottom:10px;"></div>
+      <div class="table-wrap" style="max-height:310px;overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>Test Type</th>
+              <th>What Needs Testing &amp; Why</th>
+              <th>Strategies</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bounties-body"></tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+
+    <div class="subview" id="lab-combine">
+    <div class="two-col">
+      <div class="card">
+        <h3>Test Combos &amp; Reproduce Winners on Your Model</h3>
+        <p>
+          Point <code>localdyno lab</code> at any OpenAI-compatible local server to test Champions on your model or
+          recombine previously <strong>KILLED</strong> ideas. It runs a quick 12-question screen first to drop duds fast
+          and automatically skips known bad pairings.
+        </p>
+        <pre class="cmd" id="zombie-cmd"></pre>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn gold" type="button" onclick="copyFrom('zombie-cmd','Copied zombie-sweep command')">Copy Kill+Kill Hunt</button>
+          <button class="btn" type="button" onclick="copyFrom('repro-cmd','Copied reproduce command')">Copy Reproduce Champions</button>
+        </div>
+        <pre class="cmd" id="repro-cmd"></pre>
+      </div>
+
+      <div class="card">
+        <h3>Known Bad Pairings (Do Not Stack)</h3>
+        <p>
+          Not every good idea stacks cleanly. Whenever two strategies interfere with each other in testing,
+          LocalDyno records the clash in <code>conflicts_with</code> so both the proxy and Auto-Lab keep them apart.
+        </p>
+        <div id="collisions-list" class="scrollbox"></div>
+      </div>
+    </div>
+
+    <div class="sec-head"><h2>Zombie Synergies &amp; Failed Ideas Ready to Recombine</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Strategy</th>
+            <th>Role</th>
+            <th>Combined From</th>
+            <th>Paired Result</th>
+            <th>How It Works</th>
+          </tr>
+        </thead>
+        <tbody id="zombie-body"></tbody>
+      </table>
+    </div>
+    </div>
   </section>
 
-  <!-- ══════════ TAB 7: CONNECT AI / SUBMIT ══════════ -->
-  <section id="panel-submit" class="panel">
+  <!-- ══════════ DESTINATION 4: CONTRIBUTE ══════════ -->
+  <section id="panel-contribute" class="panel">
     <div class="card flywheel">
       <div class="fstage">
         <div class="fn">1</div>
@@ -1601,6 +1863,7 @@ localdyno --json missions --profile balanced
 localdyno --json frontier --wild-prompt
 localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --submitter-github &lt;handle&gt;
 localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --submitter-github &lt;handle&gt;
+localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --hours 8 --submitter-github &lt;handle&gt;
 localdyno --json submit --dir local_runs/crunch --check-only
 localdyno --json submit --dir local_runs/crunch --open-pr</pre>
         <div class="section-lbl" style="margin-top:11px;">Machine-Readable Specs &amp; Agent Files</div>
@@ -1642,7 +1905,7 @@ dag: { output: final, nodes: [ ... ] }"></textarea>
       <div id="upload-result" style="margin-top:13px;"></div>
     </div>
 
-    <div class="sec-head"><h2>Automatic Proxy Updates (Zero-Downtime Sync)</h2></div>
+    <div class="sec-head"><h2>Automatic Proxy Updates (Hot-Sync)</h2></div>
     <div class="card">
       <p>
         Point your running <code>localdyno serve</code> proxy at the public hub and it automatically pulls newly verified
@@ -1665,9 +1928,35 @@ dag: { output: final, nodes: [ ... ] }"></textarea>
       <pre class="cmd" id="sync-cmd"></pre>
       <div style="margin-top:11px;display:flex;gap:9px;flex-wrap:wrap;">
         <button class="btn mint" id="btn-submit-sync" type="button" onclick="syncProxyChampions(this)">Sync Champions Now</button>
-        <button class="btn" type="button" onclick="switchTab('rig')">Go to Your Rig &amp; Proxy</button>
+        <button class="btn" type="button" onclick="switchTab('setup')">Go to My Setup</button>
       </div>
       <div id="sync-result" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="sec-head" id="contributors-anchor">
+      <h2>Contributors <span class="tag" id="cnt-contributors" style="margin-left:6px;">0</span></h2>
+      <span class="hint">visible credit for every verified win, reproduction, and honest kill</span>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <h3>Community Credit for Wins, Reproductions &amp; Honest Kills</h3>
+      <p style="margin:0;">
+        Every verified contribution earns visible credit: <strong>Active Champions (+100)</strong>,
+        <strong>Zombie-Synergy Discoveries (+60)</strong>, <strong>Verified Wins (+40)</strong>,
+        <strong>Independent Reproductions (+35)</strong>, and <strong>Honest Kills (+25)</strong> that save everyone
+        weeks of chasing dead ends.
+      </p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th><th>Contributor</th><th>Champions</th><th>Verified Wins</th>
+            <th>Zombie Synergies</th><th>Reproductions</th><th>Honest Kills</th>
+            <th>Strategies</th><th>Paired Items</th><th>Credit</th>
+          </tr>
+        </thead>
+        <tbody id="contributors-body"></tbody>
+      </table>
     </div>
   </section>
 </div>
@@ -1687,7 +1976,17 @@ let STACK = null;               // live ComposedStack from /dyno/stack, or synth
 let LIVE = false;               // true only when /dyno/rig answered
 let API = '';                   // working prefix for /dyno/* ('' => relative 'dyno/..', '/' => absolute)
 let MODE = localStorage.getItem('localdyno_mode') || 'plain';
-let ACTIVE_TAB = 'rig';
+let ACTIVE_TAB = 'setup';       // setup | leaderboard | lab | contribute
+let LB_SUB = 'strategies';      // strategies | models | charts | slots | coverage | archive
+let LAB_SUB = 'leads';          // leads | gaps | queue | combine
+let CHART_VIEW = 'forest';      // forest | curves | stack (Leaderboard > Charts)
+let F_OUTCOME = 'all';
+let MORE_FILTERS = false;
+let LAUNCH_TAB = 'agent';
+let DON_MODE = 'quick';
+let DON_DURATION = '8';
+let LIVE_PROFILE = null;        // goal profile slug the connected proxy was launched with
+let GH_HANDLE = localStorage.getItem('localdyno_gh') || 'yourhandle';
 let SIM_KEY = localStorage.getItem('localdyno_sim') || 'dual_6000_594b';
 let evTimer = null;
 let EV_SEEN = new Set();
@@ -1807,6 +2106,15 @@ const PROFILE_SUBS = {
   'coding-agent': 'Dev Loops',
   'low-vram': 'Tight VRAM'
 };
+const PROFILE_PLAIN = {
+  balanced: 'Best all-around boost without making answers much slower or costlier.',
+  'max-iq': 'Highest accuracy on hard math and science, even when it takes more tokens and time.',
+  'fast-agent': 'Keeps agents and tool calls snappy: only boosts proven to stay fast.',
+  'coding-agent': 'Tuned for coding loops: sandbox-verified code wins and tool checks first.',
+  'low-vram': 'For tight VRAM: quant recipes and free single-pass wins first.'
+};
+function byId(id) { return document.getElementById(id); }
+function setText(id, txt) { const e = byId(id); if (e) e.textContent = txt; }
 function domLabel(d) { return DOMAIN_LABELS[d] || pretty(d); }
 function layerLabel(l) { return LAYER_LABELS[l] || MODEL_CLASS_LABELS[l] || pretty(l); }
 function modelClassLabel(m) { return MODEL_CLASS_LABELS[m] || pretty(m); }
@@ -1840,11 +2148,16 @@ function copyFrom(id, label) {
 function copyQuickServe() { copyText(serveCommand(), 'Copied `localdyno serve`'); }
 
 function setMode(m) {
-  MODE = m;
-  localStorage.setItem('localdyno_mode', m);
-  document.getElementById('mode-plain').classList.toggle('active', m === 'plain');
-  document.getElementById('mode-eng').classList.toggle('active', m === 'eng');
+  MODE = m === 'eng' ? 'eng' : 'plain';
+  localStorage.setItem('localdyno_mode', MODE);
+  document.body.classList.toggle('mode-plain', MODE === 'plain');
+  byId('mode-plain').classList.toggle('active', MODE === 'plain');
+  byId('mode-eng').classList.toggle('active', MODE === 'eng');
+  // progressive disclosure: deep-dive sections start closed in Plain, open in Engineer
+  document.querySelectorAll('details.fold[data-auto]').forEach(d => { d.open = MODE === 'eng'; });
+  applyMoreFilters();
   if (HUB) {
+    renderProfileBar();
     renderLeaderboard(); renderSlots(); renderFrontier(); renderZombieLab(); renderRig();
     if (STACK && !STACK.live) STACK = buildStaticStack();
     if (STACK) renderStack();
@@ -1852,11 +2165,106 @@ function setMode(m) {
 }
 function summaryOf(s) { return MODE === 'plain' ? s.plain_summary : s.engineer_summary; }
 
-function switchTab(name) {
+/* 4 destinations; every pre-redesign tab name still resolves (old links, in-page calls) */
+const TABS = ['setup', 'leaderboard', 'lab', 'contribute'];
+const TAB_ALIASES = {
+  rig: ['setup'],
+  slots: ['leaderboard', 'slots'],
+  legacy: ['leaderboard', 'archive'],
+  frontier: ['lab', 'gaps'],
+  zombie: ['lab', 'combine'],
+  scout: ['lab', 'leads'],
+  contributors: ['contribute', 'contributors'],
+  submit: ['contribute']
+};
+const LB_SUBS = ['strategies', 'models', 'charts', 'slots', 'coverage', 'archive'];
+const LAB_SUBS = ['leads', 'gaps', 'queue', 'combine'];
+
+function switchTab(name, sub) {
+  const alias = TAB_ALIASES[name];
+  if (alias) { sub = sub || alias[1]; name = alias[0]; }
+  if (TABS.indexOf(name) < 0) { name = 'setup'; sub = undefined; }
+  const changedTab = ACTIVE_TAB !== name;
   ACTIVE_TAB = name;
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  closeCtxPop();
+  document.querySelectorAll('.topnav .tab').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
-  if (name === 'rig') { startPoll(); } else { stopPoll(); }
+  if (name === 'leaderboard' && sub) setLbSub(sub, true);
+  if (name === 'lab' && sub) setLabSub(sub, true);
+  if (name === 'contribute' && sub === 'contributors') {
+    const a = byId('contributors-anchor');
+    if (a && a.scrollIntoView) a.scrollIntoView({ block: 'start' });
+  } else if (changedTab) {
+    window.scrollTo(0, 0);
+  }
+  if (name === 'setup') { startPoll(); } else { stopPoll(); }
+  syncHash();
+}
+
+function subToggle(barId, panelId, prefix, sub) {
+  document.querySelectorAll('#' + barId + ' [data-sub]').forEach(b => {
+    const on = b.dataset.sub === sub;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('#' + panelId + ' > .subview').forEach(v => v.classList.toggle('active', v.id === prefix + sub));
+}
+function setLbSub(sub, quiet) {
+  if (LB_SUBS.indexOf(sub) < 0) sub = 'strategies';
+  LB_SUB = sub;
+  hideTip();
+  subToggle('lb-subs', 'panel-leaderboard', 'lb-', sub);
+  const view = { strategies: 'pareto', models: 'models', charts: CHART_VIEW, coverage: 'transfer' }[sub];
+  if (view) { DECK_VIEW = view; renderDeck(); }
+  if (!quiet) syncHash();
+}
+function setLabSub(sub, quiet) {
+  if (LAB_SUBS.indexOf(sub) < 0) sub = 'leads';
+  LAB_SUB = sub;
+  subToggle('lab-subs', 'panel-lab', 'lab-', sub);
+  const settings = byId('lab-settings');
+  if (settings) settings.hidden = !(sub === 'queue' || sub === 'combine');
+  if (!quiet) syncHash();
+}
+
+/* shareable deep links: #leaderboard/charts, #lab/queue, and legacy #slots / #zombie / #rig … */
+function syncHash() {
+  const sub = ACTIVE_TAB === 'leaderboard' ? LB_SUB : (ACTIVE_TAB === 'lab' ? LAB_SUB : '');
+  const isDefault = sub === 'strategies' || sub === 'leads';
+  const want = '#' + ACTIVE_TAB + (sub && !isDefault ? '/' + sub : '');
+  if (want === '#setup' && !location.hash) return;
+  if (location.hash === want) return;
+  try { history.replaceState(null, '', want); } catch (e) { /* sandboxed frame: keep going without a deep link */ }
+}
+function applyHash() {
+  let raw = location.hash.replace(/^#\/?/, '');
+  try { raw = decodeURIComponent(raw); } catch (e) { raw = ''; }
+  const parts = raw.split('/');
+  switchTab(parts[0] || 'setup', parts[1] || undefined);
+}
+
+function openConnectAI() {
+  switchTab('contribute');
+  switchAgentTab('prompt');
+  const card = byId('agent-connect-card');
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: 'start' });
+}
+
+/* GitHub handle is typed once and reused by every generated command */
+function setGhHandle(v, src) {
+  const clean = String(v || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 39);
+  GH_HANDLE = clean || 'yourhandle';
+  localStorage.setItem('localdyno_gh', GH_HANDLE);
+  ['don-gh', 'z-gh'].forEach(id => {
+    const e = byId(id);
+    if (e && (e !== src || e.value !== clean)) e.value = (e === src) ? clean : GH_HANDLE;
+  });
+  renderDonate();
+  updateZombieCmd();
 }
 
 /* ═══════════════════ transport ═══════════════════ */
@@ -2011,32 +2419,75 @@ window.addEventListener('resize', () => ldCloseAll(null));
 /* ═══════════════════ KPI + facets ═══════════════════ */
 function renderKpis() {
   const m = HUB.meta || {};
-  document.getElementById('cnt-strategies').textContent = fmtInt(m.total_strategies);
-  document.getElementById('cnt-slots').textContent = fmtInt(m.total_slots);
-  document.getElementById('cnt-zombie').textContent = fmtInt(m.zombie_synergies);
-  document.getElementById('cnt-contributors').textContent = (HUB.contributors || []).length;
-  document.getElementById('cnt-legacy').textContent = fmtInt(m.legacy_catalog_count);
-  const scEl = document.getElementById('cnt-scout');
-  if (scEl) scEl.textContent = fmtInt((HUB.scout_intake || []).length);
-  document.getElementById('meta-stamp').textContent =
+  const bounties = (HUB.bounties || []).length;
+  setText('cnt-strategies', fmtInt(m.total_strategies));
+  setText('cnt-slots', fmtInt(m.total_slots));
+  setText('cnt-zombie', fmtInt(m.zombie_synergies));
+  setText('cnt-contributors', String((HUB.contributors || []).length));
+  setText('cnt-legacy', fmtInt(m.legacy_catalog_count));
+  setText('cnt-scout', fmtInt((HUB.scout_intake || []).length));
+  setText('cnt-queue', fmtInt(bounties));
+  setText('cnt-lab', bounties ? fmtInt(bounties) + ' open' : '');
+  setText('meta-stamp',
     fmtInt(m.total_strategies) + ' strategies · ' + fmtInt(m.total_receipts) +
-    ' verified receipts · ' + fmtInt(m.total_paired_items) + ' A/B test items';
+    ' verified receipts · ' + fmtInt(m.total_paired_items) + ' A/B items');
+  renderProof();
+  renderOutcomePills();
+}
 
-  document.getElementById('kpi-grid').innerHTML = [
-    kpi('mint', 'Active Champions', m.active_champions, 'top winner per category (' + fmtInt(m.total_slots) + ' slots)'),
-    kpi('mint', 'Verified Wins', m.verified_wins, fmtInt(m.proxy_executable_strategies) + ' run live inside proxy'),
-    kpi('crimson', 'Honest Kills', m.honest_kills, 'tested & proven not to help'),
-    kpi('gold', 'Zombie Synergies', m.zombie_synergies, '2 failed ideas that win together'),
-    kpi('cyan', 'Domain Splits', m.domain_splits, 'helps one task, hurts another'),
-    kpi('flame', 'A/B Test Items', m.total_paired_items, fmtInt(m.total_receipts) + ' receipts · ' + fmtInt(m.legacy_catalog_count) + ' archived')
-  ].join('');
+/* My Setup proof line — every number straight from hub.meta, so it can never drift */
+function renderProof() {
+  const host = byId('setup-proof');
+  if (!host || !HUB) return;
+  const m = HUB.meta || {};
+  const seg = (key, n, label, cls) =>
+    '<button type="button" class="proof-seg" onclick="openLeaderboardOutcome(\'' + key + '\')" title="Open these in the Leaderboard">' +
+    '<strong class="num' + (cls ? ' ' + cls : '') + '">' + fmtInt(n) + '</strong> ' + esc(label) + '</button>';
+  host.innerHTML = [
+    seg('all', m.total_strategies, 'verified strategies', ''),
+    seg('all', m.total_receipts, 'A/B receipts', ''),
+    seg('champion', m.active_champions, 'Champions', 'c-mint'),
+    seg('verified_win', m.verified_wins, 'wins', 'c-mint'),
+    seg('kills', m.honest_kills, 'honest kills', 'c-crimson')
+  ].join('<span class="proof-dot">·</span>') +
+    '<button type="button" class="proof-go" onclick="switchTab(\'leaderboard\')">Browse Leaderboard →</button>';
 }
-function kpi(cls, label, val, sub) {
-  return '<div class="kpi ' + cls + '">' +
-    '<div class="lbl">' + esc(label) + '</div>' +
-    '<div class="val">' + fmtInt(val) + '</div>' +
-    '<div class="sub">' + esc(sub) + '</div></div>';
+
+/* outcome pills replace the old KPI boxes: each count uses the exact predicate its filter applies */
+const OUTCOMES = [
+  ['all', 'All', '', () => true],
+  ['champion', 'Champions', 'c-mint', s => !!s.is_champion],
+  ['verified_win', 'Verified Wins', 'c-mint', s => s.verdict === 'verified_win'],
+  ['kills', 'Honest Kills', 'c-crimson', s => ['honest_kill', 'control_rejected', 'saturated'].indexOf(s.verdict) >= 0],
+  ['zombie', 'Zombie Synergies', 'c-gold', s => !!s.is_zombie_synergy],
+  ['domain_split', 'Domain Splits', 'c-cyan', s => s.verdict === 'domain_split']
+];
+function outcomeTest() { return (OUTCOMES.find(o => o[0] === F_OUTCOME) || OUTCOMES[0])[3]; }
+function renderOutcomePills() {
+  const host = byId('outcome-pills');
+  if (!host || !HUB) return;
+  const S = HUB.strategies || [];
+  host.innerHTML = OUTCOMES.map(o =>
+    '<button type="button" class="outcome-pill' + (o[0] === F_OUTCOME ? ' active' : '') + '" aria-pressed="' + (o[0] === F_OUTCOME) + '" onclick="setOutcome(\'' + o[0] + '\')">' +
+      '<span>' + esc(o[1]) + '</span><span class="num n ' + o[2] + '">' + fmtInt(S.filter(o[3]).length) + '</span></button>').join('');
 }
+function setOutcome(k) { F_OUTCOME = k; renderOutcomePills(); renderLeaderboard(); }
+function openLeaderboardOutcome(k) {
+  F_OUTCOME = k;
+  renderOutcomePills();
+  renderLeaderboard();
+  switchTab('leaderboard', 'strategies');
+}
+function applyMoreFilters() {
+  const box = byId('more-filters'), btn = byId('more-filters-btn');
+  if (!box || !btn) return;
+  const open = MODE === 'eng' || MORE_FILTERS;
+  box.hidden = !open;
+  btn.textContent = open ? 'Fewer filters ▾' : 'More filters ▸';
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  btn.parentElement.hidden = MODE === 'eng';   // Engineer mode always shows every filter
+}
+function toggleMoreFilters() { MORE_FILTERS = !MORE_FILTERS; applyMoreFilters(); }
 
 function fillSelect(id, values, labeler) {
   const sel = document.getElementById(id);
@@ -2067,7 +2518,7 @@ function buildFacets() {
     '<option value="' + esc(d) + '">' + esc(domLabel(d)) + '</option>').join('');
   upgradeSelect(zdom);
 
-  // f-verdict / f-sort are static markup — upgrade them too, zero native popups anywhere
+  // f-sort / f-proxy are static markup — upgrade them too, zero native popups anywhere
   upgradeSelects(document);
 }
 function allDomains() {
@@ -2132,6 +2583,13 @@ const SIM_PROFILES = {
   }
 };
 
+/* [one-click chip label, sticky context-pill label] per hardware preset */
+const SIM_SHORT = {
+  dual_6000_594b: ['2× PRO 6000 · 594B', '2× PRO 6000'],
+  dgx_spark_35b: ['DGX Spark · 35B', 'DGX Spark'],
+  dual_rig_hetero: ['Dual-Rig 594B+35B', 'Dual-Rig'],
+  rtx4090_dense: ['RTX 4090 · 14–32B', 'RTX 4090']
+};
 function simProfile() { return SIM_PROFILES[SIM_KEY] || SIM_PROFILES.dual_6000_594b; }
 
 /* champion selection mirrors proxy O(1) slot lookup, from hub.json only */
@@ -2152,6 +2610,32 @@ function pickStrategiesFor(domain, modelClass, tier) {
   };
   cands.sort((a, b) => rank(a) - rank(b) || num(b.best_acc) - num(a.best_acc) || num(b.best_delta_pp) - num(a.best_delta_pp));
   return cands;
+}
+/* Goal-aware auto pick, mirroring the proxy's `resolve_strategy_for_profile`: only wins that pass the
+   active Goal Profile's token/time caps are eligible (candidates never include Honest Kills), and
+   when none is eligible the task stays on the raw model rather than breaking the goal's budget. */
+function profilePick(domain, cls, tier, cands) {
+  const pb = activeProfileBoard();
+  if (!pb) {
+    const first = cands[0] || null;
+    return { chosen: first, reason: matchReasonFor(first, cls, tier) };
+  }
+  // reason strings match the live proxy's rig snapshot (`profile_<slug>_champion`, `passthrough_*`)
+  const slugKey = String(pb.slug).replace(/-/g, '_');
+  const won = 'profile_' + slugKey + '_champion';
+  const eligible = new Set(pb.ranked_strategy_ids || []);
+  const ok = cands.filter(s => eligible.has(s.id));
+  const exact = ok.find(s => s.is_champion && s.slot.model_class === cls);
+  if (exact) return { chosen: exact, reason: won };
+  const board = (pb.domain_champions || {})[domain];
+  const boardPick = board ? strategyById(board.strategy_id) : null;
+  if (boardPick && boardPick.executable_in_proxy && boardPick.slot.layer === 'proxy_dag' &&
+      (boardPick.slot.model_class === cls || boardPick.slot.model_class === 'universal')) {
+    return { chosen: boardPick, reason: won };
+  }
+  if (ok.length) return { chosen: ok[0], reason: won };
+  const strict = pb.slug === 'fast-agent' || pb.slug === 'low-vram';
+  return { chosen: null, reason: strict ? 'passthrough_' + slugKey + '_guardrail' : 'passthrough_no_champion' };
 }
 function matchReasonFor(s, modelClass, tier) {
   if (!s) return 'no_champion_passthrough';
@@ -2178,8 +2662,9 @@ function buildSimSnapshot() {
   const pairings = allDomains().map(d => {
     const cands = pickStrategiesFor(d, cls, tier);
     const pinned = SIM_OVERRIDES[d];
-    let chosen = cands[0] || null;
-    let reason = matchReasonFor(chosen, cls, tier);
+    const auto = profilePick(d, cls, tier, cands);
+    let chosen = auto.chosen;
+    let reason = auto.reason;
     if (pinned && pinned !== 'auto') {
       if (pinned === 'passthrough') { chosen = null; reason = 'pinned_passthrough'; }
       else {
@@ -2242,13 +2727,13 @@ function renderConnBadge() {
   t.textContent = LIVE
     ? ('LIVE PROXY' + (RIG && RIG.dual_rig_active ? ' · DUAL-RIG' : ''))
     : 'PUBLIC HUB';
-  document.getElementById('cnt-rig').textContent = LIVE ? 'LIVE' : 'PREVIEW';
   const umh = document.getElementById('up-mode-hint');
   if (umh) {
     umh.textContent = LIVE
       ? 'Connected to local proxy · runs full Rust validation'
       : 'Runs JSON schema, privacy, and paired McNemar checks right in your browser';
   }
+  b.title = LIVE ? 'Live proxy connected · click to re-probe your rig' : 'Browsing the public hub · click to probe for a live local proxy';
   document.getElementById('ev-poll-hint').textContent = LIVE
     ? 'Live feed updating every 3 seconds'
     : 'Shows live requests, routed strategies, and latency once you run localdyno serve';
@@ -2281,44 +2766,60 @@ function renderPipeline() {
   ).join('');
 }
 
-function renderSimControls() {
-  const box = document.getElementById('sim-controls');
+function rigPillLabel() {
+  if (!LIVE) return (SIM_SHORT[SIM_KEY] || SIM_SHORT.dual_6000_594b)[1];
+  const gpus = ((RIG && RIG.hardware) || {}).gpus || [];
+  if (!gpus.length) return 'CPU host';
+  const name = String(gpus[0].name || 'GPU')
+    .replace(/NVIDIA\s+|GeForce\s+|\s+Blackwell|\s*\(.*\)/gi, '')
+    .replace(/^RTX\s+(?=PRO)/i, '').trim() || 'GPU';
+  return (gpus.length > 1 ? gpus.length + '× ' : '') + name;
+}
+function hardwareChipsHtml() {
+  return Object.keys(SIM_PROFILES).map(k =>
+    '<button type="button" class="chip-btn' + (k === SIM_KEY ? ' active' : '') + '" aria-pressed="' + (k === SIM_KEY) + '" ' +
+      'onclick="setSim(\'' + esc(k) + '\')" title="' + esc(SIM_PROFILES[k].label) + '">' + esc(SIM_SHORT[k][0]) + '</button>').join('');
+}
+function liveHardwareHtml() {
+  const hw = (RIG && RIG.hardware) || {};
+  const u = (RIG && RIG.primary) || {};
+  const gpus = hw.gpus || [];
+  const gpuTxt = gpus.length
+    ? (gpus.length > 1 ? gpus.length + '× ' : '') + gpus[0].name
+    : 'No GPU detected · ' + (hw.cpu_cores || '?') + ' CPU cores';
+  const cls = (RIG && RIG.effective_model_class) || 'unknown';
+  return '<div class="kv"><span class="k">GPUs</span><span class="v">' + esc(gpuTxt) + '</span></div>' +
+    '<div class="kv"><span class="k">VRAM</span><span class="v" style="color:var(--mint);">' + Number(num(hw.total_vram_gb)).toFixed(0) + ' GB</span></div>' +
+    '<div class="kv"><span class="k">Engine</span><span class="v">' + esc(u.engine_guess || '—') + '</span></div>' +
+    '<div class="kv"><span class="k">Active model</span><span class="v">' + esc(u.active_model || '—') + '</span></div>' +
+    '<div class="kv"><span class="k">Matched size</span><span class="v">' + esc(MODE === 'eng' ? cls : modelClassLabel(cls)) + '</span></div>';
+}
+function renderSetupHardware() {
+  const box = byId('setup-hw');
+  const badge = byId('hw-badge');
+  if (!box) return;
   if (LIVE) {
-    box.innerHTML =
-      '<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;">' +
-        '<div><h3 style="margin:0 0 4px;">Live Local Proxy Connected</h3>' +
-        '<p style="margin:0;">Task overrides and live tests below run straight against your local proxy. ' +
-        'Compute budget: <code>' + esc(tierLabel(RIG.default_tier)) + '</code> · detected via <code>' + esc((RIG.hardware || {}).detection_source) + '</code>.</p></div>' +
-        '<button class="btn mint" type="button" onclick="refreshRig()">Re-scan Rig</button>' +
-      '</div>';
+    if (badge) badge.innerHTML = '<span class="tag champion">✓ Live Detected</span>';
+    box.innerHTML = liveHardwareHtml() +
+      '<div class="step-foot"><button class="btn mint" type="button" onclick="refreshRig()">Re-scan</button>' +
+      '<span class="hint">detected via <code>' + esc((RIG.hardware || {}).detection_source || 'n/a') + '</code> · budget <code>' + esc(tierLabel(RIG.default_tier)) + '</code></span></div>';
     return;
   }
-  const opts = Object.keys(SIM_PROFILES).map(k =>
-    '<option value="' + esc(k) + '"' + (k === SIM_KEY ? ' selected' : '') + '>' + esc(SIM_PROFILES[k].label) + '</option>').join('');
+  const p = simProfile();
+  if (badge) badge.innerHTML = '<span class="tag split">Preview</span>';
   box.innerHTML =
-    '<div class="card" style="margin-bottom:14px;">' +
-      '<div class="notice"><strong>Interactive Rig Preview.</strong> You are browsing the public web hub — pick any hardware preset below to see which verified Champions LocalDyno pairs automatically. Run <code>localdyno serve</code> on your own machine to connect your live GPUs, live overrides, and real request traces.</div>' +
-      '<h3>Preview Your Local Hardware</h3>' +
-      '<div class="filters" style="margin:0 0 4px;padding:11px;">' +
-        '<div class="filter-group"><label for="sim-sel">Hardware Preset</label>' +
-          '<select id="sim-sel" onchange="setSim(this.value)">' + opts + '</select></div>' +
-        '<div class="filter-group"><label>Matched Model Size</label>' +
-          '<input readonly value="' + esc(modelClassLabel(simProfile().effective_model_class)) + '" /></div>' +
-        '<div class="filter-group"><label>Default Compute Budget</label>' +
-          '<input readonly value="' + esc(tierLabel(simProfile().tier)) + '" /></div>' +
-      '</div>' +
-      '<div class="section-lbl" style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<span>Copy-paste launch command for this rig</span>' +
-        '<button class="btn sm ignite" type="button" onclick="copyFrom(\'sim-cmd\',\'Copied serve command\')">Copy</button>' +
-      '</div>' +
-      '<pre class="cmd" id="sim-cmd">' + esc(serveCommand()) + '</pre>' +
-    '</div>';
-  upgradeSelects(box);
+    '<div class="pill-row">' + hardwareChipsHtml() + '</div>' +
+    '<div class="hw-sum"><strong>' + esc(p.label) + '</strong>' +
+      '<span class="num">' + esc(MODE === 'eng' ? p.effective_model_class : modelClassLabel(p.effective_model_class)) + ' · ' +
+      esc(MODE === 'eng' ? p.tier : tierLabel(p.tier)) + '</span></div>' +
+    '<p class="step-note">Pick the closest match. Run <code>localdyno serve</code> on your own machine and this step detects your real GPUs and model automatically.</p>';
 }
 function setSim(k) {
+  if (!SIM_PROFILES[k]) return;
   SIM_KEY = k;
   localStorage.setItem('localdyno_sim', k);
   SIM_OVERRIDES = {};
+  if (LIVE) { renderCtx(); return; }   // presets only drive the public-hub preview
   RIG = buildSimSnapshot();
   renderRig();
   loadStack();
@@ -2381,7 +2882,7 @@ function reasonTag(reason) {
   const r = String(reason || '');
   let cls = 'tag';
   if (r.indexOf('pinned') === 0) cls = 'tag flame';
-  else if (r.indexOf('exact') === 0 || r.indexOf('model_class') === 0) cls = 'tag champion';
+  else if (r.indexOf('exact') === 0 || r.indexOf('model_class') === 0 || r.indexOf('profile_') === 0) cls = 'tag champion';
   else if (r.indexOf('universal') === 0) cls = 'tag win';
   else if (r.indexOf('passthrough') >= 0 || r.indexOf('no_champion') >= 0) cls = 'tag kill';
   return '<span class="' + cls + '">' + esc(r.replace(/_/g, ' ')) + '</span>';
@@ -2391,7 +2892,7 @@ function renderPairings() {
   const body = document.getElementById('pairings-body');
   const pairings = (RIG && RIG.pairings) || [];
   if (!pairings.length) {
-    body.innerHTML = '<tr><td colspan="7" class="empty-state">No domain pairings available.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="empty-state">No task pairings available.</td></tr>';
     return;
   }
   body.innerHTML = pairings.map((p, i) => {
@@ -2411,21 +2912,22 @@ function renderPairings() {
     const stratCell = p.active_strategy_id
       ? '<div class="strat-title" style="font-size:13px;">' + esc(p.active_strategy_title) + '</div>' +
         '<div class="badge-row" style="margin-top:4px;">' + reasonTag(p.match_reason) +
-        '<span class="num" style="font-size:10.5px;color:var(--text-mute);align-self:center;">' + esc(p.active_strategy_id) + '</span></div>'
-      : '<div class="neu">passthrough — no verified champion for this task yet</div>' +
+        '<span class="num eng-only" style="font-size:10.5px;color:var(--text-mute);align-self:center;">' + esc(p.active_strategy_id) + '</span></div>'
+      : '<div class="neu">Raw model — no verified Champion fits this task and goal yet</div>' +
         '<div class="badge-row" style="margin-top:4px;">' + reasonTag(p.match_reason) + '</div>';
     return '<tr>' +
       '<td><div style="font-weight:700;">' + esc(p.domain_label || domLabel(p.domain)) + '</div>' +
-        '<div class="num" style="font-size:11px;color:var(--text-mute);">' + esc(p.domain) + '</div></td>' +
+        '<div class="num eng-only" style="font-size:11px;color:var(--text-mute);">' + esc(p.domain) + '</div></td>' +
       '<td>' + stratCell + '</td>' +
-      '<td class="num nowrap">' +
-        '<div style="font-weight:700;">' + fmtPct2(p.expected_acc) + '</div>' +
-        '<div style="font-size:11px;">' + fmtDelta(p.expected_delta_pp) + '</div>' +
-        '<div style="font-size:11px;color:var(--text-mute);">' + fmtTok(p.expected_tok_ratio) + ' tok</div></td>' +
+      '<td class="num nowrap">' + (p.active_strategy_id
+        ? '<div style="font-weight:700;font-size:13.5px;">' + fmtDelta(p.expected_delta_pp) + '</div>' +
+          '<div style="font-size:11px;color:var(--text-dim);">' + fmtPct2(p.expected_acc) + ' expected</div>' +
+          '<div style="font-size:11px;color:var(--text-mute);">' + fmtTok(p.expected_tok_ratio) + ' tokens</div>'
+        : '<span class="neu">—</span>') + '</td>' +
       '<td>' + verified + '</td>' +
       '<td><select class="pick" style="max-width:195px;" onchange="onOverride(' + i + ', this.value)">' + opts + '</select></td>' +
       '<td class="nowrap"><button class="btn sm ignite" type="button" onclick="fireTest(' + i + ', this)">' + (LIVE ? 'Run Live Test' : 'Copy curl Test') + '</button>' +
-        (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" onclick="openDrawer(\'' + esc(p.active_strategy_id) + '\')">Inspect Steps</button></div>' : '') +
+        (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" onclick="openDrawer(\'' + esc(p.active_strategy_id) + '\')">Inspect</button></div>' : '') +
       '</td>' +
     '</tr>';
   }).join('');
@@ -2574,18 +3076,195 @@ async function loadEvents(verbose) {
 function startPoll() {
   stopPoll();
   if (!LIVE) return;
-  evTimer = setInterval(() => { if (ACTIVE_TAB === 'rig') loadEvents(false); }, 3000);
+  evTimer = setInterval(() => { if (ACTIVE_TAB === 'setup') loadEvents(false); }, 3000);
 }
 function stopPoll() { if (evTimer) { clearInterval(evTimer); evTimer = null; } }
 
+/* In live mode the running proxy's `--profile` is the truth for the pairings it reports. */
+function adoptLiveProfile() {
+  if (!LIVE || !RIG || !RIG.active_profile || !HUB) { if (!LIVE) LIVE_PROFILE = null; return false; }
+  const board = (HUB.profile_boards || []).find(b => b.profile === RIG.active_profile || b.slug === RIG.active_profile);
+  if (!board || board.slug === LIVE_PROFILE) return false;
+  LIVE_PROFILE = board.slug;
+  const changed = ACTIVE_PROFILE !== board.slug;
+  ACTIVE_PROFILE = board.slug;
+  return changed;
+}
+
+function upstreamUrl() { return (RIG && RIG.primary && RIG.primary.base_url) || 'http://127.0.0.1:8890/v1'; }
+function proxyBaseUrl() {
+  return (LIVE && /^https?:$/.test(location.protocol)) ? location.origin + '/v1' : 'http://127.0.0.1:8080/v1';
+}
+function goalCapsText(pb) {
+  const caps = [];
+  const x = v => String(+Number(v).toFixed(2)) + '×';
+  if (pb.max_tok_ratio) caps.push('max ' + x(pb.max_tok_ratio) + ' tokens');
+  if (pb.max_wall_ratio) caps.push('max ' + x(pb.max_wall_ratio) + ' time');
+  if (pb.requires_wall_timing_for_proxy) caps.push('timed receipts only');
+  if (!caps.length) caps.push('accuracy first · no token cap');
+  return caps.join(' · ');
+}
+function rigSummaryLine() {
+  const hw = (RIG && RIG.hardware) || {};
+  const u = (RIG && RIG.primary) || {};
+  const gpus = hw.gpus || [];
+  const gpuTxt = gpus.length
+    ? gpus.length + '× ' + gpus[0].name + ' (' + Number(num(hw.total_vram_gb)).toFixed(0) + ' GB VRAM total)'
+    : 'CPU host (' + (hw.cpu_cores || '?') + ' cores)';
+  return gpuTxt + ' · engine ' + (u.engine_guess || 'OpenAI-compatible') + ' · model ' + (u.active_model || 'unknown') +
+    ' (' + ((RIG && RIG.effective_model_class) || 'unknown') + ')';
+}
+function agentSetupPrompt() {
+  const pb = activeProfileBoard();
+  const slug = (pb && pb.slug) || ACTIVE_PROFILE || 'balanced';
+  const up = upstreamUrl();
+  const routed = ((RIG && RIG.pairings) || []).filter(p => p.active_strategy_id)
+    .map(p => '   - ' + p.domain + ' -> ' + p.active_strategy_id);
+  return [
+    'Set up LocalDyno in front of my local LLM and verify it works.',
+    '',
+    'My hardware: ' + rigSummaryLine() + (LIVE ? '' : ' [preview preset: confirm against my real rig first]'),
+    'My goal: --profile ' + slug + (pb ? ' (' + pb.label + ' · ' + goalCapsText(pb) + ')' : ''),
+    'My model server: ' + up,
+    '',
+    '1) Connect to the LocalDyno MCP server (`localdyno mcp --registry .`), or read `skills/localdyno/SKILL.md` and `docs/llms.txt`.',
+    '2) Detect my GPUs, model, and cross-checked 5-layer stack with `localdyno_rig_and_stack` (or `localdyno --json tune --upstream ' + up + ' --profile ' + slug + '`). Tell me if it differs from the hardware above.',
+    '3) Start the proxy: `' + serveCommand() + '`',
+    '4) Point my OpenAI-compatible clients at http://127.0.0.1:8080/v1 and send one test request per task. Expected routing:'
+  ].concat(routed.length ? routed : ['   - (no verified Champion fits this goal yet: requests pass through to the raw model)'])
+   .concat(['5) Report the matched strategy, tokens, and latency for each test. Never route a task to an Honest Kill.'])
+   .join('\n');
+}
+function setLaunchTab(t) { LAUNCH_TAB = t === 'cli' ? 'cli' : 'agent'; renderLaunch(); }
+function renderLaunch() {
+  ['agent', 'cli'].forEach(k => {
+    const on = k === LAUNCH_TAB;
+    const b = byId('ltab-' + k), pane = byId('lpane-' + k);
+    if (b) { b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+    if (pane) pane.classList.toggle('active', on);
+  });
+  if (!RIG) return;
+  const pb = activeProfileBoard();
+  setText('launch-agent-prompt', agentSetupPrompt());
+  setText('launch-cli-cmd', serveCommand());
+  setText('launch-hint', 'tailored to ' + rigPillLabel() + ' · --profile ' + ((pb && pb.slug) || ACTIVE_PROFILE));
+  const extra = byId('launch-cli-extra');
+  if (extra) {
+    const base = proxyBaseUrl();
+    extra.innerHTML = LIVE
+      ? '<div class="cmd-row"><span class="section-lbl">Your proxy is live · paste this base URL into any OpenAI-compatible client</span>' +
+        '<button class="btn sm mint" type="button" data-copy="' + esc(base) + '" data-copy-label="Copied proxy base URL">Copy URL</button></div>' +
+        '<pre class="cmd">' + esc(base) + '</pre>'
+      : '<p class="step-note">Then point any OpenAI-compatible client (Claude Code, Cursor, curl) at <code>' + esc(base) + '</code>.</p>';
+  }
+  const note = byId('profile-live-note');
+  if (note) {
+    const want = activeProfileBoard();
+    note.innerHTML = (LIVE && LIVE_PROFILE && want && want.slug !== LIVE_PROFILE)
+      ? '<div class="notice">Your running proxy was started with <code>--profile ' + esc(LIVE_PROFILE) + '</code>, so the table shows that stack. ' +
+        'Restart it with the command below to switch to <strong>' + esc(want.label.split(' (')[0]) + '</strong>.</div>'
+      : '';
+  }
+}
+
+/* Step 4 — donate spare GPU time: quick spotlight, resumable overnight run, or always-on idle */
+function overnightCrunchCmd(endpoint) {
+  const budget = DON_DURATION === 'empty' ? '--until-empty' : '--hours ' + DON_DURATION;
+  return 'localdyno lab crunch --endpoint ' + endpoint + ' ' + budget + ' --submitter-github ' + GH_HANDLE;
+}
+function setDonMode(m) { DON_MODE = ['quick', 'overnight', 'idle'].indexOf(m) >= 0 ? m : 'quick'; renderDonate(); }
+function setDonDuration(d) { DON_DURATION = ['8', '24', 'empty'].indexOf(d) >= 0 ? d : '8'; renderDonate(); }
+function renderDonate() {
+  document.querySelectorAll('#don-seg [data-don]').forEach(b => {
+    const on = b.dataset.don === DON_MODE;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  ['quick', 'overnight', 'idle'].forEach(k => {
+    const pane = byId('don-' + k);
+    if (pane) pane.classList.toggle('active', k === DON_MODE);
+  });
+  document.querySelectorAll('#don-durations [data-dur]').forEach(b => {
+    const on = b.dataset.dur === DON_DURATION;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const ep = upstreamUrl();
+  setText('don-quick-cmd', 'localdyno lab crunch --endpoint ' + ep + ' --max-jobs 1 --submitter-github ' + GH_HANDLE);
+  setText('don-overnight-cmd', overnightCrunchCmd(ep));
+  setText('don-idle-cmd', serveCommand().replace(' --bind', ' --auto-crunch --crunch-idle-secs 60 --crunch-github ' + GH_HANDLE + ' --bind'));
+}
+
+/* sticky [Rig · Goal ▾] context pill + popover: change hardware or goal from any tab, scroll untouched */
+function renderCtx() {
+  const pb = activeProfileBoard();
+  setText('ctx-rig', rigPillLabel());
+  setText('ctx-goal', pb ? pb.label.split(' (')[0] : 'Balanced');
+  const pill = byId('ctx-pill');
+  if (pill) pill.classList.toggle('live', LIVE);
+  const pop = byId('ctx-pop');
+  if (pop && pop.classList.contains('open')) renderCtxPop();
+}
+function renderCtxPop() {
+  const pop = byId('ctx-pop');
+  if (!pop) return;
+  const pb = activeProfileBoard();
+  pop.innerHTML =
+    '<div class="ctx-sec"><div class="ctx-h"><span>Your Hardware</span>' +
+      (LIVE ? '<span class="tag champion">✓ Live Detected</span>' : '<span class="tag split">Preview</span>') + '</div>' +
+      (LIVE
+        ? liveHardwareHtml() + '<div class="step-foot"><button class="btn sm mint" type="button" onclick="refreshRig()">Re-scan</button></div>'
+        : '<div class="pill-row">' + hardwareChipsHtml() + '</div>') +
+    '</div>' +
+    '<div class="ctx-sec"><div class="ctx-h"><span>Your Goal</span></div>' +
+      (pb ? '<div class="pill-row">' + goalPillsHtml() + '</div>' + goalBlurbHtml(pb) : '<div class="neu">Goal profiles load with the hub data.</div>') +
+    '</div>' +
+    '<div class="ctx-foot"><button class="btn sm" type="button" onclick="switchTab(\'setup\')">Open My Setup</button></div>';
+}
+function toggleCtxPop(ev) {
+  if (ev) ev.stopPropagation();
+  const pop = byId('ctx-pop'), pill = byId('ctx-pill');
+  if (!pop) return;
+  if (pop.classList.contains('open')) { closeCtxPop(); return; }
+  ldCloseAll(null);
+  renderCtxPop();
+  pop.classList.add('open');
+  if (pill) pill.setAttribute('aria-expanded', 'true');
+}
+function closeCtxPop() {
+  const pop = byId('ctx-pop'), pill = byId('ctx-pill');
+  if (pop) pop.classList.remove('open');
+  if (pill) pill.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => {
+  // popover buttons re-render themselves, so test the path captured at dispatch, not the live DOM
+  const wrap = byId('ctx-wrap');
+  const path = e.composedPath ? e.composedPath() : [];
+  if (wrap && path.indexOf(wrap) < 0) closeCtxPop();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtxPop(); });
+
+/* live proxy: traffic feed sits right under the steps; public hub: tucked into its fold */
+function placeFeed() {
+  const block = byId('feed-block'), fold = byId('fold-feed');
+  const slot = byId(LIVE ? 'feed-live-slot' : 'feed-fold-slot');
+  if (block && slot && block.parentElement !== slot) slot.appendChild(block);
+  if (fold) fold.hidden = LIVE;
+}
+
 function renderRig() {
   if (!RIG) RIG = buildSimSnapshot();
+  if (adoptLiveProfile()) { renderProfileBar(); renderLeaderboard(); renderFrontier(); }
   renderConnBadge();
   renderPipeline();
-  renderSimControls();
+  renderSetupHardware();
   renderVerify20();
   renderRigCards();
   renderPairings();
+  renderLaunch();
+  renderDonate();
+  renderCtx();
+  placeFeed();
 }
 
 async function refreshRig() {
@@ -2643,7 +3322,8 @@ function getFilteredStrategies() {
   const model = document.getElementById('f-model').value;
   const dom = document.getElementById('f-domain').value;
   const tier = document.getElementById('f-tier').value;
-  const verd = document.getElementById('f-verdict').value;
+  const keep = outcomeTest();
+  const proxyOnly = (byId('f-proxy') || {}).value === 'proxy';
   const sortBy = document.getElementById('f-sort').value;
   const q = document.getElementById('f-search').value.trim().toLowerCase();
 
@@ -2652,12 +3332,8 @@ function getFilteredStrategies() {
     if (model !== 'all' && s.slot.model_class !== model) return false;
     if (dom !== 'all' && s.slot.task_domain !== dom) return false;
     if (tier !== 'all' && s.slot.compute_tier !== tier) return false;
-    if (verd === 'champion' && !s.is_champion) return false;
-    if (verd === 'verified_win' && s.verdict !== 'verified_win') return false;
-    if (verd === 'domain_split' && s.verdict !== 'domain_split') return false;
-    if (verd === 'kills' && ['honest_kill', 'control_rejected', 'saturated'].indexOf(s.verdict) < 0) return false;
-    if (verd === 'zombie' && !s.is_zombie_synergy) return false;
-    if (verd === 'proxy' && !s.executable_in_proxy) return false;
+    if (!keep(s)) return false;
+    if (proxyOnly && !s.executable_in_proxy) return false;
     if (q) {
       const hay = [s.id, s.title, s.plain_summary, s.engineer_summary, (s.tags || []).join(' '),
         s.slot_id, (s.authors || []).map(a => a.github + ' ' + a.name).join(' '),
@@ -2939,7 +3615,7 @@ function renderLeaderboard() {
   renderDeck(list);
   const body = document.getElementById('leaderboard-body');
   if (!list.length) {
-    body.innerHTML = '<tr><td colspan="6" class="empty-state">No strategies match the selected 4-axis filters.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="empty-state">No strategies match these filters.</td></tr>';
     return;
   }
   const pb = activeProfileBoard();
@@ -2987,14 +3663,13 @@ function renderLeaderboard() {
       '<td style="font-size:11.5px;"><div class="num">' + authors + '</div>' +
         '<div style="font-size:10.8px;color:var(--text-mute);margin-top:4px;">' + fmtInt(s.receipt_count) +
         ' receipt' + (num(s.receipt_count) === 1 ? '' : 's') + ' · v' + esc(s.version) + '</div>' +
-        '<div class="num" style="font-size:10.5px;color:var(--text-mute);">' + esc(String(s.sha256 || '').slice(0, 10)) + '</div></td>' +
+        '<div class="num eng-only" style="font-size:10.5px;color:var(--text-mute);">' + esc(String(s.sha256 || '').slice(0, 10)) + '</div></td>' +
     '</tr>';
   }).join('');
 }
 
 /* ═══════════════════ slots ═══════════════════ */
 function renderSlots() {
-  renderTransferMaps();
   document.getElementById('slots-body').innerHTML = (HUB.slots || []).map(sl => {
     const champ = sl.champion_id ? strategyById(sl.champion_id) : null;
     const click = sl.champion_id ? ' class="clickable" onclick="openDrawer(\'' + esc(sl.champion_id) + '\')"' : '';
@@ -3028,7 +3703,12 @@ function renderSlots() {
 function updateZombieCmd() {
   const url = document.getElementById('z-url').value.trim() || 'http://127.0.0.1:8890/v1';
   const dom = document.getElementById('z-dom').value || 'science_mcq';
-  const gh = document.getElementById('z-gh').value.trim() || 'yourhandle';
+  const gh = GH_HANDLE;
+  setText('overnight-cmd',
+    'localdyno lab crunch \\\n' +
+    '  --endpoint ' + url + ' \\\n' +
+    '  --hours 8 \\\n' +
+    '  --submitter-github ' + gh);
   document.getElementById('zombie-cmd').textContent =
     'localdyno lab zombie-sweep \\\n' +
     '  --endpoint ' + url + ' \\\n' +
@@ -3061,8 +3741,7 @@ async function runLiveCrunch(btn) {
   const out = document.getElementById('crunch-live-out');
   if (!LIVE) {
     const url = ((document.getElementById('z-url') || {}).value || 'http://127.0.0.1:8890/v1').trim();
-    const gh = ((document.getElementById('z-gh') || {}).value || 'yourhandle').trim();
-    const cmd = 'localdyno lab crunch --endpoint ' + url + ' --max-jobs 1 --submitter-github ' + gh;
+    const cmd = 'localdyno lab crunch --endpoint ' + url + ' --max-jobs 1 --submitter-github ' + GH_HANDLE;
     copyText(cmd, 'Copied `localdyno lab crunch` command');
     if (out) {
       out.innerHTML = '<div class="notice"><strong>Copied CLI command.</strong> Paste this into your terminal (or start <code>localdyno serve</code> locally to run bounties with 1 click):<pre class="cmd" style="margin-top:8px;">' + esc(cmd) + '</pre></div>';
@@ -3073,8 +3752,7 @@ async function runLiveCrunch(btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Crunching 1 Bounty…'; }
   try {
     const dom = (document.getElementById('z-dom') || {}).value || '';
-    const gh = ((document.getElementById('z-gh') || {}).value || 'community').trim();
-    const rep = await apiPost('dyno/crunch', { domain: dom || null, max_jobs: 1, submitter_github: gh });
+    const rep = await apiPost('dyno/crunch', { domain: dom || null, max_jobs: 1, submitter_github: GH_HANDLE === 'yourhandle' ? 'community' : GH_HANDLE });
     if (out) out.innerHTML = crunchReportHtml(rep);
     showToast('Crunched ' + fmtInt(rep.jobs_attempted) + ' bounty job(s)');
   } catch (e) {
@@ -3106,7 +3784,7 @@ function renderBounties() {
       '<td class="num nowrap"><strong style="color:var(--flame-2);">P' + fmtInt(b.priority) + '</strong>' +
         '<div style="font-size:10.5px;color:var(--text-mute);">' + esc(domLabel(b.domain)) + '</div></td>' +
       '<td class="nowrap">' + kindTag(b.kind) +
-        '<div class="num" style="font-size:10.3px;color:var(--text-mute);margin-top:3px;">' + esc(b.mcp_tool) + '</div></td>' +
+        '<div class="num eng-only" style="font-size:10.3px;color:var(--text-mute);margin-top:3px;">' + esc(b.mcp_tool) + '</div></td>' +
       '<td><div style="font-weight:700;font-family:var(--display);font-size:12.8px;">' + esc(b.title) + '</div>' +
         '<div style="font-size:11.8px;color:var(--text-dim);margin-top:2px;max-width:52ch;">' + esc(b.rationale) + '</div></td>' +
       '<td class="num">' + (b.strategies || []).map(s => '<span class="domain-pill">' + esc(s) + '</span>').join('') + '</td>' +
@@ -4201,6 +4879,9 @@ let QC_ARCHIVE = false;
 let STACK_SEL = '';
 
 function setDeckView(v) {
+  // chart switcher inside Leaderboard › Charts (the other deck views each own a sub-view)
+  if (['forest', 'curves', 'stack'].indexOf(v) < 0) v = 'forest';
+  CHART_VIEW = v;
   DECK_VIEW = v;
   hideTip();
   document.querySelectorAll('.deck-pill').forEach(b => {
@@ -4208,7 +4889,10 @@ function setDeckView(v) {
     b.classList.toggle('active', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
-  document.querySelectorAll('.dyno-view').forEach(p => p.classList.toggle('active', p.id === 'dv-' + v));
+  ['forest', 'curves', 'stack'].forEach(k => {
+    const pane = document.getElementById('dv-' + k);
+    if (pane) pane.classList.toggle('active', k === v);
+  });
   renderDeck();
 }
 function renderDeck(list) {
@@ -4582,14 +5266,11 @@ function transferMapHtml(list, ns, heading) {
 }
 
 function renderTransferMaps() {
-  if (!HUB) return;
-  const slotsEl = document.getElementById('tm-slots');
-  if (slotsEl) { slotsEl.innerHTML = transferMapHtml(null, 'tms', true); upgradeSelects(slotsEl); }
-  if (DECK_VIEW === 'transfer') {
-    const el = document.getElementById('dv-transfer');
-    el.innerHTML = transferMapHtml(DECK_LIST, 'tmd', false);
-    upgradeSelects(el);
-  }
+  // single canonical Model Coverage Map (Leaderboard › Model Coverage), rendered when that view is open
+  const el = document.getElementById('dv-transfer');
+  if (!HUB || !el || LB_SUB !== 'coverage') return;
+  el.innerHTML = transferMapHtml(null, 'tmd', true);
+  upgradeSelects(el);
 }
 
 /* ───── shared inline-SVG helpers (no libraries) ───── */
@@ -5211,7 +5892,7 @@ function stackSvg(L) {
       const ya = sy(s.acc);
       const refLevel = s.own ? s.own.acc : (ref ? ref.acc : null);
       bars += '<g' + act + '><rect x="' + xl.toFixed(1) + '" y="' + ya.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, floor - ya).toFixed(1) +
-        '" rx="5" fill="' + col + '" fill-opacity="0.13" stroke="' + col + '" stroke-opacity="0.55"/>';
+        '" rx="5" fill="#ffffff" fill-opacity="0.04" stroke="' + col + '" stroke-opacity="0.65"/>';
       if (refLevel !== null) {
         const yr = sy(refLevel);
         const up = s.acc >= refLevel;
@@ -5399,7 +6080,7 @@ function renderVerify20() {
   if (!e) {
     box.innerHTML = '<div class="card v20"><div class="agent-badge">WHAT CAN I VERIFY IN 20 MINUTES?</div>' +
       '<p style="margin:0;">No quick 20-minute test matches <code>' + esc(modelClassLabel(cls)) + '</code> with timed receipts yet. ' +
-      'Browse the full queue in the <a href="#" onclick="switchTab(\'zombie\');return false;">Stack &amp; Zombie Lab</a>.</p></div>';
+      'Browse the full queue in <a href="#lab/queue" onclick="switchTab(\'lab\',\'queue\');return false;">Lab › Test Queue</a>.</p></div>';
     return;
   }
   const b = e.b;
@@ -5476,8 +6157,7 @@ async function runV20Crunch(btn) {
   btn.disabled = true;
   btn.textContent = 'Crunching…';
   try {
-    const gh = ((document.getElementById('z-gh') || {}).value || 'community').trim();
-    const rep = await apiPost('dyno/crunch', { bounty_id: V20.b.id, domain: V20.b.domain, max_jobs: 1, submitter_github: gh });
+    const rep = await apiPost('dyno/crunch', { bounty_id: V20.b.id, domain: V20.b.domain, max_jobs: 1, submitter_github: GH_HANDLE === 'yourhandle' ? 'community' : GH_HANDLE });
     if (out) out.innerHTML = crunchReportHtml(rep);
     showToast('Crunched ' + fmtInt(rep.jobs_attempted) + ' bounty job(s)');
   } catch (e) {
@@ -5682,7 +6362,7 @@ function toggleShareCard() {
 }
 
 /* ═══════════════════ v0.3 Goal Profiles, Paired Dumbbells, Model Dyno Sheet & Wild Frontier ═══════════════════ */
-let ACTIVE_PROFILE = 'balanced';
+let ACTIVE_PROFILE = localStorage.getItem('localdyno_profile') || 'balanced';
 let ACTIVE_MODEL_SHEET = '';
 let SHOW_SHEET_KILLS = true;
 
@@ -5693,9 +6373,15 @@ function activeProfileBoard() {
 
 function setProfile(slug) {
   ACTIVE_PROFILE = slug;
+  localStorage.setItem('localdyno_profile', slug);
+  if (!HUB) return;
+  // the goal re-picks every task's Champion, so the preview stack, launch command, and pill all follow
+  if (!LIVE) RIG = buildSimSnapshot();
   renderProfileBar();
   renderLeaderboard();
   renderFrontier();
+  renderRig();
+  if (!LIVE) loadStack();
 }
 
 function renderDumbbellSvg(baseAcc, candAcc, deltaPp, underpowered, wide) {
@@ -5720,34 +6406,30 @@ function renderDumbbellSvg(baseAcc, candAcc, deltaPp, underpowered, wide) {
   '</svg>';
 }
 
-function renderProfileBar() {
-  const host = document.getElementById('profile-bar');
-  if (!host || !HUB || !HUB.profile_boards || !HUB.profile_boards.length) return;
-  const pb = activeProfileBoard();
-  const pills = HUB.profile_boards.map(b => {
-    const active = b.slug === ACTIVE_PROFILE ? ' active' : '';
+function goalPillsHtml() {
+  return ((HUB && HUB.profile_boards) || []).map(b => {
+    const on = b.slug === ACTIVE_PROFILE;
     const sub = PROFILE_SUBS[b.slug] || (b.is_core_ranking ? 'Core' : 'Preset');
-    return '<button type="button" class="prof-pill' + active + '" onclick="setProfile(\'' + esc(b.slug) + '\')" title="' + esc(b.tagline || '') + '">' +
+    return '<button type="button" class="prof-pill' + (on ? ' active' : '') + '" aria-pressed="' + on + '" onclick="setProfile(\'' + esc(b.slug) + '\')" title="' + esc(b.tagline || '') + '">' +
       '<span>' + esc(b.label.split(' (')[0]) + '</span><span class="pbadge">' + esc(sub) + '</span></button>';
   }).join('');
-  const caps = [];
-  if (pb.max_tok_ratio) caps.push('max ' + Number(pb.max_tok_ratio).toFixed(2) + '× tokens');
-  if (pb.max_wall_ratio) caps.push('max ' + Number(pb.max_wall_ratio).toFixed(2) + '× time');
-  if (pb.requires_wall_timing_for_proxy) caps.push('timed receipts only');
-  if (!caps.length) caps.push('accuracy first · no token cap');
-  const untimedNote = (pb.unranked_missing_timing_ids || []).length
-    ? ' · <span style="color:var(--gold);" title="Strategies without wall-clock timing are hidden from strict speed profiles until timed">' + pb.unranked_missing_timing_ids.length + ' untimed</span>'
-    : '';
-  const cmd = 'localdyno serve --upstream http://127.0.0.1:8890/v1 --profile ' + pb.slug;
-  host.innerHTML =
-    '<div class="profile-top">' +
-      '<div class="profile-left"><span class="profile-kicker">Optimize For</span>' + pills + '</div>' +
-      '<div class="profile-meta">' +
-        '<span class="num">' + esc(caps.join(' · ')) + ' · ' + Object.keys(pb.domain_champions || {}).length + ' winning tasks' + untimedNote + '</span>' +
-        '<button class="btn sm" type="button" data-copy="' + esc(cmd) + '" data-copy-label="Copied `' + esc(cmd) + '`">Copy <code>--profile ' + esc(pb.slug) + '</code></button>' +
-      '</div>' +
-    '</div>' +
-    (pb.tagline ? '<div class="profile-tagline"><strong>' + esc(pb.label) + ':</strong> ' + esc(pb.tagline) + '</div>' : '');
+}
+function goalBlurbHtml(pb) {
+  const tagline = MODE === 'plain' ? (PROFILE_PLAIN[pb.slug] || pb.tagline || '') : (pb.tagline || '');
+  const untimed = (pb.unranked_missing_timing_ids || []).length;
+  return '<div class="goal-tag">' + esc(tagline) + '</div>' +
+    '<div class="goal-caps num">' + esc(goalCapsText(pb)) + ' · ' + Object.keys(pb.domain_champions || {}).length + ' tasks with a verified winner' +
+      (untimed ? ' · <span class="c-gold" title="Strategies without wall-clock timing are skipped by strict speed goals until timed">' + untimed + ' untimed</span>' : '') +
+    '</div>';
+}
+/* Step 2 goal picker (the old global ribbon); the sticky pill + popover reuse the same pills */
+function renderProfileBar() {
+  if (!HUB || !HUB.profile_boards || !HUB.profile_boards.length) return;
+  if (!HUB.profile_boards.some(b => b.slug === ACTIVE_PROFILE)) ACTIVE_PROFILE = HUB.profile_boards[0].slug;
+  const pb = activeProfileBoard();
+  const host = byId('setup-goal');
+  if (host) host.innerHTML = '<div class="pill-row">' + goalPillsHtml() + '</div>' + goalBlurbHtml(pb);
+  renderCtx();
 }
 
 function setModelSheet(m) { ACTIVE_MODEL_SHEET = m; renderModelsView(); }
@@ -5960,12 +6642,18 @@ function renderFrontier() {
 /* ═══════════════════ boot ═══════════════════ */
 async function boot() {
   setMode(MODE);
+  ['don-gh', 'z-gh'].forEach(id => { const e = byId(id); if (e) e.value = GH_HANDLE; });
+  renderDonate();
+  window.addEventListener('hashchange', applyHash);
   try {
     const r = await fetch('data/hub.json', { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     HUB = await r.json();
   } catch (err) {
     document.getElementById('meta-stamp').textContent = 'data/hub.json unavailable';
+    setText('setup-proof', 'Verified results unavailable: data/hub.json could not be loaded (' + err.message +
+      '). Serve this folder over HTTP (python -m http.server -d docs 8099) or run localdyno serve.');
+    applyHash();
     document.getElementById('rig-cards').innerHTML =
       '<div class="card"><div class="empty-state">Could not fetch <code>data/hub.json</code> (' + esc(err.message) +
       '). Serve over HTTP: <code>python -m http.server -d docs 8099</code> — or run <code>localdyno serve</code>.</div></div>';
@@ -6003,7 +6691,7 @@ async function boot() {
   updateSyncCmd();
   wireDropZone('dz-strategy', 'up-strategy', 'dz-strategy-name');
   wireDropZone('dz-receipt', 'up-receipt', 'dz-receipt-name');
-  switchTab(LIVE ? 'rig' : 'leaderboard');
+  applyHash();                  // My Setup is the front door in BOTH public-hub and live-proxy mode
   loadEvents(false);
 }
 boot();

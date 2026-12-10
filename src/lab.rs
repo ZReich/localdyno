@@ -6,7 +6,7 @@ use crate::evals::{
 use crate::openai::{ChatCompletionRequest, UpstreamClient, UpstreamEndpoint};
 use crate::registry::LoadedRegistry;
 use crate::schema::{
-    BenchmarkMeta, BountyKind, CallParams, ComputeTier, ContributorRef, ContributorRole,
+    BenchmarkMeta, BountyItem, BountyKind, CallParams, ComputeTier, ContributorRef, ContributorRole,
     ControlRequirements, DagNode, DagOp, DagSpec, ExtractorKind, ExtractorSpec, JudgeTrigger,
     Layer, ModelClass, PairedItem, Receipt, RunFingerprint, SlotKey, StackMode, StrategyManifest,
     TaskDomain, UpstreamSlot, Verdict, VerificationLevel, ZombieLineage, RECEIPT_SCHEMA_VERSION,
@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
 pub const DEFAULT_LAB_MAX_TOKENS: u32 = 8192;
@@ -173,6 +174,153 @@ pub struct CrunchReport {
     pub out_dir: PathBuf,
     pub batch_submit_command: String,
     pub outcomes: Vec<CrunchedBountyOutcome>,
+    /// Wall-clock seconds this crunch run took.
+    #[serde(default)]
+    pub elapsed_secs: u64,
+    /// Bounties skipped because the resume ledger already records them for this model.
+    #[serde(default)]
+    pub skipped_completed: usize,
+    /// "completed_limit" | "time_budget_reached" | "queue_empty" | "cancelled_for_live_traffic"
+    #[serde(default)]
+    pub stopped_reason: String,
+}
+
+pub const CRUNCH_LEDGER_SCHEMA_VERSION: &str = "localdyno-crunch-ledger-v1";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CrunchLedgerEntry {
+    pub bounty_id: String,
+    pub model_id: String,
+    pub status: String,
+    pub completed_at: String,
+}
+
+/// Resume ledger for `lab crunch` / `serve --auto-crunch`: which bounties already finished on
+/// which model, so an interrupted or repeated run never re-tests the same pair.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CrunchLedger {
+    pub schema_version: String,
+    #[serde(default)]
+    pub entries: Vec<CrunchLedgerEntry>,
+}
+
+impl Default for CrunchLedger {
+    fn default() -> Self {
+        Self {
+            schema_version: CRUNCH_LEDGER_SCHEMA_VERSION.into(),
+            entries: Vec::new(),
+        }
+    }
+}
+
+impl CrunchLedger {
+    pub fn is_completed(&self, bounty_id: &str, model_id: &str) -> bool {
+        self.entries
+            .iter()
+            .any(|e| e.bounty_id == bounty_id && e.model_id == model_id)
+    }
+
+    /// Upserts the `(bounty_id, model_id)` entry with the latest status and timestamp.
+    pub fn record(&mut self, bounty_id: &str, model_id: &str, status: &str) {
+        let completed_at = Utc::now().to_rfc3339();
+        match self
+            .entries
+            .iter_mut()
+            .find(|e| e.bounty_id == bounty_id && e.model_id == model_id)
+        {
+            Some(entry) => {
+                entry.status = status.into();
+                entry.completed_at = completed_at;
+            }
+            None => self.entries.push(CrunchLedgerEntry {
+                bounty_id: bounty_id.into(),
+                model_id: model_id.into(),
+                status: status.into(),
+                completed_at,
+            }),
+        }
+    }
+}
+
+/// The ledger lives one level below `out_dir` because `localdyno submit --dir <out_dir>` audits
+/// every top-level `*.json` there as a receipt.
+pub fn crunch_ledger_path(out_dir: &Path) -> PathBuf {
+    out_dir.join(".crunch_state").join("crunch_ledger.json")
+}
+
+/// A missing, unreadable, or foreign-schema ledger loads as empty (the bounties simply re-run).
+pub fn load_crunch_ledger(out_dir: &Path) -> CrunchLedger {
+    fs::read_to_string(crunch_ledger_path(out_dir))
+        .ok()
+        .and_then(|raw| serde_json::from_str::<CrunchLedger>(&raw).ok())
+        .filter(|l| l.schema_version == CRUNCH_LEDGER_SCHEMA_VERSION)
+        .unwrap_or_default()
+}
+
+/// Writes a sibling `.tmp` then renames it over the ledger; falls back to a plain overwrite when
+/// the rename is refused (e.g. a Windows file lock).
+pub fn save_crunch_ledger(out_dir: &Path, ledger: &CrunchLedger) -> Result<()> {
+    let path = crunch_ledger_path(out_dir);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let body = format!("{}\n", serde_json::to_string_pretty(ledger)?);
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, &body)?;
+    if fs::rename(&tmp, &path).is_err() {
+        fs::write(&path, &body)?;
+        let _ = fs::remove_file(&tmp);
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone)]
+pub struct CrunchOptions {
+    /// Job cap for this run. `0` together with a time budget means "no cap".
+    pub max_jobs: usize,
+    /// Wall-clock budget; the run stops starting new bounties and cancels the in-flight one at this limit.
+    pub max_duration_secs: Option<u64>,
+    /// Ignore `max_jobs` and run through every remaining bounty.
+    pub until_empty: bool,
+    /// Skip bounties the ledger already records for this model.
+    pub resume: bool,
+    /// Fast n<=12 screen: writes no receipts and never touches the ledger.
+    pub quick: bool,
+}
+
+impl Default for CrunchOptions {
+    fn default() -> Self {
+        Self {
+            max_jobs: 3,
+            max_duration_secs: None,
+            until_empty: false,
+            resume: true,
+            quick: false,
+        }
+    }
+}
+
+/// Aborts the time-budget timer task as soon as the crunch run returns, on every exit path.
+struct AbortOnDrop(tokio::task::JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// Bounties the cruncher cannot execute are passed over before any baseline tokens are spent.
+fn bounty_is_runnable(bounty: &BountyItem, registry: &LoadedRegistry) -> bool {
+    match bounty.kind {
+        BountyKind::UntestedStack => bounty.strategies.len() >= 2,
+        BountyKind::NeedsReproduction | BountyKind::UntestedOnModel => bounty
+            .strategies
+            .first()
+            .and_then(|sid| registry.manifests.get(sid))
+            .map(|m| m.dag.is_some())
+            .unwrap_or(false),
+        BountyKind::UntestedZombie => true,
+    }
 }
 
 fn build_client(cfg: &LabConfig) -> Result<Arc<UpstreamClient>> {
@@ -1651,30 +1799,29 @@ pub async fn run_bounty_crunch_targeted(
     max_jobs: usize,
     cancel: Option<CancellationToken>,
 ) -> Result<CrunchReport> {
-    run_bounty_crunch_opts(
-        registry,
-        cfg,
-        domain_filter,
-        bounty_id,
-        None,
+    // Callers of the legacy entry points asked for these jobs explicitly: they always run
+    // (no ledger skip), but still record completions so idle auto-crunch never repeats them.
+    let opts = CrunchOptions {
         max_jobs,
-        false,
-        cancel,
-    )
-    .await
+        resume: false,
+        ..CrunchOptions::default()
+    };
+    run_bounty_crunch_opts(registry, cfg, domain_filter, bounty_id, None, &opts, cancel).await
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Resumable, time-budgeted cruncher behind `lab crunch --hours/--until-empty` and
+/// `serve --auto-crunch`. Progress is persisted to the crunch ledger after every finished bounty.
 pub async fn run_bounty_crunch_opts(
     registry: &LoadedRegistry,
     cfg: &LabConfig,
     domain_filter: Option<&TaskDomain>,
     bounty_id: Option<&str>,
     eval_pack: Option<&Path>,
-    max_jobs: usize,
-    quick_screen: bool,
+    opts: &CrunchOptions,
     cancel: Option<CancellationToken>,
 ) -> Result<CrunchReport> {
+    let started = Instant::now();
+    let quick_screen = opts.quick;
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
     let max_tok = cfg.effective_max_tokens();
@@ -1682,30 +1829,80 @@ pub async fn run_bounty_crunch_opts(
         fs::create_dir_all(&cfg.out_dir)?;
     }
 
-    let queue: Vec<_> = registry
+    let targeted = bounty_id.filter(|s| !s.trim().is_empty());
+    let queue: Vec<BountyItem> = registry
         .hub
         .bounties
         .iter()
-        .filter(|b| {
-            if let Some(bid) = bounty_id.filter(|s| !s.trim().is_empty()) {
-                b.id == bid
-            } else {
-                domain_filter.map(|d| &b.domain == d).unwrap_or(true)
-            }
+        .filter(|b| match targeted {
+            Some(bid) => b.id == bid,
+            None => domain_filter.map(|d| &b.domain == d).unwrap_or(true),
         })
-        .take(max_jobs.max(1))
         .cloned()
         .collect();
+
+    let budget = opts.max_duration_secs.map(Duration::from_secs);
+    let unlimited = opts.until_empty || (budget.is_some() && opts.max_jobs == 0);
+    let job_cap = if unlimited { usize::MAX } else { opts.max_jobs.max(1) };
+
+    // A quick screen is not a receipt, so it neither reads nor writes the ledger. An explicitly
+    // targeted bounty always runs.
+    let use_ledger = !quick_screen;
+    let skip_completed = use_ledger && opts.resume && targeted.is_none();
+    let mut ledger = if use_ledger {
+        load_crunch_ledger(&cfg.out_dir)
+    } else {
+        CrunchLedger::default()
+    };
+
+    // One token for the whole run: cancelled by the caller (live traffic) or by the time budget,
+    // so an in-flight bounty cannot run far past `--hours`.
+    let caller_cancel = cancel;
+    let cancel: Option<CancellationToken> = match (&caller_cancel, budget) {
+        (None, None) => None,
+        (Some(parent), _) => Some(parent.child_token()),
+        (None, Some(_)) => Some(CancellationToken::new()),
+    };
+    let _budget_timer = match (budget, cancel.clone()) {
+        (Some(limit), Some(tok)) => Some(AbortOnDrop(tokio::spawn(async move {
+            tokio::time::sleep(limit).await;
+            tok.cancel();
+        }))),
+        _ => None,
+    };
+    let caller_cancelled = || caller_cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false);
 
     let mut outcomes = Vec::new();
     let mut wins_or_repros = 0usize;
     let mut cached_baselines: BTreeMap<PathBuf, (Vec<EvalItem>, Vec<BaselineItemRun>)> =
         BTreeMap::new();
 
+    let mut jobs_run = 0usize;
+    let mut skipped_completed = 0usize;
+    // Set at each deliberate stop; an interrupted bounty leaves it empty and is resolved below.
+    let mut stopped_reason: Option<&str> = None;
+
     for bounty in queue {
-        if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) {
+        if caller_cancelled() {
+            stopped_reason = Some("cancelled_for_live_traffic");
             break;
         }
+        if budget.map(|limit| started.elapsed() >= limit).unwrap_or(false) {
+            stopped_reason = Some("time_budget_reached");
+            break;
+        }
+        if jobs_run >= job_cap {
+            stopped_reason = Some("completed_limit");
+            break;
+        }
+        if skip_completed && ledger.is_completed(&bounty.id, &model) {
+            skipped_completed += 1;
+            continue;
+        }
+        if !bounty_is_runnable(&bounty, registry) {
+            continue;
+        }
+        let outcomes_before = outcomes.len();
         let pack_path = eval_pack
             .map(PathBuf::from)
             .unwrap_or_else(|| default_pack_path(&registry.root, &bounty.domain));
@@ -2025,7 +2222,30 @@ pub async fn run_bounty_crunch_opts(
                 }
             }
         }
+
+        // The bounty ran to completion: persist it now so Ctrl-C, a reboot, or live-traffic
+        // cancellation never loses it and the next run moves on down the queue.
+        jobs_run += 1;
+        if use_ledger && outcomes.len() > outcomes_before {
+            if let Some(done) = outcomes.last() {
+                ledger.record(&done.bounty_id, &model, &done.status);
+                if let Err(err) = save_crunch_ledger(&cfg.out_dir, &ledger) {
+                    tracing::warn!("could not persist crunch ledger: {err}");
+                }
+            }
+        }
     }
+
+    // No deliberate stop recorded: either a bounty was interrupted mid-run or the queue ran dry.
+    let stopped_reason = stopped_reason.unwrap_or_else(|| {
+        if caller_cancelled() {
+            "cancelled_for_live_traffic"
+        } else if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) {
+            "time_budget_reached"
+        } else {
+            "queue_empty"
+        }
+    });
 
     let report = CrunchReport {
         model_id: model,
@@ -2037,13 +2257,155 @@ pub async fn run_bounty_crunch_opts(
             cfg.out_dir.display()
         ),
         outcomes,
+        elapsed_secs: started.elapsed().as_secs(),
+        skipped_completed,
+        stopped_reason: stopped_reason.into(),
     };
 
-    let manifest_path = cfg.out_dir.join("crunch_batch_manifest.json");
-    let _ = fs::write(
-        &manifest_path,
-        format!("{}\n", serde_json::to_string_pretty(&report)?),
-    );
+    // A `--quick` screen writes nothing: it must not replace the manifest of a real crunch run.
+    if !quick_screen {
+        let manifest_path = cfg.out_dir.join("crunch_batch_manifest.json");
+        let _ = fs::write(
+            &manifest_path,
+            format!("{}\n", serde_json::to_string_pretty(&report)?),
+        );
+    }
 
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mock_server::start_mock_openai_server;
+    use crate::registry::validate_and_load;
+
+    const MOCK_MODEL: &str = "Mock-Local-35B";
+
+    fn registry() -> LoadedRegistry {
+        let (loaded, report) = validate_and_load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+        assert!(report.is_ok(), "{:?}", report.errors);
+        loaded
+    }
+
+    fn crunch_cfg(tag: &str, endpoint: &str, model: &str) -> LabConfig {
+        let out_dir =
+            std::env::temp_dir().join(format!("localdyno_crunch_{tag}_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&out_dir);
+        LabConfig {
+            endpoint: endpoint.into(),
+            model: Some(model.into()),
+            secondary_endpoint: None,
+            secondary_model: None,
+            api_key: None,
+            engine_name: "MockSSE".into(),
+            hardware_chip: "CPU-Test".into(),
+            quant_format: "FP16-Mock".into(),
+            submitter_name: "Test Bot".into(),
+            submitter_github: "localdyno-bot".into(),
+            submitter_x: None,
+            max_tokens: DEFAULT_LAB_MAX_TOKENS,
+            out_dir,
+        }
+    }
+
+    #[tokio::test]
+    async fn crunch_ledger_skips_completed_per_model() {
+        let reg = registry();
+        let science = TaskDomain::ScienceMcq;
+        let science_ids: Vec<String> = reg
+            .hub
+            .bounties
+            .iter()
+            .filter(|b| b.domain == science)
+            .map(|b| b.id.clone())
+            .collect();
+        assert!(science_ids.len() >= 2, "need at least two science bounties");
+        let bounty_1 = science_ids[0].clone();
+
+        let mock = start_mock_openai_server(MOCK_MODEL).await.unwrap();
+        let mut cfg = crunch_cfg("ledger", &format!("http://{mock}/v1"), "model-a");
+
+        // model-a already finished every science bounty; the ledger must round-trip through disk.
+        let mut ledger = CrunchLedger::default();
+        for id in &science_ids {
+            ledger.record(id, "model-a", "reproduced");
+        }
+        save_crunch_ledger(&cfg.out_dir, &ledger).unwrap();
+        assert_eq!(load_crunch_ledger(&cfg.out_dir), ledger);
+        assert!(crunch_ledger_path(&cfg.out_dir).is_file());
+
+        let one_job = CrunchOptions {
+            max_jobs: 1,
+            ..CrunchOptions::default()
+        };
+        let until_empty = CrunchOptions {
+            until_empty: true,
+            ..CrunchOptions::default()
+        };
+
+        let rep_a = run_bounty_crunch_opts(&reg, &cfg, Some(&science), None, None, &until_empty, None)
+            .await
+            .unwrap();
+        assert_eq!(rep_a.jobs_attempted, 0);
+        assert_eq!(rep_a.skipped_completed, science_ids.len());
+        assert_eq!(rep_a.stopped_reason, "queue_empty");
+
+        // The same bounty is still open for a different model.
+        cfg.model = Some(MOCK_MODEL.into());
+        let rep_b = run_bounty_crunch_opts(&reg, &cfg, Some(&science), None, None, &one_job, None)
+            .await
+            .unwrap();
+        assert_eq!(rep_b.skipped_completed, 0);
+        assert_eq!(rep_b.jobs_attempted, 1);
+        assert_eq!(rep_b.outcomes[0].bounty_id, bounty_1);
+        assert_eq!(rep_b.stopped_reason, "completed_limit");
+
+        let on_disk = load_crunch_ledger(&cfg.out_dir);
+        assert!(on_disk.is_completed(&bounty_1, MOCK_MODEL));
+        assert!(on_disk.is_completed(&bounty_1, "model-a"));
+
+        // A second pass on that model moves down the queue instead of repeating bounty_1.
+        let rep_b2 = run_bounty_crunch_opts(&reg, &cfg, Some(&science), None, None, &one_job, None)
+            .await
+            .unwrap();
+        assert_eq!(rep_b2.skipped_completed, 1);
+        assert_eq!(rep_b2.jobs_attempted, 1);
+        assert_ne!(rep_b2.outcomes[0].bounty_id, bounty_1);
+
+        // `resume: false` ignores the ledger and re-runs from the top.
+        let no_resume = CrunchOptions {
+            max_jobs: 1,
+            resume: false,
+            ..CrunchOptions::default()
+        };
+        let rep_b3 = run_bounty_crunch_opts(&reg, &cfg, Some(&science), None, None, &no_resume, None)
+            .await
+            .unwrap();
+        assert_eq!(rep_b3.skipped_completed, 0);
+        assert_eq!(rep_b3.outcomes[0].bounty_id, bounty_1);
+
+        let _ = fs::remove_dir_all(&cfg.out_dir);
+    }
+
+    #[tokio::test]
+    async fn crunch_stops_cleanly_on_zero_time_budget() {
+        let reg = registry();
+        assert!(!reg.hub.bounties.is_empty());
+        // Nothing listens here: a zero budget must return before any upstream call.
+        let cfg = crunch_cfg("zero_budget", "http://127.0.0.1:9/v1", "model-a");
+        let opts = CrunchOptions {
+            max_jobs: 0,
+            max_duration_secs: Some(0),
+            ..CrunchOptions::default()
+        };
+        let rep = run_bounty_crunch_opts(&reg, &cfg, None, None, None, &opts, None)
+            .await
+            .unwrap();
+        assert_eq!(rep.stopped_reason, "time_budget_reached");
+        assert_eq!(rep.jobs_attempted, 0);
+        assert_eq!(rep.skipped_completed, 0);
+        assert!(!crunch_ledger_path(&cfg.out_dir).exists());
+        let _ = fs::remove_dir_all(&cfg.out_dir);
+    }
 }
