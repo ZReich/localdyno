@@ -22,9 +22,9 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 | :--- | :--- | :---: | :---: | :--- |
 | **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `zai-org/GLM-5.3-Flash` | 40 | 2,506 | TensorFold |
 | **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Small-594B` | 25 | 1,629 | TensorFold |
-| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B` | 13 | 1,026 | PyTorch, TensorFold |
+| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B` | 14 | 1,086 | PyTorch, TensorFold |
 
-<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (3 orgs · 3 models · 78 receipts · 5,161 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (3 orgs · 3 models · 79 receipts · 5,221 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy
