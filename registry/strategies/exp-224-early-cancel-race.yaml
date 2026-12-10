@@ -32,21 +32,21 @@ dag:
       fresh_kv: true
       upstream: primary
       system_prompt_id: ortho_forward_v1
-      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 4096 }
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 8192 }
       extract: { kind: boxed }
     - id: b2
       op: chat_call
       fresh_kv: true
       upstream: primary
       system_prompt_id: ortho_backward_elim_v1
-      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
       extract: { kind: boxed }
     - id: b3
       op: chat_call
       fresh_kv: true
       upstream: primary
       system_prompt_id: ortho_forward_v1
-      params: { reasoning_effort: low, temperature: 0.4, max_tokens: 4096 }
+      params: { reasoning_effort: low, temperature: 0.4, max_tokens: 8192 }
       extract: { kind: boxed }
     - id: race
       op: parallel

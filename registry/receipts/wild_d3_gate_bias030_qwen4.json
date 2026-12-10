@@ -1,0 +1,56 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "wild-d3-gate-bias030-qwen4-wb36",
+  "strategy_id": "wild-d3-gate-bias-030",
+  "created_at": "2026-12-10T01:05:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "legacy_summary",
+  "fingerprint": {
+    "engine": "PyTorch",
+    "engine_version": "sm121-bf16-whitebox",
+    "model_id": "Qwen/Qwen4-35B-A3B",
+    "quant_format": "BF16",
+    "hardware_chip": "NVIDIA DGX Spark GB10",
+    "patch_stack": "d3-gate-bias-030",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "wb_thinking_math16_gpqa20",
+    "split": "36_paired_whitebox",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "stock_bf16",
+    "candidate_arm": "d3_gate_bias_+0.30_l8_34"
+  },
+  "negative_controls": [
+    {
+      "name": "math_guard_zero_tradeoff",
+      "passed": true,
+      "detail": "Math16 rose 8/16 -> 9/16 (+1) AND GPQA20 rose 6/20 -> 8/20 (+2), solving WILD-D1's math dip with just 27 scalar floats."
+    },
+    {
+      "name": "d3_plus_gdn_collision_check",
+      "passed": true,
+      "detail": "Wave 10 negative control confirmed stacking D3_+0.30 with WILD-B7 GDN-0.15 drops 17/36 -> 15/36 (confirming conflicts_with)."
+    }
+  ],
+  "items": [],
+  "summary_override": {
+    "n_items": 36,
+    "baseline_correct": 14,
+    "candidate_correct": 17,
+    "n01_improved": 3,
+    "n10_regressed": 0,
+    "avg_baseline_tok": 903.3,
+    "avg_candidate_tok": 909.5,
+    "baseline_trunc_pct": 0.0,
+    "candidate_trunc_pct": 0.0,
+    "tok_s_delta_pct": 0.0
+  },
+  "notes": "Zero-tradeoff white-box win using 27 scalar logit biases (+0.30 on L8..L34 shared_expert_gate) on Qwen4-35B-A3B."
+}

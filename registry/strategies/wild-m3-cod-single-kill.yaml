@@ -1,0 +1,37 @@
+schema_version: localdyno-strategy-v1
+id: wild-m3-cod-single-kill
+version: 1.0.0
+title: "WILD-M3: Single-Shot Telegraphic Chain-of-Draft on GPQA-90 [Honest Kill]"
+plain_summary: >-
+  Forcing ultra-brief telegraphic symbolic notes in a single call cuts tokens
+  but crashes graduate science accuracy by -7.8pp (78.9% -> 71.1%). Telegraphic
+  drafting only works when wrapped inside a multi-frame orthogonal swarm.
+engineer_summary: >-
+  Paired 90/90 GPQA Diamond evaluation on Inkling-2-Small (594B): Single-Low
+  baseline 71/90 (78.9%) vs single-shot symbolic Chain-of-Draft (cod_telegraphic_v1)
+  64/90 (71.1%, -7.8pp). Clean kill proving ultra-compressed single-pass reasoning
+  drops essential intermediate verification steps on hard STEM problems.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+inspired_by:
+  - { title: "Chain of Draft: Thinking Faster by Writing Less", author: "Xu et al.", url: "https://arxiv.org/abs/2502.18600", license: "Academic" }
+tags: [chain_of_draft, compression, honest_kill, myth_busted]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 90
+dag:
+  output: cod
+  nodes:
+    - id: cod
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: cod_telegraphic_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+declared_status: honest_kill

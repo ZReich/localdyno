@@ -34,14 +34,14 @@ dag:
       fresh_kv: true
       upstream: primary
       system_prompt_id: ortho_forward_v1
-      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
       extract: { kind: mcq_letter }
     - id: bwd
       op: chat_call
       fresh_kv: true
       upstream: primary
       system_prompt_id: ortho_backward_elim_v1
-      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
       extract: { kind: mcq_letter }
     - id: fanout
       op: parallel
@@ -54,7 +54,7 @@ dag:
       shuffle_candidates: true
       upstream: primary
       system_prompt_id: blind_arbiter_v1
-      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 4096 }
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 8192 }
       extract: { kind: mcq_letter }
       fallback: fwd
 declared_status: verified_win

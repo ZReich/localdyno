@@ -1,0 +1,38 @@
+schema_version: localdyno-strategy-v1
+id: wild-d3-gate-bias-030
+version: 1.0.0
+title: "WILD-D3: 27-Scalar Mid-Layer Shared-Expert Gate-Bias Un-Throttling (+0.30)"
+plain_summary: >-
+  Adds a tiny +0.30 bias to just 27 scalar gate logits in mid-layer gated MoE
+  blocks (L8..L34), solving WILD-D1's math tradeoff with zero extra FLOPs.
+  Improves both Olympiad math and graduate science simultaneously.
+engineer_summary: >-
+  White-box PyTorch discovery on Qwen4-35B-A3B (Gated Shared-Expert MoE): instead
+  of statically amplifying mlp.shared_expert.down_proj by 1.35x (which boosted
+  GPQA but clipped AIME math by -3), adding +0.30 to L8..L34 shared_expert_gate
+  logits gently opens the sigmoid bottleneck (mean ~0.14 -> ~0.18) with 0.00%
+  extra FLOPs. Paired 36-item thinking benchmark (16 Math + 20 GPQA): Stock 14/36
+  (8M, 6G) -> WILD-D3 17/36 (9M +1, 8G +2, zero domain tradeoff). Stacking with
+  WILD-B7 GDN-0.15 regresses back to 15/36, confirming the WILD-D <-> WILD-B7 collision.
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: general
+  compute_tier: zero_extra_flops
+subsystem: shared_expert_gate
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+conflicts_with: [wild-b7-gdn-decay-shift, wild-d1-mid-shared-gain]
+tags: [whitebox, zero_flops, shared_expert, gated_moe, zero_tradeoff, 27_floats]
+controls:
+  baseline_arm: stock_bf16
+  require_negative_control: true
+  min_paired_items: 36
+  guard_domains: [olympiad_math, science_mcq]
+layer_params:
+  target_module: "mlp.shared_expert_gate"
+  layer_range: [8, 34]
+  logit_bias: 0.30
+  requires_gated_shared_expert: true
+  extra_flops_pct: 0.0
+declared_status: verified_win

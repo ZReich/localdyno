@@ -1,0 +1,60 @@
+schema_version: localdyno-strategy-v1
+id: wild-p1-early-cancel-code-race
+version: 1.0.0
+title: "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race"
+plain_summary: >-
+  Launches 3 low-effort coding solvers using distinct algorithmic paradigms in
+  isolated contexts and verifies each against public unit tests as soon as it
+  finishes, aborting lagging TCP/SSE streams on the first verified pass. Beats
+  Single-High by +12.5pp while running 1.38x faster and using 10% fewer tokens.
+engineer_summary: >-
+  Parallel 3-branch Fresh-KV coding fan-out (ortho_code_alg_a_v1 || ortho_code_alg_b_v1
+  || ortho_code_alg_a_v1@t=0.45) with 1-of-3 public-test early stream cancellation.
+  LiveCodeBench 32/32 (16 Med + 16 Hard) on GLM-5.3-Flash EXL3-4bpw + DFlash2:
+  23/32 (71.9%) @ 26.6s wall & 4,258 tok (47 slow streams aborted over TCP, 28/32
+  early hits) vs Single-High 19/32 (59.4% @ 36.8s, 4,752 tok, +6/-2, +12.5pp),
+  Single-Low 18/32 (56.2%, +7/-2), and std_self_review 21/32 (65.6% @ 28.8s).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+inspired_by:
+  - { title: "DeepConf: Deep Think with Confidence", author: "Meta FAIR", url: "https://arxiv.org/abs/2508.15260", license: "Academic" }
+tags: [coding, early_cancel, sse_abort, orthogonal_frames, fresh_kv, triple_dominance, champion]
+controls:
+  baseline_arm: single_high
+  require_negative_control: false
+  min_paired_items: 32
+  guard_domains: []
+dag:
+  output: code_race
+  nodes:
+    - id: alg_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: alg_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_b_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: alg_c
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.45, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: code_race
+      op: parallel
+      branches: [alg_a, alg_b, alg_c]
+      early_cancel: { min_agree: 1 }
+declared_status: verified_win

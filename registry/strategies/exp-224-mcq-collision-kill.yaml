@@ -1,0 +1,55 @@
+schema_version: localdyno-strategy-v1
+id: exp-224-mcq-collision-kill
+version: 1.0.0
+title: "EXP-224 2-of-3 Early-Cancel Race on 4-Choice Science MCQ [Honest Kill]"
+plain_summary: >-
+  Running 2-of-3 early-cancel consensus on 4-choice multiple-choice science
+  questions drops accuracy by -3.1pp because two fast shallow guesses easily
+  collide on the same distractor. Proves early-cancel requires a large answer space.
+engineer_summary: >-
+  Live paired LocalDyno evaluation on GLM-5.3-Flash (gpqa32_hard.jsonl, N=32):
+  Single-Low baseline 16/32 (50.0%) vs EXP-224 2-of-3 Early-Cancel 15/32 (46.9%,
+  -3.1pp). Contrast with Olympiad Math (1,000 integer answers), where EXP-224
+  wins +30.0pp on GLM-5.3-Flash and +13.3pp on Qwen4-35B-A3B. Establishes the
+  Answer-Space Collision Law: route olympiad_math -> exp-224-early-cancel-race,
+  route science_mcq -> wild-a6-ortho-triad.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [early_cancel, honest_kill, answer_space_law, distractor_collision]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 32
+dag:
+  output: race
+  nodes:
+    - id: b1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: b2
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: b3
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.4, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: race
+      op: parallel
+      branches: [b1, b2, b3]
+      early_cancel: { min_agree: 2 }
+declared_status: honest_kill

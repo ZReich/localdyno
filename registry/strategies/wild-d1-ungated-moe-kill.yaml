@@ -1,0 +1,36 @@
+schema_version: localdyno-strategy-v1
+id: wild-d1-ungated-moe-kill
+version: 1.0.0
+title: "WILD-D1 on Ungated Shared-Expert MoE (GLM-5.3-Flash L10..L36 *= 1.30) [Honest Kill]"
+plain_summary: >-
+  Applying WILD-D1 mid-layer shared-expert scaling to an ungated shared-expert
+  MoE (GLM-5.3-Flash) sped up speculative decode by +6.5% but degraded accuracy
+  by -7.9pp to -10.2pp. Proves WILD-D1/D3 require a gated shared-expert bottleneck.
+engineer_summary: >-
+  Cross-lab architectural boundary test: scaled L10..L36 shared_expert.down_proj
+  by 1.30x on Z.ai GLM-5.3-Flash (EXL3-4bpw + DFlash2, ungated shared expert).
+  DFlash2 speed climbed 237.65 -> 253.04 tok/s (+6.5%), but paired 89/89 GPQA-59 +
+  AIME-25 accuracy dropped from 53/89 (59.6%) to 46/89 (51.7%, +6/-13, -7.9pp) on
+  Low effort and GPQA High dropped 40/59 -> 35/59 (-8.5pp). Clean kill establishing
+  the Gated-vs-Ungated MoE Law: only apply WILD-D1/D3 when a sigmoid shared_expert_gate
+  throttles the shared path.
+slot:
+  layer: whitebox_hooks
+  model_class: moe_500b_plus
+  task_domain: general
+  compute_tier: zero_extra_flops
+subsystem: shared_expert_gain
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [whitebox, honest_kill, ungated_moe, architectural_law, cross_lab]
+controls:
+  baseline_arm: stock_exl3_4bpw
+  require_negative_control: true
+  min_paired_items: 89
+  guard_domains: [science_mcq, olympiad_math]
+layer_params:
+  target_module: "mlp.shared_expert.down_proj"
+  layer_range: [10, 36]
+  scale_factor: 1.30
+  shared_expert_gated: false
+declared_status: honest_kill
