@@ -20,7 +20,7 @@ Stage 3: 6-Gate PR Scorecard & Pareto Champion Promotion (King-of-the-Hill per s
          ▼
 Stage 4: Always-On Synergy Stacking (how 4–5 winners run together 24/7)
          │  ├─ Across layers: engine_kernel + quant_recipe + whitebox_hooks + sampling + proxy_dag
-         │  ├─ Inside shim:  lab stack-sweep (Champion + S2 -> +S3 -> +S4 on disjoint held-out items)
+         │  ├─ Inside shim:  lab stack-sweep (Champion + S2 -> ... -> up to 8x on held-out items + latency/token budgets)
          │  └─ From kills:   lab zombie-sweep (Kill + Kill -> Win -> Priority #1 stack bounty)
          ▼
 Stage 5: Zero-Downtime Hot-Sync (localdyno sync / --auto-sync-secs)
@@ -126,9 +126,9 @@ When you run `localdyno serve` (and audit your engine setup with `localdyno tune
 
 **Collision Safety (`src/composer.rs`):** Every pair in your active 5-layer stack is audited automatically for explicit `conflicts_with` edges, overlapping `target_module` tensor hooks, and unguarded speed climbs. Safe pieces stack; colliding pieces are blocked with an explicit explanation.
 
-### B. Stacking 2–4 Proxy Strategies Into One Always-On Composite Champion (`op: stack`)
+### B. Stacking 2–8 Proxy Strategies Into One Always-On Composite Champion (`op: stack`)
 
-What if two, three, or four `proxy_dag` wins (say, a length-routing strategy + an orthogonal solver + a detox relay + a blind judge) work even better **combined**?
+What if two, four, six, or more lightweight `proxy_dag` wins (say, a length-routing strategy + lazy EN+ZH gate + Python `sandbox_exec` oracle + differential fuzzer + blind judge) work even better **combined**?
 
 1. **Automatic Untested Bounties Queue:** Whenever a new `proxy_dag` win lands in the registry, `localdyno build-index` automatically generates **`untested_stack` bounties** pairing it with the incumbent Champion (excluding declared `conflicts_with`). Nothing gets forgotten!
 2. **Greedy Held-Out Stack Sweep (`localdyno lab stack-sweep`):**
@@ -136,15 +136,17 @@ What if two, three, or four `proxy_dag` wins (say, a length-routing strategy + a
    localdyno lab stack-sweep \
      --endpoint http://127.0.0.1:8890/v1 \
      --domain science_mcq \
-     --max-depth 3 \
+     --max-depth 6 \
      --pilot-n 8 \
+     --max-tok-ratio 4.5 \
+     --max-wall-ratio 4.5 \
      --submitter-github yourhandle \
      --submitter-x @yourxhandle
    ```
-   - Starts from the current slot Champion (`S1`) and greedily tests `S1 + S2 → S1 + S2 + S3 → S1 + S2 + S3 + S4` across stacking modes (`sequential_refine`, `parallel_vote`, `escalate_on_disagree`).
-   - **Strict Anti-Overfitting Gate:** Pilot items (`--pilot-n`) select candidate stacks, then candidates **must beat their immediate parent** (`parent_comparator`, `parent_acc`, `parent_delta_pp`) on the **disjoint held-out items** (`split: "heldout_confirmation"`), with **Bonferroni multiplicity adjustment** (`multiplicity_adjusted_p = min(1, p * sweep_trials_count)`).
+   - Starts from the current slot Champion (`S1`) and greedily tests `S1 + S2 → S1 + S2 + S3 → …` up to a cycle-safety bound of `8` strategies across `sequential_refine`, `parallel_vote`, and lightweight `escalate_on_disagree` (which skips extra branches on easy prompts whenever the first two agree!).
+   - **Data-Driven Performance & Synergy Gates (not an arbitrary count):** Every added piece must (a) **beat its immediate parent** (`parent_comparator`, `parent_acc`, `parent_delta_pp`) on **disjoint held-out items** (`split: "heldout_confirmation"`) with **Bonferroni multiplicity adjustment**, AND (b) stay inside BOTH the **token budget** (`--max-tok-ratio`) and **wall-clock latency budget** (`--max-wall-ratio`). Greedy stops automatically the instant extra pieces add bloat or stop helping!
    - If the pack has no held-out items beyond the pilot, the output is stamped `provisional: true` and **cannot dethrone a confirmed Champion**.
-3. **Promotion & Co-Author Credit:** Once a confirmed composite `op: stack` YAML beats the single-strategy Champion and clears CI, **that composite stack becomes the slot's single `O(1)` Champion** — so every user running `localdyno serve` now gets all 2–4 stacked proxy wins automatically on every request, while `lineage.derived_from` automatically awards permanent co-author credit to every original strategy author!
+3. **Promotion & Co-Author Credit:** Once a confirmed composite `op: stack` YAML beats the single-strategy Champion and clears CI, **that composite stack becomes the slot's single `O(1)` Champion** — so every user running `localdyno serve` now gets all stacked synergistic proxy wins automatically on every request, while `lineage.derived_from` automatically awards permanent co-author credit to every original strategy author!
 4. **Live Ad-Hoc Testing Anytime:** You can also test any combination live through the proxy header without committing anything: `X-Dyno-Strategy: stratA+stratB`.
 
 ### C. Kill + Kill Revival (`localdyno lab zombie-sweep`)

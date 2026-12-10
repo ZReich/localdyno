@@ -58,8 +58,8 @@ localdyno --json submit --strategy path/to/strategy.yaml --receipt path/to/recei
 # Inspect prioritized Untested Bounties (stacks, reproductions, zombies)
 localdyno --json bounties
 
-# Greedy Winner-Stacker: test stacking 2..4 strategies head-to-head against the incumbent Champion (default --max-tokens 8192; add --quick for fast n<=4 screen)
-localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --max-tokens 8192 --submitter-github <handle>
+# Greedy Winner-Stacker: test stacking 2..8 strategies head-to-head against the incumbent Champion (guarded by held-out gains + --max-tok-ratio & --max-wall-ratio; default --max-tokens 8192; add --quick for fast n<=4 screen)
+localdyno --json lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 6 --max-tokens 8192 --submitter-github <handle>
 
 # Auto-crunch untested bounties (optional --bounty-id / --eval-pack / --quick / --max-tokens 8192) and batch-submit in ONE clean PR
 localdyno --json lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --max-tokens 8192 --submitter-github <handle>

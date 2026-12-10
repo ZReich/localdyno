@@ -281,7 +281,7 @@ enum LabAction {
         out_dir: PathBuf,
     },
 
-    /// Greedy Winner-Stacker: test stacking 2..4 verified strategies head-to-head against the incumbent Champion
+    /// Greedy Winner-Stacker: test stacking 2..8 verified strategies head-to-head against the incumbent Champion
     StackSweep {
         #[arg(long)]
         endpoint: String,
@@ -293,13 +293,16 @@ enum LabAction {
         domain: String,
         #[arg(long)]
         eval_pack: Option<PathBuf>,
-        /// Maximum number of strategies stacked together (2..4)
-        #[arg(long, default_value_t = 3)]
+        /// Maximum number of strategies stacked together (2..8; greedy stops automatically once synergy plateaus or budget is hit)
+        #[arg(long, default_value_t = 6)]
         max_depth: usize,
         #[arg(long, default_value_t = 4)]
         pilot_n: usize,
         #[arg(long, default_value_t = 4.5)]
         max_tok_ratio: f64,
+        /// Maximum wall-clock latency multiplier vs baseline (0 = disabled; enforced when avg baseline >= 50ms)
+        #[arg(long, default_value_t = 4.5)]
+        max_wall_ratio: f64,
         #[arg(long, default_value = "OpenAI-Compatible")]
         engine: String,
         #[arg(long, default_value = "Local GPU")]
@@ -364,8 +367,25 @@ enum LabAction {
     },
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
+    // Run the Tokio runtime on an 8 MiB thread stack so unoptimized Windows debug builds
+    // (`cargo run`) never hit Windows's 1 MiB default main-thread stack ceiling.
+    std::thread::Builder::new()
+        .name("localdyno-main".into())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(|| {
+            let rt = tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .thread_stack_size(8 * 1024 * 1024)
+                .build()?;
+            rt.block_on(async_main())
+        })
+        .map_err(|e| anyhow!("failed spawning main thread: {e}"))?
+        .join()
+        .map_err(|_| anyhow!("localdyno main thread panicked"))?
+}
+
+async fn async_main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
         .with_env_filter(
@@ -1097,6 +1117,7 @@ async fn main() -> Result<()> {
                 max_depth,
                 pilot_n,
                 max_tok_ratio,
+                max_wall_ratio,
                 engine,
                 chip,
                 quant,
@@ -1133,6 +1154,7 @@ async fn main() -> Result<()> {
                     max_depth,
                     pilot_n,
                     max_tok_ratio,
+                    max_wall_ratio,
                     quick,
                 )
                 .await?;

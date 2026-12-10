@@ -116,6 +116,8 @@ pub struct StackDiscovery {
     pub delta_vs_incumbent_pp: f64,
     pub mcnemar_p_vs_baseline: f64,
     pub tok_ratio: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wall_ratio: Option<f64>,
     /// Immediate parent stack this candidate was confirmed against on the same items.
     pub parent_id: String,
     pub parent_acc: f64,
@@ -1048,11 +1050,12 @@ fn slugify(s: &str) -> String {
         .to_string()
 }
 
-/// Greedy Forward Multi-Strategy Winner Stacker (`S1 -> S1+S2 -> S1+S2+S3 -> S1+S2+S3+S4`):
+/// Greedy Forward Multi-Strategy Winner Stacker (`S1 -> S1+S2 -> ... -> up to 8 strategies`):
 /// Starts from the incumbent slot Champion `S1` and, each round, uses ONLY the pilot items to pick the
-/// best non-conflicting partner. The pick is then confirmed once on the disjoint held-out slice against
-/// its immediate parent stack; the emitted receipt carries just those held-out items, the parent
-/// comparator, and `sweep_trials_count`. A pack with no items beyond the pilot yields `provisional` receipts.
+/// best non-conflicting partner within token (`max_tok_ratio`) and wall-clock (`max_wall_ratio`) budgets.
+/// The pick is then confirmed once on the disjoint held-out slice against its immediate parent stack
+/// (enforcing both accuracy/efficiency dominance and cost/latency budgets); greedy stops automatically
+/// the moment no additional partner improves the stack!
 #[allow(clippy::too_many_arguments)]
 pub async fn run_stack_sweep(
     registry: &LoadedRegistry,
@@ -1071,6 +1074,7 @@ pub async fn run_stack_sweep(
         max_depth,
         pilot_n,
         max_tok_ratio,
+        4.5,
         false,
     )
     .await
@@ -1085,9 +1089,10 @@ pub async fn run_stack_sweep_opts(
     max_depth: usize,
     pilot_n: usize,
     max_tok_ratio: f64,
+    max_wall_ratio: f64,
     quick_screen: bool,
 ) -> Result<StackSweepReport> {
-    let depth_cap = max_depth.clamp(2, 4);
+    let depth_cap = max_depth.clamp(2, crate::dag::MAX_STACK_STRATEGIES);
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
 
@@ -1218,7 +1223,14 @@ pub async fn run_stack_sweep_opts(
             let mut next_ids = active_stack.clone();
             next_ids.push(partner.id.clone());
 
-            for mode in [StackMode::SequentialRefine, StackMode::ParallelVote] {
+            let mut modes = vec![StackMode::SequentialRefine, StackMode::ParallelVote];
+            // Once stacking 3+ pieces, also test lightweight disagreement-gated escalation
+            // so extra branches are skipped on easy prompts whenever the first two agree!
+            if next_ids.len() >= 3 {
+                modes.push(StackMode::EscalateOnDisagree);
+            }
+
+            for mode in modes {
                 candidates_tested += 1;
                 let cand = build_composite_stack_manifest(&next_ids, &mode, domain, registry, cfg);
 
@@ -1236,13 +1248,11 @@ pub async fn run_stack_sweep_opts(
                 .await?;
                 let p_acc = candidate_acc(&pilot_paired);
                 let p_tok = avg_candidate_tok(&pilot_paired);
-                let p_base_tok = pilot_paired
-                    .iter()
-                    .map(|p| p.baseline_tok as f64)
-                    .sum::<f64>()
-                    .max(1.0);
-                let p_tok_ratio = (p_tok * pilot_paired.len() as f64) / p_base_tok;
-                if p_acc < pilot_baseline_acc || p_tok_ratio > max_tok_ratio {
+                let p_tok_ratio = slice_tok_ratio(&pilot_paired);
+                let p_wall_ratio = slice_wall_ratio(&pilot_paired);
+                let wall_over = max_wall_ratio > 0.0
+                    && p_wall_ratio.map(|w| w > max_wall_ratio).unwrap_or(false);
+                if p_acc < pilot_baseline_acc || p_tok_ratio > max_tok_ratio || wall_over {
                     pruned_at_pilot += 1;
                     continue;
                 }
@@ -1283,12 +1293,19 @@ pub async fn run_stack_sweep_opts(
         };
         let cand_acc = candidate_acc(&confirm_paired);
         let parent_acc = candidate_acc(&parent_confirm);
-        if !beats(
-            cand_acc,
-            avg_candidate_tok(&confirm_paired),
-            parent_acc,
-            avg_candidate_tok(&parent_confirm),
-        ) {
+        let confirm_tok_ratio = slice_tok_ratio(&confirm_paired);
+        let confirm_wall_ratio = slice_wall_ratio(&confirm_paired);
+        let confirm_wall_over = max_wall_ratio > 0.0
+            && confirm_wall_ratio.map(|w| w > max_wall_ratio).unwrap_or(false);
+        if confirm_tok_ratio > max_tok_ratio
+            || confirm_wall_over
+            || !beats(
+                cand_acc,
+                avg_candidate_tok(&confirm_paired),
+                parent_acc,
+                avg_candidate_tok(&parent_confirm),
+            )
+        {
             rejected_at_confirmation += 1;
             break;
         }
@@ -1348,6 +1365,7 @@ pub async fn run_stack_sweep_opts(
             delta_vs_incumbent_pp: (stats.candidate_acc - incumbent_acc) * 100.0,
             mcnemar_p_vs_baseline: stats.mcnemar_p,
             tok_ratio: stats.tok_ratio,
+            wall_ratio: confirm_wall_ratio,
             parent_id: parent_id.clone(),
             parent_acc,
             delta_vs_parent_pp: (cand_acc - parent_acc) * 100.0,
@@ -1394,7 +1412,17 @@ fn build_composite_stack_manifest(
         StackMode::EscalateOnDisagree => "esc",
     };
     let slug_parts: Vec<String> = ids.iter().map(|s| short_slug(s)).collect();
-    let id = format!("stack-{mode_tag}-{}", slug_parts.join("-"));
+    let raw_id = format!("stack-{mode_tag}-{}", slug_parts.join("-"));
+    let id = if raw_id.len() <= 63 {
+        raw_id
+    } else {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        h.update(raw_id.as_bytes());
+        let suffix = hex::encode(&h.finalize()[..3]);
+        let prefix = raw_id[..55].trim_end_matches(['-', '_']);
+        format!("{prefix}-{suffix}")
+    };
 
     // Preserve credit for the stacker AND automatically include original authors from constituent strategies!
     let mut authors = vec![ContributorRef {
@@ -1470,6 +1498,38 @@ fn build_composite_stack_manifest(
         layer_params: BTreeMap::new(),
         declared_status: Some("verified_win".into()),
     }
+}
+
+fn slice_tok_ratio(items: &[PairedItem]) -> f64 {
+    let base: f64 = items.iter().map(|p| p.baseline_tok as f64).sum::<f64>().max(1.0);
+    let cand: f64 = items.iter().map(|p| p.candidate_tok as f64).sum::<f64>();
+    cand / base
+}
+
+/// Returns candidate-vs-baseline wall-clock ratio when baseline latency is meaningful (>= 50ms avg),
+/// avoiding false rejections from sub-millisecond jitter on synthetic CPU mock tests.
+fn slice_wall_ratio(items: &[PairedItem]) -> Option<f64> {
+    if items.is_empty() {
+        return None;
+    }
+    let mut base_sum = 0u64;
+    let mut cand_sum = 0u64;
+    let mut count = 0usize;
+    for p in items {
+        if p.baseline_ms > 0 {
+            base_sum += p.baseline_ms;
+            cand_sum += p.candidate_ms;
+            count += 1;
+        }
+    }
+    if count == 0 {
+        return None;
+    }
+    let avg_base = base_sum as f64 / count as f64;
+    if avg_base < 50.0 {
+        return None;
+    }
+    Some(cand_sum as f64 / base_sum as f64)
 }
 
 /// Automated Untested Bounty Cruncher (`localdyno lab crunch` / `localdyno serve --auto-crunch`):

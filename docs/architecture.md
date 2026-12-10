@@ -8,7 +8,7 @@ This document holds the full technical reference for **LocalDyno** so the root [
 
 | Layer | Execution Surface | What It Changes | Stacking Rule |
 | :--- | :--- | :--- | :--- |
-| **`proxy_dag`** | Live inside `localdyno serve` | Multi-step request orchestration (parallel fresh-KV fan-out, early SSE cancel, stream length watch, detox relay, randomized blind judge, composite stacks) | 1 verified Pareto Champion per 4-axis slot (`O(1)` lookup); verified 2–4× stacks (`op: stack`) replace the incumbent when they beat it head-to-head |
+| **`proxy_dag`** | Live inside `localdyno serve` | Multi-step request orchestration (parallel fresh-KV fan-out, early SSE cancel, stream length watch, detox relay, randomized blind judge, sandboxed Python verification, 2–8× composite stacks) | 1 verified Pareto Champion per 4-axis slot (`O(1)` lookup); verified 2–8× stacks (`op: stack`) replace the incumbent when they beat it head-to-head within token & latency budgets |
 | **`sampling`** | Live inside `localdyno serve` (layered under `proxy_dag`) | Default sampler presets (`temperature`, `top_p`, grammar/shortlist rules) applied unless overridden by the caller | Layered transparently underneath active `proxy_dag` |
 | **`whitebox_hooks`** | Engine launch / runtime hook | Opt-in layer/head weight scaling or state hooks | Multiple disjoint `subsystem` Champions stack simultaneously; conflicting pairs blocked via `conflicts_with` / `target_module` |
 | **`quant_recipe`** | Offline weight prep or KV cache config | Bit-width allocation (`bpw`), mixed-precision KV / weight trellis recipes | Tracked in real physical units (`bpw`, `kld`); disjoint `subsystem` Champions stack simultaneously |
@@ -57,8 +57,8 @@ Contributors never write Rust or untrusted Python to add proxy strategies. Every
 6. `same_ctx_verify` — In-context schema/constraint self-audit (`fresh_kv: false`)
 7. `vote` — Majority vote across named branch nodes
 8. `select` — Route a specific node output
-9. `call_strategy` — Invoke another registered declarative strategy by ID (max depth 4, cycle-checked)
-10. `stack` — Compose 2–4 registered strategies (`sequential_refine` | `parallel_vote` | `escalate_on_disagree`)
+9. `call_strategy` — Invoke another registered declarative strategy by ID (cycle-checked, max depth 8)
+10. `stack` — Compose 2–8 registered strategies (`sequential_refine` | `parallel_vote` | `escalate_on_disagree`) — gated by held-out parent beats + token/wall-clock budgets
 11. `sandbox_exec` — Hardened zero-network, zero-filesystem isolated Python verification subprocess (`mode: stdout_verify | unit_test_gate`, `timeout_ms` `100..=30000` default `5000`, optional `test_node` for differential fuzzing, AST + allowlist import guard + clean `CancellationToken` kill)
 
 ---
@@ -97,8 +97,8 @@ localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-o
 # Full paired reproduction -> PR-ready receipt.json (default --max-tokens 8192)
 localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-tokens 8192 --submitter-github <handle> --submitter-x @<xhandle>
 
-# Greedy 2..4-way multi-strategy stacker & Kill+Kill Zombie-Synergy sweep (--quick supported on stack-sweep)
-localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3 --max-tokens 8192 --submitter-github <handle>
+# Greedy 2..8-way multi-strategy stacker & Kill+Kill Zombie-Synergy sweep (--quick, --max-tok-ratio & --max-wall-ratio supported)
+localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 6 --max-tokens 8192 --submitter-github <handle>
 localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-tokens 8192 --submitter-github <handle>
 
 # Crunch untested bounties (optionally target a specific --bounty-id / --eval-pack / --quick) and batch-submit in ONE PR

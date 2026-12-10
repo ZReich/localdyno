@@ -374,7 +374,7 @@ pub enum DagOp {
     Select {
         source: String,
     },
-    /// Invoke another registered declarative strategy by ID (bounded recursion depth <= 4).
+    /// Invoke another registered declarative strategy by ID (cycle-checked, bounded recursion depth <= 8).
     CallStrategy {
         strategy_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -382,7 +382,7 @@ pub enum DagOp {
         #[serde(default = "default_true")]
         strip_reasoning: bool,
     },
-    /// Compose 2..4 registered strategies into a single verified composite Champion.
+    /// Compose 2..8 registered strategies into a single verified composite Champion (gated by held-out synergy & cost/latency budgets).
     Stack {
         strategies: Vec<String>,
         #[serde(default)]

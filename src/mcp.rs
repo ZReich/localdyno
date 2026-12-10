@@ -285,7 +285,7 @@ fn tool_definitions() -> Value {
                 "properties": {
                     "endpoint": { "type": "string", "description": "Local OpenAI-compatible base URL" },
                     "domain": { "type": "string", "description": "Target domain" },
-                    "max_depth": { "type": "integer", "description": "Max stacked strategies (2..4, default 3)" },
+                    "max_depth": { "type": "integer", "description": "Max stacked strategies (2..8, default 6; greedy stops automatically once synergy plateaus or budget is hit)" },
                     "pilot_n": { "type": "integer" },
                     "max_tok_ratio": { "type": "number" },
                     "submitter_github": { "type": "string" },

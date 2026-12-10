@@ -76,7 +76,8 @@ struct NodeOutput {
     sandbox_passed: Option<bool>,
 }
 
-const MAX_STACK_DEPTH: usize = 4;
+pub const MAX_STACK_DEPTH: usize = 8;
+pub const MAX_STACK_STRATEGIES: usize = 8;
 
 #[derive(Clone)]
 struct ExecEnv {
@@ -114,7 +115,7 @@ pub async fn execute_strategy_dag(
 }
 
 /// Executes a declarative StrategyManifest DAG with access to sibling manifests
-/// so `call_strategy` and `stack` nodes can compose 2..4 verified strategies safely (max depth 4).
+/// so `call_strategy` and `stack` nodes can compose 2..8 verified strategies safely (cycle-guarded, max depth 8).
 pub async fn execute_strategy_dag_in_registry(
     manifest: &StrategyManifest,
     frames: Arc<FrameCatalog>,
@@ -895,9 +896,9 @@ fn eval_node<'a>(
                 if strategies.is_empty() {
                     return Err(anyhow!("stack node '{}' has 0 strategies", node.id));
                 }
-                if strategies.len() > 4 {
+                if strategies.len() > MAX_STACK_STRATEGIES {
                     return Err(anyhow!(
-                        "stack node '{}' exceeds max 4 stacked strategies (got {})",
+                        "stack node '{}' exceeds max {MAX_STACK_STRATEGIES} stacked strategies (got {})",
                         node.id,
                         strategies.len()
                     ));
@@ -1828,9 +1829,9 @@ pub fn synthesize_adhoc_stack_manifest(
     manifests: &BTreeMap<String, StrategyManifest>,
     mode: StackMode,
 ) -> Result<StrategyManifest> {
-    if ids.len() < 2 || ids.len() > 4 {
+    if ids.len() < 2 || ids.len() > MAX_STACK_STRATEGIES {
         return Err(anyhow!(
-            "ad-hoc stack requires between 2 and 4 strategy IDs (got {})",
+            "ad-hoc stack requires between 2 and {MAX_STACK_STRATEGIES} strategy IDs (got {})",
             ids.len()
         ));
     }
@@ -1908,6 +1909,24 @@ mod tests {
             extract_mcq("Eliminating A, C, D leaves ANSWER: B"),
             Some("B".into())
         );
+    }
+
+    #[test]
+    fn adhoc_stack_allows_up_to_8_strategies_and_rejects_9() {
+        let mut manifests = BTreeMap::new();
+        let ids: Vec<String> = (1..=9).map(|i| format!("s{i}")).collect();
+        for id in &ids {
+            let mut m = leaf();
+            m.id = id.clone();
+            manifests.insert(id.clone(), m);
+        }
+        // 6-way and 8-way stacks succeed cleanly
+        let s6 = synthesize_adhoc_stack_manifest(&ids[..6], &manifests, StackMode::EscalateOnDisagree).unwrap();
+        assert_eq!(s6.lineage.derived_from.len(), 6);
+        let s8 = synthesize_adhoc_stack_manifest(&ids[..8], &manifests, StackMode::SequentialRefine).unwrap();
+        assert_eq!(s8.lineage.derived_from.len(), 8);
+        // 9-way exceeds safety limit cleanly
+        assert!(synthesize_adhoc_stack_manifest(&ids[..9], &manifests, StackMode::SequentialRefine).is_err());
     }
 
     fn manifest_with_dag(dag_yaml: &str) -> StrategyManifest {

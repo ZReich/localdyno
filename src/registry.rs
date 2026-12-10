@@ -1169,10 +1169,11 @@ fn validate_strategy(
                     }
                 }
                 DagOp::Stack { strategies, .. } => {
-                    if strategies.len() < 2 || strategies.len() > 4 {
+                    if strategies.len() < 2 || strategies.len() > crate::dag::MAX_STACK_STRATEGIES {
                         report.errors.push(format!(
-                            "{rel}: stack node '{}' must list 2..4 strategy IDs (got {})",
+                            "{rel}: stack node '{}' must list 2..{} strategy IDs (got {})",
                             n.id,
+                            crate::dag::MAX_STACK_STRATEGIES,
                             strategies.len()
                         ));
                     }
