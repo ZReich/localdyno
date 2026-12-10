@@ -21,10 +21,10 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 | Open-Weight Lab / Org | Models Evaluated | Receipts | Paired Items | Engines |
 | :--- | :--- | :---: | :---: | :--- |
 | **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Small-594B` | 25 | 1,629 | TensorFold |
-| **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `zai-org/GLM-5.3-Flash` | 24 | 1,514 | TensorFold |
-| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B` | 10 | 918 | PyTorch, TensorFold |
+| **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `zai-org/GLM-5.3-Flash` | 25 | 1,530 | TensorFold |
+| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B` | 12 | 990 | PyTorch, TensorFold |
 
-<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (3 orgs · 3 models · 59 receipts · 4,061 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (3 orgs · 3 models · 62 receipts · 4,149 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy

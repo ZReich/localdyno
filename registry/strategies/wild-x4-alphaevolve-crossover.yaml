@@ -1,0 +1,86 @@
+schema_version: localdyno-strategy-v1
+id: wild-x4-alphaevolve-crossover
+version: 1.0.0
+title: "WILD-X4: Mini-AlphaEvolve Test-Time Genetic Crossover (Brute-Force Distillation + Orthogonal Parents)"
+plain_summary: >-
+  When a fast coding race stalls on hard algorithmic problems, synthesizes a verified
+  small-N brute-force parent and breeds an asymptotically fast O(N log N) child via
+  test-time genetic crossover. Jumps Hard LiveCodeBench +12.5pp (43.8% -> 56.2%) with
+  +2/-0 ZERO regressions on top of WILD-P1!
+engineer_summary: >-
+  Paired 16/16 Hard LiveCodeBench on GLM-5.3-Flash EXL3-4bpw + DFlash2: WILD-P1
+  baseline 7/16 (43.8%, avg 6,611 tok) -> WILD-X4 9/16 (56.2%, +12.5pp, +2/-0 ZERO
+  regressions, avg 8,505 tok = 1.29x). Built verified small-N brute-force parents on
+  11/16 Hard items; rescued abc387_f by distilling a public-passing brute-force parent
+  into an O(N log N) private-passing solution, and abc391_g via orthogonal parent
+  crossover. Strict acceptance gate ensures zero false-positive breakages.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+inspired_by:
+  - { title: "AlphaEvolve: A coding agent for scientific and algorithmic discovery", author: "Google DeepMind", url: "https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/", license: "Research" }
+tags: [coding, alphaevolve, genetic_crossover, brute_force_distillation, zero_regressions, hard_coding]
+controls:
+  baseline_arm: wild_p1_baseline
+  min_paired_items: 16
+dag:
+  output: child_verify
+  nodes:
+    - id: parent_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: parent_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_b_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: brute_oracle
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: diff_fuzzer_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: verify_a
+      op: sandbox_exec
+      input: parent_a
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: verify_b
+      op: sandbox_exec
+      input: parent_b
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: parent_race
+      op: parallel
+      branches: [verify_a, verify_b]
+      early_cancel: { min_agree: 1, on_sandbox_pass: true }
+    - id: child_crossover
+      op: detox_relay
+      input: parent_race
+      strip_reasoning: false
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: alphaevolve_crossover_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: child_verify
+      op: sandbox_exec
+      input: child_crossover
+      test_node: brute_oracle
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+declared_status: verified_win

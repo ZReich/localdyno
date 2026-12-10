@@ -1,0 +1,30 @@
+schema_version: localdyno-strategy-v1
+id: wild-r3-neural-routing-swarm-kill
+version: 1.0.0
+title: "WILD-R3 Swarm: 2-Branch MoE Neural-Routing BlindJudge Swarm (Honest Kill)"
+plain_summary: >-
+  Tried pairing a stock greedy branch with an L8..L34 Gumbel-perturbed MoE routing
+  branch under a Stock BlindJudge. Lost 16/36 vs 19/36 (-8.3pp) against simple
+  Stock + Temp=0.6 because the Stock BlindJudge sided with its own deterministic bias
+  and overrode Gumbel's genuine rescues.
+engineer_summary: >-
+  Paired 36-item white-box thinking benchmark (16 Math + 20 GPQA) on Qwen4-35B-A3B BF16:
+  while WILD-R3a Gumbel routing won solo (17/36 vs 14/36 stock, +4/-1), placing it in
+  a 2-branch BlindJudge swarm against Stock Greedy dropped to 16/36 (44.4%, +2/-5 vs
+  Stock + Temp=0.6 swarm 19/36 = 52.8% at identical 2,254 vs 2,265 tok). Even R3b
+  top-1 expert demotion swarm trailed at 18/36 (+3/-4). Diagnosis: a Stock-routed
+  judge exhibits confirmation bias toward Stock-routed reasoning traces.
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: general
+  compute_tier: two_to_three_x
+subsystem: moe_routed_gate
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, whitebox, moe_router, blind_judge_bias, swarm]
+controls:
+  baseline_arm: swarm_stock_plus_temp
+  require_negative_control: true
+  min_paired_items: 36
+declared_status: kill

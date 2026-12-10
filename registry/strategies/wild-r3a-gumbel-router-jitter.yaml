@@ -1,0 +1,37 @@
+schema_version: localdyno-strategy-v1
+id: wild-r3a-gumbel-router-jitter
+version: 1.0.0
+title: "WILD-R3a: Zero-FLOP Mid-Layer MoE Router Gumbel Regularization (sigma=0.25)"
+plain_summary: >-
+  Injecting tiny sigma=0.25 Gumbel jitter into mid-layer (L8..L34) MoE router logits
+  during greedy decoding breaks narrow expert-selection ruts with zero weight edits and
+  0.00% extra FLOPs — jumping single-pass Qwen4-35B-A3B +8.3pp across Math and Science!
+engineer_summary: >-
+  White-box PyTorch discovery on Qwen4-35B-A3B BF16 (DGX Spark GB10): adding sigma=0.25
+  Gumbel noise to L8..L34 routed MoE gate logits at greedy temp=0 induces ~53% top-8
+  expert Jaccard swap (~31% top-1 flip) with zero weight modification and 0.00% extra
+  FLOPs. Paired 36-item thinking benchmark (16 Math + 20 GPQA): Stock Greedy 14/36
+  (38.9%, 8M/6G, 903.4 tok) -> WILD-R3a 17/36 (47.2%, +8.3pp, +4/-1, 9M/8G, 903.0 tok =
+  1.000x), also outperforming temp=0.6 output sampling solo (15/36: 10M/5G). Physically
+  orthogonal to WILD-D3 (shared_expert_gate +0.30).
+slot:
+  layer: whitebox_hooks
+  model_class: moe_30b_a3b
+  task_domain: general
+  compute_tier: zero_extra_flops
+subsystem: moe_routed_gate
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [whitebox, zero_flops, moe_router, gumbel_jitter, zero_weight_edits, single_pass]
+controls:
+  baseline_arm: stock_greedy
+  require_negative_control: true
+  min_paired_items: 36
+  guard_domains: [olympiad_math, science_mcq]
+layer_params:
+  target_module: "mlp.gate"
+  layer_range: [8, 34]
+  gumbel_sigma: 0.25
+  temperature: 0.0
+  extra_flops_pct: 0.0
+declared_status: verified_win
