@@ -1,0 +1,68 @@
+schema_version: localdyno-strategy-v1
+id: wild-s2-trimodal-orthogonality
+version: 1.0.0
+title: "WILD-S2/S3: Tri-Modal Cognitive Orthogonality (EN || ZH || Executed-Python)"
+plain_summary: >-
+  Races three genuinely distinct cognitive modalities in isolated contexts:
+  English Conceptual, Mandarin Chinese Olympiad, and a Sandboxed Executed-Python
+  Oracle. Any 2-of-3 cross-modal lock aborts the slow third stream over TCP; rare
+  3-way splits go to a grounded blind arbiter. Jumps AIME-25 from 46.7% to 80.0%
+  (+33.3pp) and wins full AIME-60 (70.0%) faster than Single-High!
+engineer_summary: >-
+  Parallel 3-modality Fresh-KV fan-out (ortho_forward_v1 || zh_first_principles_v1
+  || exec_python_oracle_v1) with early_cancel min_agree=2 + Grounded Blind Arbiter
+  on 3-way splits. Full AIME-25 (30/30, GLM-5.3-Flash): 46.7% EN / 40.0% ZH / 53.3% PY
+  combine to 24/30 (80.0%, +33.3pp!). Full AIME-60 (2024+2025, live TCP early-cancel):
+  42/60 (70.0% @ 26.6s, 27 TCP aborts) beats Single-Low (50.0%), Single-High (63.3% @
+  27.1s), and EXP-224 (63.3%, +10/-6), including 26/30 (86.7%) on AIME-2024.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [trimodal, cross_lingual, python_oracle, early_cancel, fresh_kv, champion]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 30
+dag:
+  output: arbiter
+  nodes:
+    - id: en_fwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: zh_olympiad
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: zh_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: py_oracle
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: race
+      op: parallel
+      branches: [en_fwd, zh_olympiad, py_oracle]
+      early_cancel: { min_agree: 2 }
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [en_fwd, zh_olympiad, py_oracle]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 8192 }
+      extract: { kind: boxed }
+      fallback: py_oracle
+declared_status: verified_win

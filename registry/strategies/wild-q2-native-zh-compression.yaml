@@ -1,0 +1,36 @@
+schema_version: localdyno-strategy-v1
+id: wild-q2-native-zh-compression
+version: 1.0.0
+title: "WILD-Q2-Solo: Native-Language Compression (Mandarin STEM Reasoning on Bilingual MoEs)"
+plain_summary: >-
+  Simply instructing a bilingual Chinese-English frontier MoE (GLM-5.3-Flash) to
+  derive English graduate science questions in Mandarin Chinese jumps single-call
+  GPQA accuracy +10.2pp while cutting output tokens by 24% (0.76x compute)!
+engineer_summary: >-
+  Single-call zero-overhead native-language routing (zh_first_principles_v1).
+  Paired 59/59 GPQA Diamond on GLM-5.3-Flash: English Single-Low 35/59 (59.3% @
+  1,855 tok) -> Mandarin Single-Low 41/59 (69.5% @ 1,412 tok, +10.2pp at 0.76x
+  tokens!). Higher semantic density per Chinese token prevents low-effort truncation
+  while activating bilingual STEM MoE experts.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [cross_lingual, native_compression, sub_1x_tokens, bilingual_moe, champion]
+controls:
+  baseline_arm: single_low_en
+  min_paired_items: 50
+dag:
+  output: zh_solo
+  nodes:
+    - id: zh_solo
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: zh_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+declared_status: verified_win

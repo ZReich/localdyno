@@ -1,0 +1,57 @@
+schema_version: localdyno-strategy-v1
+id: wild-q2-cross-lingual-triad
+version: 1.0.0
+title: "WILD-Q2: Cross-Lingual Cognitive Orthogonality (EN + ZH + Blind Judge)"
+plain_summary: >-
+  Pairs an English first-principles solver with a Mandarin Chinese first-principles
+  solver in separate contexts to exploit bilingual MoE expert decorrelation, calling
+  a blind arbiter only on disagreement. Beats WILD-A6 on both GPQA and AIME-25!
+engineer_summary: >-
+  Parallel Fresh-KV cross-lingual fan-out (ortho_forward_v1 || zh_first_principles_v1)
+  -> conditional BlindJudge. Paired 89/89 (59 GPQA + 30 AIME-25) on GLM-5.3-Flash:
+  Single-Low-EN 47/89 (52.8%) -> WILD-A6 59/89 (66.3%) -> WILD-Q2 63/89 (70.8%,
+  +18.0pp vs Low, +4.5pp vs WILD-A6 [+11/-7]). Mandarin saved 15/42 English errors
+  vs 13/42 for English Backward Elimination.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [cross_lingual, bilingual_moe, fresh_kv, orthogonal_frames, blind_judge]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 50
+dag:
+  output: arbiter
+  nodes:
+    - id: en_fwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: zh_fwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: zh_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: fanout
+      op: parallel
+      branches: [en_fwd, zh_fwd]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [en_fwd, zh_fwd]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: zh_fwd
+declared_status: verified_win

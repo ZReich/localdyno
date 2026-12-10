@@ -1,0 +1,43 @@
+schema_version: localdyno-strategy-v1
+id: wild-p2-diff-fuzzer
+version: 1.0.0
+title: "WILD-P2: Zero-Supervision Differential Brute-Force Stress-Fuzzer"
+plain_summary: >-
+  After finding a public-passing optimal solution, generates a tiny small-N brute-force
+  oracle and random input fuzzer to discover hidden counterexamples without ever seeing
+  private tests, feeding real mismatches to a Fresh-KV surgeon. Zero regressions (+1/-0 Hard)!
+engineer_summary: >-
+  Paired 32/32 LiveCodeBench (16 Med + 16 Hard) on GLM-5.3-Flash: P1 baseline 20/32
+  (62.5%, Hard 6/16 = 37.5%) -> WILD-P2 21/32 (65.6%, Hard 7/16 = 43.8%, +6.3pp Hard,
+  +1/-0 ZERO regressions). Discovered 2 genuine hidden counterexamples locally and
+  repaired both cleanly (re-fuzzing acceptance gate prevented any false-positive breakage).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [coding, differential_fuzzing, hidden_test_discovery, zero_regressions, champion]
+controls:
+  baseline_arm: wild_p1_baseline
+  min_paired_items: 32
+dag:
+  output: diff_repair
+  nodes:
+    - id: fast_sol
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: diff_repair
+      op: detox_relay
+      input: fast_sol
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: diff_fuzzer_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: code_block }
+declared_status: verified_win

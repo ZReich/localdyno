@@ -1,0 +1,55 @@
+schema_version: localdyno-strategy-v1
+id: wild-t1-taboo-challenger
+version: 1.0.0
+title: "WILD-T1: Forced-Taboo Mandarin Challenger + Order-Blind Referee"
+plain_summary: >-
+  Forces a fresh Mandarin solver to assume the initial answer is wrong and construct
+  the strongest possible counterfactual proof for a different answer, then lets an
+  order-randomized blind referee pick the airtight proof. Zero regressions (+7/-0)
+  on AIME-25!
+engineer_summary: >-
+  Breaks correlated fast-trap consensus where standard swarms agree without calling
+  an arbiter. Paired 89/89 (59 GPQA + 30 AIME-25) on GLM-5.3-Flash: 56/89 (62.9%) ->
+  64/89 (71.9%, +9.0pp, +10/-2, McNemar p=0.0386). On AIME-25: 11/30 -> 18/30 (+7/-0
+  ZERO regressions, p=0.0156 — blind referee rejected 11/11 fabricated challenges!).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [counterfactual, taboo_search, cross_lingual, blind_referee, zero_regressions]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 50
+dag:
+  output: referee
+  nodes:
+    - id: primary_solve
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: taboo_zh
+      op: detox_relay
+      input: primary_solve
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: taboo_challenger_zh_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: referee
+      op: blind_judge
+      when: always
+      candidates: [primary_solve, taboo_zh]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 8192 }
+      extract: { kind: boxed }
+      fallback: primary_solve
+declared_status: verified_win

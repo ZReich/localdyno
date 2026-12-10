@@ -72,3 +72,22 @@ frames:
   premise_falsifier_v1: >-
     First attempt to disprove the problem premises or find a mathematical impossibility;
     only solve normally if no contradiction exists.
+
+  zh_first_principles_v1: >-
+    请全程使用中文（严谨的学术与竞赛风格）从第一性原理逐步推导以下问题，核对量纲、守恒律与边界条件，
+    最后只将唯一正确答案写在 `ANSWER: X` 或 `\boxed{...}` 中。
+
+  exec_python_oracle_v1: >-
+    Write ONE concise, self-contained Python 3 verification script (standard library /
+    math / fractions / itertools / sympy / numpy — zero file or network I/O) to compute
+    or brute-force verify the exact answer, execute it in the sandbox, and output the
+    grounded final answer in `ANSWER: X` or `\boxed{...}`.
+
+  taboo_challenger_zh_v1: >-
+    反事实排除法挑战：假设初步答案存在隐蔽陷阱或计算失误，严禁选择同一答案，请全程使用中文从第一性原理
+    推导除原答案之外最严谨的替代解，并在 `ANSWER: X` 或 `\boxed{...}` 中输出最终结论。
+
+  diff_fuzzer_oracle_v1: >-
+    Write a simple, undeniably correct small-N brute-force Python 3 oracle and a 20-line
+    randomized small-N input generator to stress-test the fast solution for counterexamples
+    before returning the verified final ```python block.

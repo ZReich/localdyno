@@ -1,0 +1,56 @@
+schema_version: localdyno-strategy-v1
+id: wild-q3-steelman-flip-mcq-kill
+version: 1.0.0
+title: "WILD-Q3: Forced Role-Reversal Steelman-Flip Debate on Science MCQ [Honest Kill]"
+plain_summary: >-
+  Running two parallel adversarial prosecutors to try to shatter each disagreeing
+  solver before adjudication tied a simple 1-call Blind Judge (43/59 vs 43/59) on
+  GPQA-59 while burning 39% more tokens. Clean kill on MCQ!
+engineer_summary: >-
+  Paired 59/59 GPQA Diamond on GLM-5.3-Flash (exact same disagreement set as
+  wild-a6-ortho-triad): BlindJudge 43/59 (72.9%, 4,092 tok) vs Steelman-Flip 43/59
+  (72.9%, 5,699 tok, +1/-1, +39% tokens for +0.0pp gain). Clean kill saving community
+  GPU hours; simple randomized BlindJudge dominates on MCQ.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [debate, role_reversal, honest_kill, blind_judge_dominates]
+controls:
+  baseline_arm: wild_a6_en_en
+  min_paired_items: 50
+dag:
+  output: judge
+  nodes:
+    - id: fwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: bwd
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_backward_elim_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+    - id: fanout
+      op: parallel
+      branches: [fwd, bwd]
+    - id: judge
+      op: blind_judge
+      when: branches_disagree
+      candidates: [fwd, bwd]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: fwd
+declared_status: honest_kill

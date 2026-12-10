@@ -1,0 +1,57 @@
+schema_version: localdyno-strategy-v1
+id: wild-s1-executable-thought-triad
+version: 1.0.0
+title: "WILD-S1: Executable-Thought Orthogonal Triad (Conceptual + Sandboxed Python + Judge)"
+plain_summary: >-
+  Pairs a pure conceptual solver with a zero-trust sandboxed Python verification
+  oracle and resolves splits with a grounded blind arbiter. Beats WILD-A6 on both
+  GPQA (79.7%) and AIME-25 (70.0%), unlocking a live Modality-Zombie Synergy on GPQA!
+engineer_summary: >-
+  Parallel Fresh-KV Conceptual (ortho_forward_v1) || Executable Python Oracle
+  (exec_python_oracle_v1) -> Grounded BlindJudge on split. Paired 89/89 (59 GPQA +
+  30 AIME-25) on GLM-5.3-Flash: Single-Low 57/89 (64.0%) -> WILD-A6 65/89 (73.0%) ->
+  WILD-S1 68/89 (76.4%, +12.4pp vs Low, +3.4pp vs WILD-A6 [+9/-6]). Solo Python lost
+  -5.1pp on GPQA (67.8% vs 72.9%) yet combining it with Conceptual jumped GPQA to 79.7%!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", role: author }
+tags: [python_oracle, modality_synergy, fresh_kv, blind_judge, champion]
+controls:
+  baseline_arm: single_low
+  min_paired_items: 50
+dag:
+  output: arbiter
+  nodes:
+    - id: conceptual
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_forward_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: py_oracle
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: fanout
+      op: parallel
+      branches: [conceptual, py_oracle]
+    - id: arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [conceptual, py_oracle]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.1, max_tokens: 8192 }
+      extract: { kind: boxed }
+      fallback: py_oracle
+declared_status: verified_win
