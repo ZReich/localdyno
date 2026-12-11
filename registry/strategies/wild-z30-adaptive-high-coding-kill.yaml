@@ -1,0 +1,54 @@
+schema_version: localdyno-strategy-v1
+id: wild-z30-adaptive-high-coding-kill
+version: 1.0.0
+title: "WILD-Z30: Adaptive low->high Effort Escalation + Max-N TLE Probe on Top of WILD-Z18c (Honest Kill: +0/-0 at +44% Wall!)"
+plain_summary: >-
+  Important negative finding on 32/32 Hard LiveCodeBench problems: whereas Adaptive low->high
+  effort escalation delivered massive gains on Science MCQ (WILD-Z28a: 78->83/100) and Olympiad
+  Math (WILD-Z29b: 46->54/60 = 90.0%), stacking high-effort public rescue + high-effort oracle
+  escalation + Max-N TLE stress probing on top of WILD-Z18c added ZERO net rescues (+0/-0:
+  25/32 -> 25/32) while inflating wall-clock by +44% (165.1s -> 238.3s)! Once Trace-Diff Repair,
+  PlanSearch, and Small-N Brute-Force Oracle fuzzing have run, remaining Hard coding misses are
+  single-model algorithmic blind spots rather than compute-depth limits.
+engineer_summary: >-
+  Paired 32/32 Hard LiveCodeBench benchmark on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  WILD-P1 baseline 19/32 (59.4% @ 7,301 tok, 89,125ms) -> WILD-Z18c low-effort stack (2nd zero-
+  regression repro!) 25/32 (78.1%, +18.8pp, +6/-0, exact McNemar p=0.03125 @ 14,278 tok, 165,132ms)
+  -> WILD-Z30a high-effort public rescue 25/32 (+0/-0 vs Z18c @ 17,350 tok, 195,720ms) ->
+  WILD-Z30b high-effort oracle escalation + Max-N TLE stress probe 25/32 (+0/-0 vs Z18c, p=1.000
+  @ 21,538 tok, 238,300ms = 1.44x Z18c wall). Honest kill: stops users from wasting +44% latency
+  stacking high-effort retries on top of WILD-Z18c when Cross-Lab model diversity is needed instead.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z18c-full-oracle-coding-stack, wild-z29b-adaptive-high-omega-duel]
+  combinator: high_effort_escalation_and_tle_probe_over_z18c
+  mechanism: "Tests whether escalating WILD-Z18c public/oracle failures to reasoning_effort=high + Max-N TLE stress probing rescues remaining Hard LiveCodeBench misses; empirically falsified (+0/-0 at +44% wall-clock)."
+tags: [hard_coding, livecodebench, adaptive_effort, honest_kill, negative_control, timed_ms]
+controls:
+  baseline_arm: wild_z18c_low_stack
+  require_negative_control: true
+  min_paired_items: 32
+dag:
+  output: tle_verify
+  nodes:
+    - id: hi_pub_rescue
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: high, temperature: 0.15, max_tokens: 16384 }
+      extract: { kind: code_block }
+    - id: tle_verify
+      op: sandbox_exec
+      input: hi_pub_rescue
+      mode: stdout_verify
+      timeout_ms: 8000
+      extract: { kind: raw }
+declared_status: kill
