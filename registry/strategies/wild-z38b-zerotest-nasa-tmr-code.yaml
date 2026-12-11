@@ -1,0 +1,82 @@
+schema_version: localdyno-strategy-v1
+id: wild-z38b-zerotest-nasa-tmr-code
+version: 1.0.0
+title: "WILD-Z38b: Zero-Test 3-Way NASA TMR Differential Code Tournament + High-Effort Arbiter (36/60 vs 28/60 Solo, +10/-2, p=0.0386; Hard +18.8pp with ZERO Public Tests!)"
+plain_summary: >-
+  Solves the real-world ZERO-TEST coding problem where a user specifies a hard algorithm with ZERO
+  unit tests! Runs 3 independent implementations in parallel (Fast Optimal EN `Impl A` || Literal
+  Brute-Force Technical Mandarin `Impl B` || Alternative-Paradigm Optimal EN `Impl C`) + a 25-case
+  valid small-N input generator, and differentially fuzzes all 3 pairs `(A,B), (A,C), (B,C)`. Clean
+  consensus early-exits immediately (31/60); ONLY on concrete diverging counterexample `x*` does a
+  high-effort Differential Arbiter hand-simulate `x*` and emit repaired optimal code. Jumped 60
+  Zero-Test LiveCodeBench problems from 28/60 (46.7%) -> 36/60 (60.0%, +10/-2, p=0.0386; Hard-32
+  jumped +18.8pp from 10/32 -> 16/32!) with ZERO public tests visible!
+engineer_summary: >-
+  Paired 60-item Zero-Test LiveCodeBench benchmark (32 Hard + 28 Medium, ALL public test cases hidden
+  from every arm; strictly graded on 20 hidden private tests) on GLM-5.3-Flash EXL3-4bpw (real paired
+  wall_ms): baseline_zerotest_solo 28/60 (46.7% | Hard: 10/32 = 31.3%, Med: 18/28 = 64.3% @ 1,811 tok,
+  22,949ms) -> wild_z38a_tmr_fast (zero-extra-LLM 2-of-3 majority swap to Impl C, 8 swaps) 31/60
+  (51.7% | Hard: 13/32, Med: 18/28; +5/-2 @ 39,942ms = 1.74x wall) -> wild_z38b_tmr_high_arb (adaptive
+  high-effort 3-way counterexample arbiter firing on 29/60 disagreements) 36/60 (60.0% | Hard: 16/32 =
+  50.0% [+18.8pp!], Med: 20/28 = 71.4%; +13.3pp, +10/-2, exact McNemar p=0.038574 @ 12,009 tok,
+  76,082ms = 3.32x wall). Led at all 6 checkpoints (10..60). Follows Wave 77 (+4/-0 self-audit, +3/-0
+  2-way dual) and Wave 78 (+6/-1 2-way stacked) monotonically into a statistically significant zero-test win.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z35b-nasa-dual-compiler, wild-z18c-full-oracle-coding-stack]
+  combinator: three_way_nasa_tmr_differential_fuzz_plus_high_counterexample_arbiter
+  mechanism: "Applies NASA Triple-Modular Redundancy (`Fast EN || Literal Brute-Force ZH || Alt-Paradigm EN`) + 25-case differential fuzzing to zero-test code generation: clean consensus exits early, 2-of-3 swaps to Impl C at zero extra LLM cost, and concrete diverging inputs `x*` escalate to a high-effort bug-pinpoint arbiter."
+tags: [hard_coding, zero_test_coding, livecodebench, n_version_programming, tmr, differential_fuzzing, codeswitch_zh, adaptive_effort, timed_ms]
+controls:
+  baseline_arm: baseline_zerotest_solo
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: tmr_high_arbiter
+  nodes:
+    - id: impl_a_fast_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: impl_b_brute_zh
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: codeswitch_tech_zh_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: impl_c_alt_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.30, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: tmr_race
+      op: parallel
+      branches: [impl_a_fast_en, impl_b_brute_zh, impl_c_alt_en]
+    - id: diff_fuzz_exec
+      op: sandbox_exec
+      input: tmr_race
+      mode: stdout_verify
+      timeout_ms: 30000
+      extract: { kind: json_block }
+    - id: tmr_high_arbiter
+      op: detox_relay
+      input: diff_fuzz_exec
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: high, temperature: 0.15, max_tokens: 12288 }
+      extract: { kind: code_block }
+declared_status: verified_win
