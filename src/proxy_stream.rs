@@ -19,6 +19,8 @@ use tokio_util::sync::{CancellationToken, DropGuard};
 
 /// Per-request routing facts shared by the JSON, buffered-SSE, and live-SSE response paths.
 pub(crate) struct RouteCtx {
+    /// Live-event id, taken from the request counter when the request was admitted.
+    pub(crate) seq: u64,
     pub(crate) meta: ChunkMeta,
     pub(crate) domain: String,
     pub(crate) match_reason: String,
@@ -73,7 +75,7 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
     record_live_event(
         state,
         LiveRouteEvent {
-            seq: state.metrics.requests_total.load(Ordering::Relaxed),
+            seq: ctx.seq,
             timestamp: Utc::now().to_rfc3339(),
             domain: ctx.domain.clone(),
             strategy_id: res.strategy_id.clone(),
@@ -99,7 +101,7 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
     record_live_event(
         state,
         LiveRouteEvent {
-            seq: state.metrics.requests_total.load(Ordering::Relaxed),
+            seq: ctx.seq,
             timestamp: Utc::now().to_rfc3339(),
             domain: ctx.domain.clone(),
             strategy_id: "passthrough".into(),

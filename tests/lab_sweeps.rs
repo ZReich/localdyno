@@ -33,6 +33,7 @@ async fn lab_config(tag: &str) -> LabConfig {
         secondary_endpoint: None,
         secondary_model: None,
         api_key: None,
+        secondary_api_key: None,
         engine_name: "MockSSE".into(),
         hardware_chip: "CPU-Test".into(),
         quant_format: "FP16-Mock".into(),

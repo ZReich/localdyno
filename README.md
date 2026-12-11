@@ -271,7 +271,7 @@ LocalDyno shim (Rust)
 Your engine (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3)
 ```
 
-- **Strategies are about 25 lines of typed YAML.** They are built from 11 safe primitives such as `parallel`, `blind_judge`, `vote`, `stream_watch`, and `sandbox_exec`. No executable scripts enter the registry.
+- **Strategies are about 25 lines of typed YAML.** They are built from 11 safe primitives such as `parallel`, `blind_judge`, `vote`, `stream_watch`, and `sandbox_exec`. No executable scripts enter the registry. Both run model-written Python locally, with different guards. `sandbox_exec` uses an AST allowlist, restricted builtins, a cleared environment, a throwaway temp working directory, and a wall-clock timeout. The `hard_coding` grader (`scripts/code_sandbox_eval.py`) uses a cleared environment, a throwaway temp working directory, and a 15 s timeout, with ordinary Python builtins and no AST filter. Neither is an OS/VM container boundary, so only run them on a machine where that is acceptable.
 - **Every claim needs a paired receipt.** Baseline and candidate run on identical items. The receipt stores each item's outcome, token count, and wall time.
 - **CI recomputes the statistics.** Six automated gates check the schema, strip private paths and IPs, recompute exact McNemar p and Wilson 95% intervals from the raw items, enforce negative controls, check for collisions with active Champions, and verify attribution.
 - **Winners become Champions for their slot.** A slot is layer × model class × task domain × compute tier. Running shims can hot-sync new Champions with no restart.

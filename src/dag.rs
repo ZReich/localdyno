@@ -137,6 +137,53 @@ pub async fn execute_strategy_dag_in_registry(
     .await
 }
 
+/// True when any node runs on the secondary rig (`upstream: secondary`), directly or through a
+/// strategy it composes via `call_strategy` / `stack`.
+pub fn uses_secondary_rig(
+    manifest: &StrategyManifest,
+    manifests: &BTreeMap<String, StrategyManifest>,
+) -> bool {
+    fn walk(
+        value: &serde_json::Value,
+        manifests: &BTreeMap<String, StrategyManifest>,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> bool {
+        match value {
+            serde_json::Value::Object(map) => map.iter().any(|(key, v)| match (key.as_str(), v) {
+                ("upstream", serde_json::Value::String(slot)) => slot == "secondary",
+                ("strategy_id", serde_json::Value::String(id)) => composed(id, manifests, seen),
+                ("strategies", serde_json::Value::Array(ids)) => ids
+                    .iter()
+                    .filter_map(|id| id.as_str())
+                    .any(|id| composed(id, manifests, seen)),
+                _ => walk(v, manifests, seen),
+            }),
+            serde_json::Value::Array(items) => items.iter().any(|v| walk(v, manifests, seen)),
+            _ => false,
+        }
+    }
+    fn composed(
+        id: &str,
+        manifests: &BTreeMap<String, StrategyManifest>,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> bool {
+        seen.insert(id.to_string())
+            && manifests
+                .get(id)
+                .and_then(|m| m.dag.as_ref())
+                .and_then(|d| serde_json::to_value(d).ok())
+                .map(|v| walk(&v, manifests, seen))
+                .unwrap_or(false)
+    }
+    let mut seen = std::collections::HashSet::from([manifest.id.clone()]);
+    manifest
+        .dag
+        .as_ref()
+        .and_then(|d| serde_json::to_value(d).ok())
+        .map(|v| walk(&v, manifests, &mut seen))
+        .unwrap_or(false)
+}
+
 /// The node whose upstream deltas are safe to forward live: the DAG output must resolve, through
 /// `select` hops only, to a single `chat_call`. Any judge / vote / verify / relay / watch downstream
 /// could still retract the answer, so those strategies stay buffered until a winner exists.
@@ -235,6 +282,27 @@ async fn run_dag(
         wall_ms: t0.elapsed().as_millis() as u64,
         nodes: traces,
     })
+}
+
+/// Runs a composed sub-strategy (`call_strategy` / `stack`) under a child of the parent's token,
+/// so a parent early-cancel or client disconnect aborts the nested branch immediately.
+async fn run_nested(
+    env: &ExecEnv,
+    manifest: &StrategyManifest,
+    req: &ChatCompletionRequest,
+    cancel: &CancellationToken,
+) -> Result<DagExecutionResult> {
+    Box::pin(run_dag(
+        manifest,
+        env.frames.clone(),
+        env.manifests.clone(),
+        env.client.clone(),
+        req,
+        env.depth + 1,
+        None,
+        cancel.child_token(),
+    ))
+    .await
 }
 
 fn eval_node<'a>(
@@ -854,15 +922,7 @@ fn eval_node<'a>(
                 } else {
                     (*env.req).clone()
                 };
-                let sub_res = Box::pin(execute_strategy_dag_in_registry(
-                    target,
-                    env.frames.clone(),
-                    env.manifests.clone(),
-                    env.client.clone(),
-                    &sub_req,
-                    env.depth + 1,
-                ))
-                .await?;
+                let sub_res = run_nested(env, target, &sub_req, &cancel).await?;
                 if sub_res.escalated {
                     *env.escalated.lock().await = true;
                 }
@@ -903,7 +963,7 @@ fn eval_node<'a>(
                         strategies.len()
                     ));
                 }
-                run_stack_op(env, &node.id, strategies, mode, extract.as_ref()).await?
+                run_stack_op(env, &node.id, strategies, mode, extract.as_ref(), &cancel).await?
             }
 
             DagOp::SandboxExec {
@@ -1328,7 +1388,11 @@ fn merge_params(req: &ChatCompletionRequest, over: &CallParams) -> CallParams {
             .or_else(|| req.reasoning_effort.clone()),
         temperature: over.temperature.or(req.temperature),
         top_p: over.top_p.or(req.top_p),
-        max_tokens: over.max_tokens.or(req.max_tokens),
+        // A node budget never exceeds the caller's own `max_tokens` cap.
+        max_tokens: match (over.max_tokens, req.max_tokens) {
+            (Some(node), Some(caller)) => Some(node.min(caller)),
+            (node, caller) => node.or(caller),
+        },
         seed: over.seed.or(req.seed),
     }
 }
@@ -1536,6 +1600,7 @@ async fn run_stack_op(
     strategies: &[String],
     mode: &StackMode,
     extract: Option<&ExtractorSpec>,
+    cancel: &CancellationToken,
 ) -> Result<NodeOutput> {
     let mut targets: Vec<StrategyManifest> = Vec::with_capacity(strategies.len());
     for sid in strategies {
@@ -1556,15 +1621,7 @@ async fn run_stack_op(
             let mut cur_req = (*env.req).clone();
             let mut last_out: Option<NodeOutput> = None;
             for (idx, m) in targets.iter().enumerate() {
-                let res = Box::pin(execute_strategy_dag_in_registry(
-                    m,
-                    env.frames.clone(),
-                    env.manifests.clone(),
-                    env.client.clone(),
-                    &cur_req,
-                    env.depth + 1,
-                ))
-                .await?;
+                let res = run_nested(env, m, &cur_req, cancel).await?;
                 if res.escalated {
                     *env.escalated.lock().await = true;
                 }
@@ -1622,9 +1679,10 @@ async fn run_stack_op(
                 let client = env.client.clone();
                 let req = (*env.req).clone();
                 let depth = env.depth + 1;
+                let branch_cancel = cancel.child_token();
                 futs.push(async move {
-                    let res = Box::pin(execute_strategy_dag_in_registry(
-                        &m, frames, manifests, client, &req, depth,
+                    let res = Box::pin(run_dag(
+                        &m, frames, manifests, client, &req, depth, None, branch_cancel,
                     ))
                     .await;
                     (idx, m.id, res)
@@ -1699,15 +1757,7 @@ async fn run_stack_op(
 
             let initial_count = targets.len().min(2);
             for (idx, m) in targets.iter().take(initial_count).enumerate() {
-                let r = Box::pin(execute_strategy_dag_in_registry(
-                    m,
-                    env.frames.clone(),
-                    env.manifests.clone(),
-                    env.client.clone(),
-                    &env.req,
-                    env.depth + 1,
-                ))
-                .await?;
+                let r = run_nested(env, m, &env.req, cancel).await?;
                 if r.escalated {
                     *env.escalated.lock().await = true;
                 }
@@ -1754,15 +1804,7 @@ async fn run_stack_op(
                     *env.escalated.lock().await = true;
                     for (offset, m) in targets.iter().skip(2).enumerate() {
                         let idx = offset + 2;
-                        let r = Box::pin(execute_strategy_dag_in_registry(
-                            m,
-                            env.frames.clone(),
-                            env.manifests.clone(),
-                            env.client.clone(),
-                            &env.req,
-                            env.depth + 1,
-                        ))
-                        .await?;
+                        let r = run_nested(env, m, &env.req, cancel).await?;
                         *env.cancelled_branches.lock().await += r.branches_cancelled;
                         {
                             let mut tr = env.traces.lock().await;
@@ -1898,6 +1940,31 @@ pub fn synthesize_adhoc_stack_manifest(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn node_max_tokens_never_exceeds_caller_cap() {
+        let req = |cap: Option<u32>| ChatCompletionRequest {
+            model: "m".into(),
+            messages: Vec::new(),
+            temperature: None,
+            top_p: None,
+            max_tokens: cap,
+            stream: None,
+            seed: None,
+            reasoning_effort: None,
+            tools: None,
+            tool_choice: None,
+            extra: BTreeMap::new(),
+        };
+        let node = |cap: Option<u32>| CallParams {
+            max_tokens: cap,
+            ..CallParams::default()
+        };
+        assert_eq!(merge_params(&req(Some(512)), &node(Some(8192))).max_tokens, Some(512));
+        assert_eq!(merge_params(&req(Some(8192)), &node(Some(512))).max_tokens, Some(512));
+        assert_eq!(merge_params(&req(None), &node(Some(512))).max_tokens, Some(512));
+        assert_eq!(merge_params(&req(Some(256)), &node(None)).max_tokens, Some(256));
+    }
 
     #[test]
     fn extracts_boxed_and_mcq() {

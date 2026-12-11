@@ -2042,6 +2042,25 @@ function esc(s) {
   return String(s === null || s === undefined ? '' : s)
     .replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
+/* Delegated clicks for data-driven controls: ids travel in data-* attributes, never inside
+   inline JS strings, so a hostile strategy, scout, or model id can only ever be data. */
+const DATA_ACTIONS = {
+  openDrawer: id => openDrawer(id),
+  copyRepro: id => copyRepro(id),
+  copyText: (id, arg) => copyText(id, arg),
+  setProfile: id => setProfile(id),
+  setSim: id => setSim(id),
+  setOutcome: id => setOutcome(id),
+  openLeaderboardOutcome: id => openLeaderboardOutcome(id),
+  toggleBountiesAll: () => toggleBountiesAll()
+};
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-action]');
+  const fn = el && Object.prototype.hasOwnProperty.call(DATA_ACTIONS, el.dataset.action) ? DATA_ACTIONS[el.dataset.action] : null;
+  if (!fn) return;
+  if (el.tagName === 'A') ev.preventDefault();
+  fn(el.dataset.id, el.dataset.arg, el);
+});
 function fmtCode(s) {
   return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 }
@@ -2315,12 +2334,29 @@ function setGhHandle(v, src) {
 }
 
 /* ═══════════════════ transport ═══════════════════ */
+/* Admin routes answer 401 when `serve --admin-token` is set: ask once, keep it for this tab only. */
+let ADMIN_TOKEN_DECLINED = false;
+function withAdminToken(init) {
+  const t = sessionStorage.getItem('localdyno_admin_token');
+  const headers = Object.assign({}, (init && init.headers) || {}, t ? { 'X-Dyno-Admin-Token': t } : {});
+  return Object.assign({}, init || {}, { headers: headers });
+}
+async function adminFetch(url, init) {
+  let r = await fetch(url, withAdminToken(init));
+  if (r.status === 401 && !ADMIN_TOKEN_DECLINED) {
+    const t = window.prompt('This LocalDyno proxy requires its admin token (serve --admin-token) for this action:');
+    if (!t) { ADMIN_TOKEN_DECLINED = true; return r; }
+    sessionStorage.setItem('localdyno_admin_token', t.trim());
+    r = await fetch(url, withAdminToken(init));
+  }
+  return r;
+}
 async function apiGet(path) {
   const prefixes = API ? [API] : ['', '/'];
   let lastErr = null;
   for (const pre of prefixes) {
     try {
-      const r = await fetch(pre + path, { cache: 'no-store' });
+      const r = await adminFetch(pre + path, { cache: 'no-store' });
       if (!r.ok) { lastErr = new Error('HTTP ' + r.status); continue; }
       const j = await r.json();
       API = pre;
@@ -2330,7 +2366,7 @@ async function apiGet(path) {
   throw lastErr || new Error('unreachable');
 }
 async function apiPost(path, body) {
-  const r = await fetch((API || '') + path, {
+  const r = await adminFetch((API || '') + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
@@ -2488,7 +2524,7 @@ function renderProof() {
   if (!host || !HUB) return;
   const m = HUB.meta || {};
   const seg = (key, n, label, cls) =>
-    '<button type="button" class="proof-seg" onclick="openLeaderboardOutcome(\'' + key + '\')" title="Open these in the Leaderboard">' +
+    '<button type="button" class="proof-seg" data-action="openLeaderboardOutcome" data-id="' + esc(key) + '" title="Open these in the Leaderboard">' +
     '<strong class="num' + (cls ? ' ' + cls : '') + '">' + fmtInt(n) + '</strong> ' + esc(label) + '</button>';
   host.innerHTML = [
     seg('all', m.total_strategies, 'verified strategies', ''),
@@ -2515,7 +2551,7 @@ function renderOutcomePills() {
   if (!host || !HUB) return;
   const S = HUB.strategies || [];
   host.innerHTML = OUTCOMES.map(o =>
-    '<button type="button" class="outcome-pill' + (o[0] === F_OUTCOME ? ' active' : '') + '" aria-pressed="' + (o[0] === F_OUTCOME) + '" onclick="setOutcome(\'' + o[0] + '\')">' +
+    '<button type="button" class="outcome-pill' + (o[0] === F_OUTCOME ? ' active' : '') + '" aria-pressed="' + (o[0] === F_OUTCOME) + '" data-action="setOutcome" data-id="' + esc(o[0]) + '">' +
       '<span>' + esc(o[1]) + '</span><span class="num n ' + o[2] + '">' + fmtInt(S.filter(o[3]).length) + '</span></button>').join('');
 }
 function setOutcome(k) { F_OUTCOME = k; renderOutcomePills(); renderLeaderboard(); }
@@ -2893,7 +2929,7 @@ function rigRowsHtml() {
 function hardwareChipsHtml() {
   return Object.keys(SIM_PROFILES).map(k =>
     '<button type="button" class="chip-btn' + (k === SIM_KEY ? ' active' : '') + '" aria-pressed="' + (k === SIM_KEY) + '" ' +
-      'onclick="setSim(\'' + esc(k) + '\')" title="' + esc(SIM_PROFILES[k].label) + '">' + esc(SIM_SHORT[k][0]) + '</button>').join('');
+      'data-action="setSim" data-id="' + esc(k) + '" title="' + esc(SIM_PROFILES[k].label) + '">' + esc(SIM_SHORT[k][0]) + '</button>').join('');
 }
 function liveHardwareHtml() {
   const hw = (RIG && RIG.hardware) || {};
@@ -3037,7 +3073,7 @@ function renderPairings() {
       ? (p.verified_on_active_model
           ? '<span class="tag champion">VERIFIED ON THIS MODEL</span>'
           : '<span class="tag flame">UNTESTED ON THIS MODEL</span><div style="margin-top:6px;">' +
-            '<button class="btn sm" type="button" onclick="copyRepro(\'' + esc(p.active_strategy_id) + '\')">Copy Test Cmd</button></div>')
+            '<button class="btn sm" type="button" data-action="copyRepro" data-id="' + esc(p.active_strategy_id) + '">Copy Test Cmd</button></div>')
       : '<span class="neu" style="font-size:12px;">n/a</span>';
     const stratCell = p.active_strategy_id
       ? '<div class="strat-title" style="font-size:13px;">' + esc(p.active_strategy_title) + '</div>' +
@@ -3057,7 +3093,7 @@ function renderPairings() {
       '<td>' + verified + '</td>' +
       '<td><select class="pick" style="max-width:195px;" onchange="onOverride(' + i + ', this.value)">' + opts + '</select></td>' +
       '<td class="nowrap"><button class="btn sm ignite" type="button" onclick="fireTest(' + i + ', this)">' + (LIVE ? 'Run Live Test' : 'Copy curl Test') + '</button>' +
-        (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" onclick="openDrawer(\'' + esc(p.active_strategy_id) + '\')">Inspect</button></div>' : '') +
+        (p.active_strategy_id ? '<div style="margin-top:6px;"><button class="btn sm" type="button" data-action="openDrawer" data-id="' + esc(p.active_strategy_id) + '">Inspect</button></div>' : '') +
       '</td>' +
     '</tr>';
   }).join('');
@@ -3111,6 +3147,10 @@ async function fireTest(idx, btn) {
     const tr = res.localdyno_trace || {};
     const content = (((res.choices || [])[0] || {}).message || {}).content || '';
     const usage = res.usage || {};
+    // The trace is the DAG execution result: `nodes` (with `skipped`) and per-side token totals.
+    const nodesRun = tr.nodes_run || (tr.nodes || []).filter(n => !n.skipped).map(n => n.op + '(' + n.node_id + ')');
+    const totalTok = num(tr.total_tokens) || (num(tr.total_prompt_tokens) + num(tr.total_completion_tokens)) ||
+      num(usage.total_tokens) || (num(usage.prompt_tokens) + num(usage.completion_tokens));
     out.innerHTML = '<div class="card pulse-ok" style="border-color:rgba(25,230,160,0.45);">' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:9px;">' +
         '<span class="tag champion">DYNO PULL OK</span>' +
@@ -3119,9 +3159,9 @@ async function fireTest(idx, btn) {
         (tr.escalated ? '<span class="tag zombie">ESCALATED</span>' : '') +
         (num(tr.branches_cancelled) > 0 ? '<span class="tag split">' + fmtInt(tr.branches_cancelled) + ' BRANCHES CANCELLED</span>' : '') +
       '</div>' +
-      (tr.nodes_run ? '<div style="margin-bottom:9px;">' + nodeChain(tr.nodes_run) + '</div>' : '') +
+      (nodesRun.length ? '<div style="margin-bottom:9px;">' + nodeChain(nodesRun) + '</div>' : '') +
       '<div class="kv"><span class="k">Match reason</span><span class="v">' + esc(tr.match_reason || '—') + '</span></div>' +
-      '<div class="kv"><span class="k">Total tokens</span><span class="v">' + fmtInt(num(tr.total_tokens) || usage.total_tokens) + '</span></div>' +
+      '<div class="kv"><span class="k">Total tokens</span><span class="v">' + fmtInt(totalTok) + '</span></div>' +
       '<div class="kv"><span class="k">Wall clock</span><span class="v">' + fmtInt(tr.wall_ms) + ' ms</span></div>' +
       '<div class="kv"><span class="k">Model</span><span class="v">' + esc(res.model || '—') + '</span></div>' +
       '<div class="ev-prev"><b>ANSWER</b><br>' + esc(String(content).slice(0, 1400)) + '</div>' +
@@ -3795,7 +3835,7 @@ function renderLeaderboard() {
     const slotDom = MODE === 'eng' ? s.slot.task_domain : domLabel(s.slot.task_domain);
     const slotModel = MODE === 'eng' ? s.slot.model_class : modelClassLabel(s.slot.model_class);
     const slotTier = MODE === 'eng' ? s.slot.compute_tier : tierLabel(s.slot.compute_tier);
-    return '<tr class="clickable" onclick="openDrawer(\'' + esc(s.id) + '\')">' +
+    return '<tr class="clickable" data-action="openDrawer" data-id="' + esc(s.id) + '">' +
       '<td><div class="strat-title">' + esc(s.title) + '</div>' +
         '<div class="strat-desc">' + esc(summaryOf(s)) + '</div>' +
         '<div class="badge-row">' + verdictBadges(s) + extraBadges + '</div></td>' +
@@ -3826,7 +3866,7 @@ function renderLeaderboard() {
 function renderSlots() {
   document.getElementById('slots-body').innerHTML = (HUB.slots || []).map(sl => {
     const champ = sl.champion_id ? strategyById(sl.champion_id) : null;
-    const click = sl.champion_id ? ' class="clickable" onclick="openDrawer(\'' + esc(sl.champion_id) + '\')"' : '';
+    const click = sl.champion_id ? ' class="clickable" data-action="openDrawer" data-id="' + esc(sl.champion_id) + '"' : '';
     const front = (sl.pareto_frontier_ids || []);
     const slotCell = MODE === 'eng'
       ? '<td class="num" style="font-size:11.4px;">' + esc(sl.slot_id) + '</td>'
@@ -3921,6 +3961,9 @@ function copyBountyCmd(idx) {
   if (b && b.recommended_command) copyText(b.recommended_command, 'Copied bounty command');
 }
 
+const BOUNTY_PAGE = 24;
+let BOUNTIES_SHOW_ALL = false;
+function toggleBountiesAll() { BOUNTIES_SHOW_ALL = !BOUNTIES_SHOW_ALL; renderBounties(); }
 function renderBounties() {
   const list = (HUB && HUB.bounties) ? HUB.bounties : [];
   const badge = document.getElementById('bounty-count-badge');
@@ -3933,7 +3976,12 @@ function renderBounties() {
     if (k === 'untested_zombie') return '<span class="tag zombie">ZOMBIE HUNT</span>';
     return '<span class="tag">' + esc(k) + '</span>';
   };
-  body.innerHTML = list.length ? list.slice(0, 24).map((b, idx) =>
+  const shown = BOUNTIES_SHOW_ALL ? list : list.slice(0, BOUNTY_PAGE);
+  const toggleRow = list.length > BOUNTY_PAGE
+    ? '<tr><td colspan="5" style="text-align:center;"><button class="btn sm" type="button" data-action="toggleBountiesAll">' +
+      (BOUNTIES_SHOW_ALL ? 'Show first ' + BOUNTY_PAGE : 'Show all (' + fmtInt(list.length) + ')') + '</button></td></tr>'
+    : '';
+  body.innerHTML = list.length ? shown.map((b, idx) =>
     '<tr>' +
       '<td class="num nowrap"><strong style="color:var(--flame-2);">P' + fmtInt(b.priority) + '</strong>' +
         '<div style="font-size:10.5px;color:var(--text-mute);">' + esc(domLabel(b.domain)) + '</div></td>' +
@@ -3944,7 +3992,7 @@ function renderBounties() {
       '<td class="num">' + (b.strategies || []).map(s => '<span class="domain-pill">' + esc(s) + '</span>').join('') + '</td>' +
       '<td class="nowrap"><button class="btn sm" type="button" onclick="copyBountyCmd(' + idx + ')">Copy Run</button></td>' +
     '</tr>'
-  ).join('') : '<tr><td colspan="5" class="empty-state">All stack, reproduction, and zombie bounties are tested!</td></tr>';
+  ).join('') + toggleRow : '<tr><td colspan="5" class="empty-state">All stack, reproduction, and zombie bounties are tested!</td></tr>';
 }
 
 function renderZombieLab() {
@@ -3975,7 +4023,7 @@ function renderZombieLab() {
 
   document.getElementById('collisions-list').innerHTML = cards.length ? cards.map(p =>
     '<div class="card hoverable" style="padding:10px 12px;margin-bottom:8px;border-radius:11px;cursor:pointer;" ' +
-      'onclick="openDrawer(\'' + esc(p.id) + '\')">' +
+      'data-action="openDrawer" data-id="' + esc(p.id) + '">' +
       '<div class="num" style="font-size:12px;">' +
         '<strong style="color:var(--crimson);">' + esc(p.a) + '</strong> ' +
         '<span style="color:var(--flame);">&lt;-&gt;</span> ' +
@@ -3985,7 +4033,7 @@ function renderZombieLab() {
 
   const zList = (HUB.strategies || []).filter(s => s.is_zombie_synergy || (s.tags || []).indexOf('zombie_fuel') >= 0);
   document.getElementById('zombie-body').innerHTML = zList.length ? zList.map(s =>
-    '<tr class="clickable" onclick="openDrawer(\'' + esc(s.id) + '\')">' +
+    '<tr class="clickable" data-action="openDrawer" data-id="' + esc(s.id) + '">' +
       '<td><div class="strat-title">' + esc(s.title) + '</div>' +
         '<div class="num" style="font-size:10.8px;color:var(--text-mute);">' + esc(s.id) + '</div>' +
         '<div class="badge-row">' + verdictBadges(s) + '</div></td>' +
@@ -4106,8 +4154,8 @@ function renderScout() {
       : '<strong>' + esc(r.repo) + '</strong>';
     const draftCmd = 'localdyno scout --draft ' + r.id + ' --out-dir local_runs/drafts';
     const actionHtml = isProxy
-      ? '<button class="btn sm ignite" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied test draft command for ' + esc(r.id) + '\')">Copy Test Draft</button>'
-      : '<button class="btn sm" type="button" onclick="copyText(\'' + esc(draftCmd) + '\',\'Copied optional audit draft for ' + esc(r.id) + '\')">Copy Audit Draft</button>';
+      ? '<button class="btn sm ignite" type="button" data-action="copyText" data-id="' + esc(draftCmd) + '" data-arg="' + esc('Copied test draft command for ' + r.id) + '">Copy Test Draft</button>'
+      : '<button class="btn sm" type="button" data-action="copyText" data-id="' + esc(draftCmd) + '" data-arg="' + esc('Copied optional audit draft for ' + r.id) + '">Copy Audit Draft</button>';
     return '<tr>' +
       '<td style="min-width:170px;">' + repoLink +
         '<div style="font-size:11px;color:var(--text-dim);margin-top:2px;">' + esc(r.author) + (xl ? ' · ' + xl : '') + '</div>' +
@@ -4261,7 +4309,7 @@ function openDrawer(id) {
     (s.derived_from && s.derived_from.length
       ? '<div class="section-lbl">Lineage' + (s.combinator ? ' · combinator <code>' + esc(s.combinator) + '</code>' : '') + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-        s.derived_from.map(d => '<span class="chip" style="cursor:pointer" onclick="openDrawer(\'' + esc(d) + '\')">' +
+        s.derived_from.map(d => '<span class="chip" style="cursor:pointer" data-action="openDrawer" data-id="' + esc(d) + '">' +
           esc(d) + '</span>').join('') + '</div>' : '') +
     ((s.conflicts_with || []).length
       ? '<div class="section-lbl" style="color:var(--crimson);">Anti-Synergy Collisions</div>' +
@@ -4343,15 +4391,15 @@ function buildStaticStack() {
   });
 
   const idOf = (arr, layer) => { const h = arr.find(l => l.layer === layer); return h ? h.strategy_id : null; };
-  const engine = String((RIG && RIG.primary && RIG.primary.engine_guess) || 'tensorfold').toLowerCase();
-  const launch = ['localdyno launch \\',
-    '  --engine ' + engine + ' \\',
-    '  --model ' + (model || 'your-local-model') + ' \\',
-    '  --model-class ' + cls + ' \\']
-    .concat(idOf(weights, 'quant_recipe')   ? ['  --quant-recipe ' + idOf(weights, 'quant_recipe') + ' \\'] : [])
-    .concat(idOf(weights, 'whitebox_hooks') ? ['  --whitebox-hooks ' + idOf(weights, 'whitebox_hooks') + ' \\'] : [])
-    .concat(idOf(weights, 'engine_kernel')  ? ['  --engine-kernel ' + idOf(weights, 'engine_kernel') + ' \\'] : [])
-    .concat(['  --then serve --bind 127.0.0.1:8080 --auto-sync-secs 21600'])
+  // Engine-side layers are applied when you launch your inference engine; LocalDyno itself
+  // composes and serves the proxy layers.
+  const engineIds = ['quant_recipe', 'whitebox_hooks', 'engine_kernel'].map(k => idOf(weights, k)).filter(Boolean);
+  const firstRig = (rigList().find(u => u.base_url) || { base_url: 'http://127.0.0.1:8890/v1' }).base_url;
+  const launch = ['# 1. Compose and cross-check this stack against your live model',
+    'localdyno tune --upstream ' + firstRig + ' --profile ' + (ACTIVE_PROFILE || 'balanced'),
+    '# 2. Serve the proxy layers (auto-sync Champions every 6 hours)',
+    serveCommand() + ' --auto-sync-secs 21600']
+    .concat(engineIds.length ? ['# Apply when launching your engine: ' + engineIds.join(', ')] : [])
     .join('\n');
 
   return {
@@ -4365,10 +4413,14 @@ function buildStaticStack() {
   };
 }
 
+/* Accepts both the live /dyno/stack shape (surface, acc_delta_pp, cross_check_reason) and the
+   static preview shape (auto_executed, delta_pp, summary). */
 function layerRow(l) {
   const meta = LAYER_META[l.layer] || { label: pretty(l.layer), note: '' };
+  const delta = (l.delta_pp === null || l.delta_pp === undefined) ? l.acc_delta_pp : l.delta_pp;
+  const autoInProxy = l.auto_executed || l.surface === 'live_in_proxy';
   const stats = [
-    (l.delta_pp === null || l.delta_pp === undefined) ? '' : fmtDeltaRaw(l.delta_pp),
+    (delta === null || delta === undefined) ? '' : fmtDeltaRaw(delta),
     (l.tok_ratio === null || l.tok_ratio === undefined) ? ''
       : (strategyById(l.strategy_id || l.id) ? costInline(strategyById(l.strategy_id || l.id)) : fmtTok(l.tok_ratio) + ' tok')
   ].filter(Boolean).join(' · ');
@@ -4378,13 +4430,13 @@ function layerRow(l) {
       '<div class="ltitle">' + esc(l.title || id || meta.label) + '</div>' +
       '<div class="lmeta">' + esc(meta.label) + ' · ' + esc(id || '—') +
         (stats ? ' · ' + esc(stats) : '') + '</div>' +
-      '<div class="ldesc">' + esc(l.summary || l.note || meta.note) + '</div>' +
+      '<div class="ldesc">' + esc(l.summary || l.cross_check_reason || l.note || meta.note) + '</div>' +
     '</div>' +
     '<div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end;flex:none;">' +
       ccBadge(l.cross_check) +
-      (l.auto_executed ? '<span class="tag flame">AUTO IN PROXY</span>' : '<span class="tag">LAUNCH-TIME</span>') +
+      (autoInProxy ? '<span class="tag flame">AUTO IN PROXY</span>' : '<span class="tag">LAUNCH-TIME</span>') +
       (l.verified_on_model ? '<span class="tag win">VERIFIED ON YOUR MODEL</span>' : '') +
-      (id ? '<button class="btn sm" type="button" onclick="openDrawer(\'' + esc(id) + '\')">Inspect</button>' : '') +
+      (id ? '<button class="btn sm" type="button" data-action="openDrawer" data-id="' + esc(id) + '">Inspect</button>' : '') +
     '</div></div>';
 }
 
@@ -4411,8 +4463,8 @@ function renderStack() {
         return '<div class="alert ' + cls + '">' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:5px;">' +
             '<span class="tag ' + (cls === 'blocker' ? 'kill' : 'zombie') + '">' + esc(sev.toUpperCase()) + '</span>' +
-            '<span class="num" style="font-size:12px;"><strong>' + esc(c.a) + '</strong> ' +
-            '<span style="color:var(--flame);">&lt;-&gt;</span> <strong>' + esc(c.b) + '</strong></span>' +
+            '<span class="num" style="font-size:12px;"><strong>' + esc(c.a || c.strategy_a) + '</strong> ' +
+            '<span style="color:var(--flame);">&lt;-&gt;</span> <strong>' + esc(c.b || c.strategy_b) + '</strong></span>' +
           '</div>' +
           '<div style="color:var(--text-dim);font-size:12px;">' + esc(c.detail || c.reason || 'verified negative interaction — do not stack') + '</div>' +
         '</div>';
@@ -4431,7 +4483,7 @@ function renderStack() {
       '<div class="card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px;">' +
           '<h3 style="margin:0;">Engine, Quant &amp; Weight Recipes</h3>' +
-          '<span class="tag flame">' + esc(modelClassLabel(st.model_class || (RIG && RIG.effective_model_class) || 'universal')) + '</span></div>' +
+          '<span class="tag flame">' + esc(modelClassLabel(st.model_class || st.effective_model_class || (RIG && RIG.effective_model_class) || 'universal')) + '</span></div>' +
         '<p>Quantization recipes, model hooks, and kernels matched to this model size — applied when launching your inference engine.</p>' +
         (engL.length ? engL.map(layerRow).join('') : '<div class="empty-state">No engine, quant, or white-box champions for this model size yet.</div>') +
       '</div>' +
@@ -4743,24 +4795,31 @@ function wilson95(ok, n) {
   return [Math.max(0, c - m), Math.min(1, c + m)];
 }
 
+// Mirrors src/privacy.rs (the server re-checks every upload), plus email/Bearer warnings.
 const PRIVACY_RULES = [
-  { name: 'email address', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
-  { name: 'api key / bearer token', re: /\b(?:sk-[A-Za-z0-9]{12,}|gh[pousr]_[A-Za-z0-9]{16,}|Bearer\s+[A-Za-z0-9._-]{16,})/g },
-  { name: 'windows user path', re: /[A-Za-z]:\\Users\\[^\\\s"']+/g },
-  { name: 'unix home path', re: /\/(?:home|Users)\/[A-Za-z0-9._-]+/g },
-  { name: 'non-local IP address', re: /\b(?!127\.0\.0\.1|0\.0\.0\.0)(?:\d{1,3}\.){3}\d{1,3}\b/g }
+  { name: 'unix home path', re: /\/(?:home|Users)\/[A-Za-z0-9._-]+/gi },
+  { name: 'windows user path', re: /[A-Z]:[\/\\]Users[\/\\][^\/\s\\]+/gi },
+  { name: 'windows user path (JSON-escaped)', re: /[A-Z]:\\\\Users\\\\[^"\s\\]+/gi },
+  { name: 'tailscale CGNAT IP', re: /\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}\b/g },
+  { name: 'private IP 192.168/16', re: /\b192\.168\.\d{1,3}\.\d{1,3}\b/g },
+  { name: 'private IP 172.16/12', re: /\b172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}\b/g },
+  { name: 'private IP 10/8', re: /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g },
+  { name: 'api secret token', re: /\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9_]{20,})\b/g },
+  { name: 'bearer token', re: /Bearer\s+[A-Za-z0-9._-]{16,}/g },
+  { name: 'email address', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g }
 ];
+// Findings never echo the matched text: only the rule, the match count, and the first match's length.
 function privacyScan(label, txt) {
   const out = [];
   PRIVACY_RULES.forEach(rule => {
-    const re = new RegExp(rule.re.source, 'g');
+    const re = new RegExp(rule.re.source, rule.re.flags);
     const hits = String(txt || '').match(re);
     if (hits && hits.length) {
       out.push({
         severity: 'warning',
         file: label,
-        finding: rule.name + ' (' + hits.length + ' match' + (hits.length === 1 ? '' : 'es') + ')',
-        sample: String(hits[0]).slice(0, 48)
+        finding: rule.name + ' (' + hits.length + ' match' + (hits.length === 1 ? '' : 'es') +
+          ', redacted · len=' + String(hits[0]).length + ')'
       });
     }
   });
@@ -4852,7 +4911,6 @@ async function clientValidateUpload(stratTxt, receiptTxt) {
   const cliCmd = 'localdyno submit \\\n' +
     '  --strategy ' + (sid || 'your-strategy') + '.strategy.yaml \\\n' +
     '  --receipt ' + (sid || 'your-strategy') + '.receipt.json \\\n' +
-    '  --submitter-github ' + (((rec || {}).submitter || {}).github || 'yourhandle') + ' \\\n' +
     '  --open-pr';
 
   const pr = [
@@ -4921,7 +4979,7 @@ function renderUploadAudit(a) {
         const txt = (typeof x === 'string') ? x
           : [x.file, x.finding].filter(Boolean).join(': ') || JSON.stringify(x);
         return '<div class="alert ' + cls + '">' + esc(txt) +
-          (x && x.sample ? ' <span class="num" style="color:var(--text-mute);">· e.g. ' + esc(x.sample) + '</span>' : '') + '</div>';
+          '</div>';
       }).join('')
     : '';
 
@@ -5114,8 +5172,13 @@ function titleTail(s) {
 }
 function hubModels() {
   const n = {};
-  receiptRows().forEach(r => { n[r.model] = (n[r.model] || 0) + 1; });
-  return Object.keys(n).map(k => ({ key: k, n: n[k] })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
+  const ids = {};
+  receiptRows().forEach(r => {
+    n[r.model] = (n[r.model] || 0) + 1;
+    if (!ids[r.model] && r.fp.model_id) ids[r.model] = String(r.fp.model_id);
+  });
+  // `key` is the short display label; `id` keeps the full model_id for reproduce commands.
+  return Object.keys(n).map(k => ({ key: k, id: ids[k] || k, n: n[k] })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key));
 }
 
 function vKind(verdict) {
@@ -5316,8 +5379,15 @@ function renderForestView() {
 }
 
 /* ───── View 5: cross-model transfer heatmap = visual bounty map ───── */
-function reproCmd(s, endpoint) {
-  return 'localdyno lab reproduce --endpoint ' + endpoint + ' --strategy ' + s.id + ' --domain ' + s.slot.task_domain;
+// Safe across POSIX shells, PowerShell, and cmd.exe: allows only model-ID characters and single-quotes.
+function shellQuote(v) {
+  const clean = String(v || '').replace(/[^A-Za-z0-9._:/@+-]/g, '');
+  return clean ? "'" + clean + "'" : '';
+}
+function reproCmd(s, endpoint, model) {
+  const mArg = shellQuote(model);
+  return 'localdyno lab reproduce --endpoint ' + endpoint + (mArg ? ' --model ' + mArg : '') +
+    ' --strategy ' + s.id + ' --domain ' + s.slot.task_domain;
 }
 function transferCellHtml(s, m, rows, ns, endpoint, tally) {
   const mine = rows.filter(r => r.s === s && r.model === m.key).sort((a, b) => num(b.c.n_items) - num(a.c.n_items));
@@ -5349,7 +5419,7 @@ function transferCellHtml(s, m, rows, ns, endpoint, tally) {
       '<b>⇄ 2nd rig</b><small>dual-rig receipt</small></button></td>';
   }
   tally.open++;
-  const cmd = reproCmd(s, endpoint);
+  const cmd = reproCmd(s, endpoint, m.id);
   const tip = '<div style="font-weight:700;font-family:var(--display);margin-bottom:4px;line-height:1.3;">Untested on ' + esc(m.key) +
       ' — click to copy reproduce command</div>' +
     '<div class="num tip-slot">' + esc(chartCode(s)) + ' · ' + esc(s.slot_id).replace(/::/g, '::<wbr>') + '</div>' +
@@ -6564,7 +6634,7 @@ function goalPillsHtml() {
   return ((HUB && HUB.profile_boards) || []).map(b => {
     const on = b.slug === ACTIVE_PROFILE;
     const sub = PROFILE_SUBS[b.slug] || (b.is_core_ranking ? 'Core' : 'Preset');
-    return '<button type="button" class="prof-pill' + (on ? ' active' : '') + '" aria-pressed="' + on + '" onclick="setProfile(\'' + esc(b.slug) + '\')" title="' + esc(b.tagline || '') + '">' +
+    return '<button type="button" class="prof-pill' + (on ? ' active' : '') + '" aria-pressed="' + on + '" data-action="setProfile" data-id="' + esc(b.slug) + '" title="' + esc(b.tagline || '') + '">' +
       '<span>' + esc(b.label.split(' (')[0]) + '</span><span class="pbadge">' + esc(sub) + '</span></button>';
   }).join('');
 }
@@ -6615,7 +6685,7 @@ function renderModelsView() {
     const vTag = r.verdict === 'verified_win' ? 'win' : (r.verdict === 'domain_split' ? 'split' : 'kill');
     const wall = (r.wall_ratio !== null && r.wall_ratio !== undefined) ? Number(r.wall_ratio).toFixed(2) + '×' : '—';
     const cost = r.cost_unit === 'bpw' ? Number(r.tok_ratio).toFixed(2) + '× bpw' : Number(r.tok_ratio).toFixed(2) + '× tok';
-    return '<tr class="clickable" onclick="openDrawer(\'' + esc(r.strategy_id) + '\')">' +
+    return '<tr class="clickable" data-action="openDrawer" data-id="' + esc(r.strategy_id) + '">' +
       '<td><strong>' + esc(r.strategy_title) + '</strong><div class="num" style="font-size:10.5px;color:var(--text-mute);">' +
         esc(domLabel(r.domain)) + ' · ' + esc(r.dataset_id) + ' · <span class="tag ' + vTag + '">' + esc(String(r.verdict).replace(/_/g, ' ')) + '</span>' +
         (r.underpowered ? ' <span class="tag underpowered" title="Small sample size or p > 0.10">small sample</span>' : '') + '</div></td>' +

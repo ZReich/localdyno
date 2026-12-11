@@ -17,6 +17,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
+use std::sync::Arc;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -193,8 +194,9 @@ pub struct HubIndex {
 #[derive(Debug, Clone)]
 pub struct LoadedRegistry {
     pub root: PathBuf,
-    pub frames: FrameCatalog,
-    pub manifests: BTreeMap<String, StrategyManifest>,
+    /// Shared so every proxied request hands the DAG executor a pointer, not a deep copy.
+    pub frames: Arc<FrameCatalog>,
+    pub manifests: Arc<BTreeMap<String, StrategyManifest>>,
     pub hub: HubIndex,
     /// O(1) exact slot dispatch table -> active Champion strategy manifest
     pub slot_champions: HashMap<String, StrategyManifest>,
@@ -326,13 +328,21 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             if receipt.schema_version != RECEIPT_SCHEMA_VERSION {
                 report.errors.push(format!(
                     "{rel}: unexpected schema_version '{}' (expected '{}')",
-                    receipt.schema_version, RECEIPT_SCHEMA_VERSION
+                    privacy::redact_if_private(&receipt.schema_version),
+                    RECEIPT_SCHEMA_VERSION
                 ));
             }
             if !seen_receipt_ids.insert(receipt.receipt_id.clone()) {
                 report.errors.push(format!(
                     "{rel}: duplicate receipt_id '{}'",
-                    receipt.receipt_id
+                    privacy::redact_if_private(&receipt.receipt_id)
+                ));
+            }
+            // New submissions are rejected for this in `audit_submission`; checked-in history only warns.
+            let dupes = redacted_ids(&duplicate_item_ids(&receipt));
+            if !dupes.is_empty() {
+                report.warnings.push(format!(
+                    "{rel}: duplicate paired item ids {dupes:?} (each item must be counted once)"
                 ));
             }
             if let Some(xh) = receipt.submitter.x_handle.as_deref() {
@@ -346,7 +356,7 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             if strategy.is_none() {
                 report.errors.push(format!(
                     "{rel}: references unknown strategy_id '{}'",
-                    receipt.strategy_id
+                    privacy::redact_if_private(&receipt.strategy_id)
                 ));
             }
             if receipt.verification_level == VerificationLevel::ItemVerified
@@ -712,8 +722,8 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
 
     let loaded = LoadedRegistry {
         root: root.to_path_buf(),
-        frames,
-        manifests,
+        frames: Arc::new(frames),
+        manifests: Arc::new(manifests),
         hub,
         slot_champions,
         domain_tier_champions: domain_tier_champions
@@ -1714,6 +1724,23 @@ fn build_bounty_queue(strategies: &[StrategySummary]) -> Vec<BountyItem> {
 
     bounties.sort_by(|a, b| a.priority.cmp(&b.priority).then_with(|| a.id.cmp(&b.id)));
     bounties
+}
+
+/// Privacy-safe copies of `ids` for diagnostics: any id carrying private data is redacted.
+pub fn redacted_ids(ids: &[String]) -> Vec<String> {
+    ids.iter().map(|id| privacy::redact_if_private(id)).collect()
+}
+
+/// Item ids that appear more than once in a receipt (each listed once, in first-repeat order).
+pub fn duplicate_item_ids(receipt: &Receipt) -> Vec<String> {
+    let mut seen = HashSet::new();
+    let mut dupes = Vec::new();
+    for item in &receipt.items {
+        if !seen.insert(item.id.as_str()) && !dupes.contains(&item.id) {
+            dupes.push(item.id.clone());
+        }
+    }
+    dupes
 }
 
 const AUTO_MODELS_START: &str = "<!-- AUTO-MODELS-START -->";

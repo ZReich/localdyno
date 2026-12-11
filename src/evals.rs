@@ -5,10 +5,12 @@ use crate::schema::TaskDomain;
 use anyhow::{anyhow, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use crate::sandbox::run_isolated_python;
+use crate::tempdir::TempDirGuard;
+use std::collections::HashSet;
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::time::Duration;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -32,22 +34,35 @@ pub struct EvalItem {
     pub test_code: Option<String>,
 }
 
-pub fn default_pack_path(root: &Path, domain: &TaskDomain) -> PathBuf {
+/// The built-in smoke pack for `domain`, or `None` when the domain has none (long_context,
+/// premise_safety, general). Such domains are never silently scored on an unrelated pack.
+pub fn default_pack_path(root: &Path, domain: &TaskDomain) -> Option<PathBuf> {
     let fname = match domain {
         TaskDomain::ScienceMcq => "science_mcq_smoke.jsonl",
         TaskDomain::OlympiadMath => "olympiad_math_smoke.jsonl",
         TaskDomain::AntiSycophancy => "anti_sycophancy_smoke.jsonl",
         TaskDomain::ToolCalling => "tool_calling_smoke.jsonl",
         TaskDomain::HardCoding => "hard_coding_smoke.jsonl",
-        _ => "science_mcq_smoke.jsonl",
+        TaskDomain::LongContext | TaskDomain::PremiseSafety | TaskDomain::General => return None,
     };
-    root.join("eval_packs").join(fname)
+    Some(root.join("eval_packs").join(fname))
+}
+
+/// `explicit` when given, else the domain's built-in smoke pack, else a clear error asking for one.
+pub fn resolve_eval_pack(root: &Path, domain: &TaskDomain, explicit: Option<&Path>) -> Result<PathBuf> {
+    if let Some(p) = explicit {
+        return Ok(p.to_path_buf());
+    }
+    default_pack_path(root, domain).ok_or_else(|| {
+        anyhow!("domain '{domain}' has no built-in eval pack; supply one with --eval-pack <path.jsonl>")
+    })
 }
 
 pub fn load_eval_pack(path: &Path) -> Result<Vec<EvalItem>> {
     let raw = fs::read_to_string(path)
         .with_context(|| format!("failed reading eval pack {}", path.display()))?;
     let mut items = Vec::new();
+    let mut seen = HashSet::new();
     for (idx, line) in raw.lines().enumerate() {
         let trimmed = line.trim();
         if trimmed.is_empty() || trimmed.starts_with('#') {
@@ -55,6 +70,14 @@ pub fn load_eval_pack(path: &Path) -> Result<Vec<EvalItem>> {
         }
         let item: EvalItem = serde_json::from_str(trimmed)
             .with_context(|| format!("invalid JSONL on line {} of {}", idx + 1, path.display()))?;
+        if !seen.insert(item.id.clone()) {
+            return Err(anyhow!(
+                "duplicate item id '{}' on line {} of {}: paired statistics need unique ids",
+                item.id,
+                idx + 1,
+                path.display()
+            ));
+        }
         items.push(item);
     }
     Ok(items)
@@ -191,57 +214,86 @@ fn extract_first_json_object(text: &str) -> Option<String> {
 }
 
 const SANDBOX_HELPER: &str = "code_sandbox_eval.py";
+/// Hard wall-clock cap per graded snippet; the child is killed when it is reached.
+const CODE_GRADE_TIMEOUT: Duration = Duration::from_secs(15);
 const GRADE_PASS_SENTINEL: &str = "LOCALDYNO_GRADE:PASS";
 const GRADE_FAIL_SENTINEL: &str = "LOCALDYNO_GRADE:FAIL";
 
-/// Runs candidate code + tests through `scripts/code_sandbox_eval.py`.
-/// Only an explicit sentinel from the helper counts as a verdict; anything else
-/// (no interpreter, Windows Store `python` stub, helper crash) is an `InfraError`.
+/// Runs candidate code + tests through `scripts/code_sandbox_eval.py` as a best-effort restricted
+/// subprocess: isolated (`-I`), scrubbed environment, throwaway working directory, and a hard
+/// wall-clock timeout. This is not an OS/VM container boundary.
+/// Only an explicit sentinel from the helper counts as a verdict; a timeout is a `Fail` (the
+/// candidate hung), anything else (no interpreter, Windows Store `python` stub, helper crash) is an `InfraError`.
 fn grade_python_code(root: &Path, response_text: &str, test_code: Option<&str>) -> GradeOutcome {
     let Some(tests) = test_code else {
         return GradeOutcome::InfraError("code_sandbox eval item has no test_code".into());
     };
-    let helper = root.join("scripts").join(SANDBOX_HELPER);
-    if !helper.exists() {
+    // The child runs with its cwd switched to a throwaway dir, so a relative registry root
+    // (`--registry .`) must be resolved to an absolute helper path first.
+    let Ok(helper) = fs::canonicalize(root.join("scripts").join(SANDBOX_HELPER)) else {
         return GradeOutcome::InfraError(format!("scripts/{SANDBOX_HELPER} is missing"));
-    }
+    };
+    let nonce = {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::time::{SystemTime, UNIX_EPOCH};
+        static NONCE_SEQ: AtomicU64 = AtomicU64::new(1);
+        let t = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let seq = NONCE_SEQ.fetch_add(1, Ordering::Relaxed);
+        format!("{:x}_{:x}_{:x}", std::process::id(), t, seq)
+    };
+    let pass_sentinel = format!("{GRADE_PASS_SENTINEL}:{nonce}");
+    let fail_sentinel = format!("{GRADE_FAIL_SENTINEL}:{nonce}");
     let payload = serde_json::json!({
         "code": extract_python_fence(response_text),
-        "tests": tests
+        "tests": tests,
+        "nonce": nonce
     })
     .to_string();
 
+    let helper_arg = helper.to_string_lossy();
+    let work_dir = match TempDirGuard::new("grade") {
+        Ok(dir) => dir,
+        Err(e) => return GradeOutcome::InfraError(scrub_detail(&e.to_string())),
+    };
     let mut last_problem = "no `python` or `python3` interpreter could be started".to_string();
     for py in ["python", "python3"] {
-        let Ok(mut child) = Command::new(py)
-            .arg(&helper)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-        else {
+        let Some(out) = run_isolated_python(
+            py,
+            &["-I", "-B", &helper_arg],
+            &payload,
+            work_dir.path(),
+            CODE_GRADE_TIMEOUT,
+            None,
+        ) else {
             continue;
         };
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(payload.as_bytes());
+        if out.timed_out {
+            return GradeOutcome::Fail;
         }
-        let Ok(out) = child.wait_with_output() else {
-            last_problem = format!("`{py}` sandbox helper did not finish");
-            continue;
-        };
-        let stdout = String::from_utf8_lossy(&out.stdout);
-        let verdict = stdout.lines().rev().map(str::trim).find_map(|l| match l {
-            GRADE_PASS_SENTINEL => Some(GradeOutcome::Pass),
-            GRADE_FAIL_SENTINEL => Some(GradeOutcome::Fail),
-            _ => None,
-        });
-        if let Some(v) = verdict {
-            return v;
+        let exit_ok = out.status.map(|s| s.success()).unwrap_or(false);
+        let has_fail = out.stdout.lines().any(|l| l.trim() == fail_sentinel);
+        let last_non_empty = out
+            .stdout
+            .lines()
+            .rev()
+            .map(str::trim)
+            .find(|l| !l.is_empty());
+        if has_fail {
+            return GradeOutcome::Fail;
+        }
+        if exit_ok && last_non_empty == Some(pass_sentinel.as_str()) {
+            return GradeOutcome::Pass;
+        }
+        if !exit_ok && last_non_empty == Some(pass_sentinel.as_str()) {
+            return GradeOutcome::Fail;
         }
         last_problem = format!(
             "`{py}` sandbox helper exited ({}) without a grade verdict: {}",
-            out.status,
-            first_line(&String::from_utf8_lossy(&out.stderr))
+            out.status.map(|st| st.to_string()).unwrap_or_else(|| "no exit status".into()),
+            first_line(&out.stderr)
         );
     }
     GradeOutcome::InfraError(scrub_detail(&last_problem))
@@ -345,6 +397,54 @@ mod tests {
         let got = grade_python_code(&empty_root, GOOD_ADD, Some(ADD_TESTS));
         assert!(matches!(got, GradeOutcome::InfraError(_)), "got {got:?}");
         assert!(preflight_coding_grader(&empty_root).is_err());
+    }
+
+    #[test]
+    fn domains_without_a_smoke_pack_never_fall_back_to_science() {
+        let root = repo_root();
+        for dom in [TaskDomain::LongContext, TaskDomain::PremiseSafety, TaskDomain::General] {
+            assert!(default_pack_path(&root, &dom).is_none());
+            let err = resolve_eval_pack(&root, &dom, None).unwrap_err().to_string();
+            assert!(err.contains("--eval-pack"), "{err}");
+        }
+        let explicit = Path::new("my_pack.jsonl");
+        assert_eq!(resolve_eval_pack(&root, &TaskDomain::General, Some(explicit)).unwrap(), explicit);
+        assert!(default_pack_path(&root, &TaskDomain::ScienceMcq).unwrap().is_file());
+    }
+
+    #[test]
+    fn eval_packs_reject_duplicate_item_ids() {
+        let dir = TempDirGuard::new("dup_pack").unwrap();
+        let pack = dir.path().join("dup.jsonl");
+        let line = r#"{"id":"q1","domain":"science_mcq","messages":[],"gold":"A","grader":"mcq_letter"}"#;
+        fs::write(&pack, format!("{line}\n{line}\n")).unwrap();
+        let err = load_eval_pack(&pack).unwrap_err().to_string();
+        assert!(err.contains("duplicate item id 'q1'"), "{err}");
+    }
+
+    #[test]
+    fn hung_candidate_code_is_killed_and_fails() {
+        let root = repo_root();
+        if preflight_coding_grader(&root).is_err() {
+            return; // no Python on this machine: covered by coding_grader_is_three_state
+        }
+        let started = std::time::Instant::now();
+        let got = grade_python_code(&root, "```python\nwhile True:\n    pass\n```", Some(ADD_TESTS));
+        assert_eq!(got, GradeOutcome::Fail);
+        assert!(started.elapsed() < CODE_GRADE_TIMEOUT + Duration::from_secs(10));
+    }
+
+    /// Regression: `--registry .` passes a relative root, and the grader switches the child's cwd
+    /// to a temp dir. The helper path must be absolute or every item becomes an InfraError.
+    #[test]
+    fn relative_registry_root_still_grades() {
+        let rel = Path::new(".");
+        if preflight_coding_grader(&repo_root()).is_err() {
+            return; // no Python on this machine
+        }
+        assert_eq!(grade_python_code(rel, GOOD_ADD, Some(ADD_TESTS)), GradeOutcome::Pass);
+        assert_eq!(grade_python_code(rel, BAD_ADD, Some(ADD_TESTS)), GradeOutcome::Fail);
+        assert!(preflight_coding_grader(rel).is_ok());
     }
 
     #[test]

@@ -4,6 +4,7 @@ use crate::lab::{
     run_bounty_crunch_opts, run_reproduce, run_stack_sweep, run_zombie_sweep, CrunchOptions, LabConfig,
     DEFAULT_LAB_MAX_TOKENS,
 };
+use crate::privacy;
 use crate::proxy::parse_domain;
 use crate::registry::validate_and_load;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware};
@@ -17,6 +18,98 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
+
+/// A JSON-RPC 2.0 error with a specific code; any other error is reported as `-32603` (internal).
+#[derive(Debug)]
+pub struct RpcError {
+    pub code: i64,
+    pub message: String,
+}
+
+impl std::fmt::Display for RpcError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for RpcError {}
+
+pub const PARSE_ERROR: i64 = -32700;
+pub const INVALID_REQUEST: i64 = -32600;
+pub const METHOD_NOT_FOUND: i64 = -32601;
+pub const INVALID_PARAMS: i64 = -32602;
+pub const INTERNAL_ERROR: i64 = -32603;
+
+fn rpc_error(code: i64, message: impl Into<String>) -> anyhow::Error {
+    RpcError { code, message: message.into() }.into()
+}
+
+fn invalid_params(message: impl Into<String>) -> anyhow::Error {
+    rpc_error(INVALID_PARAMS, message)
+}
+
+fn error_response(id: Value, code: i64, message: String) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+/// A JSON-RPC 2.0 id is a string, a number, or null.
+fn valid_id(id: &Value) -> bool {
+    id.is_string() || id.is_number() || id.is_null()
+}
+
+/// Why `req` is not a JSON-RPC 2.0 request envelope, or `None` when it is one.
+fn envelope_problem(req: &Value) -> Option<&'static str> {
+    if !req.is_object() {
+        return Some("request must be a JSON object");
+    }
+    if req.get("jsonrpc").and_then(Value::as_str) != Some("2.0") {
+        return Some("`jsonrpc` must be \"2.0\"");
+    }
+    if req.get("id").is_some_and(|id| !valid_id(id)) {
+        return Some("`id` must be a string, number, or null");
+    }
+    None
+}
+
+/// The required `domain` argument of a sweep tool, rejected when missing or unknown.
+fn required_domain(args: &Value) -> Result<TaskDomain> {
+    let raw = args
+        .get("domain")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| invalid_params("missing required parameter 'domain'"))?;
+    parse_domain(raw).ok_or_else(|| invalid_params(format!("unknown domain '{}'", privacy::redact_if_private(raw))))
+}
+
+/// One stdio line in, at most one JSON-RPC response out (`None` for notifications).
+pub async fn respond_to_line(registry_root: &Path, line: &str) -> Option<Value> {
+    let req = match serde_json::from_str::<Value>(line) {
+        Ok(req) => req,
+        Err(err) => return Some(error_response(Value::Null, PARSE_ERROR, format!("parse error: {err}"))),
+    };
+    let id = req.get("id").cloned();
+    if let Some(problem) = envelope_problem(&req) {
+        // An invalid id can't be echoed back, so it is replaced by null.
+        let reply_id = id.filter(valid_id).unwrap_or(Value::Null);
+        return Some(error_response(reply_id, INVALID_REQUEST, format!("invalid request: {problem}")));
+    }
+    let Some(method) = req.get("method").and_then(|v| v.as_str()) else {
+        return Some(error_response(
+            id.unwrap_or(Value::Null),
+            INVALID_REQUEST,
+            "invalid request: missing string `method`".into(),
+        ));
+    };
+    // JSON-RPC notifications have no `id` and expect no reply
+    let id = id?;
+    let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
+    Some(match handle_mcp_request(registry_root, method, &params).await {
+        Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
+        Err(err) => {
+            let code = err.downcast_ref::<RpcError>().map(|e| e.code).unwrap_or(INTERNAL_ERROR);
+            error_response(id, code, err.to_string())
+        }
+    })
+}
 
 /// Runs a zero-dependency pure-Rust MCP (Model Context Protocol) JSON-RPC 2.0 server over stdio
 /// so Claude Code, OMP, Pi, Antigravity, Codex, and OpenCode can natively inspect slots, compose 5-layer stacks,
@@ -34,35 +127,10 @@ pub async fn run_mcp_stdio(registry_root: &Path) -> Result<()> {
         if trimmed.is_empty() {
             continue;
         }
-        let Ok(req) = serde_json::from_str::<Value>(trimmed) else {
+        let Some(resp) = respond_to_line(registry_root, trimmed).await else {
             continue;
         };
-
-        let id = req.get("id").cloned();
-        let method = req.get("method").and_then(|v| v.as_str()).unwrap_or("");
-        let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
-
-        // JSON-RPC notifications have no `id` and expect no reply
-        if id.is_none() {
-            continue;
-        }
-
-        let resp = match handle_mcp_request(registry_root, method, &params).await {
-            Ok(result) => json!({
-                "jsonrpc": "2.0",
-                "id": id,
-                "result": result
-            }),
-            Err(err) => json!({
-                "jsonrpc": "2.0",
-                "id": id,
-                "error": {
-                    "code": -32603,
-                    "message": err.to_string()
-                }
-            }),
-        };
-
+        // Stdout carries JSON-RPC frames only; human output from tools never reaches it.
         writeln!(stdout, "{}", serde_json::to_string(&resp)?)?;
         stdout.flush()?;
     }
@@ -160,7 +228,7 @@ pub async fn handle_mcp_request(root: &Path, method: &str, params: &Value) -> Re
                     }]
                 }))
             } else {
-                Err(anyhow::anyhow!("unknown resource uri '{uri}'"))
+                Err(invalid_params(format!("unknown resource uri '{uri}'")))
             }
         }
 
@@ -179,8 +247,24 @@ pub async fn handle_mcp_request(root: &Path, method: &str, params: &Value) -> Re
             }))
         }
 
-        _ => Err(anyhow::anyhow!("unsupported MCP method '{method}'")),
+        _ => Err(rpc_error(METHOD_NOT_FOUND, format!("unsupported MCP method '{method}'"))),
     }
+}
+
+/// Names of every MCP tool, in `tools/list` order (the single source for docs and `agent-init`).
+pub fn tool_names() -> Vec<String> {
+    names_of(&tool_definitions())
+}
+
+/// Names of every MCP prompt, in `prompts/list` order.
+pub fn prompt_names() -> Vec<String> {
+    names_of(&prompt_definitions())
+}
+
+fn names_of(defs: &Value) -> Vec<String> {
+    defs.as_array()
+        .map(|a| a.iter().filter_map(|d| d["name"].as_str().map(String::from)).collect())
+        .unwrap_or_default()
 }
 
 fn tool_definitions() -> Value {
@@ -462,7 +546,7 @@ fn render_mcp_prompt(name: &str, args: &Value) -> Result<Value> {
                 }]
             }))
         }
-        _ => Err(anyhow::anyhow!("unknown MCP prompt '{name}'")),
+        _ => Err(invalid_params(format!("unknown MCP prompt '{name}'"))),
     }
 }
 
@@ -498,7 +582,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                     .and_then(|v| v.as_array())
                     .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
                     .unwrap_or_default(),
-                api_key: None,
+                ..RigArgs::default()
             })
             .await?;
             let hw = detect_local_hardware();
@@ -533,7 +617,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             let endpoint = args
                 .get("endpoint")
                 .and_then(|v| v.as_str())
-                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
+                .ok_or_else(|| invalid_params("missing required parameter 'endpoint'"))?;
             let strategy_id = args.get("strategy_id").and_then(|v| v.as_str());
             let dom = args
                 .get("domain")
@@ -545,6 +629,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 secondary_endpoint: None,
                 secondary_model: None,
                 api_key: None,
+                secondary_api_key: None,
                 engine_name: args.get("engine").and_then(|v| v.as_str()).unwrap_or("OpenAI-Compatible").into(),
                 hardware_chip: args.get("chip").and_then(|v| v.as_str()).unwrap_or("Local GPU").into(),
                 quant_format: args.get("quant").and_then(|v| v.as_str()).unwrap_or("unknown").into(),
@@ -578,18 +663,15 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             let endpoint = args
                 .get("endpoint")
                 .and_then(|v| v.as_str())
-                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
-            let dom_str = args
-                .get("domain")
-                .and_then(|v| v.as_str())
-                .unwrap_or("science_mcq");
-            let dom = parse_domain(dom_str).unwrap_or(TaskDomain::ScienceMcq);
+                .ok_or_else(|| invalid_params("missing required parameter 'endpoint'"))?;
+            let dom = required_domain(args)?;
             let cfg = LabConfig {
                 endpoint: endpoint.to_string(),
                 model: args.get("model").and_then(|v| v.as_str()).map(String::from),
                 secondary_endpoint: None,
                 secondary_model: None,
                 api_key: None,
+                secondary_api_key: None,
                 engine_name: "OpenAI-Compatible".into(),
                 hardware_chip: "Local GPU".into(),
                 quant_format: "unknown".into(),
@@ -631,6 +713,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 })
                 .collect();
             Ok(json!({
+                "cancelled": rep.cancelled,
                 "combos_considered": rep.combos_considered,
                 "skipped_conflicts": rep.skipped_conflicts,
                 "pruned_at_pilot": rep.pruned_at_pilot,
@@ -679,18 +762,15 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             let endpoint = args
                 .get("endpoint")
                 .and_then(|v| v.as_str())
-                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
-            let dom_str = args
-                .get("domain")
-                .and_then(|v| v.as_str())
-                .unwrap_or("science_mcq");
-            let dom = parse_domain(dom_str).unwrap_or(TaskDomain::ScienceMcq);
+                .ok_or_else(|| invalid_params("missing required parameter 'endpoint'"))?;
+            let dom = required_domain(args)?;
             let cfg = LabConfig {
                 endpoint: endpoint.to_string(),
                 model: args.get("model").and_then(|v| v.as_str()).map(String::from),
                 secondary_endpoint: None,
                 secondary_model: None,
                 api_key: None,
+                secondary_api_key: None,
                 engine_name: "OpenAI-Compatible".into(),
                 hardware_chip: "Local GPU".into(),
                 quant_format: "unknown".into(),
@@ -718,7 +798,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             let endpoint = args
                 .get("endpoint")
                 .and_then(|v| v.as_str())
-                .ok_or_else(|| anyhow::anyhow!("missing required parameter 'endpoint'"))?;
+                .ok_or_else(|| invalid_params("missing required parameter 'endpoint'"))?;
             let dom = args
                 .get("domain")
                 .and_then(|v| v.as_str())
@@ -727,7 +807,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 None => None,
                 Some(v) => match v.as_f64() {
                     Some(h) if h.is_finite() && h > 0.0 => Some(((h * 3600.0).ceil() as u64).max(1)),
-                    _ => return Err(anyhow::anyhow!("'hours' must be a number greater than 0")),
+                    _ => return Err(invalid_params("'hours' must be a number greater than 0")),
                 },
             };
             let until_empty = args.get("until_empty").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -749,6 +829,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 secondary_endpoint: None,
                 secondary_model: None,
                 api_key: None,
+                secondary_api_key: None,
                 engine_name: "OpenAI-Compatible".into(),
                 hardware_chip: "Local GPU".into(),
                 quant_format: "unknown".into(),
@@ -896,8 +977,8 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 .map(str::trim)
                 .filter(|s| !s.is_empty());
             if repo_arg.is_none() && path_arg.is_none() {
-                return Err(anyhow::anyhow!(
-                    "provide either `path` (local folder) or `repo` (GitHub owner/repo or URL) to explore"
+                return Err(invalid_params(
+                    "provide either `path` (local folder) or `repo` (GitHub owner/repo or URL) to explore",
                 ));
             }
             let endpoint = args
@@ -1027,7 +1108,7 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             }))
         }
 
-        _ => Err(anyhow::anyhow!("unknown MCP tool '{name}'")),
+        _ => Err(invalid_params(format!("unknown MCP tool '{name}'"))),
     }
 }
 
@@ -1042,6 +1123,9 @@ fn classify_local_repo_files(root: &Path) -> (Vec<String>, Vec<String>, usize) {
     let mut stack: Vec<(PathBuf, usize)> = vec![(root.to_path_buf(), 0)];
     const MAX_FILES: usize = 400;
     const MAX_DEPTH: usize = 4;
+    let Ok(canon_root) = std::fs::canonicalize(root) else {
+        return (speed_climb, research_files, walked);
+    };
 
     while let Some((dir, depth)) = stack.pop() {
         if walked >= MAX_FILES || depth > MAX_DEPTH {
@@ -1061,6 +1145,10 @@ fn classify_local_repo_files(root: &Path) -> (Vec<String>, Vec<String>, usize) {
                 .and_then(|n| n.to_str())
                 .unwrap_or("")
                 .to_lowercase();
+            // Links and junctions could lead outside the chosen repo root: never follow them.
+            if crate::scout::is_symlink(&p) || !crate::scout::is_inside_root(&canon_root, &p) {
+                continue;
+            }
             if p.is_dir() {
                 if matches!(
                     name.as_str(),
@@ -1154,6 +1242,79 @@ fn classify_local_repo_files(root: &Path) -> (Vec<String>, Vec<String>, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    async fn rpc(line: &str) -> Option<Value> {
+        respond_to_line(Path::new(env!("CARGO_MANIFEST_DIR")), line).await
+    }
+
+    #[test]
+    fn inventory_is_fourteen_tools_and_two_prompts() {
+        let tools = tool_names();
+        assert_eq!(tools.len(), 14, "{tools:?}");
+        assert!(tools.contains(&"localdyno_import_repo".to_string()));
+        assert_eq!(prompt_names(), ["onboard_researcher", "import_research_repo"]);
+        let agents = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("AGENTS.md")).unwrap();
+        for name in tools.iter().chain(&prompt_names()) {
+            assert!(agents.contains(&format!("`{name}`")), "AGENTS.md is missing {name}");
+        }
+    }
+
+    #[tokio::test]
+    async fn json_rpc_errors_use_standard_codes() {
+        let parse = rpc("{not json").await.unwrap();
+        assert_eq!(parse["error"]["code"], PARSE_ERROR);
+        assert_eq!(parse["id"], Value::Null);
+
+        let no_method = rpc(r#"{"jsonrpc":"2.0","id":1}"#).await.unwrap();
+        assert_eq!(no_method["error"]["code"], INVALID_REQUEST);
+
+        for bad in [
+            r#"{"id":6,"method":"ping"}"#,
+            r#"{"jsonrpc":"1.0","id":7,"method":"ping"}"#,
+            r#"{"jsonrpc":"2.0","id":{"x":1},"method":"ping"}"#,
+            r#"{"jsonrpc":"2.0","id":[1],"method":"ping"}"#,
+            r#"[1,2]"#,
+        ] {
+            let resp = rpc(bad).await.unwrap();
+            assert_eq!(resp["error"]["code"], INVALID_REQUEST, "{bad} -> {resp}");
+            assert!(resp["id"].is_number() || resp["id"].is_null(), "{resp}");
+        }
+
+        let unknown = rpc(r#"{"jsonrpc":"2.0","id":2,"method":"no/such"}"#).await.unwrap();
+        assert_eq!(unknown["error"]["code"], METHOD_NOT_FOUND);
+        assert_eq!(unknown["id"], 2);
+
+        let bad_tool =
+            rpc(r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"nope"}}"#).await.unwrap();
+        assert_eq!(bad_tool["error"]["code"], INVALID_PARAMS);
+
+        let missing = rpc(
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"localdyno_reproduce_champion","arguments":{}}}"#,
+        )
+        .await
+        .unwrap();
+        assert_eq!(missing["error"]["code"], INVALID_PARAMS, "{missing}");
+
+        for tool in ["localdyno_zombie_sweep", "localdyno_stack_sweep"] {
+            for domain in [None, Some("not_a_domain")] {
+                let mut arguments = json!({ "endpoint": "http://127.0.0.1:9/v1" });
+                if let Some(d) = domain {
+                    arguments["domain"] = json!(d);
+                }
+                let line = json!({
+                    "jsonrpc": "2.0", "id": 8, "method": "tools/call",
+                    "params": { "name": tool, "arguments": arguments }
+                })
+                .to_string();
+                let resp = rpc(&line).await.unwrap();
+                assert_eq!(resp["error"]["code"], INVALID_PARAMS, "{tool} {domain:?} -> {resp}");
+            }
+        }
+
+        assert!(rpc(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).await.is_none());
+        let ok = rpc(r#"{"jsonrpc":"2.0","id":5,"method":"ping"}"#).await.unwrap();
+        assert_eq!(ok["result"], json!({}));
+    }
 
     #[tokio::test]
     async fn mcp_initialize_and_tools_list_work() {

@@ -1,6 +1,7 @@
-//! Hardened zero-network, zero-filesystem Python sandbox for declarative `op: sandbox_exec`.
+//! Best-effort restricted Python subprocess for declarative `op: sandbox_exec`
+//! (AST allowlist + restricted builtins + wall timeout; not an OS/VM container boundary).
 //!
-//! Security model (defense-in-depth):
+//! Layers (defense-in-depth, none of them a kernel-enforced isolation boundary):
 //! 1. Rust side: caps source length, clears inherited environment secrets (API keys/tokens),
 //!    runs in a fresh throwaway temp directory, enforces a strict wall-clock timeout
 //!    (100..=30_000 ms) and `CancellationToken` kill, and caps captured stdout/stderr.
@@ -14,12 +15,12 @@
 //!    `sys.maxsize` / `sys.setrecursionlimit`) and prints a single sentinel-prefixed JSON verdict.
 
 use crate::schema::SandboxMode;
+use crate::tempdir::TempDirGuard;
 use serde::{Deserialize, Serialize};
-use std::fs;
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::Path;
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
@@ -30,8 +31,8 @@ pub const DEFAULT_TIMEOUT_MS: u64 = 5_000;
 const MAX_SOURCE_BYTES: usize = 65_536;
 const MAX_CAPTURE_BYTES: usize = 32_768;
 const VERDICT_PREFIX: &str = "LOCALDYNO_SANDBOX_JSON:";
-
-static RUN_COUNTER: AtomicU64 = AtomicU64::new(1);
+/// How long to wait for pipe readers after the child exits or is killed.
+const READER_GRACE_MS: u64 = 500;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SandboxResult {
@@ -55,7 +56,7 @@ struct PySandboxPayload {
     blocked_reason: Option<String>,
 }
 
-/// Self-contained hardened Python verifier executed via `python -E -B -c`.
+/// Self-contained restricted Python verifier executed via `python -E -B -c`.
 const SANDBOX_EXEC_PY: &str = r#"
 import ast, builtins, contextlib, io, json, sys, types
 
@@ -85,6 +86,29 @@ BLOCKED_ATTRS = frozenset({
     "cr_frame", "ag_frame", "f_globals", "f_locals", "f_builtins", "f_back",
     "tb_frame",
 })
+
+class _BoundedWriter:
+    """Text sink that keeps the first LIMIT chars and silently discards the rest."""
+    LIMIT = 65536
+
+    def __init__(self):
+        self._parts = []
+        self._size = 0
+
+    def write(self, s):
+        s = str(s)
+        room = self.LIMIT - self._size
+        if room > 0:
+            chunk = s[:room]
+            self._parts.append(chunk)
+            self._size += len(chunk)
+        return len(s)
+
+    def flush(self):
+        pass
+
+    def getvalue(self):
+        return "".join(self._parts)
 
 def _check_ast(src: str, label: str):
     tree = ast.parse(src, filename=label, mode="exec")
@@ -207,8 +231,8 @@ def main():
     safe_builtins["type"] = _safe_type
 
     ns = {"__builtins__": safe_builtins, "__name__": "__main__"}
-    out_buf = io.StringIO()
-    err_buf = io.StringIO()
+    out_buf = _BoundedWriter()
+    err_buf = _BoundedWriter()
     try:
         with contextlib.redirect_stdout(out_buf), contextlib.redirect_stderr(err_buf):
             exec(compile(code, "<sandbox_code>", "exec"), ns, ns)
@@ -248,7 +272,7 @@ pub fn extract_python_block(text: &str) -> Option<String> {
     None
 }
 
-/// Executes Python source (and optional test/fuzzer block) inside the hardened zero-network sandbox.
+/// Executes Python source (and optional test/fuzzer block) in the best-effort restricted subprocess.
 pub async fn run_python_sandbox(
     code: String,
     tests: Option<String>,
@@ -272,27 +296,117 @@ pub async fn run_python_sandbox(
     })
 }
 
+/// Keeps the first `limit` bytes and drains the rest, so a chatty child never blocks on a full pipe.
 fn read_capped<R: Read>(mut reader: R, limit: usize) -> String {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
-    while buf.len() < limit {
+    loop {
         match reader.read(&mut chunk) {
-            Ok(0) => break,
+            Ok(0) | Err(_) => break,
             Ok(n) => {
-                let take = n.min(limit - buf.len());
+                let take = n.min(limit.saturating_sub(buf.len()));
                 buf.extend_from_slice(&chunk[..take]);
             }
-            Err(_) => break,
         }
     }
     String::from_utf8_lossy(&buf).to_string()
 }
 
-struct TempDirGuard(PathBuf);
-impl Drop for TempDirGuard {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+/// Captured result of one `run_isolated_python` call.
+pub(crate) struct IsolatedRun {
+    pub(crate) stdout: String,
+    pub(crate) stderr: String,
+    pub(crate) status: Option<std::process::ExitStatus>,
+    pub(crate) timed_out: bool,
+    pub(crate) cancelled: bool,
+}
+
+/// Runs `py <args>` with stdin `payload` in `work_dir`, with an environment cleared down to the
+/// minimal OS variables an interpreter needs (no API keys, tokens, or user profile paths), and
+/// kills the child at `timeout` or when `cancel` fires. `None` means the interpreter did not start.
+pub(crate) fn run_isolated_python(
+    py: &str,
+    args: &[&str],
+    payload: &str,
+    work_dir: &Path,
+    timeout: Duration,
+    cancel: Option<&CancellationToken>,
+) -> Option<IsolatedRun> {
+    let mut cmd = Command::new(py);
+    cmd.args(args)
+        .current_dir(work_dir)
+        .env_clear()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    for keep in ["PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT"] {
+        if let Ok(val) = std::env::var(keep) {
+            cmd.env(keep, val);
+        }
     }
+    // Home and temp point at the throwaway directory, never the real user profile.
+    for var in ["TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"] {
+        cmd.env(var, work_dir);
+    }
+    cmd.env("PYTHONIOENCODING", "utf-8");
+
+    // The deadline covers the stdin write too: a child that never reads stdin cannot stall us.
+    let started = Instant::now();
+    let mut child = cmd.spawn().ok()?;
+    if let Some(mut stdin) = child.stdin.take() {
+        let bytes = payload.as_bytes().to_vec();
+        // Detached writer: dropping `stdin` at the end closes the pipe (EOF for the child).
+        // If the child never reads, the write unblocks with an error once the child is killed.
+        thread::spawn(move || {
+            let _ = stdin.write_all(&bytes);
+        });
+    }
+    let out_rx = spawn_capped_reader(child.stdout.take());
+    let err_rx = spawn_capped_reader(child.stderr.take());
+
+    let (mut timed_out, mut cancelled, mut status) = (false, false, None);
+    loop {
+        if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+            cancelled = true;
+            break;
+        }
+        match child.try_wait() {
+            Ok(Some(st)) => {
+                status = Some(st);
+                break;
+            }
+            Ok(None) if started.elapsed() >= timeout => {
+                timed_out = true;
+                break;
+            }
+            Ok(None) => thread::sleep(Duration::from_millis(10)),
+            Err(_) => break,
+        }
+    }
+    if status.is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    // A grandchild can inherit the pipes and keep them open after the kill; never wait on it
+    // longer than a short grace period (the reader thread is detached, not joined).
+    let grace = Duration::from_millis(READER_GRACE_MS);
+    Some(IsolatedRun {
+        stdout: out_rx.recv_timeout(grace).unwrap_or_default(),
+        stderr: err_rx.recv_timeout(grace).unwrap_or_default(),
+        status,
+        timed_out,
+        cancelled,
+    })
+}
+
+/// Drains `pipe` on a detached thread, delivering the capped text over a channel.
+fn spawn_capped_reader<R: Read + Send + 'static>(pipe: Option<R>) -> mpsc::Receiver<String> {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        let text = pipe.map(|p| read_capped(p, MAX_CAPTURE_BYTES)).unwrap_or_default();
+        let _ = tx.send(text);
+    });
+    rx
 }
 
 fn run_python_sandbox_blocking(
@@ -341,14 +455,20 @@ fn run_python_sandbox_blocking(
         };
     }
 
-    let seq = RUN_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let iso_dir = std::env::temp_dir().join(format!(
-        "localdyno_sbx_{}_{}",
-        std::process::id(),
-        seq
-    ));
-    let _ = fs::create_dir_all(&iso_dir);
-    let _guard = TempDirGuard(iso_dir.clone());
+    let iso_dir = match TempDirGuard::new("sbx") {
+        Ok(dir) => dir,
+        Err(e) => {
+            return SandboxResult {
+                passed: false,
+                stdout: String::new(),
+                stderr: format!("could not create sandbox working directory: {e}"),
+                timed_out: false,
+                cancelled: false,
+                blocked_reason: Some("interpreter_unavailable".into()),
+                wall_ms: t0.elapsed().as_millis() as u64,
+            };
+        }
+    };
 
     let payload = serde_json::json!({
         "code": code,
@@ -357,80 +477,21 @@ fn run_python_sandbox_blocking(
     .to_string();
 
     let mut last_err = "no `python` or `python3` interpreter could be started".to_string();
+    let deadline = Duration::from_millis(timeout_ms);
 
     for py in ["python", "python3"] {
-        let mut cmd = Command::new(py);
-        cmd.args(["-E", "-B", "-c", SANDBOX_EXEC_PY])
-            .current_dir(&iso_dir)
-            .env_clear()
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-
-        // Forward ONLY minimal OS startup environment (never API keys, tokens, or secrets).
-        for keep in ["PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT"] {
-            if let Ok(val) = std::env::var(keep) {
-                cmd.env(keep, val);
-            }
-        }
-        cmd.env("TEMP", &iso_dir)
-            .env("TMP", &iso_dir)
-            .env("HOME", &iso_dir)
-            .env("PYTHONIOENCODING", "utf-8");
-
-        let Ok(mut child) = cmd.spawn() else {
+        let Some(run) = run_isolated_python(
+            py,
+            &["-E", "-B", "-c", SANDBOX_EXEC_PY],
+            &payload,
+            iso_dir.path(),
+            deadline.saturating_sub(t0.elapsed()),
+            Some(cancel),
+        ) else {
             continue;
         };
-
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(payload.as_bytes());
-        }
-
-        let stdout_pipe = child.stdout.take();
-        let stderr_pipe = child.stderr.take();
-        let out_handle = thread::spawn(move || {
-            stdout_pipe
-                .map(|p| read_capped(p, MAX_CAPTURE_BYTES))
-                .unwrap_or_default()
-        });
-        let err_handle = thread::spawn(move || {
-            stderr_pipe
-                .map(|p| read_capped(p, MAX_CAPTURE_BYTES))
-                .unwrap_or_default()
-        });
-
-        let deadline = Duration::from_millis(timeout_ms);
-        let mut timed_out = false;
-        let mut cancelled = false;
-
-        loop {
-            if cancel.is_cancelled() {
-                cancelled = true;
-                let _ = child.kill();
-                let _ = child.wait();
-                break;
-            }
-            match child.try_wait() {
-                Ok(Some(_)) => break,
-                Ok(None) => {
-                    if t0.elapsed() >= deadline {
-                        timed_out = true;
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        break;
-                    }
-                    thread::sleep(Duration::from_millis(10));
-                }
-                Err(_) => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    break;
-                }
-            }
-        }
-
-        let raw_stdout = out_handle.join().unwrap_or_default();
-        let raw_stderr = err_handle.join().unwrap_or_default();
+        let (raw_stdout, raw_stderr) = (run.stdout, run.stderr);
+        let (timed_out, cancelled) = (run.timed_out, run.cancelled);
         let wall_ms = t0.elapsed().as_millis() as u64;
 
         if cancelled {
@@ -538,6 +599,44 @@ mod tests {
                 res.stderr
             );
         }
+    }
+
+    /// A child that never reads stdin (with a payload larger than any pipe buffer) must still be
+    /// killed at the deadline instead of stalling the caller on the stdin write.
+    #[test]
+    fn deadline_holds_when_child_never_reads_stdin() {
+        let dir = TempDirGuard::new("sbx_stdin").unwrap();
+        let payload = "x".repeat(4 * 1024 * 1024);
+        let started = Instant::now();
+        let Some(run) = run_isolated_python(
+            "python",
+            &["-c", "import time; time.sleep(60)"],
+            &payload,
+            dir.path(),
+            Duration::from_millis(500),
+            None,
+        ) else {
+            return; // no interpreter on this machine
+        };
+        assert!(run.timed_out);
+        assert!(started.elapsed() < Duration::from_secs(5), "took {:?}", started.elapsed());
+    }
+
+    #[tokio::test]
+    async fn runaway_prints_are_capped_not_buffered_forever() {
+        let res = run_python_sandbox(
+            "for _ in range(200000):\n    print('y' * 100)".into(),
+            None,
+            SandboxMode::StdoutVerify,
+            20_000,
+            CancellationToken::new(),
+        )
+        .await;
+        if res.blocked_reason.as_deref() == Some("interpreter_unavailable") {
+            return;
+        }
+        assert!(res.passed, "stderr={}", res.stderr);
+        assert!(res.stdout.len() <= 16_384, "stdout len {}", res.stdout.len());
     }
 
     #[tokio::test]

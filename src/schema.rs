@@ -526,7 +526,7 @@ pub enum DagOp {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         extract: Option<ExtractorSpec>,
     },
-    /// Execute an extracted Python block in a hardened zero-network, zero-filesystem sandbox.
+    /// Execute an extracted Python block in a best-effort restricted Python subprocess (AST allowlist + restricted builtins + wall timeout; not an OS/VM container boundary).
     SandboxExec {
         /// Upstream node ID whose ```python``` block will be executed.
         input: String,

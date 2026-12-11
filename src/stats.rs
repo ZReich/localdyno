@@ -151,6 +151,9 @@ struct Tally {
     wall_ratio: Option<f64>,
     avg_tool_ready_ms: Option<f64>,
     infra_error_count: usize,
+    /// Some graded item has baseline tokens but no candidate tokens: the candidate side of the
+    /// token comparison is missing, not free.
+    candidate_tok_missing: bool,
     domain_breakdown: Vec<DomainStat>,
 }
 
@@ -171,6 +174,7 @@ fn tally_legacy_summary(s: &SummaryMetrics) -> Tally {
         wall_ratio: None,
         avg_tool_ready_ms: None,
         infra_error_count: 0,
+        candidate_tok_missing: false,
         domain_breakdown: Vec::new(),
     }
 }
@@ -195,6 +199,7 @@ fn tally_items(items: &[PairedItem]) -> Tally {
         wall_ratio: None,
         avg_tool_ready_ms: None,
         infra_error_count: 0,
+        candidate_tok_missing: false,
         domain_breakdown: Vec::new(),
     };
     let mut sum_b_tok = 0u64;
@@ -230,6 +235,9 @@ fn tally_items(items: &[PairedItem]) -> Tally {
             continue;
         }
         non_infra_items += 1;
+        if it.baseline_tok > 0 && it.candidate_tok == 0 {
+            t.candidate_tok_missing = true;
+        }
         if it.baseline_ms > 0 && it.candidate_ms > 0 {
             sum_b_ms += it.baseline_ms as u128;
             sum_c_ms += it.candidate_ms as u128;
@@ -285,19 +293,22 @@ fn tally_items(items: &[PairedItem]) -> Tally {
 
 /// Cost ratio and its unit. Token counts win when present; a receipt with no token counts but a typed
 /// bit-width measurement (quant / KV recipes) reports the bit-width ratio in `bpw` instead.
+/// `None` means the baseline has token counts but the candidate's are missing: the ratio is
+/// unavailable, never a free `0.0x` efficiency win.
 pub fn cost_ratio_and_unit(
     avg_baseline_tok: f64,
     avg_candidate_tok: f64,
     measurements: &[TypedMeasurement],
-) -> (f64, &'static str) {
+) -> (Option<f64>, &'static str) {
     if avg_baseline_tok > 0.0 {
-        return (avg_candidate_tok / avg_baseline_tok, "tok");
+        let ratio = (avg_candidate_tok > 0.0).then(|| avg_candidate_tok / avg_baseline_tok);
+        return (ratio, "tok");
     }
     measurements
         .iter()
         .find(|m| m.unit == "bpw" && m.baseline > 0.0)
-        .map(|m| (m.candidate / m.baseline, "bpw"))
-        .unwrap_or((1.0, "tok"))
+        .map(|m| (Some(m.candidate / m.baseline), "bpw"))
+        .unwrap_or((Some(1.0), "tok"))
 }
 
 /// Bonferroni upper bound on the family-wise p-value for a candidate selected out of `trials` sweep candidates.
@@ -340,8 +351,11 @@ pub fn compute_receipt_stats(
     let delta_pp = (candidate_acc - baseline_acc) * 100.0;
     let (wilson_95_low, wilson_95_high) = wilson_ci_95(t.candidate_ok, t.n);
     let mcnemar_p = exact_mcnemar_p(t.n01, t.n10);
-    let (tok_ratio, cost_unit) =
+    let (measured_ratio, cost_unit) =
         cost_ratio_and_unit(t.avg_baseline_tok, t.avg_candidate_tok, &receipt.measurements);
+    let measured_ratio = measured_ratio.filter(|_| !t.candidate_tok_missing);
+    // Reported as neutral 1.0x when unavailable; `has_token_telemetry` tells readers it is unmeasured.
+    let tok_ratio = measured_ratio.unwrap_or(1.0);
     let trunc_delta_pp = t.candidate_trunc_pct - t.baseline_trunc_pct;
     let cap_guard_failed = trunc_delta_pp > 5.0;
 
@@ -352,7 +366,7 @@ pub fn compute_receipt_stats(
         t.n01,
         t.n10,
         mcnemar_p,
-        tok_ratio,
+        measured_ratio,
         cap_guard_failed,
         negative_controls_ok,
         &t.domain_breakdown,
@@ -371,7 +385,8 @@ pub fn compute_receipt_stats(
     // Keep TTFT, tool_ready_ms, and throughput deltas cleanly separate so an untimed proxy never fakes speed!
     let has_wall_timing = t.has_wall_timing;
     let wall_ratio = t.wall_ratio;
-    let has_token_telemetry = t.avg_baseline_tok > 0.0 && t.avg_candidate_tok > 0.0;
+    let has_token_telemetry =
+        t.avg_baseline_tok > 0.0 && t.avg_candidate_tok > 0.0 && !t.candidate_tok_missing;
     let avg_tool_ready_ms = t.avg_tool_ready_ms.or_else(|| {
         receipt
             .measurements
@@ -433,7 +448,7 @@ fn classify_verdict(
     n01: usize,
     n10: usize,
     _mcnemar_p: f64,
-    tok_ratio: f64,
+    tok_ratio: Option<f64>,
     cap_guard_failed: bool,
     negative_controls_ok: bool,
     domains: &[DomainStat],
@@ -472,7 +487,9 @@ fn classify_verdict(
     }
 
     // Efficiency win: matches accuracy (delta >= -0.2pp) while cutting tokens >= 15%.
-    let efficiency_win = delta_pp >= -0.2 && tok_ratio <= 0.85;
+    // Unmeasured candidate tokens can never claim it.
+    let efficiency_win = delta_pp >= -0.2 && tok_ratio.is_some_and(|r| r <= 0.85);
+    let tok_ratio = tok_ratio.unwrap_or(1.0);
     // Accuracy win: requires meaningful positive net flips (guards against +4/-3 noise flips).
     let accuracy_win = (n01 >= n10 + 2 && delta_pp >= 1.5)
         || (n01 >= 2 && n10 == 0)
@@ -568,6 +585,37 @@ mod tests {
         assert_eq!(broken.verdict, Verdict::Inconclusive);
     }
 
+    /// Identical accuracy (no flips), so only token efficiency could make this a win.
+    fn flat_receipt(candidate_tok: Vec<u64>) -> Receipt {
+        let items: Vec<_> = candidate_tok
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                serde_json::json!({
+                    "id": format!("q{i}"), "baseline_ok": i % 2 == 0, "candidate_ok": i % 2 == 0,
+                    "baseline_tok": 100, "candidate_tok": c
+                })
+            })
+            .collect();
+        let mut r = receipt_with(0, 0, 0);
+        r.items = serde_json::from_value(serde_json::json!(items)).unwrap();
+        r
+    }
+
+    #[test]
+    fn missing_candidate_tokens_never_fake_an_efficiency_win() {
+        let measured = compute_receipt_stats(&flat_receipt(vec![50; 20]), None);
+        assert_eq!(measured.verdict, Verdict::VerifiedWin, "a real 0.5x is an efficiency win");
+        assert!(measured.has_token_telemetry);
+
+        for missing in [vec![0; 20], [vec![50; 10], vec![0; 10]].concat()] {
+            let st = compute_receipt_stats(&flat_receipt(missing), None);
+            assert_ne!(st.verdict, Verdict::VerifiedWin, "0-token candidate is unmeasured, not free");
+            assert!(!st.has_token_telemetry);
+            assert_eq!(st.tok_ratio, 1.0);
+        }
+    }
+
     #[test]
     fn infra_errors_never_certify_a_kill_either() {
         // Every item failed to grade: this says nothing about the model.
@@ -606,10 +654,11 @@ mod tests {
             workload: None,
         };
         let measured = [bpw];
-        assert_eq!(cost_ratio_and_unit(0.0, 0.0, &measured), (0.875, "bpw"));
+        assert_eq!(cost_ratio_and_unit(0.0, 0.0, &measured), (Some(0.875), "bpw"));
         // Real token counts always win over a measurement.
-        assert_eq!(cost_ratio_and_unit(100.0, 250.0, &measured), (2.5, "tok"));
-        assert_eq!(cost_ratio_and_unit(0.0, 0.0, &[]), (1.0, "tok"));
+        assert_eq!(cost_ratio_and_unit(100.0, 250.0, &measured), (Some(2.5), "tok"));
+        assert_eq!(cost_ratio_and_unit(0.0, 0.0, &[]), (Some(1.0), "tok"));
+        assert_eq!(cost_ratio_and_unit(100.0, 0.0, &[]), (None, "tok"), "missing candidate tokens");
     }
 
     #[test]

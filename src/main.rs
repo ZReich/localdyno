@@ -12,7 +12,9 @@ use localdyno::mock_server::{
 };
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
 use localdyno::upstreams::{build_upstream_endpoints, rig_roster, RigArgs};
-use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyState};
+use localdyno::proxy::{
+    build_router, is_loopback_bind, parse_admin_token, parse_cors_origin, parse_domain, parse_tier, serve_proxy, ProxyState,
+};
 use localdyno::registry::{validate_and_load, write_hub_index};
 use localdyno::rig::{
     build_rig_snapshot_with_profile, detect_local_hardware, is_gpu_idle_for_crunch,
@@ -73,12 +75,26 @@ enum Commands {
         /// Format: URL or LABEL=URL (e.g. --rig spark-1=http://127.0.0.1:8895/v1 --rig spark-2=http://127.0.0.1:8896/v1)
         #[arg(long = "rig", value_name = "[LABEL=]URL")]
         rigs: Vec<String>,
-        /// Optional Bearer API key for upstream
+        /// Optional Bearer API key for the primary `--upstream` only
         #[arg(long)]
         api_key: Option<String>,
+        /// Also send `--api-key` to `--secondary` and every `--rig` (off by default)
+        #[arg(long, default_value_t = false)]
+        share_api_key: bool,
         /// Bind address for LocalDyno proxy
         #[arg(long, default_value = "127.0.0.1:8080")]
         bind: String,
+        /// Require this token (Authorization: Bearer <token> or X-Dyno-Admin-Token) on admin routes:
+        /// POST /dyno/crunch, /dyno/sync, /dyno/override, /dyno/test and GET /dyno/events
+        #[arg(long)]
+        admin_token: Option<String>,
+        /// Allow cross-origin browser access from exactly this origin (e.g. http://localhost:5173).
+        /// Omit to keep the proxy same-origin only.
+        #[arg(long)]
+        cors_origin: Option<String>,
+        /// Let `POST /dyno/sync` pull from a caller-supplied hub_url instead of only --hub-url
+        #[arg(long, default_value_t = false)]
+        allow_custom_sync_url: bool,
         /// Goal profile tune (balanced [default] | max-iq | fast-agent | coding-agent | low-vram)
         #[arg(long, default_value = "balanced")]
         profile: String,
@@ -286,6 +302,12 @@ enum LabAction {
         secondary_model: Option<String>,
         #[arg(long)]
         api_key: Option<String>,
+        /// Bearer API key for `--secondary` only (it never inherits `--api-key` by default)
+        #[arg(long)]
+        secondary_api_key: Option<String>,
+        /// Also send `--api-key` to `--secondary` (ignored when `--secondary-api-key` is set)
+        #[arg(long, default_value_t = false)]
+        share_api_key: bool,
         /// Specific strategy ID (omit to run all Champions matching --domain)
         #[arg(long)]
         strategy: Option<String>,
@@ -783,6 +805,9 @@ async fn async_main() -> Result<()> {
                 if !check_only && audit.valid {
                     println!("\n{}", audit.pr_body_markdown);
                 }
+                if let Some(status) = &audit.pr_status {
+                    println!("\n{status}");
+                }
             }
             if !audit.valid {
                 return Err(anyhow!("submission failed validation ({} errors)", audit.errors.len()));
@@ -850,7 +875,7 @@ async fn async_main() -> Result<()> {
                 secondary,
                 secondary_model,
                 rigs,
-                api_key: None,
+                ..RigArgs::default()
             })
             .await?;
             let hw = detect_local_hardware();
@@ -923,7 +948,11 @@ async fn async_main() -> Result<()> {
             secondary_model,
             rigs,
             api_key,
+            share_api_key,
             bind,
+            admin_token,
+            cors_origin,
+            allow_custom_sync_url,
             profile,
             default_strategy,
             default_tier,
@@ -951,6 +980,7 @@ async fn async_main() -> Result<()> {
                 secondary_model,
                 rigs,
                 api_key,
+                share_api_key,
             })
             .await?;
             if client.all_endpoints().len() > 1 {
@@ -973,6 +1003,16 @@ async fn async_main() -> Result<()> {
             state.active_profile = active_profile.clone();
             state.hub_url = hub_url.clone();
             state.auto_crunch_armed = auto_crunch;
+            state.admin_token = parse_admin_token(admin_token)?;
+            state.allow_custom_sync_url = allow_custom_sync_url;
+            state.cors_origin = cors_origin.as_deref().map(parse_cors_origin).transpose()?;
+            if !is_loopback_bind(&bind) && state.admin_token.is_none() {
+                eprintln!(
+                    "WARNING: --bind {bind} is reachable beyond this machine and --admin-token is unset: \
+                     anyone on the network can trigger crunches, syncs, overrides, and read live traffic. \
+                     Pass --admin-token <TOKEN> or bind to 127.0.0.1."
+                );
+            }
             println!(
                 "LocalDyno Goal Profile active: {} ({})",
                 active_profile.label(),
@@ -997,6 +1037,10 @@ async fn async_main() -> Result<()> {
                             tracing::debug!("Skipping --auto-crunch cycle: {gpu_reason}");
                             continue;
                         }
+                        // Shared admission lock with manual POST /dyno/crunch: skip while one runs.
+                        let Ok(crunch_slot) = c_state.crunch_lock.clone().try_lock_owned() else {
+                            continue;
+                        };
                         // Atomic TOCTOU-free admission under write lock: re-check active foreground count,
                         // idle deadline, and slot vacancy before registering the background cancellation token!
                         let tok = {
@@ -1021,26 +1065,11 @@ async fn async_main() -> Result<()> {
                             *c_state.active_crunch_cancel.write().await = None;
                             continue;
                         }
-                        let cfg = LabConfig {
-                            endpoint: c_state.upstream.primary.base_url.clone(),
-                            model: c_state.upstream.primary.model.clone(),
-                            secondary_endpoint: c_state.upstream.secondary.as_ref().map(|s| s.base_url.clone()),
-                            secondary_model: c_state.upstream.secondary.as_ref().and_then(|s| s.model.clone()),
-                            api_key: c_state.upstream.primary.api_key.clone(),
-                            engine_name: "OpenAI-Compatible".into(),
-                            hardware_chip: c_state
-                                .hardware
-                                .gpus
-                                .first()
-                                .map(|g| g.name.clone())
-                                .unwrap_or_else(|| c_state.hardware.os.clone()),
-                            quant_format: "unknown".into(),
-                            submitter_name: "LocalDyno Idle Auto-Crunch".into(),
-                            submitter_github: gh_handle.clone(),
-                            submitter_x: None,
-                            max_tokens: DEFAULT_LAB_MAX_TOKENS,
-                            out_dir: root_dir.join("local_runs").join("crunch"),
-                        };
+                        let cfg = c_state.lab_config(
+                            "LocalDyno Idle Auto-Crunch",
+                            gh_handle.clone(),
+                            root_dir.join("local_runs").join("crunch"),
+                        );
                         // resume: every idle sweep continues down the queue and never repeats a
                         // bounty this model already finished.
                         let crunch_opts = CrunchOptions {
@@ -1065,6 +1094,7 @@ async fn async_main() -> Result<()> {
                             }
                         }
                         *c_state.active_crunch_cancel.write().await = None;
+                        drop(crunch_slot);
                         // Back off between idle batches; the resume ledger keeps each one moving down the queue
                         tokio::time::sleep(Duration::from_secs(crunch_idle_secs.max(300))).await;
                     }
@@ -1082,7 +1112,7 @@ async fn async_main() -> Result<()> {
                     loop {
                         ticker.tick().await;
                         if let Ok((fresh, out)) = sync_registry(&root_dir, sync_url.as_deref()).await {
-                            *sync_state.registry.write().await = fresh;
+                            *sync_state.registry.write().await = Arc::new(fresh);
                             tracing::info!(
                                 "LocalDyno auto-sync hot-reloaded {} Champions from {}",
                                 out.active_champions,
@@ -1104,6 +1134,8 @@ async fn async_main() -> Result<()> {
                 secondary,
                 secondary_model,
                 api_key,
+                secondary_api_key,
+                share_api_key,
                 strategy,
                 domain,
                 eval_pack,
@@ -1124,6 +1156,9 @@ async fn async_main() -> Result<()> {
                     model,
                     secondary_endpoint: secondary,
                     secondary_model,
+                    // The primary key reaches the secondary rig only when explicitly shared.
+                    secondary_api_key: secondary_api_key
+                        .or_else(|| api_key.clone().filter(|_| share_api_key)),
                     api_key,
                     engine_name: engine,
                     hardware_chip: chip,
@@ -1220,6 +1255,7 @@ async fn async_main() -> Result<()> {
                     secondary_endpoint: None,
                     secondary_model: None,
                     api_key,
+                    secondary_api_key: None,
                     engine_name: engine,
                     hardware_chip: chip,
                     quant_format: quant,
@@ -1333,6 +1369,7 @@ async fn async_main() -> Result<()> {
                     secondary_endpoint: None,
                     secondary_model: None,
                     api_key,
+                    secondary_api_key: None,
                     engine_name: engine,
                     hardware_chip: chip,
                     quant_format: quant,
@@ -1429,6 +1466,7 @@ async fn async_main() -> Result<()> {
                     secondary_endpoint: None,
                     secondary_model: None,
                     api_key,
+                    secondary_api_key: None,
                     engine_name: engine,
                     hardware_chip: chip,
                     quant_format: quant,
@@ -1763,19 +1801,8 @@ fn print_agent_init(registry_root: &PathBuf, json_out: bool) -> Result<()> {
                 "skill_path": "skills/localdyno/SKILL.md",
                 "llms_txt": "/llms.txt",
                 "schemas": ["/schemas/strategy-v1.json", "/schemas/receipt-v1.json"],
-                "mcp_tools": [
-                    "localdyno_list_slots",
-                    "localdyno_rig_and_stack",
-                    "localdyno_validate_submission",
-                    "localdyno_reproduce_champion",
-                    "localdyno_zombie_sweep",
-                    "localdyno_stack_sweep",
-                    "localdyno_list_bounties",
-                    "localdyno_crunch_bounties",
-                    "localdyno_submit",
-                    "localdyno_sync_hub",
-                    "localdyno_scout_repos"
-                ],
+                "mcp_tools": localdyno::mcp::tool_names(),
+                "mcp_prompts": localdyno::mcp::prompt_names(),
                 "starter_prompt": agent_prompt,
             }))?
         );
@@ -1789,6 +1816,9 @@ fn print_agent_init(registry_root: &PathBuf, json_out: bool) -> Result<()> {
         println!("   Skill:   skills/localdyno/SKILL.md");
         println!("   Repo:    AGENTS.md & CLAUDE.md");
         println!("   HTTP:    GET /llms.txt, GET /schemas/strategy-v1.json, GET /schemas/receipt-v1.json");
+        let tools = localdyno::mcp::tool_names();
+        let prompts = localdyno::mcp::prompt_names();
+        println!("   MCP:     {} tools ({}) + {} prompts ({})", tools.len(), tools.join(", "), prompts.len(), prompts.join(", "));
         println!("   CLI:     Add `--json` to any command (`localdyno --json slots`, `localdyno --json tune`, `localdyno --json submit`)\n");
         println!("4) Paste this prompt into your AI Agent:");
         println!("   \"{agent_prompt}\"");
@@ -2005,8 +2035,9 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         return Err(anyhow!("MCP initialize failed: {mcp_init}"));
     }
     let mcp_tools = handle_mcp_request(registry_root, "tools/list", &serde_json::json!({})).await?;
-    if mcp_tools["tools"].as_array().map(|a| a.len()).unwrap_or(0) < 10 {
-        return Err(anyhow!("MCP tools/list expected 10 tools: {mcp_tools}"));
+    let expected_tools = localdyno::mcp::tool_names().len();
+    if mcp_tools["tools"].as_array().map(|a| a.len()).unwrap_or(0) != expected_tools {
+        return Err(anyhow!("MCP tools/list expected {expected_tools} tools: {mcp_tools}"));
     }
     let mcp_bounties = handle_mcp_request(
         registry_root,
@@ -2278,6 +2309,7 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         secondary_endpoint: Some(mock_url.clone()),
         secondary_model: Some("Mock-Spark-35B".into()),
         api_key: None,
+        secondary_api_key: None,
         engine_name: "MockSSE".into(),
         hardware_chip: "CPU-SelfTest".into(),
         quant_format: "FP16-Mock".into(),

@@ -59,7 +59,7 @@ Contributors never write Rust or untrusted Python to add proxy strategies. Every
 8. `select` — Route a specific node output
 9. `call_strategy` — Invoke another registered declarative strategy by ID (cycle-checked, max depth 8)
 10. `stack` — Compose 2–8 registered strategies (`sequential_refine` | `parallel_vote` | `escalate_on_disagree`) — gated by held-out parent beats + token/wall-clock budgets
-11. `sandbox_exec` — Hardened zero-network, zero-filesystem isolated Python verification subprocess (`mode: stdout_verify | unit_test_gate`, `timeout_ms` `100..=30000` default `5000`, optional `test_node` for differential fuzzing, AST + allowlist import guard + clean `CancellationToken` kill)
+11. `sandbox_exec` — Python verification in a best-effort restricted Python subprocess (AST allowlist + restricted builtins + wall timeout; not an OS/VM container boundary) (`mode: stdout_verify | unit_test_gate`, `timeout_ms` `100..=30000` default `5000`, optional `test_node` for differential fuzzing, AST + allowlist import guard + clean `CancellationToken` kill)
 
 ---
 
@@ -124,4 +124,4 @@ localdyno self-test
 ```
 
 ### Built-In Pure-Rust MCP Server (`localdyno mcp --registry .`)
-Exposes **11 tools** (`localdyno_rig_and_stack`, `localdyno_list_slots`, `localdyno_list_bounties`, `localdyno_stack_sweep`, `localdyno_crunch_bounties`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_scout_repos`) and **4 resources** (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`). Run `localdyno agent-init` for ready-to-paste Claude Code, OMP, Pi, Antigravity, Cursor, and Windsurf configs.
+Exposes **14 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_list_bounties`, `localdyno_stack_sweep`, `localdyno_crunch_bounties`, `localdyno_scout_repos`, `localdyno_next_mission`, `localdyno_research_frontier`, `localdyno_import_repo`), **2 prompts** (`onboard_researcher`, `import_research_repo`), and **4 resources** (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`). Run `localdyno agent-init` for ready-to-paste Claude Code, OMP, Pi, Antigravity, Cursor, and Windsurf configs.

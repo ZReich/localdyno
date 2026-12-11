@@ -19,4 +19,5 @@ pub mod share;
 pub mod sse;
 pub mod stats;
 pub mod sync;
+mod tempdir;
 pub mod upstreams;

@@ -6,7 +6,7 @@ use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
 };
-use crate::proxy_rigs::{list_all_rig_models, remember_rig_models, resolve_rig_route, RigModelIndex};
+use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
     gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
     record_strategy_run, stream_passthrough_live, stream_strategy_live, usage_of, RouteCtx,
@@ -21,8 +21,9 @@ use crate::share::render_dyno_card;
 use crate::sse::{buffered_sse, ChunkMeta};
 use crate::sync::{audit_submission, sync_registry};
 use anyhow::Result;
-use axum::extract::{Path, Query, State};
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::extract::{Path, Query, Request, State};
+use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -31,11 +32,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, RwLock};
 use tokio_util::sync::CancellationToken;
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{AllowHeaders, CorsLayer};
 use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -96,7 +98,8 @@ impl Drop for ForegroundGuard {
 
 #[derive(Clone)]
 pub struct ProxyState {
-    pub registry: Arc<RwLock<LoadedRegistry>>,
+    /// Swapped wholesale on sync; each request clones the inner `Arc`, never the registry itself.
+    pub registry: Arc<RwLock<Arc<LoadedRegistry>>>,
     pub upstream: Arc<UpstreamClient>,
     pub hardware: Arc<HardwareProfile>,
     pub active_profile: GoalProfile,
@@ -113,6 +116,14 @@ pub struct ProxyState {
     pub events: Arc<RwLock<VecDeque<LiveRouteEvent>>>,
     /// Models served only by a non-primary rig, learned from `/v1/models` and `/dyno/rig` probes.
     pub rig_models: RigModelIndex,
+    /// When set, administrative routes require `Authorization: Bearer <token>` or `X-Dyno-Admin-Token`.
+    pub admin_token: Option<String>,
+    /// Explicit cross-origin browser access; `None` keeps the proxy same-origin only.
+    pub cors_origin: Option<HeaderValue>,
+    /// Lets `POST /dyno/sync` pull from a caller-supplied `hub_url` instead of only `--hub-url`.
+    pub allow_custom_sync_url: bool,
+    /// One crunch at a time: manual `POST /dyno/crunch` and `--auto-crunch` share this admission lock.
+    pub crunch_lock: Arc<Mutex<()>>,
 }
 
 impl ProxyState {
@@ -123,7 +134,7 @@ impl ProxyState {
         default_tier: ComputeTier,
     ) -> Self {
         Self {
-            registry: Arc::new(RwLock::new((*registry).clone())),
+            registry: Arc::new(RwLock::new(registry)),
             upstream,
             hardware: Arc::new(detect_local_hardware()),
             active_profile: GoalProfile::Balanced,
@@ -139,12 +150,119 @@ impl ProxyState {
             overrides: Arc::new(RwLock::new(HashMap::new())),
             events: Arc::new(RwLock::new(VecDeque::with_capacity(64))),
             rig_models: RigModelIndex::default(),
+            admin_token: None,
+            cors_origin: None,
+            allow_custom_sync_url: false,
+            crunch_lock: Arc::default(),
+        }
+    }
+
+    /// Lab settings for a crunch driven by this proxy: same rigs, models, and per-rig keys.
+    pub fn lab_config(&self, submitter_name: &str, submitter_github: String, out_dir: PathBuf) -> LabConfig {
+        let secondary = self.upstream.secondary.as_ref();
+        LabConfig {
+            endpoint: self.upstream.primary.base_url.clone(),
+            model: self.upstream.primary.model.clone(),
+            secondary_endpoint: secondary.map(|s| s.base_url.clone()),
+            secondary_model: secondary.and_then(|s| s.model.clone()),
+            api_key: self.upstream.primary.api_key.clone(),
+            secondary_api_key: secondary.and_then(|s| s.api_key.clone()),
+            engine_name: "OpenAI-Compatible".into(),
+            hardware_chip: self
+                .hardware
+                .gpus
+                .first()
+                .map(|g| g.name.clone())
+                .unwrap_or_else(|| self.hardware.os.clone()),
+            quant_format: "unknown".into(),
+            submitter_name: submitter_name.into(),
+            submitter_github,
+            submitter_x: None,
+            max_tokens: crate::lab::DEFAULT_LAB_MAX_TOKENS,
+            out_dir,
         }
     }
 }
 
+/// True for `127.0.0.1`, `localhost`, and `[::1]` binds (with or without a port).
+pub fn is_loopback_bind(bind: &str) -> bool {
+    bind.parse::<SocketAddr>()
+        .map(|a| a.ip().is_loopback())
+        .unwrap_or_else(|_| {
+            let host = bind.rsplit_once(':').map(|(h, _)| h).unwrap_or(bind);
+            host.eq_ignore_ascii_case("localhost")
+        })
+}
+
+/// `--admin-token`: absent disables auth, but a blank value is an error, never a silent disable.
+pub fn parse_admin_token(raw: Option<String>) -> anyhow::Result<Option<String>> {
+    match raw {
+        Some(t) if t.trim().is_empty() => {
+            Err(anyhow::anyhow!("--admin-token must not be blank (omit it to disable admin auth)"))
+        }
+        other => Ok(other),
+    }
+}
+
+/// `--cors-origin`: exactly one `http://` or `https://` origin (scheme + host[:port], no path).
+/// The `*` wildcard is refused because admin routes must never be callable from any site.
+pub fn parse_cors_origin(origin: &str) -> anyhow::Result<axum::http::HeaderValue> {
+    let invalid = |why: &str| anyhow::anyhow!("invalid --cors-origin '{origin}': {why}");
+    if origin.trim() == "*" {
+        return Err(invalid("the `*` wildcard is not allowed; name one origin"));
+    }
+    let host = origin
+        .strip_prefix("http://")
+        .or_else(|| origin.strip_prefix("https://"))
+        .ok_or_else(|| invalid("must start with http:// or https://"))?;
+    if host.is_empty() || host.contains(['/', ' ', '*', '?', '#']) {
+        return Err(invalid("expected scheme://host[:port] with no path"));
+    }
+    axum::http::HeaderValue::from_str(origin).map_err(|_| invalid("not a valid header value"))
+}
+
+/// Byte-for-byte comparison whose time does not depend on where the inputs first differ.
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+fn presented_admin_token(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .or_else(|| headers.get("x-dyno-admin-token").and_then(|v| v.to_str().ok()))
+        .map(str::trim)
+}
+
+async fn require_admin(State(state): State<ProxyState>, req: Request, next: Next) -> Response {
+    let Some(expected) = state.admin_token.as_deref() else {
+        return next.run(req).await;
+    };
+    let ok = presented_admin_token(req.headers())
+        .map(|got| constant_time_eq(got.as_bytes(), expected.as_bytes()))
+        .unwrap_or(false);
+    if ok {
+        next.run(req).await
+    } else {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "admin token required (Authorization: Bearer <token> or X-Dyno-Admin-Token)" })),
+        )
+            .into_response()
+    }
+}
+
 pub fn build_router(state: ProxyState) -> Router {
-    Router::new()
+    // State-changing and traffic-revealing routes sit behind the optional `--admin-token`.
+    let admin = Router::new()
+        .route("/dyno/crunch", post(crunch_handler))
+        .route("/dyno/sync", post(sync_handler))
+        .route("/dyno/events", get(events_handler))
+        .route("/dyno/override", post(override_handler))
+        .route("/dyno/test", post(live_test_handler))
+        .route_layer(middleware::from_fn_with_state(state.clone(), require_admin));
+    let router = Router::new()
         .route("/", get(hub_ui_handler))
         .route("/llms.txt", get(llms_txt_handler))
         .route("/schemas/strategy-v1.json", get(strategy_schema_handler))
@@ -161,18 +279,24 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/bounties", get(bounties_handler))
         .route("/dyno/intake", get(intake_handler))
         .route("/dyno/card/:id", get(dyno_card_handler))
-        .route("/dyno/crunch", post(crunch_handler))
-        .route("/dyno/sync", post(sync_handler))
         .route("/dyno/validate-upload", post(validate_upload_handler))
-        .route("/dyno/events", get(events_handler))
-        .route("/dyno/override", post(override_handler))
-        .route("/dyno/test", post(live_test_handler))
         .route("/dyno/slots", get(slots_handler))
         .route("/dyno/status", get(status_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
-        .layer(CorsLayer::permissive())
-        .with_state(state)
+        .merge(admin);
+    // The Hub UI is served from this same origin, so no CORS layer is needed unless an operator
+    // explicitly allows one other browser origin with `--cors-origin`.
+    let router = match state.cors_origin.clone() {
+        Some(origin) => router.layer(
+            CorsLayer::new()
+                .allow_origin(origin)
+                .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+                .allow_headers(AllowHeaders::mirror_request()),
+        ),
+        None => router,
+    };
+    router.with_state(state)
 }
 
 async fn llms_txt_handler(State(state): State<ProxyState>) -> impl IntoResponse {
@@ -227,7 +351,7 @@ async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
         .iter()
         .map(|r| r.connected.then_some(r.available_models.as_slice()))
         .collect();
-    remember_rig_models(&state.rig_models, &probed).await;
+    record_rig_probe(&state, &probed).await;
     Json(snap)
 }
 
@@ -406,39 +530,61 @@ struct CrunchReq {
     submitter_github: Option<String>,
 }
 
+/// Owns the crunch admission lock and clears `active_crunch_cancel` on drop. The lock is released
+/// only after the slot is cleared, so a new crunch can never have its token wiped by an old one.
+struct ActiveCrunchGuard {
+    slot: Option<Arc<RwLock<Option<CancellationToken>>>>,
+    lock: Option<tokio::sync::OwnedMutexGuard<()>>,
+}
+
+impl Drop for ActiveCrunchGuard {
+    fn drop(&mut self) {
+        let (Some(slot), lock) = (self.slot.take(), self.lock.take()) else {
+            return;
+        };
+        if let Ok(mut held) = slot.try_write() {
+            *held = None;
+            return; // `lock` drops after the slot is cleared
+        }
+        // A reader holds the slot right now: finish the clear asynchronously, then release.
+        if let Ok(rt) = tokio::runtime::Handle::try_current() {
+            rt.spawn(async move {
+                *slot.write().await = None;
+                drop(lock);
+            });
+        }
+    }
+}
+
 async fn crunch_handler(
     State(state): State<ProxyState>,
     body: Option<Json<CrunchReq>>,
 ) -> impl IntoResponse {
+    // Admission: a second crunch (manual or `--auto-crunch`) would clobber the first one's
+    // cancellation token and crunch ledger, so it is refused while one is running.
+    let Ok(crunch_slot) = state.crunch_lock.clone().try_lock_owned() else {
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "a crunch is already running; retry when it finishes" })),
+        )
+            .into_response();
+    };
     let req = body.map(|b| b.0).unwrap_or_default();
     let dom = req.domain.as_deref().and_then(parse_domain);
     let max_jobs = req.max_jobs.unwrap_or(1).clamp(1, 5);
     let reg = state.registry.read().await.clone();
-    let out_dir = reg.root.join("local_runs").join("crunch");
-    let cfg = LabConfig {
-        endpoint: state.upstream.primary.base_url.clone(),
-        model: state.upstream.primary.model.clone(),
-        secondary_endpoint: state.upstream.secondary.as_ref().map(|s| s.base_url.clone()),
-        secondary_model: state.upstream.secondary.as_ref().and_then(|s| s.model.clone()),
-        api_key: state.upstream.primary.api_key.clone(),
-        engine_name: "OpenAI-Compatible".into(),
-        hardware_chip: state
-            .hardware
-            .gpus
-            .first()
-            .map(|g| g.name.clone())
-            .unwrap_or_else(|| state.hardware.os.clone()),
-        quant_format: "unknown".into(),
-        submitter_name: "LocalDyno Auto-Crunch".into(),
-        submitter_github: req
-            .submitter_github
-            .unwrap_or_else(|| "community".into()),
-        submitter_x: None,
-        max_tokens: crate::lab::DEFAULT_LAB_MAX_TOKENS,
-        out_dir,
-    };
+    let cfg = state.lab_config(
+        "LocalDyno Auto-Crunch",
+        req.submitter_github.unwrap_or_else(|| "community".into()),
+        reg.root.join("local_runs").join("crunch"),
+    );
     let cancel = CancellationToken::new();
     *state.active_crunch_cancel.write().await = Some(cancel.clone());
+    // Clears the cancel slot even if this request future is dropped mid-crunch (client disconnect).
+    let _active = ActiveCrunchGuard {
+        slot: Some(state.active_crunch_cancel.clone()),
+        lock: Some(crunch_slot),
+    };
     let res = run_bounty_crunch_targeted(
         &reg,
         &cfg,
@@ -448,7 +594,6 @@ async fn crunch_handler(
         Some(cancel),
     )
     .await;
-    *state.active_crunch_cancel.write().await = None;
     match res {
         Ok(rep) => {
             *state.last_crunch.write().await = Some(rep.clone());
@@ -472,12 +617,24 @@ async fn sync_handler(
     body: Option<Json<SyncReq>>,
 ) -> impl IntoResponse {
     let root = state.registry.read().await.root.clone();
-    let url = body
-        .and_then(|b| b.0.hub_url)
-        .or_else(|| state.hub_url.clone());
+    let requested = body.and_then(|b| b.0.hub_url).filter(|u| !u.trim().is_empty());
+    let url = match requested {
+        Some(u) if state.allow_custom_sync_url || state.hub_url.as_deref() == Some(u.as_str()) => Some(u),
+        Some(u) => {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(json!({
+                    "error": format!("hub_url '{u}' is not the configured --hub-url; start `serve` with --allow-custom-sync-url to sync from other hubs"),
+                    "hot_reloaded": false,
+                })),
+            )
+                .into_response();
+        }
+        None => state.hub_url.clone(),
+    };
     match sync_registry(&root, url.as_deref()).await {
         Ok((fresh, outcome)) => {
-            *state.registry.write().await = fresh;
+            *state.registry.write().await = Arc::new(fresh);
             (StatusCode::OK, Json(json!(outcome))).into_response()
         }
         Err(err) => (
@@ -757,7 +914,8 @@ async fn chat_completions_handler(
     Json(mut req): Json<ChatCompletionRequest>,
 ) -> Response {
     let fg_guard = ForegroundGuard::enter(&state);
-    state.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
+    // Captured at admission, so concurrent requests can never share a live-event id.
+    let seq = state.metrics.requests_total.fetch_add(1, Ordering::Relaxed) + 1;
     // Immediately yield/cancel any idle background `--auto-crunch` task so live user traffic ALWAYS has 100% GPU priority!
     if let Some(tok) = state.active_crunch_cancel.read().await.as_ref() {
         tok.cancel();
@@ -897,6 +1055,7 @@ async fn chat_completions_handler(
 
     let rig_index = rig_route.as_ref().map(|r| r.index).unwrap_or(0);
     let ctx = RouteCtx {
+        seq,
         meta: ChunkMeta {
             id: format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
             created: Utc::now().timestamp(),
@@ -925,8 +1084,8 @@ async fn chat_completions_handler(
     match chosen_strategy {
         Some(manifest) => {
             state.metrics.strategy_routed.fetch_add(1, Ordering::Relaxed);
-            let frames = Arc::new(reg_snap.frames.clone());
-            let manifests = Arc::new(reg_snap.manifests.clone());
+            let frames = reg_snap.frames.clone();
+            let manifests = reg_snap.manifests.clone();
             // A single terminal chat_call has nothing downstream that could retract its output,
             // so its deltas go to the client as they arrive. Judged / voted / relayed strategies
             // stay buffered until the winner is selected.
@@ -1184,4 +1343,42 @@ fn infer_domain_heuristic(req: &ChatCompletionRequest) -> Option<TaskDomain> {
     }
 
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Dropping the guard (e.g. the HTTP request future is dropped mid-crunch) clears the cancel
+    /// slot and only then releases the admission lock.
+    #[tokio::test]
+    async fn crunch_guard_clears_slot_on_drop() {
+        let slot: Arc<RwLock<Option<CancellationToken>>> = Arc::new(RwLock::new(None));
+        let lock: Arc<Mutex<()>> = Arc::default();
+        *slot.write().await = Some(CancellationToken::new());
+        let guard = ActiveCrunchGuard {
+            slot: Some(slot.clone()),
+            lock: Some(lock.clone().try_lock_owned().unwrap()),
+        };
+        assert!(lock.try_lock().is_err());
+        drop(guard);
+        assert!(slot.read().await.is_none());
+        assert!(lock.try_lock().is_ok());
+    }
+
+    /// A reader holding the slot at drop time defers the clear, and the lock is held until it lands.
+    #[tokio::test]
+    async fn crunch_guard_defers_clear_while_slot_is_read() {
+        let slot: Arc<RwLock<Option<CancellationToken>>> = Arc::new(RwLock::new(Some(CancellationToken::new())));
+        let lock: Arc<Mutex<()>> = Arc::default();
+        let reader = slot.read().await;
+        drop(ActiveCrunchGuard {
+            slot: Some(slot.clone()),
+            lock: Some(lock.clone().try_lock_owned().unwrap()),
+        });
+        assert!(lock.try_lock().is_err(), "lock stays held until the slot is cleared");
+        drop(reader);
+        let _held = lock.lock().await;
+        assert!(slot.read().await.is_none());
+    }
 }

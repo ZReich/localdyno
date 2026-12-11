@@ -1,6 +1,9 @@
 use crate::composer::{cross_check_candidate_against_registry, StackCollisionFinding};
 use crate::privacy;
-use crate::registry::{validate_and_load, write_hub_index, HubIndex, LoadedRegistry};
+use crate::registry::{
+    duplicate_item_ids, redacted_ids, validate_and_load, write_hub_index, HubIndex, LoadedRegistry,
+};
+use crate::tempdir::TempDirGuard;
 use crate::schema::{
     ComputedReceiptStats, Layer, ReadinessCheck, Receipt, StrategyManifest,
     RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
@@ -44,6 +47,9 @@ pub struct UploadAuditResult {
     pub pr_title: String,
     pub pr_body_markdown: String,
     pub cli_submit_command: String,
+    /// Outcome of `--open-pr` (branch, commit, and whether `gh pr create` succeeded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pr_status: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,7 +66,10 @@ pub struct PrGatekeeperReport {
 
 /// Validates and hot-reloads the LocalDyno registry either from local disk (e.g. after `git pull`)
 /// or by downloading verified manifests from a remote hub base URL (e.g. raw.githubusercontent.com).
-/// Staged validation guarantees invalid/unsafe manifests NEVER enter the live proxy.
+///
+/// A remote sync stages the exact final dataset first: every local strategy and receipt, then the
+/// remote frames, strategies, and the receipts `hub.json` references on top. Only if that staged
+/// set validates is anything copied into the live `registry/`.
 pub async fn sync_registry(root: &Path, remote_hub_url: Option<&str>) -> Result<(LoadedRegistry, SyncOutcome)> {
     let mut updated_files = 0usize;
     let source = match remote_hub_url.filter(|u| !u.trim().is_empty()) {
@@ -70,67 +79,65 @@ pub async fn sync_registry(root: &Path, remote_hub_url: Option<&str>) -> Result<
                 .timeout(Duration::from_secs(30))
                 .build()?;
 
-            // 1. Fetch hub.json manifest from remote hub
-            let hub_url = format!("{base_trim}/docs/data/hub.json");
-            let hub_resp = client
-                .get(&hub_url)
-                .send()
-                .await
-                .with_context(|| format!("failed fetching {hub_url}"))?;
-            if !hub_resp.status().is_success() {
-                return Err(anyhow!("remote hub returned HTTP {} for {hub_url}", hub_resp.status()));
-            }
-            let hub_text = hub_resp.text().await?;
+            let hub_text = fetch_text(&client, &format!("{base_trim}/docs/data/hub.json")).await?;
             let remote_hub: HubIndex =
                 serde_json::from_str(&hub_text).context("invalid remote hub.json")?;
 
-            // 2. Stage into a temporary directory and validate BEFORE touching live registry/
-            let stage = std::env::temp_dir().join(format!(
-                "localdyno_sync_{}",
-                Utc::now().timestamp_millis()
-            ));
-            fs::create_dir_all(stage.join("prompts"))?;
-            fs::create_dir_all(stage.join("registry").join("strategies"))?;
-            fs::create_dir_all(stage.join("registry").join("receipts"))?;
+            let stage = TempDirGuard::new("sync")?;
+            let stage_dir = stage.path();
+            let (stage_strats, stage_recs) = (
+                stage_dir.join("registry").join("strategies"),
+                stage_dir.join("registry").join("receipts"),
+            );
+            fs::create_dir_all(stage_dir.join("prompts"))?;
+            fs::create_dir_all(&stage_strats)?;
+            fs::create_dir_all(&stage_recs)?;
 
-            // Fetch prompts/frames.yaml
-            let frames_url = format!("{base_trim}/prompts/frames.yaml");
-            let frames_text = client.get(&frames_url).send().await?.text().await?;
-            fs::write(stage.join("prompts").join("frames.yaml"), &frames_text)?;
+            // 1. Local-only strategies, receipts, and registry side files, so the staged set is
+            //    exactly what `registry/` will hold after the promote.
+            copy_dir_files(&root.join("registry"), &stage_dir.join("registry"))?;
+            copy_dir_files(&root.join("registry").join("strategies"), &stage_strats)?;
+            copy_dir_files(&root.join("registry").join("receipts"), &stage_recs)?;
 
-            // Fetch each strategy YAML listed in hub.json and verify privacy + schema
+            // 2. Remote frames, strategies, and every receipt hub.json references.
+            let frames_text = fetch_text(&client, &format!("{base_trim}/prompts/frames.yaml")).await?;
+            fs::write(stage_dir.join("prompts").join("frames.yaml"), &frames_text)?;
+            let mut remote_files: Vec<(&str, &Path)> = Vec::new();
             for s in &remote_hub.strategies {
-                if s.file.is_empty() {
-                    continue;
-                }
-                let s_url = format!("{base_trim}/{}", s.file.trim_start_matches('/'));
-                let resp = client.get(&s_url).send().await?;
-                if resp.status().is_success() {
-                    let body = resp.text().await?;
-                    let fname = Path::new(&s.file)
-                        .file_name()
-                        .ok_or_else(|| anyhow!("bad strategy filename {}", s.file))?;
-                    fs::write(stage.join("registry").join("strategies").join(fname), body)?;
-                    updated_files += 1;
+                remote_files.push((s.file.as_str(), &stage_strats));
+                for r in &s.receipts {
+                    remote_files.push((r.file.as_str(), &stage_recs));
                 }
             }
-
-            // Copy existing local receipts so staged validation is complete
-            let local_rec_dir = root.join("registry").join("receipts");
-            if local_rec_dir.exists() {
-                for entry in fs::read_dir(&local_rec_dir)? {
-                    let p = entry?.path();
-                    if p.extension().and_then(|s| s.to_str()) == Some("json") {
-                        if let Some(name) = p.file_name() {
-                            let _ = fs::copy(&p, stage.join("registry").join("receipts").join(name));
-                        }
-                    }
+            // Every hub-listed file must be safe and fetchable: a partial sync is never promoted.
+            let live_strats = root.join("registry").join("strategies");
+            let live_recs = root.join("registry").join("receipts");
+            let mut promoted_pairs: Vec<(PathBuf, PathBuf)> = Vec::new();
+            for (file, dest_dir) in remote_files {
+                let name = registry_file_name(file).ok_or_else(|| {
+                    anyhow!(
+                        "remote hub.json lists an unsafe registry path '{}'",
+                        privacy::redact_if_private(file)
+                    )
+                })?;
+                let url = format!("{base_trim}/{}", file.trim_start_matches('/'));
+                let body = fetch_text(&client, &url).await?;
+                if dest_dir == stage_recs.as_path() {
+                    reject_duplicate_remote_items(name, &body)?;
                 }
+                let staged_path = dest_dir.join(name);
+                fs::write(&staged_path, body)?;
+                let live_dir = if dest_dir == stage_recs.as_path() {
+                    &live_recs
+                } else {
+                    &live_strats
+                };
+                promoted_pairs.push((staged_path, live_dir.join(name)));
+                updated_files += 1;
             }
 
-            let (_staged_reg, stage_report) = validate_and_load(&stage)?;
+            let (_staged_reg, stage_report) = validate_and_load(stage_dir)?;
             if !stage_report.is_ok() {
-                let _ = fs::remove_dir_all(&stage);
                 return Err(anyhow!(
                     "remote sync rejected by validator ({} errors): {}",
                     stage_report.errors.len(),
@@ -138,20 +145,18 @@ pub async fn sync_registry(root: &Path, remote_hub_url: Option<&str>) -> Result<
                 ));
             }
 
-            // Atomic promote into local registry/
+            // 3. Promote ONLY the newly fetched remote files into the live registry so concurrent
+            //    local-only edits made while downloading are never clobbered.
             fs::create_dir_all(root.join("prompts"))?;
-            fs::create_dir_all(root.join("registry").join("strategies"))?;
+            fs::create_dir_all(&live_strats)?;
+            fs::create_dir_all(&live_recs)?;
             fs::copy(
-                stage.join("prompts").join("frames.yaml"),
+                stage_dir.join("prompts").join("frames.yaml"),
                 root.join("prompts").join("frames.yaml"),
             )?;
-            for entry in fs::read_dir(stage.join("registry").join("strategies"))? {
-                let p = entry?.path();
-                if let Some(name) = p.file_name() {
-                    fs::copy(&p, root.join("registry").join("strategies").join(name))?;
-                }
+            for (staged_file, live_file) in promoted_pairs {
+                fs::copy(staged_file, live_file)?;
             }
-            let _ = fs::remove_dir_all(&stage);
             base_trim.to_string()
         }
         None => "local-registry-disk".to_string(),
@@ -175,6 +180,62 @@ pub async fn sync_registry(root: &Path, remote_hub_url: Option<&str>) -> Result<
         updated_files,
     };
     Ok((loaded, outcome))
+}
+
+/// Incoming remote receipts must count each paired item once. Checked-in history only warns
+/// (see `validate_and_load`), but nothing new is promoted with duplicate ids.
+fn reject_duplicate_remote_items(name: &str, body: &str) -> Result<()> {
+    let Ok(receipt) = serde_json::from_str::<Receipt>(body) else {
+        return Ok(()); // the staged validator reports parse errors
+    };
+    let dupes = duplicate_item_ids(&receipt);
+    if dupes.is_empty() {
+        return Ok(());
+    }
+    Err(anyhow!(
+        "remote receipt {name} has duplicate paired item ids {:?}: each item must be counted once",
+        redacted_ids(&dupes)
+    ))
+}
+
+async fn fetch_text(client: &Client, url: &str) -> Result<String> {
+    let resp = client
+        .get(url)
+        .send()
+        .await
+        .with_context(|| format!("failed fetching {url}"))?;
+    if !resp.status().is_success() {
+        return Err(anyhow!("remote hub returned HTTP {} for {url}", resp.status()));
+    }
+    Ok(resp.text().await?)
+}
+
+/// The bare file name of a hub-listed `registry/strategies/*.yaml` or `registry/receipts/*.json`
+/// path. Anything else (other directories, `..`, absolute paths) is refused.
+fn registry_file_name(file: &str) -> Option<&str> {
+    let rel = file.trim_start_matches('/');
+    let name = rel
+        .strip_prefix("registry/strategies/")
+        .or_else(|| rel.strip_prefix("registry/receipts/"))?;
+    let safe = !name.is_empty()
+        && name != ".."
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    safe.then_some(name)
+}
+
+/// Copies the regular files (not subdirectories) of `src` into `dst`; a missing `src` is a no-op.
+fn copy_dir_files(src: &Path, dst: &Path) -> Result<()> {
+    if !src.is_dir() {
+        return Ok(());
+    }
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        if entry.file_type()?.is_file() {
+            fs::copy(entry.path(), dst.join(entry.file_name()))?;
+        }
+    }
+    Ok(())
 }
 
 /// Audits an uploaded `strategy.yaml` and/or `receipt.json` right inside the Rust backend
@@ -207,7 +268,8 @@ pub fn audit_submission(
                 if m.schema_version != STRATEGY_SCHEMA_VERSION {
                     errors.push(format!(
                         "strategy.yaml schema_version '{}' must be '{}'",
-                        m.schema_version, STRATEGY_SCHEMA_VERSION
+                        privacy::redact_if_private(&m.schema_version),
+                        STRATEGY_SCHEMA_VERSION
                     ));
                 }
                 if m.authors.is_empty() {
@@ -221,7 +283,7 @@ pub fn audit_submission(
                     if !ids.contains(&dag.output.as_str()) {
                         errors.push(format!(
                             "dag.output '{}' does not match any declared node id",
-                            dag.output
+                            privacy::redact_if_private(&dag.output)
                         ));
                     }
                 }
@@ -240,7 +302,21 @@ pub fn audit_submission(
                 if r.schema_version != RECEIPT_SCHEMA_VERSION {
                     errors.push(format!(
                         "receipt.json schema_version '{}' must be '{}'",
-                        r.schema_version, RECEIPT_SCHEMA_VERSION
+                        privacy::redact_if_private(&r.schema_version),
+                        RECEIPT_SCHEMA_VERSION
+                    ));
+                }
+                if let Some(m) = parsed_strategy.as_ref().filter(|m| m.id != r.strategy_id) {
+                    errors.push(format!(
+                        "receipt.json strategy_id '{}' does not match strategy.yaml id '{}'",
+                        privacy::redact_if_private(&r.strategy_id),
+                        privacy::redact_if_private(&m.id)
+                    ));
+                }
+                let dupes = redacted_ids(&duplicate_item_ids(&r));
+                if !dupes.is_empty() {
+                    errors.push(format!(
+                        "receipt.json has duplicate paired item ids {dupes:?}: each item must be counted once"
                     ));
                 }
                 let strat_ref = parsed_strategy
@@ -249,7 +325,7 @@ pub fn audit_submission(
                 if strat_ref.is_none() {
                     warnings.push(format!(
                         "strategy_id '{}' is not yet in registry/ — include its strategy.yaml in the same PR.",
-                        r.strategy_id
+                        privacy::redact_if_private(&r.strategy_id)
                     ));
                 }
                 let stats = compute_receipt_stats(&r, strat_ref);
@@ -314,33 +390,43 @@ pub fn audit_submission(
 
     let sid = parsed_strategy
         .as_ref()
-        .map(|s| s.id.clone())
-        .or_else(|| parsed_receipt.as_ref().map(|r| r.strategy_id.clone()));
+        .map(|s| privacy::redact_if_private(&s.id))
+        .or_else(|| {
+            parsed_receipt
+                .as_ref()
+                .map(|r| privacy::redact_if_private(&r.strategy_id))
+        });
 
     let pr_title = match (&parsed_strategy, &parsed_receipt) {
         (Some(s), Some(r)) => format!(
             "feat(registry): add {} + paired receipt ({})",
-            s.id, r.fingerprint.model_id
+            privacy::redact_if_private(&s.id),
+            privacy::redact_if_private(&r.fingerprint.model_id)
         ),
-        (Some(s), None) => format!("feat(registry): add strategy {}", s.id),
+        (Some(s), None) => format!(
+            "feat(registry): add strategy {}",
+            privacy::redact_if_private(&s.id)
+        ),
         (None, Some(r)) => format!(
             "data(receipt): reproduce {} on {}",
-            r.strategy_id, r.fingerprint.model_id
+            privacy::redact_if_private(&r.strategy_id),
+            privacy::redact_if_private(&r.fingerprint.model_id)
         ),
         (None, None) => "feat(registry): LocalDyno submission".into(),
     };
 
-    let pr_body_markdown = build_pr_scorecard_md(
+    let pr_body_markdown = privacy::redact_if_private(&build_pr_scorecard_md(
         parsed_strategy.as_ref(),
         parsed_receipt.as_ref(),
         receipt_stats.as_ref(),
         &cross_check_findings,
-    );
+    ));
 
     let cli_submit_command = match (&parsed_strategy, &parsed_receipt) {
         (Some(s), Some(r)) => format!(
             "localdyno submit --strategy {}.yaml --receipt {}.json --open-pr",
-            s.id, r.receipt_id
+            privacy::redact_if_private(&s.id),
+            privacy::redact_if_private(&r.receipt_id)
         ),
         (None, Some(r)) => format!("localdyno submit --receipt {}.json --open-pr", r.receipt_id),
         (Some(s), None) => format!("localdyno submit --strategy {}.yaml --open-pr", s.id),
@@ -534,6 +620,7 @@ pub fn audit_submission(
         pr_title,
         pr_body_markdown,
         cli_submit_command,
+        pr_status: None,
     }
 }
 
@@ -609,7 +696,7 @@ pub fn execute_cli_submit(
         None => None,
     };
 
-    let audit = audit_submission(&loaded, s_raw.as_deref(), r_raw.as_deref());
+    let mut audit = audit_submission(&loaded, s_raw.as_deref(), r_raw.as_deref());
     if !audit.valid {
         return Err(anyhow!(
             "submission failed validation:\n  - {}",
@@ -657,38 +744,7 @@ pub fn execute_cli_submit(
                 .replace('_', "-"),
             Utc::now().format("%Y%m%d-%H%M")
         );
-        let run_git = |args: &[&str]| -> Result<()> {
-            let st = Command::new("git").current_dir(root).args(args).status()?;
-            if !st.success() {
-                return Err(anyhow!("git {:?} exited with {st}", args));
-            }
-            Ok(())
-        };
-        run_git(&["checkout", "-b", &branch])?;
-        if root.join("CREDITS.md").exists() {
-            run_git(&["add", "registry/", "docs/data/hub.json", "CREDITS.md"])?;
-        } else {
-            run_git(&["add", "registry/", "docs/data/hub.json"])?;
-        }
-        run_git(&["commit", "-m", &audit.pr_title])?;
-        let gh_st = Command::new("gh")
-            .current_dir(root)
-            .args([
-                "pr",
-                "create",
-                "--title",
-                &audit.pr_title,
-                "--body",
-                &audit.pr_body_markdown,
-            ])
-            .status();
-        match gh_st {
-            Ok(s) if s.success() => println!("Opened GitHub Pull Request cleanly on branch {branch}!"),
-            _ => println!(
-                "Committed locally on branch {branch}. Push & open PR with:\n  git push -u origin {branch}\n  gh pr create --title \"{}\" --fill",
-                audit.pr_title
-            ),
-        }
+        audit.pr_status = Some(open_pr_branch(root, &branch, &audit, &copied, None)?);
     }
 
     Ok(audit)
@@ -729,36 +785,41 @@ pub fn execute_batch_dir_submit(
         return Err(anyhow!("no .yaml strategies or .json receipts found in {}", dir.display()));
     }
 
-    let mut all_errors = Vec::new();
-    let mut all_warnings = Vec::new();
-    let mut all_privacy = Vec::new();
-    let mut all_cross = Vec::new();
-    let mut last_audit: Option<UploadAuditResult> = None;
-
-    for sp in &strat_files {
-        let raw = fs::read_to_string(sp)?;
-        let a = audit_submission(&loaded, Some(&raw), None);
-        all_errors.extend(a.errors.iter().map(|e| format!("{}: {e}", sp.display())));
-        all_warnings.extend(a.warnings.clone());
-        all_privacy.extend(a.privacy_findings.clone());
-        all_cross.extend(a.cross_check_findings.clone());
-        last_audit = Some(a);
-    }
+    // Pair each strategy with the receipt that names it, so its paired-evidence gate is judged on
+    // real evidence; leftover receipts are audited on their own.
+    let mut receipts: Vec<(PathBuf, String, Option<String>)> = Vec::new();
     for rp in &rec_files {
         let raw = fs::read_to_string(rp)?;
-        let a = audit_submission(&loaded, None, Some(&raw));
-        all_errors.extend(a.errors.iter().map(|e| format!("{}: {e}", rp.display())));
-        all_warnings.extend(a.warnings.clone());
-        all_privacy.extend(a.privacy_findings.clone());
-        last_audit = Some(a);
+        let sid = serde_json::from_str::<serde_json::Value>(&raw)
+            .ok()
+            .and_then(|v| v.get("strategy_id")?.as_str().map(String::from));
+        receipts.push((rp.clone(), raw, sid));
+    }
+    let mut used = vec![false; receipts.len()];
+    let mut audits: Vec<(PathBuf, UploadAuditResult)> = Vec::new();
+    for sp in &strat_files {
+        let raw = fs::read_to_string(sp)?;
+        let sid = serde_yaml::from_str::<serde_yaml::Value>(&raw)
+            .ok()
+            .and_then(|v| v.get("id")?.as_str().map(String::from));
+        let paired = receipts
+            .iter()
+            .enumerate()
+            .find(|(i, r)| !used[*i] && sid.is_some() && r.2 == sid)
+            .map(|(i, _)| i);
+        if let Some(i) = paired {
+            used[i] = true;
+        }
+        let receipt_raw = paired.map(|i| receipts[i].1.as_str());
+        audits.push((sp.clone(), audit_submission(&loaded, Some(&raw), receipt_raw)));
+    }
+    for ((rp, raw, _), was_used) in receipts.iter().zip(&used) {
+        if !was_used {
+            audits.push((rp.clone(), audit_submission(&loaded, None, Some(raw))));
+        }
     }
 
-    let mut summary = last_audit.unwrap();
-    summary.errors = all_errors;
-    summary.warnings = all_warnings;
-    summary.privacy_findings = all_privacy;
-    summary.cross_check_findings = all_cross;
-    summary.valid = summary.errors.is_empty();
+    let mut summary = merge_batch_audits(audits);
     summary.pr_tier = if strat_files.is_empty() {
         "tier:receipt-only".into()
     } else {
@@ -775,15 +836,14 @@ pub fn execute_batch_dir_submit(
         return Ok(summary);
     }
 
-    for sp in &strat_files {
-        let dst = root.join("registry").join("strategies").join(sp.file_name().unwrap());
-        fs::create_dir_all(dst.parent().unwrap())?;
-        fs::copy(sp, dst)?;
-    }
-    for rp in &rec_files {
-        let dst = root.join("registry").join("receipts").join(rp.file_name().unwrap());
-        fs::create_dir_all(dst.parent().unwrap())?;
-        fs::copy(rp, dst)?;
+    let mut staged: Vec<PathBuf> = Vec::new();
+    for (files, sub) in [(&strat_files, "strategies"), (&rec_files, "receipts")] {
+        for src in files {
+            let dst = root.join("registry").join(sub).join(src.file_name().unwrap());
+            fs::create_dir_all(dst.parent().unwrap())?;
+            fs::copy(src, &dst)?;
+            staged.push(dst);
+        }
     }
 
     let (reloaded, rep) = validate_and_load(root)?;
@@ -797,36 +857,113 @@ pub fn execute_batch_dir_submit(
 
     if open_pr {
         let branch = format!("crunch/batch-{}", Utc::now().format("%Y%m%d-%H%M"));
-        let run_git = |args: &[&str]| -> Result<()> {
-            let st = Command::new("git").current_dir(root).args(args).status()?;
-            if !st.success() {
-                return Err(anyhow!("git {:?} exited with {st}", args));
-            }
-            Ok(())
-        };
-        run_git(&["checkout", "-b", &branch])?;
-        if root.join("CREDITS.md").exists() {
-            run_git(&["add", "registry/", "docs/data/hub.json", "CREDITS.md"])?;
-        } else {
-            run_git(&["add", "registry/", "docs/data/hub.json"])?;
-        }
-        run_git(&["commit", "-m", &summary.pr_title])?;
-        let _ = Command::new("gh")
-            .current_dir(root)
-            .args([
-                "pr",
-                "create",
-                "--title",
-                &summary.pr_title,
-                "--body",
-                &summary.pr_body_markdown,
-                "--label",
-                &summary.pr_tier,
-            ])
-            .status();
+        let label = summary.pr_tier.clone();
+        summary.pr_status = Some(open_pr_branch(root, &branch, &summary, &staged, Some(&label))?);
     }
 
     Ok(summary)
+}
+
+/// One batch verdict from per-file audits: errors, warnings, and findings are concatenated, and
+/// every readiness gate passes only if it passed for every audited file.
+fn merge_batch_audits(audits: Vec<(PathBuf, UploadAuditResult)>) -> UploadAuditResult {
+    let total = audits.len();
+    let mut iter = audits.into_iter();
+    let (first_path, mut summary) = iter.next().expect("batch has at least one file");
+    summary.errors = summary
+        .errors
+        .iter()
+        .map(|e| format!("{}: {e}", first_path.display()))
+        .collect();
+    let mut failed_in: Vec<usize> = summary
+        .readiness_checklist
+        .iter()
+        .map(|c| usize::from(!c.passed))
+        .collect();
+    for (path, a) in iter {
+        summary.errors.extend(a.errors.iter().map(|e| format!("{}: {e}", path.display())));
+        summary.warnings.extend(a.warnings);
+        summary.privacy_findings.extend(a.privacy_findings);
+        summary.cross_check_findings.extend(a.cross_check_findings);
+        for (i, gate) in a.readiness_checklist.iter().enumerate() {
+            if let Some(count) = failed_in.get_mut(i) {
+                *count += usize::from(!gate.passed);
+            }
+        }
+    }
+    for (gate, failures) in summary.readiness_checklist.iter_mut().zip(&failed_in) {
+        gate.passed = *failures == 0;
+        gate.detail = if gate.passed {
+            format!("Passed for all {total} audited file(s).")
+        } else {
+            format!("Failed for {failures} of {total} audited file(s).")
+        };
+    }
+    summary.valid = summary.errors.is_empty();
+    summary.ready_to_merge = summary.valid
+        && summary
+            .readiness_checklist
+            .iter()
+            .filter(|c| c.required)
+            .all(|c| c.passed);
+    summary
+}
+
+/// Commits exactly `staged` (plus `docs/data/hub.json` and `CREDITS.md`) on a new `branch` and asks
+/// `gh` to open a PR. Never `git add registry/`, so unrelated local edits stay out of the PR. Every
+/// child process's output is captured: nothing reaches this process's stdout (MCP JSON-RPC safe).
+fn open_pr_branch(
+    root: &Path,
+    branch: &str,
+    audit: &UploadAuditResult,
+    staged: &[PathBuf],
+    label: Option<&str>,
+) -> Result<String> {
+    let run = |program: &str, args: &[&str]| -> Result<std::process::Output> {
+        Command::new(program)
+            .current_dir(root)
+            .args(args)
+            .output()
+            .with_context(|| format!("failed to start {program}"))
+    };
+    let git = |args: &[&str]| -> Result<()> {
+        let out = run("git", args)?;
+        if !out.status.success() {
+            return Err(anyhow!(
+                "git {} failed: {}",
+                args.first().unwrap_or(&""),
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+        Ok(())
+    };
+    let mut paths: Vec<String> = staged
+        .iter()
+        .map(|p| p.strip_prefix(root).unwrap_or(p).to_string_lossy().replace('\\', "/"))
+        .collect();
+    paths.push("docs/data/hub.json".into());
+    if root.join("CREDITS.md").exists() {
+        paths.push("CREDITS.md".into());
+    }
+    git(&["checkout", "-b", branch])?;
+    let mut add_args = vec!["add", "--"];
+    add_args.extend(paths.iter().map(String::as_str));
+    git(&add_args)?;
+    // `--only` commits exactly these paths, so anything the user had staged earlier stays out.
+    let mut commit_args = vec!["commit", "--only", "-m", audit.pr_title.as_str(), "--"];
+    commit_args.extend(paths.iter().map(String::as_str));
+    git(&commit_args)?;
+    let mut gh_args = vec!["pr", "create", "--title", &audit.pr_title, "--body", &audit.pr_body_markdown];
+    if let Some(l) = label {
+        gh_args.extend(["--label", l]);
+    }
+    Ok(match run("gh", &gh_args) {
+        Ok(out) if out.status.success() => format!("Opened GitHub Pull Request on branch {branch}."),
+        _ => format!(
+            "Committed locally on branch {branch}. Push and open the PR with: git push -u origin {branch} && gh pr create --title \"{}\" --fill",
+            audit.pr_title
+        ),
+    })
 }
 
 /// Automated GitHub Actions PR Gatekeeper (`localdyno pr-check`):
@@ -923,6 +1060,15 @@ pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<Pr
     };
 
     let mut errors = report.errors.clone();
+    // Same bar as `localdyno validate --strict`: warnings block too.
+    let strict_clean = report.is_ok() && report.warnings.is_empty();
+    if report.is_ok() && !report.warnings.is_empty() {
+        errors.push(format!(
+            "`validate --strict` fails on {} warning(s): {}",
+            report.warnings.len(),
+            report.warnings.join("; ")
+        ));
+    }
     if !hub_in_sync {
         errors.push("docs/data/hub.json is out of sync with registry/ — run `localdyno build-index`.".into());
     }
@@ -936,7 +1082,7 @@ pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<Pr
     let checklist = vec![
         ReadinessCheck {
             gate: "Registry Schema, DAG & Privacy (`validate --strict`)".into(),
-            passed: report.is_ok(),
+            passed: strict_clean,
             required: true,
             detail: format!(
                 "{} strategies, {} receipts checked ({} errors, {} warnings)",
@@ -945,10 +1091,10 @@ pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<Pr
                 report.errors.len(),
                 report.warnings.len()
             ),
-            fix_hint: if report.is_ok() {
+            fix_hint: if strict_clean {
                 None
             } else {
-                Some("Run `localdyno validate --strict` locally to inspect errors.".into())
+                Some("Run `localdyno validate --strict` locally to inspect errors and warnings.".into())
             },
         },
         ReadinessCheck {
@@ -1018,4 +1164,199 @@ pub fn run_pr_gatekeeper_check(root: &Path, base_ref: Option<&str>) -> Result<Pr
         warnings: report.warnings,
         scorecard_markdown: md,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::ReadinessCheck;
+
+    fn repo_root() -> &'static Path {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+    }
+
+    fn registry() -> LoadedRegistry {
+        validate_and_load(repo_root()).unwrap().0
+    }
+
+    /// A checked-in strategy file and one receipt file for it, as raw text.
+    fn strategy_and_receipt(reg: &LoadedRegistry) -> (String, String) {
+        let s = reg.hub.strategies.iter().find(|s| !s.receipts.is_empty()).unwrap();
+        let read = |rel: &str| fs::read_to_string(repo_root().join(rel)).unwrap();
+        (read(&s.file), read(&s.receipts[0].file))
+    }
+
+    #[test]
+    fn hub_listed_files_must_stay_inside_registry_dirs() {
+        assert_eq!(registry_file_name("registry/strategies/wild-a1.yaml"), Some("wild-a1.yaml"));
+        assert_eq!(registry_file_name("/registry/receipts/r_1.json"), Some("r_1.json"));
+        for bad in [
+            "registry/strategies/../../etc/passwd",
+            "registry/receipts/..",
+            "registry/receipts/a/b.json",
+            "docs/index.html",
+            "registry/strategies/",
+        ] {
+            assert_eq!(registry_file_name(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn audit_rejects_mismatched_strategy_ids_and_duplicate_items() {
+        let reg = registry();
+        let (yaml, json) = strategy_and_receipt(&reg);
+        let clean = audit_submission(&reg, Some(&yaml), Some(&json));
+        assert!(clean.errors.iter().all(|e| !e.contains("does not match") && !e.contains("duplicate")));
+
+        let mut receipt: serde_json::Value = serde_json::from_str(&json).unwrap();
+        receipt["strategy_id"] = "SOMETHING-ELSE".into();
+        let mismatched = audit_submission(&reg, Some(&yaml), Some(&receipt.to_string()));
+        assert!(mismatched.errors.iter().any(|e| e.contains("does not match")), "{:?}", mismatched.errors);
+
+        let mut receipt: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let first = receipt["items"][0].clone();
+        receipt["items"].as_array_mut().unwrap().push(first);
+        let duped = audit_submission(&reg, None, Some(&receipt.to_string()));
+        assert!(duped.errors.iter().any(|e| e.contains("duplicate paired item ids")), "{:?}", duped.errors);
+        assert!(!duped.valid);
+    }
+
+    #[test]
+    fn audit_diagnostics_never_echo_secrets_embedded_in_ids() {
+        let reg = registry();
+        let (yaml, json) = strategy_and_receipt(&reg);
+        let secret = format!("{}{}", "ghp_", "Z".repeat(30));
+        let mut receipt: serde_json::Value = serde_json::from_str(&json).unwrap();
+        receipt["strategy_id"] = format!("leak-{secret}").into();
+        receipt["items"][0]["id"] = format!("item-{secret}").into();
+        let first = receipt["items"][0].clone();
+        receipt["items"].as_array_mut().unwrap().push(first);
+        let audit = audit_submission(&reg, Some(&yaml), Some(&receipt.to_string()));
+        let all = audit.errors.iter().chain(&audit.warnings).chain(&audit.privacy_findings);
+        for line in all {
+            assert!(!line.contains(&secret), "leaked secret in: {line}");
+        }
+        assert!(audit.errors.iter().any(|e| e.contains("does not match")), "{:?}", audit.errors);
+        assert!(audit.errors.iter().any(|e| e.contains("duplicate paired item ids")), "{:?}", audit.errors);
+    }
+
+    #[test]
+    fn batch_gates_pass_only_when_every_file_passes() {
+        let reg = registry();
+        let (yaml, json) = strategy_and_receipt(&reg);
+        let good = audit_submission(&reg, Some(&yaml), Some(&json));
+        let mut bad = good.clone();
+        bad.readiness_checklist[0] = ReadinessCheck {
+            passed: false,
+            ..bad.readiness_checklist[0].clone()
+        };
+        // Order must not matter: the old code inherited every gate from the last file.
+        for order in [vec![bad.clone(), good.clone()], vec![good.clone(), bad.clone()]] {
+            let merged = merge_batch_audits(
+                order.into_iter().map(|a| (PathBuf::from("x.json"), a)).collect(),
+            );
+            assert!(!merged.readiness_checklist[0].passed);
+            assert!(merged.readiness_checklist[0].detail.contains("1 of 2"));
+            assert!(!merged.ready_to_merge);
+        }
+    }
+
+    /// Serves this repository's files over HTTP, like a raw GitHub hub.
+    async fn serve_repo() -> String {
+        serve_repo_with(std::collections::HashMap::new()).await
+    }
+
+    /// Like `serve_repo`, but `overrides` replaces a path's body (`None` = HTTP 404).
+    async fn serve_repo_with(overrides: std::collections::HashMap<String, Option<String>>) -> String {
+        use axum::extract::Path as UrlPath;
+        let overrides = std::sync::Arc::new(overrides);
+        let app = axum::Router::new().route(
+            "/*path",
+            axum::routing::get(move |UrlPath(path): UrlPath<String>| {
+                let overrides = overrides.clone();
+                async move {
+                    let body = match overrides.get(&path) {
+                        Some(o) => o.clone(),
+                        None => fs::read_to_string(repo_root().join(&path)).ok(),
+                    };
+                    match body {
+                        Some(body) => (axum::http::StatusCode::OK, body),
+                        None => (axum::http::StatusCode::NOT_FOUND, String::new()),
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        format!("http://{addr}")
+    }
+
+    #[tokio::test]
+    async fn remote_sync_fetches_receipts_and_keeps_local_only_files() {
+        // Local registry starts with strategies only: every receipt must come from the remote hub.
+        let local = strategies_only_root("sync_test_root");
+        let root = local.path();
+        let local_note = root.join("registry/receipts/README.local");
+        fs::write(&local_note, "local-only file").unwrap();
+
+        let base = serve_repo().await;
+        let (loaded, outcome) = sync_registry(root, Some(&base)).await.unwrap();
+        let expected = fs::read_dir(repo_root().join("registry/receipts")).unwrap().count();
+        let synced = fs::read_dir(root.join("registry/receipts"))
+            .unwrap()
+            .filter(|e| e.as_ref().unwrap().path().extension().is_some_and(|x| x == "json"))
+            .count();
+        assert_eq!(synced, expected, "every hub-listed receipt is fetched");
+        assert_eq!(loaded.hub.meta.total_receipts, registry().hub.meta.total_receipts);
+        assert!(outcome.updated_files > 0);
+        assert!(local_note.exists(), "local-only files survive a sync");
+    }
+
+    /// A local root holding strategies only, so any synced receipt must come from the remote.
+    fn strategies_only_root(tag: &str) -> TempDirGuard {
+        let local = TempDirGuard::new(tag).unwrap();
+        let root = local.path();
+        fs::create_dir_all(root.join("prompts")).unwrap();
+        fs::copy(repo_root().join("prompts/frames.yaml"), root.join("prompts/frames.yaml")).unwrap();
+        copy_dir_files(&repo_root().join("registry"), &root.join("registry")).unwrap();
+        copy_dir_files(&repo_root().join("registry/strategies"), &root.join("registry/strategies")).unwrap();
+        fs::create_dir_all(root.join("registry/receipts")).unwrap();
+        local
+    }
+
+    fn first_hub_receipt_path() -> String {
+        let hub: HubIndex =
+            serde_json::from_str(&fs::read_to_string(repo_root().join("docs/data/hub.json")).unwrap()).unwrap();
+        let file = &hub.strategies.iter().find_map(|s| s.receipts.first()).unwrap().file;
+        file.trim_start_matches('/').to_string()
+    }
+
+    #[tokio::test]
+    async fn remote_sync_fails_hard_on_a_missing_receipt_and_promotes_nothing() {
+        let local = strategies_only_root("sync_missing");
+        let missing = first_hub_receipt_path();
+        let base = serve_repo_with([(missing, None)].into_iter().collect()).await;
+        let err = sync_registry(local.path(), Some(&base)).await.unwrap_err().to_string();
+        assert!(err.contains("404"), "{err}");
+        let promoted = fs::read_dir(local.path().join("registry/receipts")).unwrap().count();
+        assert_eq!(promoted, 0, "a failed sync must not promote a partial receipt set");
+    }
+
+    #[tokio::test]
+    async fn remote_sync_rejects_duplicate_item_ids_in_incoming_receipts() {
+        let local = strategies_only_root("sync_dupes");
+        let path = first_hub_receipt_path();
+        let mut receipt: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(repo_root().join(&path)).unwrap()).unwrap();
+        let items = receipt["items"].as_array_mut().unwrap();
+        let first = items[0].clone();
+        items.push(first);
+        let base = serve_repo_with([(path, Some(receipt.to_string()))].into_iter().collect()).await;
+        let err = sync_registry(local.path(), Some(&base)).await.unwrap_err().to_string();
+        assert!(err.contains("duplicate paired item ids"), "{err}");
+        assert_eq!(fs::read_dir(local.path().join("registry/receipts")).unwrap().count(), 0);
+    }
 }

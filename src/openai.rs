@@ -5,6 +5,7 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_util::sync::CancellationToken;
@@ -179,6 +180,10 @@ impl UpstreamEndpoint {
     }
 }
 
+/// `/v1/models` discovery deadline: an unreachable rig must never stall probing for the full
+/// connect/request timeout.
+pub const MODEL_PROBE_TIMEOUT: Duration = Duration::from_secs(4);
+
 #[derive(Debug, Clone)]
 pub struct UpstreamClient {
     http: Client,
@@ -186,6 +191,8 @@ pub struct UpstreamClient {
     pub secondary: Option<UpstreamEndpoint>,
     /// Rigs #3..#N. Rig #2 stays in `secondary` so dual-rig strategies keep working unchanged.
     pub extra_rigs: Vec<UpstreamEndpoint>,
+    /// Last probe result per `all_endpoints` position (`None` until the first probe round).
+    rig_health: Arc<RwLock<Option<Vec<bool>>>>,
 }
 
 #[derive(Debug, Clone)]
@@ -300,7 +307,32 @@ impl UpstreamClient {
             primary,
             secondary,
             extra_rigs,
+            rig_health: Arc::default(),
         })
+    }
+
+    /// Records which rigs answered the latest probe round (indexed like `all_endpoints`).
+    pub fn set_rig_health(&self, healthy: Vec<bool>) {
+        if let Ok(mut slot) = self.rig_health.write() {
+            *slot = Some(healthy);
+        }
+    }
+
+    /// True once any probe round has recorded rig health.
+    pub fn rig_health_known(&self) -> bool {
+        self.rig_health.read().map(|h| h.is_some()).unwrap_or(false)
+    }
+
+    /// First healthy non-primary rig, preferring `secondary`. `None` when health is unknown or
+    /// no non-primary rig answered the last probe.
+    fn healthy_non_primary(&self) -> Option<&UpstreamEndpoint> {
+        let health = self.rig_health.read().ok()?.clone()?;
+        self.all_endpoints()
+            .into_iter()
+            .enumerate()
+            .skip(1)
+            .find(|(i, _)| health.get(*i).copied().unwrap_or(false))
+            .map(|(_, (_, ep))| ep)
     }
 
     /// Every configured rig in order, keyed by role: `primary`, `secondary`, then `rig-3`, `rig-4`, ...
@@ -351,15 +383,21 @@ impl UpstreamClient {
             .unwrap_or(&self.primary)
     }
 
+    /// The rig a dual-rig node runs on: `secondary` (else the first extra rig), failing over to the
+    /// first healthy non-primary rig when the last probe found the preferred one offline.
     pub fn endpoint_for(&self, secondary: bool) -> &UpstreamEndpoint {
-        if secondary {
-            self.secondary
-                .as_ref()
-                .or_else(|| self.extra_rigs.first())
-                .unwrap_or(&self.primary)
-        } else {
-            &self.primary
+        if !secondary {
+            return &self.primary;
         }
+        self.healthy_non_primary()
+            .or(self.secondary.as_ref())
+            .or_else(|| self.extra_rigs.first())
+            .unwrap_or(&self.primary)
+    }
+
+    /// True when a dual-rig node has a real non-primary rig to run on.
+    pub fn has_non_primary_rig(&self) -> bool {
+        self.secondary.is_some() || !self.extra_rigs.is_empty()
     }
 
     pub async fn probe_models(&self, secondary: bool) -> Result<Vec<String>> {
@@ -367,7 +405,7 @@ impl UpstreamClient {
     }
 
     pub async fn probe_models_for_endpoint(&self, ep: &UpstreamEndpoint) -> Result<Vec<String>> {
-        let mut req = self.http.get(ep.models_url());
+        let mut req = self.http.get(ep.models_url()).timeout(MODEL_PROBE_TIMEOUT);
         if let Some(key) = &ep.api_key {
             req = req.bearer_auth(key);
         }
@@ -503,28 +541,16 @@ impl UpstreamClient {
         }
 
         let resp = tokio::select! {
-            _ = cancel.cancelled() => {
-                return Ok(CallOutcome {
-                    content: String::new(),
-                    reasoning: String::new(),
-                    tool_calls: None,
-                    prompt_tokens: 0,
-                    completion_tokens: 0,
-                    reasoning_tokens: 0,
-                    finish_reason: "cancelled".into(),
-                    threshold_exceeded: false,
-                    aborted_early: false,
-                    cancelled: true,
-                    wall_ms: t0.elapsed().as_millis() as u64,
-                    model_used: model,
-                });
-            }
+            _ = cancel.cancelled() => return Ok(cancelled_outcome(model, t0)),
             r = req.send() => r.context("upstream chat request failed")?,
         };
 
         if !resp.status().is_success() {
             let status = resp.status();
-            let body = resp.text().await.unwrap_or_default();
+            let body = tokio::select! {
+                _ = cancel.cancelled() => return Ok(cancelled_outcome(model, t0)),
+                b = resp.text() => b.unwrap_or_default(),
+            };
             return Err(anyhow!("upstream HTTP {status}: {body}"));
         }
 
@@ -537,7 +563,13 @@ impl UpstreamClient {
 
         // If upstream returned plain JSON instead of text/event-stream, decode cleanly.
         if content_type.contains("application/json") {
-            let body: Value = resp.json().await?;
+            let body: Value = tokio::select! {
+                _ = cancel.cancelled() => return Ok(cancelled_outcome(model, t0)),
+                b = resp.json() => b?,
+            };
+            if let Some(err) = upstream_error_message(&body) {
+                return Err(anyhow!("upstream returned an error: {err}"));
+            }
             let out =
                 parse_non_stream_json(&body, &model, t0.elapsed().as_millis() as u64, watch.as_ref());
             emit_delta(sink, StreamDelta::Reasoning(out.reasoning.clone()));
@@ -549,7 +581,10 @@ impl UpstreamClient {
         }
 
         let mut stream = resp.bytes_stream();
-        let mut buf = String::new();
+        // Raw bytes until a full line arrives, so a multibyte UTF-8 character split across two
+        // network chunks is decoded intact.
+        let mut buf: Vec<u8> = Vec::new();
+        let mut done = false;
         let mut content = String::new();
         let mut reasoning = String::new();
         let mut tool_calls: Vec<Value> = Vec::new();
@@ -578,11 +613,11 @@ impl UpstreamClient {
                 break;
             };
             let chunk = chunk_res.context("SSE stream chunk error")?;
-            buf.push_str(&String::from_utf8_lossy(&chunk));
+            buf.extend_from_slice(&chunk);
 
-            while let Some(pos) = buf.find('\n') {
-                let line = buf[..pos].trim().to_string();
-                buf.drain(..=pos);
+            while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
+                let raw_line: Vec<u8> = buf.drain(..=pos).collect();
+                let line = String::from_utf8_lossy(&raw_line).trim().to_string();
                 if line.is_empty() || line.starts_with(':') {
                     continue;
                 }
@@ -591,11 +626,15 @@ impl UpstreamClient {
                 };
                 let data = data.trim();
                 if data == "[DONE]" {
+                    done = true;
                     break;
                 }
                 let Ok(val) = serde_json::from_str::<Value>(data) else {
                     continue;
                 };
+                if let Some(err) = upstream_error_message(&val) {
+                    return Err(anyhow!("upstream stream error: {err}"));
+                }
                 if let Some(m) = val.get("model").and_then(|v| v.as_str()) {
                     if !m.is_empty() {
                         model_used = m.to_string();
@@ -673,7 +712,7 @@ impl UpstreamClient {
                     }
                 }
             }
-            if aborted_early {
+            if aborted_early || done {
                 break;
             }
         }
@@ -727,6 +766,35 @@ impl UpstreamClient {
             model_used,
         })
     }
+}
+
+fn cancelled_outcome(model: String, t0: Instant) -> CallOutcome {
+    CallOutcome {
+        content: String::new(),
+        reasoning: String::new(),
+        tool_calls: None,
+        prompt_tokens: 0,
+        completion_tokens: 0,
+        reasoning_tokens: 0,
+        finish_reason: "cancelled".into(),
+        threshold_exceeded: false,
+        aborted_early: false,
+        cancelled: true,
+        wall_ms: t0.elapsed().as_millis() as u64,
+        model_used: model,
+    }
+}
+
+/// The message of an OpenAI-style `{"error": ...}` payload (object with `message`, or a bare string).
+fn upstream_error_message(val: &Value) -> Option<String> {
+    let err = val.get("error").filter(|e| !e.is_null())?;
+    Some(
+        err.get("message")
+            .and_then(|m| m.as_str())
+            .or_else(|| err.as_str())
+            .map(String::from)
+            .unwrap_or_else(|| err.to_string()),
+    )
 }
 
 fn parse_non_stream_json(
@@ -951,6 +1019,97 @@ mod tests {
         assert_eq!(client.endpoint_for(true).base_url, "http://127.0.0.1:3/v1");
         assert!(client.endpoint_by_target("secondary").is_none());
         assert_eq!(client.endpoint_by_target("rig-3").unwrap().base_url, "http://127.0.0.1:3/v1");
+    }
+
+    #[test]
+    fn dual_rig_calls_fail_over_to_first_healthy_non_primary_rig() {
+        let client = UpstreamClient::new_multi(
+            ep("http://127.0.0.1:1/v1", "primary"),
+            Some(ep("http://127.0.0.1:2/v1", "secondary")),
+            vec![ep("http://127.0.0.1:3/v1", "rig-3")],
+        )
+        .unwrap();
+        assert!(!client.rig_health_known());
+        assert_eq!(client.endpoint_for(true).base_url, "http://127.0.0.1:2/v1");
+        client.set_rig_health(vec![true, false, true]);
+        assert!(client.rig_health_known());
+        assert_eq!(client.endpoint_for(true).base_url, "http://127.0.0.1:3/v1");
+        assert_eq!(client.endpoint_for(false).base_url, "http://127.0.0.1:1/v1");
+        // Nothing healthy: keep the configured secondary rather than silently using the primary.
+        client.set_rig_health(vec![true, false, false]);
+        assert_eq!(client.endpoint_for(true).base_url, "http://127.0.0.1:2/v1");
+    }
+
+    /// Serves one raw SSE response written in `pieces`, each flushed separately.
+    async fn raw_sse_server(pieces: Vec<Vec<u8>>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut sock, _) = listener.accept().await.unwrap();
+            let mut req = [0u8; 8192];
+            let _ = sock.read(&mut req).await;
+            let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n";
+            sock.write_all(head.as_bytes()).await.unwrap();
+            for piece in pieces {
+                sock.write_all(&piece).await.unwrap();
+                sock.flush().await.unwrap();
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+        format!("http://{addr}/v1")
+    }
+
+    async fn stream_once(base: &str) -> Result<CallOutcome> {
+        let client = UpstreamClient::new(ep(base, "primary"), None).unwrap();
+        client
+            .call_chat(
+                false,
+                Some("m"),
+                vec![ChatMessage::text("user", "hi")],
+                &CallParams::default(),
+                None,
+                None,
+                None,
+                CancellationToken::new(),
+            )
+            .await
+    }
+
+    #[tokio::test]
+    async fn sse_decoder_keeps_split_multibyte_chars_and_stops_at_done() {
+        let event = "data: {\"choices\":[{\"delta\":{\"content\":\"caf\u{e9} \u{1F600}\"}}]}\n\n";
+        let bytes = event.as_bytes();
+        // Split inside the two-byte `é` and inside the four-byte emoji.
+        let e_pos = event.find('\u{e9}').unwrap() + 1;
+        let emoji_pos = event.find('\u{1F600}').unwrap() + 2;
+        let pieces = vec![
+            bytes[..e_pos].to_vec(),
+            bytes[e_pos..emoji_pos].to_vec(),
+            bytes[emoji_pos..].to_vec(),
+            b"data: [DONE]\n\n".to_vec(),
+            b"data: {\"choices\":[{\"delta\":{\"content\":\"LEAK\"}}]}\n\n".to_vec(),
+        ];
+        let out = stream_once(&raw_sse_server(pieces).await).await.unwrap();
+        assert_eq!(out.content, "caf\u{e9} \u{1F600}");
+    }
+
+    #[tokio::test]
+    async fn sse_error_payload_surfaces_as_error() {
+        let pieces = vec![b"data: {\"error\":{\"message\":\"context length exceeded\"}}\n\n".to_vec()];
+        let err = stream_once(&raw_sse_server(pieces).await).await.unwrap_err();
+        assert!(err.to_string().contains("context length exceeded"), "{err}");
+    }
+
+    #[test]
+    fn reads_openai_error_payloads() {
+        assert_eq!(
+            upstream_error_message(&json!({"error": {"message": "model not loaded"}})).as_deref(),
+            Some("model not loaded")
+        );
+        assert_eq!(upstream_error_message(&json!({"error": "boom"})).as_deref(), Some("boom"));
+        assert!(upstream_error_message(&json!({"choices": []})).is_none());
+        assert!(upstream_error_message(&json!({"error": null})).is_none());
     }
 
     #[test]

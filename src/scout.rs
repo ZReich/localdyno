@@ -815,6 +815,7 @@ fn scan_local_dir(
 
     let mut rel_files: Vec<String> = Vec::new();
     collect_local_files(dir, dir, 0, &mut rel_files);
+    let canon_root = fs::canonicalize(dir)?;
     let selected = select_interesting_files(&rel_files, &watch.log_paths, import_mode);
 
     let mut raw_leads = Vec::new();
@@ -824,6 +825,10 @@ fn scan_local_dir(
 
     for rel in selected.into_iter().take(max_files) {
         let full = dir.join(&rel);
+        // Never follow a link (or a hint path) out of the chosen repo root.
+        if !is_inside_root(&canon_root, &full) {
+            continue;
+        }
         let Ok(meta) = fs::metadata(&full) else {
             continue;
         };
@@ -865,7 +870,8 @@ fn collect_local_files(root: &Path, cur: &Path, depth: usize, out: &mut Vec<Stri
         if matches!(
             name.as_str(),
             ".git" | "target" | "node_modules" | "__pycache__" | ".venv"
-        ) {
+        ) || is_symlink(&p)
+        {
             continue;
         }
         if p.is_dir() {
@@ -1297,7 +1303,7 @@ fn finalize_repo_leads(
                 existing_strategy_ids.contains(&eid.replace('_', "-"))
                     || existing_strategy_titles
                         .iter()
-                        .any(|(_, st)| st.contains(eid))
+                        .any(|(_, st)| contains_token(st, eid))
             })
             .unwrap_or(false)
             || existing_strategy_titles
@@ -1483,6 +1489,12 @@ pub fn emit_draft_strategy(root: &Path, lead_id: &str, out_dir: &Path) -> Result
         })?;
 
     let strat_id = truncate_slug(&lead.id.replacen("scout-", "draft-", 1), 60);
+    if !is_safe_slug(&strat_id) {
+        return Err(anyhow!(
+            "scout lead id '{}' is not a safe file name (allowed: letters, digits, '.', '_', '-'; no '..')",
+            lead.id
+        ));
+    }
     let is_proxy = lead.inferred_layer == Layer::ProxyDag;
     let tier = match lead.inferred_layer {
         Layer::ProxyDag => ComputeTier::TwoToThreeX,
@@ -1575,6 +1587,13 @@ pub fn emit_draft_strategy(root: &Path, lead_id: &str, out_dir: &Path) -> Result
 
     fs::create_dir_all(out_dir)?;
     let out_path = out_dir.join(format!("{strat_id}.yaml"));
+    if is_symlink(&out_path) {
+        return Err(anyhow!("refusing to write draft through a symlink: {}", out_path.display()));
+    }
+    let canon_dir = fs::canonicalize(out_dir)?;
+    if out_path.parent().map(fs::canonicalize).transpose()?.as_deref() != Some(canon_dir.as_path()) {
+        return Err(anyhow!("draft path escapes the output directory"));
+    }
     fs::write(&out_path, serde_yaml::to_string(&manifest)?)?;
     Ok((out_path, lead))
 }
@@ -2004,8 +2023,44 @@ fn slugify_kebab(s: &str) -> String {
     out.trim_matches('-').to_string()
 }
 
+/// A single path segment of `[A-Za-z0-9._-]` that is not `.` or `..`.
+pub(crate) fn is_safe_slug(s: &str) -> bool {
+    !s.is_empty()
+        && s != "."
+        && s != ".."
+        && !s.contains("..")
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+/// True for symlinks and Windows junctions (checked without following them).
+pub(crate) fn is_symlink(path: &Path) -> bool {
+    fs::symlink_metadata(path)
+        .map(|m| m.file_type().is_symlink())
+        .unwrap_or(false)
+}
+
+/// True when `path` resolves (links followed) to a location under the canonical `canon_root`.
+pub(crate) fn is_inside_root(canon_root: &Path, path: &Path) -> bool {
+    fs::canonicalize(path)
+        .map(|p| p.starts_with(canon_root))
+        .unwrap_or(false)
+}
+
+/// `needle` occurs in `hay` with no ASCII letter or digit directly before or after it, so
+/// `exp-22` matches "exp-22: trial" but never "exp-224".
+fn contains_token(hay: &str, needle: &str) -> bool {
+    if needle.is_empty() {
+        return false;
+    }
+    let is_word = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric());
+    hay.match_indices(needle).any(|(i, m)| {
+        !is_word(hay[..i].chars().next_back()) && !is_word(hay[i + m.len()..].chars().next())
+    })
+}
+
+/// Shortens `s` to at most `max_len` characters, cutting only on UTF-8 character boundaries.
 fn truncate_slug(s: &str, max_len: usize) -> String {
-    if s.len() <= max_len {
+    if s.chars().count() <= max_len {
         return s.to_string();
     }
     use sha2::{Digest, Sha256};
@@ -2013,7 +2068,8 @@ fn truncate_slug(s: &str, max_len: usize) -> String {
     h.update(s.as_bytes());
     let suffix = hex::encode(&h.finalize()[..3]);
     let cut = max_len.saturating_sub(7);
-    let prefix = s[..cut].trim_end_matches(['-', '_']);
+    let head: String = s.chars().take(cut).collect();
+    let prefix = head.trim_end_matches(['-', '_']);
     format!("{prefix}-{suffix}")
 }
 
@@ -2037,9 +2093,25 @@ fn detect_license_text(raw: &str) -> String {
     "Unresolved".into()
 }
 
+/// License files larger than this are not license files worth reading.
+const MAX_LICENSE_BYTES: u64 = 256 * 1024;
+
 fn detect_local_license(dir: &Path) -> String {
+    let Ok(canon_root) = fs::canonicalize(dir) else {
+        return "Unresolved".into();
+    };
     for name in ["LICENSE", "LICENSE.md", "LICENSE.txt"] {
         let p = dir.join(name);
+        // Same rules as the file scan: no links, nothing outside the repo, regular files only.
+        if is_symlink(&p) || !is_inside_root(&canon_root, &p) {
+            continue;
+        }
+        let Ok(meta) = fs::metadata(&p) else {
+            continue;
+        };
+        if !meta.is_file() || meta.len() > MAX_LICENSE_BYTES {
+            continue;
+        }
         if let Ok(raw) = fs::read_to_string(&p) {
             let parsed = detect_license_text(&raw);
             if parsed != "Unresolved" {
@@ -2073,6 +2145,86 @@ fn infer_local_author(dir: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn safe_slugs_are_single_plain_segments() {
+        for ok in ["draft-wild-a1", "exp_22.v2", "A-1"] {
+            assert!(is_safe_slug(ok), "{ok}");
+        }
+        for bad in ["", ".", "..", "a/b", r"a\b", "../x", "a..b", "x y", "C:evil"] {
+            assert!(!is_safe_slug(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn truncate_slug_never_splits_a_utf8_character() {
+        let long = "é".repeat(80);
+        let out = truncate_slug(&long, 20);
+        assert!(out.chars().count() <= 20, "{out}");
+        assert!(out.starts_with('é'));
+        assert_eq!(truncate_slug("short", 20), "short");
+    }
+
+    #[test]
+    fn local_license_detection_skips_oversized_and_non_file_entries() {
+        let dir = std::env::temp_dir().join(format!("localdyno_lic_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("LICENSE")).unwrap(); // a directory, not a file
+        let mut big = String::from("MIT License\n");
+        big.push_str(&"x".repeat(MAX_LICENSE_BYTES as usize + 1));
+        fs::write(dir.join("LICENSE.md"), big).unwrap();
+        assert_eq!(detect_local_license(&dir), "Unresolved");
+        fs::write(dir.join("LICENSE.txt"), "MIT License").unwrap();
+        assert_eq!(detect_local_license(&dir), "MIT");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn external_ids_match_on_token_boundaries_only() {
+        assert!(contains_token("exp-22: early exit", "exp-22"));
+        assert!(contains_token("see (exp-22)", "exp-22"));
+        assert!(!contains_token("exp-224 retest", "exp-22"));
+        assert!(!contains_token("xexp-22", "exp-22"));
+        assert!(!contains_token("anything", ""));
+    }
+
+    #[test]
+    fn drafts_refuse_lead_ids_that_would_leave_the_out_dir() {
+        let root = std::env::temp_dir().join(format!("localdyno_scout_draft_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("registry")).unwrap();
+        let mut intake: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("registry/scout_intake.json")).unwrap(),
+        )
+        .unwrap();
+        let mut lead = intake["leads"][0].clone();
+        lead["id"] = "scout-../../escape".into();
+        intake["leads"] = serde_json::json!([lead]);
+        fs::write(root.join("registry/scout_intake.json"), intake.to_string()).unwrap();
+
+        let out = root.join("drafts");
+        let err = emit_draft_strategy(&root, "scout-../../escape", &out).unwrap_err().to_string();
+        assert!(err.contains("not a safe file name"), "{err}");
+        assert!(!root.join("escape.yaml").exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn local_scans_skip_symlinks_out_of_the_repo() {
+        let base = std::env::temp_dir().join(format!("localdyno_scout_links_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (repo, outside) = (base.join("repo"), base.join("outside"));
+        fs::create_dir_all(&repo).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("experiments.md"), "secret").unwrap();
+        fs::write(repo.join("notes.md"), "ok").unwrap();
+        std::os::unix::fs::symlink(&outside, repo.join("linked")).unwrap();
+        let mut files = Vec::new();
+        collect_local_files(&repo, &repo, 0, &mut files);
+        assert_eq!(files, ["notes.md"]);
+        let _ = fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn extracts_wins_and_kills_from_markdown_tables_and_json_catalogs() {

@@ -7,17 +7,13 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use futures_util::future::join_all;
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
 use tokio::sync::RwLock;
 
 /// Model ID → position in `UpstreamClient::all_endpoints` of the non-primary rig that serves it.
 /// Models the primary serves are never indexed, so they keep their normal strategy routing.
 pub type RigModelIndex = Arc<RwLock<HashMap<String, usize>>>;
-
-/// A slow or powered-off extra rig must not stall `/v1/models` for the whole connect timeout.
-const EXTRA_RIG_PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// A chat request that goes straight to one rig instead of through strategy routing.
 pub(crate) struct RigRoute {
@@ -27,42 +23,47 @@ pub(crate) struct RigRoute {
 }
 
 /// Refreshes the model → rig index from one probe round. `probed[i]` is `Some(models)` when rig `i`
-/// answered; a rig that did not answer keeps its last known models so requests for them still reach it.
+/// answered; a rig that did not answer keeps its last known models so requests for them still reach
+/// it, until an answering rig serves the same model and takes it over.
 pub(crate) async fn remember_rig_models(index: &RigModelIndex, probed: &[Option<&[String]>]) {
     let primary_models: &[String] = probed.first().copied().flatten().unwrap_or(&[]);
     let mut map = index.write().await;
     map.retain(|model, rig| {
         !primary_models.contains(model) && !matches!(probed.get(*rig), Some(Some(_)))
     });
+    // Every entry left belongs to an offline rig, so the first answering rig serving a model claims it.
+    let mut claimed: HashSet<&str> = HashSet::new();
     for (rig, models) in probed.iter().enumerate().skip(1) {
         for model in models.unwrap_or(&[]) {
-            if !primary_models.contains(model) {
-                map.entry(model.clone()).or_insert(rig);
+            if !primary_models.contains(model) && claimed.insert(model) {
+                map.insert(model.clone(), rig);
             }
         }
     }
+}
+
+/// Records one probe round: the model → rig index and the per-rig health dual-rig failover reads.
+pub(crate) async fn record_rig_probe(state: &ProxyState, probed: &[Option<&[String]>]) {
+    state
+        .upstream
+        .set_rig_health(probed.iter().map(Option::is_some).collect());
+    remember_rig_models(&state.rig_models, probed).await;
 }
 
 /// Probes every rig in parallel and returns the deduplicated model IDs, primary models first.
 /// An offline secondary / extra rig is skipped; an offline primary falls back to its pinned model.
 pub(crate) async fn list_all_rig_models(state: &ProxyState) -> Vec<String> {
     let upstream = &state.upstream;
-    let probes = join_all(upstream.all_endpoints().into_iter().enumerate().map(
-        |(i, (_, ep))| async move {
-            let probe = upstream.probe_models_for_endpoint(ep);
-            if i == 0 {
-                probe.await.ok()
-            } else {
-                tokio::time::timeout(EXTRA_RIG_PROBE_TIMEOUT, probe)
-                    .await
-                    .ok()
-                    .and_then(|r| r.ok())
-            }
-        },
-    ))
+    // Every probe carries `MODEL_PROBE_TIMEOUT`, so one offline rig cannot stall the listing.
+    let probes = join_all(
+        upstream
+            .all_endpoints()
+            .into_iter()
+            .map(|(_, ep)| async move { upstream.probe_models_for_endpoint(ep).await.ok() }),
+    )
     .await;
     let probed: Vec<Option<&[String]>> = probes.iter().map(|p| p.as_deref()).collect();
-    remember_rig_models(&state.rig_models, &probed).await;
+    record_rig_probe(state, &probed).await;
 
     let mut models = probes[0].clone().unwrap_or_else(|| {
         vec![upstream
@@ -126,7 +127,13 @@ pub(crate) async fn resolve_rig_route(
     if explicit_strategy {
         return Ok(None);
     }
-    let index = state.rig_models.read().await.get(model).copied();
+    let mut index = state.rig_models.read().await.get(model).copied();
+    // First request for an unknown model on a multi-rig proxy that has never probed: learn the
+    // rigs' models once (bounded by the probe timeout) instead of silently using the primary.
+    if index.is_none() && endpoints.len() > 1 && !state.upstream.rig_health_known() {
+        list_all_rig_models(state).await;
+        index = state.rig_models.read().await.get(model).copied();
+    }
     Ok(index
         .filter(|i| *i < endpoints.len())
         .map(|i| route(i, "model_rig_route")))
@@ -164,6 +171,11 @@ mod tests {
         assert_eq!(map.get("inkling"), Some(&2));
         assert_eq!(map.get("deepseek"), Some(&1));
         assert_eq!(map.get("qwen"), None);
+
+        // spark-1 starts serving inkling while spark-2 is still offline: the live rig takes it over.
+        let spark1_inkling = s(&["deepseek", "inkling"]);
+        remember_rig_models(&index, &[Some(&primary), Some(&spark1_inkling), None]).await;
+        assert_eq!(index.read().await.get("inkling"), Some(&1));
 
         // The primary starts serving inkling itself: it takes the model back.
         let primary_new = s(&["glm", "inkling"]);

@@ -1,6 +1,6 @@
-use crate::dag::execute_strategy_dag_in_registry;
+use crate::dag::{execute_strategy_dag_in_registry, uses_secondary_rig};
 use crate::evals::{
-    default_pack_path, grade_item_outcome, load_eval_pack, preflight_eval_pack, EvalItem,
+    grade_item_outcome, load_eval_pack, preflight_eval_pack, resolve_eval_pack, EvalItem,
     GraderKind,
 };
 use crate::openai::{ChatCompletionRequest, UpstreamClient, UpstreamEndpoint};
@@ -18,6 +18,7 @@ use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -32,6 +33,8 @@ pub struct LabConfig {
     pub secondary_endpoint: Option<String>,
     pub secondary_model: Option<String>,
     pub api_key: Option<String>,
+    /// Bearer key for the secondary rig only; the primary `api_key` is never sent there implicitly.
+    pub secondary_api_key: Option<String>,
     pub engine_name: String,
     pub hardware_chip: String,
     pub quant_format: String,
@@ -97,6 +100,8 @@ pub struct ZombieDiscovery {
 
 #[derive(Debug, Clone)]
 pub struct ZombieSweepReport {
+    /// True when cancellation stopped the sweep early: its "no discoveries" proves nothing.
+    pub cancelled: bool,
     pub combos_considered: usize,
     pub skipped_conflicts: usize,
     pub pruned_at_pilot: usize,
@@ -148,6 +153,10 @@ pub struct StackSweepReport {
     /// Pilot-selected stacks that failed to beat their parent on the held-out slice.
     pub rejected_at_confirmation: usize,
     pub discoveries: Vec<StackDiscovery>,
+    /// True when the sweep stopped before finishing. Stack sweeps take no cancellation token
+    /// today, so this stays false; it mirrors `ZombieSweepReport::cancelled` for callers.
+    #[serde(default)]
+    pub cancelled: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -156,7 +165,9 @@ pub struct CrunchedBountyOutcome {
     pub kind: BountyKind,
     pub domain: TaskDomain,
     pub title: String,
-    pub status: String, // "promoted_win" | "reproduced" | "honest_kill" | "no_gain" | "skipped"
+    /// "promoted_win" | "provisional_win" | "quick_screen_pass" | "reproduced" | "honest_kill" |
+    /// "no_gain" | "skipped". A quick screen writes no receipt, so it never reports "promoted_win".
+    pub status: String,
     pub baseline_acc: Option<f64>,
     pub candidate_acc: Option<f64>,
     pub delta_pp: Option<f64>,
@@ -257,21 +268,58 @@ pub fn load_crunch_ledger(out_dir: &Path) -> CrunchLedger {
         .unwrap_or_default()
 }
 
-/// Writes a sibling `.tmp` then renames it over the ledger; falls back to a plain overwrite when
-/// the rename is refused (e.g. a Windows file lock).
+/// Writes an exclusively created sibling temp file, then atomically renames it over the ledger.
+/// A refused rename (e.g. a transient Windows lock) is retried briefly; if it still fails the temp
+/// file is removed and an error is returned, leaving the existing ledger untouched. The ledger is
+/// never rewritten in place, so a crash can't leave it half-written.
 pub fn save_crunch_ledger(out_dir: &Path, ledger: &CrunchLedger) -> Result<()> {
     let path = crunch_ledger_path(out_dir);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
     let body = format!("{}\n", serde_json::to_string_pretty(ledger)?);
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, &body)?;
-    if fs::rename(&tmp, &path).is_err() {
-        fs::write(&path, &body)?;
+    let (tmp, mut file) = create_exclusive_sibling(&path)?;
+    let written = file.write_all(body.as_bytes()).and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(e) = written {
         let _ = fs::remove_file(&tmp);
+        return Err(anyhow!("failed to write crunch ledger temp file: {e}"));
     }
-    Ok(())
+    let mut last_err = None;
+    for attempt in 0..LEDGER_RENAME_ATTEMPTS {
+        match fs::rename(&tmp, &path) {
+            Ok(()) => return Ok(()),
+            Err(e) => last_err = Some(e),
+        }
+        if attempt + 1 < LEDGER_RENAME_ATTEMPTS {
+            std::thread::sleep(Duration::from_millis(25 << attempt));
+        }
+    }
+    let _ = fs::remove_file(&tmp);
+    Err(anyhow!(
+        "could not replace crunch ledger {} (existing ledger kept): {}",
+        path.display(),
+        last_err.map(|e| e.to_string()).unwrap_or_default()
+    ))
+}
+
+const LEDGER_RENAME_ATTEMPTS: u32 = 5;
+
+/// Creates a new sibling of `path` with `create_new`, so it never clobbers or shares a file with
+/// another writer. Retries with a fresh name on `AlreadyExists`.
+fn create_exclusive_sibling(path: &Path) -> Result<(PathBuf, fs::File)> {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    for _ in 0..64 {
+        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let nanos = Utc::now().timestamp_nanos_opt().unwrap_or_default();
+        let tmp = path.with_extension(format!("json.tmp.{}.{nanos}.{seq}", std::process::id()));
+        match fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
+            Ok(f) => return Ok((tmp, f)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(anyhow!("failed to create {}: {e}", tmp.display())),
+        }
+    }
+    Err(anyhow!("could not create a unique temp file next to {}", path.display()))
 }
 
 #[derive(Debug, Clone)]
@@ -309,6 +357,24 @@ impl Drop for AbortOnDrop {
     }
 }
 
+/// A bounty passed over without running (no pack, grader preflight failure, missing rig).
+fn skipped_outcome(bounty: BountyItem, note: String) -> CrunchedBountyOutcome {
+    CrunchedBountyOutcome {
+        bounty_id: bounty.id,
+        kind: bounty.kind,
+        domain: bounty.domain,
+        title: bounty.title,
+        status: "skipped".into(),
+        baseline_acc: None,
+        candidate_acc: None,
+        delta_pp: None,
+        tok_ratio: None,
+        strategy_path: None,
+        receipt_path: None,
+        note,
+    }
+}
+
 /// Bounties the cruncher cannot execute are passed over before any baseline tokens are spent.
 fn bounty_is_runnable(bounty: &BountyItem, registry: &LoadedRegistry) -> bool {
     match bounty.kind {
@@ -333,7 +399,7 @@ fn build_client(cfg: &LabConfig) -> Result<Arc<UpstreamClient>> {
     let secondary = cfg.secondary_endpoint.as_ref().map(|u| UpstreamEndpoint {
         base_url: u.clone(),
         model: cfg.secondary_model.clone(),
-        api_key: cfg.api_key.clone(),
+        api_key: cfg.secondary_api_key.clone(),
         label: None,
     });
     Ok(Arc::new(UpstreamClient::new(primary, secondary)?))
@@ -422,8 +488,9 @@ async fn run_strategy_on_slice(
     max_tokens: u32,
     cancel: Option<&CancellationToken>,
 ) -> Result<Vec<PairedItem>> {
-    let frames = Arc::new(registry.frames.clone());
-    let manifests = Arc::new(registry.manifests.clone());
+    require_secondary_rig(registry, manifest, &client)?;
+    let frames = registry.frames.clone();
+    let manifests = registry.manifests.clone();
     let mut paired = Vec::with_capacity(items.len());
     for (item, base) in items.iter().zip(baseline.iter()) {
         if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
@@ -583,9 +650,7 @@ pub async fn run_reproduce_opts(
         BTreeMap::new();
 
     for manifest in targets {
-        let pack_path = eval_pack
-            .map(PathBuf::from)
-            .unwrap_or_else(|| default_pack_path(&registry.root, &manifest.slot.task_domain));
+        let pack_path = resolve_eval_pack(&registry.root, &manifest.slot.task_domain, eval_pack)?;
         if !cached_baselines.contains_key(&pack_path) {
             let mut items = load_checked_pack(&registry.root, &pack_path)?;
             if quick_screen && items.len() > QUICK_SCREEN_ITEMS {
@@ -682,6 +747,7 @@ pub async fn run_zombie_sweep(
         domain,
         eval_pack,
         include_proven_partners,
+        None,
         pilot_n,
         max_combos,
         max_tok_ratio,
@@ -692,6 +758,7 @@ pub async fn run_zombie_sweep(
 }
 
 /// Cancellable & quick-screen-aware variant of `run_zombie_sweep` (used by `--auto-crunch` & `crunch --quick`).
+/// `pair` restricts the sweep to exactly those two parents (a zombie bounty's named pair).
 #[allow(clippy::too_many_arguments)]
 pub async fn run_zombie_sweep_opts(
     registry: &LoadedRegistry,
@@ -699,6 +766,7 @@ pub async fn run_zombie_sweep_opts(
     domain: &TaskDomain,
     eval_pack: Option<&Path>,
     include_proven_partners: bool,
+    pair: Option<(&str, &str)>,
     pilot_n: usize,
     max_combos: usize,
     max_tok_ratio: f64,
@@ -708,56 +776,19 @@ pub async fn run_zombie_sweep_opts(
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
 
-    let pack_path = eval_pack
-        .map(PathBuf::from)
-        .unwrap_or_else(|| default_pack_path(&registry.root, domain));
+    let pack_path = resolve_eval_pack(&registry.root, domain, eval_pack)?;
     let mut items = load_checked_pack(&registry.root, &pack_path)?;
     if quick_screen && items.len() > QUICK_SCREEN_ITEMS {
         items.truncate(QUICK_SCREEN_ITEMS);
     }
 
-    // Gather compatible killed (and optionally proven) proxy strategies,
-    // prioritizing exact-domain strategies ahead of `general` fallbacks.
-    let mut kills: Vec<StrategyManifest> = registry
-        .hub
-        .strategies
-        .iter()
-        .filter(|s| {
-            s.executable_in_proxy
-                && matches!(
-                    s.verdict,
-                    Verdict::HonestKill | Verdict::ControlRejected | Verdict::Saturated
-                )
-                && (&s.slot.task_domain == domain || s.slot.task_domain == TaskDomain::General)
-        })
-        .map(|s| s.manifest.clone())
-        .collect();
-    kills.sort_by_key(|m| (&m.slot.task_domain != domain) as u8);
-
-    let mut partners: Vec<StrategyManifest> = kills.clone();
-    if include_proven_partners {
-        let mut proven: Vec<StrategyManifest> = registry
-            .hub
-            .strategies
-            .iter()
-            .filter(|s| {
-                s.executable_in_proxy
-                    && s.verdict == Verdict::VerifiedWin
-                    && (&s.slot.task_domain == domain || s.slot.task_domain == TaskDomain::General)
-            })
-            .map(|s| s.manifest.clone())
-            .collect();
-        proven.sort_by_key(|m| (&m.slot.task_domain != domain) as u8);
-        partners.extend(proven);
-    }
-
-    if kills.is_empty() || partners.len() < 2 {
-        return Err(anyhow!(
-            "need at least 1 killed strategy and 2 total compatible proxy strategies for domain '{domain}' (found {} kills, {} total)",
-            kills.len(),
-            partners.len()
-        ));
-    }
+    let (kills, partners) = match pair {
+        Some((a, b)) => {
+            let (a, b) = (zombie_parent(registry, a, &client)?, zombie_parent(registry, b, &client)?);
+            (vec![a], vec![b])
+        }
+        None => zombie_pool(registry, domain, include_proven_partners, &client)?,
+    };
 
     let baseline = run_baseline_arm(
         &registry.root,
@@ -775,6 +806,7 @@ pub async fn run_zombie_sweep_opts(
         fs::create_dir_all(&cfg.out_dir)?;
     }
 
+    let mut cancelled = false;
     let mut combos_considered = 0usize;
     let mut skipped_conflicts = 0usize;
     let mut pruned_at_pilot = 0usize;
@@ -796,6 +828,11 @@ pub async fn run_zombie_sweep_opts(
 
             let candidates = compose_zombie_candidates(a, b, domain, cfg);
             for (combinator, candidate_manifest) in candidates {
+                // A named pair is only tested by combinators that actually run both parents;
+                // a single-parent chain would credit B in lineage without exercising it.
+                if pair.is_some() && !combines_both_parents(combinator) {
+                    continue;
+                }
                 let canonical_pair = if a.id < b.id {
                     (a.id.clone(), b.id.clone(), combinator)
                 } else {
@@ -810,6 +847,7 @@ pub async fn run_zombie_sweep_opts(
                 combos_considered += 1;
 
                 if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
+                    cancelled = true;
                     break 'outer;
                 }
                 // Stage 1: Fast paired pilot with futility pruning
@@ -827,7 +865,10 @@ pub async fn run_zombie_sweep_opts(
                 .await
                 {
                     Ok(p) => p,
-                    Err(_) if cancel.map(|c| c.is_cancelled()).unwrap_or(false) => break 'outer,
+                    Err(_) if cancel.map(|c| c.is_cancelled()).unwrap_or(false) => {
+                        cancelled = true;
+                        break 'outer;
+                    }
                     Err(e) => return Err(e),
                 };
                 let pilot_stats = compute_receipt_stats(
@@ -868,7 +909,8 @@ pub async fn run_zombie_sweep_opts(
                     {
                         Ok(p) => p,
                         Err(_) if cancel.map(|c| c.is_cancelled()).unwrap_or(false) => {
-                            break 'outer
+                            cancelled = true;
+                            break 'outer;
                         }
                         Err(e) => return Err(e),
                     };
@@ -941,12 +983,97 @@ pub async fn run_zombie_sweep_opts(
     }
 
     Ok(ZombieSweepReport {
+        cancelled,
         combos_considered,
         skipped_conflicts,
         pruned_at_pilot,
         confirmed_stage2,
         discoveries,
     })
+}
+
+/// A strategy with any node on the secondary rig needs one attached: running those nodes on the
+/// primary instead would test a different strategy than the one the receipt names.
+fn require_secondary_rig(
+    registry: &LoadedRegistry,
+    manifest: &StrategyManifest,
+    client: &UpstreamClient,
+) -> Result<()> {
+    if !client.has_non_primary_rig() && uses_secondary_rig(manifest, &registry.manifests) {
+        return Err(anyhow!(
+            "strategy '{}' runs nodes on the secondary rig, but none is attached; pass --secondary <URL>",
+            manifest.id
+        ));
+    }
+    Ok(())
+}
+
+/// A named zombie-bounty parent: it must exist, be executable over the proxy, and have its rigs.
+fn zombie_parent(registry: &LoadedRegistry, id: &str, client: &UpstreamClient) -> Result<StrategyManifest> {
+    let m = registry
+        .manifests
+        .get(id)
+        .filter(|m| m.dag.is_some())
+        .cloned()
+        .ok_or_else(|| anyhow!("zombie parent '{id}' is not an executable proxy strategy"))?;
+    require_secondary_rig(registry, &m, client)?;
+    Ok(m)
+}
+
+/// Killed strategies (and optionally proven partners) compatible with `domain`, exact-domain first.
+fn zombie_pool(
+    registry: &LoadedRegistry,
+    domain: &TaskDomain,
+    include_proven_partners: bool,
+    client: &UpstreamClient,
+) -> Result<(Vec<StrategyManifest>, Vec<StrategyManifest>)> {
+    // Dual-rig strategies are left out when no secondary rig is attached.
+    let runnable = |m: &StrategyManifest| require_secondary_rig(registry, m, client).is_ok();
+    // Gather compatible killed (and optionally proven) proxy strategies,
+    // prioritizing exact-domain strategies ahead of `general` fallbacks.
+    let mut kills: Vec<StrategyManifest> = registry
+        .hub
+        .strategies
+        .iter()
+        .filter(|s| {
+            s.executable_in_proxy
+                && matches!(
+                    s.verdict,
+                    Verdict::HonestKill | Verdict::ControlRejected | Verdict::Saturated
+                )
+                && (&s.slot.task_domain == domain || s.slot.task_domain == TaskDomain::General)
+        })
+        .map(|s| s.manifest.clone())
+        .filter(|m| runnable(m))
+        .collect();
+    kills.sort_by_key(|m| (&m.slot.task_domain != domain) as u8);
+
+    let mut partners: Vec<StrategyManifest> = kills.clone();
+    if include_proven_partners {
+        let mut proven: Vec<StrategyManifest> = registry
+            .hub
+            .strategies
+            .iter()
+            .filter(|s| {
+                s.executable_in_proxy
+                    && s.verdict == Verdict::VerifiedWin
+                    && (&s.slot.task_domain == domain || s.slot.task_domain == TaskDomain::General)
+            })
+            .map(|s| s.manifest.clone())
+            .filter(|m| runnable(m))
+            .collect();
+        proven.sort_by_key(|m| (&m.slot.task_domain != domain) as u8);
+        partners.extend(proven);
+    }
+
+    if kills.is_empty() || partners.len() < 2 {
+        return Err(anyhow!(
+            "need at least 1 killed strategy and 2 total compatible proxy strategies for domain '{domain}' (found {} kills, {} total)",
+            kills.len(),
+            partners.len()
+        ));
+    }
+    Ok((kills, partners))
 }
 
 fn has_conflict(a: &StrategyManifest, b: &StrategyManifest) -> bool {
@@ -1079,6 +1206,11 @@ fn compose_zombie_candidates(
     ));
 
     out
+}
+
+/// True for combinators whose DAG executes both parents (the detox chain only runs parent A).
+fn combines_both_parents(combinator: &str) -> bool {
+    matches!(combinator, "orthogonal_fresh_kv_pair")
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1340,9 +1472,7 @@ pub async fn run_stack_sweep_opts(
     let client = build_client(cfg)?;
     let model = resolve_model_name(&client, cfg.model.as_deref()).await;
 
-    let pack_path = eval_pack
-        .map(PathBuf::from)
-        .unwrap_or_else(|| default_pack_path(&registry.root, domain));
+    let pack_path = resolve_eval_pack(&registry.root, domain, eval_pack)?;
     let mut items = load_checked_pack(&registry.root, &pack_path)?;
     if quick_screen && items.len() > QUICK_SCREEN_ITEMS {
         items.truncate(QUICK_SCREEN_ITEMS);
@@ -1424,6 +1554,8 @@ pub async fn run_stack_sweep_opts(
                     || s.id.contains("same-ctx"))
         })
         .map(|s| s.manifest.clone())
+        // Dual-rig partners are left out when no secondary rig is attached.
+        .filter(|m| require_secondary_rig(registry, m, &client).is_ok())
         .collect();
 
     fs::create_dir_all(&cfg.out_dir)?;
@@ -1643,6 +1775,7 @@ pub async fn run_stack_sweep_opts(
         provisional: !has_heldout,
         rejected_at_confirmation,
         discoveries,
+        cancelled: false,
     })
 }
 
@@ -1905,29 +2038,20 @@ pub async fn run_bounty_crunch_opts(
             continue;
         }
         let outcomes_before = outcomes.len();
-        let pack_path = eval_pack
-            .map(PathBuf::from)
-            .unwrap_or_else(|| default_pack_path(&registry.root, &bounty.domain));
+        // A domain with no pack, a missing pack, or a grader that fails preflight skips the
+        // bounty; it must never be scored as a model failure or on an unrelated pack.
+        let pack_path = match resolve_eval_pack(&registry.root, &bounty.domain, eval_pack) {
+            Ok(p) => p,
+            Err(err) => {
+                outcomes.push(skipped_outcome(bounty, format!("Eval pack unavailable: {err}")));
+                continue;
+            }
+        };
         if !cached_baselines.contains_key(&pack_path) {
-            // A missing pack or a grader that fails preflight skips the bounty; it must never
-            // be scored as a model failure.
             let mut items = match load_checked_pack(&registry.root, &pack_path) {
                 Ok(items) => items,
                 Err(err) => {
-                    outcomes.push(CrunchedBountyOutcome {
-                        bounty_id: bounty.id,
-                        kind: bounty.kind,
-                        domain: bounty.domain,
-                        title: bounty.title,
-                        status: "skipped".into(),
-                        baseline_acc: None,
-                        candidate_acc: None,
-                        delta_pp: None,
-                        tok_ratio: None,
-                        strategy_path: None,
-                        receipt_path: None,
-                        note: format!("Eval pack unavailable: {err}"),
-                    });
+                    outcomes.push(skipped_outcome(bounty, format!("Eval pack unavailable: {err}")));
                     continue;
                 }
             };
@@ -1964,6 +2088,10 @@ pub async fn run_bounty_crunch_opts(
                     registry,
                     cfg,
                 );
+                if let Err(err) = require_secondary_rig(registry, &cand, &client) {
+                    outcomes.push(skipped_outcome(bounty, err.to_string()));
+                    continue;
+                }
                 let paired = match run_strategy_on_slice(
                     &registry.root,
                     registry,
@@ -2039,7 +2167,20 @@ pub async fn run_bounty_crunch_opts(
                     cand.id.replace('-', "_"),
                     slugify(&model)
                 ));
-                let beat = stats.candidate_acc > inc_acc + 1e-9 && stats.delta_pp > 0.0;
+                // Promotion follows the computed verdict, never raw accuracy alone: a verified win
+                // with no grader infra errors (on either candidate OR incumbent), confirmed (not
+                // provisional), and ahead of the incumbent.
+                let inc_infra_errors = parent_run
+                    .as_ref()
+                    .map(|(_, bp)| bp.iter().filter(|p| p.infra_error).count())
+                    .unwrap_or(0);
+                let beats_incumbent = parent_run.is_none() || stats.candidate_acc > inc_acc + 1e-9;
+                let beat = stats.verdict == Verdict::VerifiedWin
+                    && stats.infra_error_count == 0
+                    && inc_infra_errors == 0
+                    && !stats.provisional
+                    && stats.delta_pp > 0.0
+                    && beats_incumbent;
                 if beat && !quick_screen {
                     fs::write(&spath, serde_yaml::to_string(&cand)?)?;
                     fs::write(&rpath, format!("{}\n", serde_json::to_string_pretty(&receipt)?))?;
@@ -2052,7 +2193,11 @@ pub async fn run_bounty_crunch_opts(
                     kind: bounty.kind,
                     domain: bounty.domain,
                     title: bounty.title,
-                    status: if beat { "promoted_win".into() } else { "no_gain".into() },
+                    status: match (beat, quick_screen) {
+                        (true, false) => "promoted_win".into(),
+                        (true, true) => "quick_screen_pass".into(),
+                        (false, _) => "no_gain".into(),
+                    },
                     baseline_acc: Some(stats.baseline_acc),
                     candidate_acc: Some(stats.candidate_acc),
                     delta_pp: Some(stats.delta_pp),
@@ -2069,16 +2214,18 @@ pub async fn run_bounty_crunch_opts(
                         )
                     } else if beat {
                         format!(
-                            "NEW STACK WIN: {:.1}% beat incumbent {:.1}% ({:+.1} pp vs baseline)!",
+                            "NEW STACK WIN ({}): {:.1}% beat incumbent {:.1}% ({:+.1} pp vs baseline)!",
+                            stats.verdict,
                             stats.candidate_acc * 100.0,
                             inc_acc * 100.0,
                             stats.delta_pp
                         )
                     } else {
                         format!(
-                            "Tested cleanly: {:.1}% did not beat incumbent {:.1}% (no bloat added).",
+                            "Tested cleanly: {:.1}% vs incumbent {:.1}%, verdict {} (not promoted, no bloat added).",
                             stats.candidate_acc * 100.0,
-                            inc_acc * 100.0
+                            inc_acc * 100.0,
+                            stats.verdict
                         )
                     },
                 });
@@ -2092,6 +2239,10 @@ pub async fn run_bounty_crunch_opts(
                     continue;
                 };
                 if m.dag.is_none() {
+                    continue;
+                }
+                if let Err(err) = require_secondary_rig(registry, m, &client) {
+                    outcomes.push(skipped_outcome(bounty, err.to_string()));
                     continue;
                 }
                 let paired = match run_strategy_on_slice(
@@ -2162,12 +2313,24 @@ pub async fn run_bounty_crunch_opts(
             }
 
             BountyKind::UntestedZombie => {
+                // Test exactly the pair the bounty names, never an unrelated sweep hit.
+                let pair = match bounty.strategies.as_slice() {
+                    [a, b] => Some((a.as_str(), b.as_str())),
+                    _ => None,
+                };
+                if let Some(Err(err)) = pair.map(|(a, b)| {
+                    zombie_parent(registry, a, &client).and(zombie_parent(registry, b, &client))
+                }) {
+                    outcomes.push(skipped_outcome(bounty, format!("Zombie pair not runnable: {err}")));
+                    continue;
+                }
                 let zrep = match run_zombie_sweep_opts(
                     registry,
                     cfg,
                     &bounty.domain,
                     Some(&pack_path),
                     false,
+                    pair,
                     2.min(items.len()),
                     2,
                     3.8,
@@ -2180,14 +2343,29 @@ pub async fn run_bounty_crunch_opts(
                     Err(_) if cancel.as_ref().map(|c| c.is_cancelled()).unwrap_or(false) => break,
                     Err(e) => return Err(e),
                 };
+                // A cancelled sweep's "no discoveries" proves nothing: never log it as a kill.
+                if zrep.cancelled {
+                    break;
+                }
                 if let Some(d) = zrep.discoveries.into_iter().next() {
-                    wins_or_repros += 1;
+                    // Discoveries are already verified wins (no infra errors); a pilot-only one
+                    // still needs a held-out confirmation before it counts as promoted.
+                    let promoted = !d.provisional && d.delta_pp > 0.0;
+                    if promoted {
+                        wins_or_repros += 1;
+                    }
                     outcomes.push(CrunchedBountyOutcome {
                         bounty_id: bounty.id,
                         kind: bounty.kind,
                         domain: bounty.domain,
                         title: bounty.title,
-                        status: "promoted_win".into(),
+                        status: if quick_screen {
+                            "quick_screen_pass".into()
+                        } else if promoted {
+                            "promoted_win".into()
+                        } else {
+                            "provisional_win".into()
+                        },
                         baseline_acc: Some(d.baseline_acc),
                         candidate_acc: Some(d.candidate_acc),
                         delta_pp: Some(d.delta_pp),
@@ -2300,6 +2478,7 @@ mod tests {
             secondary_endpoint: None,
             secondary_model: None,
             api_key: None,
+            secondary_api_key: None,
             engine_name: "MockSSE".into(),
             hardware_chip: "CPU-Test".into(),
             quant_format: "FP16-Mock".into(),
@@ -2387,6 +2566,96 @@ mod tests {
         assert_eq!(rep_b3.skipped_completed, 0);
         assert_eq!(rep_b3.outcomes[0].bounty_id, bounty_1);
 
+        let _ = fs::remove_dir_all(&cfg.out_dir);
+    }
+
+    #[test]
+    fn secondary_rig_requirement_follows_the_dag() {
+        let reg = registry();
+        let dual = reg.manifests.get("WILD-I1").or_else(|| {
+            reg.manifests.values().find(|m| {
+                serde_yaml::to_string(m).map(|y| y.contains("upstream: secondary")).unwrap_or(false)
+            })
+        });
+        let dual = dual.expect("registry has a dual-rig strategy");
+        assert!(uses_secondary_rig(dual, &reg.manifests));
+        let single = UpstreamClient::new(
+            UpstreamEndpoint { base_url: "http://127.0.0.1:9/v1".into(), model: None, api_key: None, label: None },
+            None,
+        )
+        .unwrap();
+        let err = require_secondary_rig(&reg, dual, &single).unwrap_err().to_string();
+        assert!(err.contains("secondary rig"), "{err}");
+        let solo = reg
+            .manifests
+            .values()
+            .find(|m| m.dag.is_some() && !uses_secondary_rig(m, &reg.manifests))
+            .unwrap();
+        assert!(require_secondary_rig(&reg, solo, &single).is_ok());
+    }
+
+    #[tokio::test]
+    async fn zombie_bounty_tests_exactly_its_named_pair() {
+        let reg = registry();
+        let bounty = reg
+            .hub
+            .bounties
+            .iter()
+            .find(|b| b.kind == BountyKind::UntestedZombie && b.strategies.len() == 2)
+            .expect("registry has a zombie bounty")
+            .clone();
+        let (a, b) = (&bounty.strategies[0], &bounty.strategies[1]);
+        let mock = start_mock_openai_server(MOCK_MODEL).await.unwrap();
+        let cfg = crunch_cfg("zombie_pair", &format!("http://{mock}/v1"), MOCK_MODEL);
+        let expected = compose_zombie_candidates(&reg.manifests[a], &reg.manifests[b], &bounty.domain, &cfg)
+            .into_iter()
+            .map(|(combinator, _)| combinator)
+            .filter(|c| combines_both_parents(c))
+            .collect::<HashSet<_>>()
+            .len();
+        assert!(expected > 0, "a named pair always has at least one two-parent combinator");
+        // Zombie bounties may sit in domains with no built-in pack, so name one explicitly.
+        let pack = reg.root.join("eval_packs").join("science_mcq_smoke.jsonl");
+        let rep = run_zombie_sweep_opts(
+            &reg,
+            &cfg,
+            &bounty.domain,
+            Some(&pack),
+            false,
+            Some((a.as_str(), b.as_str())),
+            2,
+            usize::MAX,
+            3.8,
+            true,
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(!rep.cancelled);
+        assert_eq!(rep.combos_considered, expected, "only {a} + {b} combinations are tried");
+        for d in &rep.discoveries {
+            assert_eq!((d.parent_a.as_str(), d.parent_b.as_str()), (a.as_str(), b.as_str()));
+        }
+
+        let missing = run_zombie_sweep_opts(
+            &reg, &cfg, &bounty.domain, Some(&pack), false, Some((a.as_str(), "NO-SUCH-STRATEGY")), 2, 4, 3.8, true, None,
+        )
+        .await
+        .unwrap_err();
+        assert!(missing.to_string().contains("NO-SUCH-STRATEGY"), "{missing}");
+        let _ = fs::remove_dir_all(&cfg.out_dir);
+    }
+
+    #[test]
+    fn ledger_writes_leave_no_temp_files_behind() {
+        let cfg = crunch_cfg("ledger_tmp", "http://127.0.0.1:9/v1", "model-a");
+        let mut ledger = CrunchLedger::default();
+        ledger.record("b1", "model-a", "no_gain");
+        save_crunch_ledger(&cfg.out_dir, &ledger).unwrap();
+        save_crunch_ledger(&cfg.out_dir, &ledger).unwrap();
+        let state_dir = crunch_ledger_path(&cfg.out_dir).parent().unwrap().to_path_buf();
+        let names: Vec<_> = fs::read_dir(&state_dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(names, ["crunch_ledger.json"]);
         let _ = fs::remove_dir_all(&cfg.out_dir);
     }
 

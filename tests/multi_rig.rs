@@ -192,24 +192,19 @@ async fn rigs_serving_the_same_model_are_listed_once() {
 async fn a_model_only_one_rig_serves_is_routed_to_that_rig() {
     let cluster = spawn_cluster(false).await;
 
-    // Before any probe the proxy has no model → rig index: everything goes to the primary, as before.
-    let resp = cluster.chat(SPARK2_MODEL, false).send().await.unwrap();
-    assert!(resp.status().is_success());
-    assert_eq!(cluster.served().await, [1, 0, 0]);
-
-    cluster.model_ids().await;
-
+    // The proxy has never probed: the first request for an unknown model learns every rig's
+    // models once, then goes straight to the rig serving it instead of silently hitting the primary.
     let resp = cluster.chat(SPARK2_MODEL, false).send().await.unwrap();
     assert!(resp.status().is_success());
     assert_eq!(resp.headers()["x-dyno-rig"], "rig-3");
     assert_eq!(resp.headers()["x-dyno-strategy"], "passthrough");
     let body: Value = resp.json().await.unwrap();
     assert_eq!(body["model"], SPARK2_MODEL);
-    assert_eq!(cluster.served().await, [1, 0, 1]);
+    assert_eq!(cluster.served().await, [0, 0, 1]);
 
     let resp = cluster.chat(SPARK1_MODEL, false).send().await.unwrap();
     assert_eq!(resp.headers()["x-dyno-rig"], "secondary");
-    assert_eq!(cluster.served().await, [1, 1, 1]);
+    assert_eq!(cluster.served().await, [0, 1, 1]);
 
     // The primary's own model keeps its normal routing and never carries the rig header.
     let resp = cluster.chat(PRIMARY_MODEL, false).send().await.unwrap();
