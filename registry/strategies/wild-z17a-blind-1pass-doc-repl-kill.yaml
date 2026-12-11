@@ -1,0 +1,44 @@
+schema_version: localdyno-strategy-v1
+id: wild-z17a-blind-1pass-doc-repl-kill
+version: 1.0.0
+title: "WILD-Z17a: Blind 1-Pass DOC-REPL Without Exploratory Turn (Honest Kill: 0/40 = 0.0%, p=0.00012!)"
+plain_summary: >-
+  Essential causal ablation for MIT-RLM `DOC`-Variable REPL: asking a model to write a one-shot
+  Python parser over an unseen 12K-120K document from only an 18-line head/mid/tail preview scored
+  0/40 (0.0%, +0/-14, p=0.00012) because regexes guessed without seeing actual record formats match
+  zero events. Proves Turn-1 exploratory filtering/inspection is non-negotiable for REPL context offloading!
+engineer_summary: >-
+  Paired 40 ~12K ledgers on GLM-5.3-Flash EXL3-4bpw (Wave 52): sys_role_text 14/40 (35.0%) &
+  WILD-Z11 24/40 (60.0%) & 2-Turn exploratory REPL 29/40 (72.5%, +21/-6, p=0.0059) vs Blind 1-Pass
+  DOC-REPL 0/40 (0.0%, +0/-14 vs baseline, p=0.000122; +0/-24 vs WILD-Z11, p=0.0000001) and 0/12 on
+  120K stress docs. Diagnosed live: script found 16 lines (`Initialized: True`) yet `Applied ops: 0`
+  because unseen line syntax differed from guessed regexes.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [long_context, rlm, doc_repl, causal_ablation, honest_kill, timed_ms]
+controls:
+  baseline_arm: sys_role_text
+  require_negative_control: true
+  min_paired_items: 40
+dag:
+  output: parse_exec
+  nodes:
+    - id: blind_parse_code
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: code_block }
+    - id: parse_exec
+      op: sandbox_exec
+      input: blind_parse_code
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: raw }
+declared_status: kill

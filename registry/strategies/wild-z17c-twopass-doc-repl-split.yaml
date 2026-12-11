@@ -1,0 +1,61 @@
+schema_version: localdyno-strategy-v1
+id: wild-z17c-twopass-doc-repl-split
+version: 1.0.0
+title: "WILD-Z17c: Pure-Python 2-Turn Two-Pass DOC-REPL (Domain Split: +42.5pp Structured Logs vs -60pp Multi-Line Prose!)"
+plain_summary: >-
+  Textbook multi-domain split for pure-Python MIT-RLM regex parsing over `DOC`/`LINES`:
+  adding two-pass state hygiene jumped 12K structured ledgers from 42.5% -> 85.0% (+42.5pp, +20/-3,
+  p=0.00049) at 0.41x prompt tokens and 0.94x wall-clock, YET crashed multi-line prose memos from
+  90.0% -> 30.0% (-60.0pp, p=0.00049) because brittle regexes break on multi-line natural language.
+  Directly motivated WILD-Z17d (Lossless Block-Filter -> Fresh-KV Verbatim Solve, 92.5% + 90.0% + 100% 120K!).
+engineer_summary: >-
+  Paired multi-domain benchmark on GLM-5.3-Flash EXL3-4bpw: (1) 40 ~12K structured financial ledgers:
+  sys_role_text 17/40 (42.5%, 14,305 ptok, 14,176ms) -> WILD-Z17c 34/40 (85.0%, +20/-3, p=0.000488)
+  at 5,885 ptok and 13,309ms (0.94x wall) + 10/16 (62.5%) on 120K beyond-context stress docs.
+  (2) 20 ~15K multi-line prose policy amendment memos: sys_role_text 18/20 (90.0%) & user_role_text 19/20 (95.0%)
+  -> WILD-Z17c collapsed to 6/20 (30.0%, +0/-12, p=0.000488) because line-level regexes dropped multi-line paragraphs.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+inspired_by:
+  - { title: "Recursive Language Models (MIT RLM REPL Context Offloading)", author: "Alex Zhang et al.", url: "https://arxiv.org/abs/2512.24601" }
+tags: [long_context, rlm, doc_repl, domain_split, structured_vs_prose, timed_ms]
+controls:
+  baseline_arm: sys_role_text
+  require_negative_control: true
+  min_paired_items: 40
+dag:
+  output: twopass_exec
+  nodes:
+    - id: explore_code
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: rlm_twopass_repl_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1024 }
+      extract: { kind: code_block }
+    - id: explore_exec
+      op: sandbox_exec
+      input: explore_code
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: raw }
+    - id: twopass_code
+      op: detox_relay
+      input: explore_exec
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: rlm_twopass_repl_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: code_block }
+    - id: twopass_exec
+      op: sandbox_exec
+      input: twopass_code
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: raw }
+declared_status: domain_split

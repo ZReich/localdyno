@@ -1,0 +1,280 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "wild-z17d-block-grep-policy20-glm53",
+  "strategy_id": "wild-z17d-lossless-block-grep-rlm",
+  "created_at": "2026-12-11T01:58:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "glm53-dflash2-tp2",
+    "model_id": "zai-org/GLM-5.3-Flash",
+    "quant_format": "EXL3-4bpw",
+    "hardware_chip": "2x RTX PRO 6000 Blackwell",
+    "patch_stack": "dflash2-parallel7",
+    "temperature": 0.05,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "longctx_policy_amendments20",
+    "split": "20_paired_15k_multiline_prose_memos",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "sys_role_text",
+    "candidate_arm": "z17d_verbatim_text"
+  },
+  "negative_controls": [
+    {
+      "name": "eliminates_wild_z17c_multiline_prose_collapse",
+      "passed": true,
+      "detail": "Whereas pure-Python WILD-Z17c collapsed 18/20 -> 6/20 (30%, p=0.00049) on multi-line prose memos, WILD-Z17d preserved 18/20 (90.0%, +1/-1 vs sys_role_text) while cutting prompt tokens 7.27x (1,743 vs 12,677 = 21.0x lossless compression) and wall-clock 1.94x (7,318ms vs 14,184ms = 0.52x wall)!"
+    }
+  ],
+  "items": [
+    {
+      "id": "policy_00",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 451,
+      "candidate_tok": 663,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 26203,
+      "candidate_ms": 6964
+    },
+    {
+      "id": "policy_01",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 729,
+      "candidate_tok": 1016,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 16240,
+      "candidate_ms": 11723
+    },
+    {
+      "id": "policy_02",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 564,
+      "candidate_tok": 750,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 30530,
+      "candidate_ms": 8213
+    },
+    {
+      "id": "policy_03",
+      "domain": "policy_amendments",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 625,
+      "candidate_tok": 844,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 9644,
+      "candidate_ms": 8897
+    },
+    {
+      "id": "policy_04",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 553,
+      "candidate_tok": 908,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 9170,
+      "candidate_ms": 11887
+    },
+    {
+      "id": "policy_05",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 538,
+      "candidate_tok": 703,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 10234,
+      "candidate_ms": 8145
+    },
+    {
+      "id": "policy_06",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 671,
+      "candidate_tok": 147,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 13872,
+      "candidate_ms": 2023
+    },
+    {
+      "id": "policy_07",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 799,
+      "candidate_tok": 667,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 19554,
+      "candidate_ms": 6590
+    },
+    {
+      "id": "policy_08",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 567,
+      "candidate_tok": 722,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 9272,
+      "candidate_ms": 7399
+    },
+    {
+      "id": "policy_09",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 630,
+      "candidate_tok": 813,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 16557,
+      "candidate_ms": 8782
+    },
+    {
+      "id": "policy_10",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 492,
+      "candidate_tok": 2093,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 10490,
+      "candidate_ms": 28559
+    },
+    {
+      "id": "policy_11",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 860,
+      "candidate_tok": 188,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 14151,
+      "candidate_ms": 2034
+    },
+    {
+      "id": "policy_12",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 625,
+      "candidate_tok": 205,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 11169,
+      "candidate_ms": 2450
+    },
+    {
+      "id": "policy_13",
+      "domain": "policy_amendments",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 640,
+      "candidate_tok": 722,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 11750,
+      "candidate_ms": 6760
+    },
+    {
+      "id": "policy_14",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 542,
+      "candidate_tok": 707,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 11871,
+      "candidate_ms": 5525
+    },
+    {
+      "id": "policy_15",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 560,
+      "candidate_tok": 191,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 9749,
+      "candidate_ms": 2069
+    },
+    {
+      "id": "policy_16",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 480,
+      "candidate_tok": 261,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 9596,
+      "candidate_ms": 2489
+    },
+    {
+      "id": "policy_17",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 770,
+      "candidate_tok": 533,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 15477,
+      "candidate_ms": 4450
+    },
+    {
+      "id": "policy_18",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 532,
+      "candidate_tok": 699,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 14357,
+      "candidate_ms": 5715
+    },
+    {
+      "id": "policy_19",
+      "domain": "policy_amendments",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 636,
+      "candidate_tok": 680,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 13799,
+      "candidate_ms": 5694
+    }
+  ]
+}

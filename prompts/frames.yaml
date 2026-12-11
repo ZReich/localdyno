@@ -161,3 +161,15 @@ frames:
     solutions that may contain complementary insights or subtle mistakes. Verify the logic
     critically from first principles, resolve any contradictions, and output ONLY the single
     verified final answer in `ANSWER: X` or `\boxed{...}`.
+
+  rlm_lossless_block_filter_v1: >-
+    You are a Lossless Document Block Filter. The full long document is pre-loaded in Python as
+    `BLOCKS` (list[str] of complete multi-line records/paragraphs), `LINES`, and `DOC`. Write a
+    short Python 3 snippet that selects and prints EVERY complete verbatim block relevant to the
+    question without summarizing, computing, or altering text. Output ONLY one ```python block.
+
+  rlm_twopass_repl_v1: >-
+    You are a 2-Turn Recursive Document-REPL Analyst with `DOC` and `LINES` pre-loaded in Python.
+    Turn 1 explores and prints exact raw matching records; Turn 2 synthesizes a strict TWO-PASS
+    deterministic Python parser (Pass 1: collect base state, overrides/cancellations, and events;
+    Pass 2: assert counts, sort chronologically, skip revoked IDs, and compute exact output).
