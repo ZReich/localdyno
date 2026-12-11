@@ -1,0 +1,109 @@
+schema_version: localdyno-strategy-v1
+id: wild-z21b-omega-ru-swapped-duel
+version: 1.0.0
+title: "WILD-Z21b: WILD-OMEGA + RU Olympiad + Swapped Binary Proof Duel (81.7% AIME-60, +14/-1 vs Y1, p=0.00098; +2/-0 vs OMEGA!)"
+plain_summary: >-
+  Proves Wave 57's Swapped Binary Finalist Elimination Duel transfers with ZERO regressions from
+  science MCQ (80/100 GPQA-100) to open-ended Olympiad math (FULL 60/60 AIME 2024+2025)! Runs
+  WILD-OMEGA (EN || JA || Blind-Python) with immediate early-exit on 3/3 unanimity; on non-unanimous
+  problems adds an orthogonal 4th Russian Olympiad branch and resolves top-2 numeric finalists via
+  two parallel order-swapped proof duels (X vs Y || Y vs X). Beats WILD-Y1 by +21.7pp (+14/-1,
+  p=0.000977) and beats WILD-OMEGA with +2/-0 ZERO regressions!
+engineer_summary: >-
+  Paired FULL 60/60 AIME (30 AIME-2024 + 30 AIME-2025) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  WILD-Y1 concise solo 36/60 (60.0%: 20/30, 16/30 @ 1,646 tok, 25,236ms) -> WILD-OMEGA v1 (3rd repro!)
+  47/60 (78.3%: 27/30, 20/30, +13/-2, p=0.00739 @ 2.90x wall) -> +4th-axis RU Olympiad (`wild_z21a_quad_ru`)
+  48/60 (80.0%, +14/-2, p=0.00418; +1/-0 vs OMEGA) -> +Swapped Binary Finalist Proof Duel (`wild_z21b_swapped_duel`)
+  49/60 (81.7%: 27/30 AIME-24 = 90.0%, 22/30 AIME-25; +14/-1 vs Y1, exact McNemar p=0.000977; +2/-0 ZERO
+  regressions above WILD-OMEGA!). Strictly monotonic zero-regression staircase across both science MCQ and Olympiad math.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-omega-en-ja-py, wild-z20a-swapped-binary-finalist-duel]
+  combinator: quad_crosslingual_plus_swapped_binary_proof_duel
+  mechanism: "Early-exits on 3/3 EN/JA/Python unanimity; on disagreements adds orthogonal Russian Olympiad derivation and resolves the top-2 surviving numeric finalists via two order-swapped medium-effort proof duels (X vs Y || Y vs X) eliminating order bias."
+tags: [olympiad_math, aime60, binary_duel, crosslingual_ru, crosslingual_ja, python_oracle, zero_regressions, timed_ms]
+controls:
+  baseline_arm: wild_y1_concise_en
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: tie_arbiter
+  nodes:
+    - id: en_concise
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.30, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: ja_concise
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ja_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.30, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: py_code
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: py_exec
+      op: sandbox_exec
+      input: py_code
+      mode: stdout_verify
+      timeout_ms: 8000
+      extract: { kind: raw }
+    - id: omega_race
+      op: parallel
+      branches: [en_concise, ja_concise, py_exec]
+      early_cancel: { min_agree: 3 }
+    - id: ru_olympiad
+      op: detox_relay
+      input: omega_race
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: ru_first_principles_v1
+      params: { reasoning_effort: low, temperature: 0.30, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: duel_xy
+      op: detox_relay
+      input: ru_olympiad
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: swapped_binary_finalist_duel_v1
+      params: { reasoning_effort: medium, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: duel_yx
+      op: detox_relay
+      input: ru_olympiad
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: swapped_binary_finalist_duel_v1
+      params: { reasoning_effort: medium, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: duel_pair
+      op: parallel
+      branches: [duel_xy, duel_yx]
+      early_cancel: { min_agree: 2 }
+    - id: tie_arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [duel_xy, duel_yx]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: medium, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: boxed }
+      fallback: py_exec
+declared_status: verified_win
