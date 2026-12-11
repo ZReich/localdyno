@@ -1,0 +1,68 @@
+schema_version: localdyno-strategy-v1
+id: wild-z34c-open-sat-single-compiler-kill
+version: 1.0.0
+title: "WILD-Z34c: Single-Compiler Self-Audit on Open-Satisfiability CSPs (UNSAT/AMBIGUOUS Possible) (Honest Kill: -35.0pp, p=0.000049!)"
+plain_summary: >-
+  CRITICAL BOUNDARY LAW (exact Domain-Split counterpart to Zombie Synergy #5 WILD-Z34b!): While
+  WILD-Z34b hit 50/50 (100.0%, +12/-0, p=0.00049) when unique solvability (`len(sols) == 1`) is
+  known a priori, removing that invariant on 60 Open-Satisfiability 5x3 Einstein grids (30 UNIQUE
+  + 15 UNSAT + 15 AMBIGUOUS) caused single-compiler self-audit to collapse from 53/60 (88.3%) CoT
+  -> 32/60 (53.3%, +3/-24, exact McNemar p=0.0000492!) at 2.35x wall-clock! Without a known
+  cardinality invariant, a single compiler cannot tell its own clue-translation bug (count=0 or >1)
+  apart from a genuinely UNSAT or AMBIGUOUS problem — motivating NASA N-Version dual compilers!
+engineer_summary: >-
+  Paired 60-item Open-Satisfiability Formal CSP benchmark (30 UNIQUE + 15 UNSAT + 15 AMBIGUOUS 5x3
+  Einstein grids) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_cot_text 53/60 (88.3%
+  | UNIQ: 24/30, UNSAT: 15/15, AMBIG: 14/15 @ 1,652 tok, 33,659ms) -> wild_z34a_1shot_csp_py 4/60
+  (6.7% | 0/30, 2/15, 2/15, +0/-49) -> wild_z34c_verified_gate (single-compiler clause self-audit,
+  zero CoT fallback) 32/60 (53.3% | UNIQ: 9/30, UNSAT: 11/15, AMBIG: 12/15; +3/-24, exact McNemar
+  p=0.0000492 @ 3,840 tok = 2.32x, 79,156ms = 2.35x wall!). Establishes the exact Cardinality
+  Oracle Law: single-compiler cardinality gating requires a known uniqueness invariant.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z34b-csp-cardinality-gate]
+  combinator: single_compiler_clause_self_audit_open_sat
+  mechanism: "Tests whether single-compiler self-audit generalizes when UNSAT (0) and AMBIGUOUS (>1) are valid outcomes; falsified (-35.0pp, p=0.0000492) because translation bugs mimic valid UNSAT/AMBIGUOUS counts."
+tags: [csp, open_satisfiability, formal_verification, honest_kill, negative_control, boundary_law, timed_ms]
+controls:
+  baseline_arm: baseline_cot_text
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: clause_audit_exec
+  nodes:
+    - id: csp_compile
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.05, max_tokens: 2560 }
+      extract: { kind: code_block }
+    - id: py_exec_1
+      op: sandbox_exec
+      input: csp_compile
+      mode: stdout_verify
+      timeout_ms: 10000
+      extract: { kind: json_block }
+    - id: clause_audit
+      op: detox_relay
+      input: py_exec_1
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.05, max_tokens: 2560 }
+      extract: { kind: code_block }
+    - id: clause_audit_exec
+      op: sandbox_exec
+      input: clause_audit
+      mode: stdout_verify
+      timeout_ms: 10000
+      extract: { kind: json_block }
+declared_status: kill
