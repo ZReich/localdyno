@@ -1,0 +1,58 @@
+schema_version: localdyno-strategy-v1
+id: wild-z32a-upfront-probe-patch-kill
+version: 1.0.0
+title: "WILD-Z32a: Unsolicited Upfront Runtime-Probe Dump Before Direct Patch (Honest Kill: -50.0pp, +1/-19, p=0.000040!!)"
+plain_summary: >-
+  Devastating Honest Kill for agentic multi-file software engineering (36 paired multi-file repos
+  across 6 bug architectures with hidden regression tests): running an unsolicited Phase-1
+  diagnostic probe and dumping 1,800 chars of probe FAIL/traceback logs into the patching prompt
+  BEFORE attempting a direct surgical fix bloated output tokens 6.5x (554 -> 3,620 tok), slowed
+  wall-clock 7.0x (6.9s -> 48.8s), triggered thinking-budget truncation, and collapsed hidden-test
+  pass rate from 34/36 (94.4%) -> 16/36 (44.4%, +1/-19, exact McNemar p=0.0000401!!). Always try
+  a clean direct surgical patch first and escalate to trace-diff diagnostics ONLY on test failure.
+engineer_summary: >-
+  Paired 36-repo Multi-File SWE Debugging benchmark on GLM-5.3-Flash EXL3-4bpw (6 architectures x
+  6 variants: TTL+LRU cache, transactional savepoint ledger, priority DAG scheduler, 3-valued
+  mini-SQL, multi-tenant rate limiter, hierarchical config resolver; real paired wall_ms):
+  baseline_oneshot_patch 34/36 (94.4% | pub: 36/36 @ 554 tok, 6,947ms) -> wild_z32a_runtime_probe_fix
+  16/36 (44.4% | pub: 21/36, +1/-19, exact McNemar p=0.0000401 @ 3,620 tok = 6.54x, 48,824ms =
+  7.03x wall). Family breakdown: cache 6/6, dag 4/6, sql 3/6, ledger 3/6, config 0/6, ratelimit 0/6
+  (max_tokens=4096 spiral induced by upfront probe log dump). Confirms diagnostic escalation must be
+  strictly failure-gated (like WILD-Z18a), never unconditionally prepended.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [hard_coding, repo_debugging, agentic_swe, honest_kill, context_poisoning, timed_ms]
+controls:
+  baseline_arm: baseline_oneshot_patch
+  require_negative_control: true
+  min_paired_items: 36
+dag:
+  output: probe_conditioned_patch
+  nodes:
+    - id: upfront_probe
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.10, max_tokens: 2048 }
+      extract: { kind: code_block }
+    - id: probe_exec
+      op: sandbox_exec
+      input: upfront_probe
+      mode: stdout_verify
+      timeout_ms: 4000
+      extract: { kind: raw }
+    - id: probe_conditioned_patch
+      op: detox_relay
+      input: probe_exec
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: code_block }
+declared_status: kill
