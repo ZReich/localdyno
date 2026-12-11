@@ -22,7 +22,8 @@ Start via stdio JSON-RPC 2.0:
 localdyno mcp --registry .
 ```
 
-Tools (13):
+Tools (14):
+- `localdyno_import_repo(path?, repo?, endpoint?, submitter_github?)` — explore an existing research folder or GitHub repo, cross-check against Champions, and triage into Universal Strategies, Honest Kills, and upstream Engine/GPU Speed Climbs (prompted automatically on first MCP connect)
 - `localdyno_list_slots(layer?, domain?)`
 - `localdyno_rig_and_stack(upstream, model?, secondary?, secondary_model?, rigs?, profile?)` — `rigs` is an array of extra `[LABEL=]URL` rigs for 3+ machine clusters
 - `localdyno_validate_submission(strategy_yaml?, receipt_json?)`
@@ -30,12 +31,16 @@ Tools (13):
 - `localdyno_zombie_sweep(endpoint, domain, include_proven?, pilot_n?, max_combos?, submitter_github?, out_dir?)`
 - `localdyno_stack_sweep(endpoint, domain, max_depth?, pilot_n?, max_tok_ratio?, submitter_github?, out_dir?)`
 - `localdyno_list_bounties(domain?, kind?)`
-- `localdyno_crunch_bounties(endpoint, domain?, max_jobs?, submitter_github?, out_dir?)`
+- `localdyno_crunch_bounties(endpoint, domain?, max_jobs?, hours?, until_empty?, resume?, submitter_github?, out_dir?)`
 - `localdyno_submit(strategy_path?, receipt_path?, open_pr?)`
 - `localdyno_sync_hub(hub_url?)`
 - `localdyno_scout_repos(repo?, path?, watchlist?, max_repos?, write?, draft_lead_id?, out_dir?)`
 - `localdyno_next_mission(profile?, model?, domain?, limit?)`
 - `localdyno_research_frontier(profile?, domain?, model?)`
+
+Prompts (2):
+- `onboard_researcher` — first-connect prompt asking if the user has a past research repo to explore via `localdyno_import_repo`
+- `import_research_repo(target?, endpoint?, submitter_github?)` — end-to-end 3-bucket repo import & paired A/B workflow
 
 Resources:
 - `localdyno://llms.txt`

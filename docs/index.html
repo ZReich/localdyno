@@ -1780,9 +1780,9 @@
     <div class="card agent-hero" id="agent-connect-card">
       <div class="agent-top">
         <div>
-          <div class="agent-badge">AGENT-NATIVE · 13 MCP TOOLS + --JSON CLI + SKILL.MD</div>
+          <div class="agent-badge">AGENT-NATIVE · 14 MCP TOOLS + 2 PROMPTS + --JSON CLI + SKILL.MD</div>
           <p style="margin:0;color:var(--text-dim);font-size:12.8px;max-width:760px;">
-            Let your coding agent handle setup, testing, and PRs for you. LocalDyno ships a single-binary MCP server (<code>localdyno mcp</code>),
+            Let your coding agent handle setup, repo import, testing, and PRs for you. LocalDyno ships a single-binary MCP server (<code>localdyno mcp</code> — which automatically offers to explore your existing research repo on first connect),
             structured <code>--json</code> CLI output, drop-in <code>SKILL.md</code> / <code>AGENTS.md</code> / <code>CLAUDE.md</code> instructions,
             and live <code>llms.txt</code> + JSON Schemas so any agent can inspect your rig, run paired benchmarks, and submit verified results autonomously.
           </p>
@@ -1795,7 +1795,7 @@
 
       <div class="agent-tabs" role="tablist" aria-label="Agent integration modes">
         <button class="agent-tab active" id="atab-prompt" type="button" onclick="switchAgentTab('prompt')">1-Click Agent Prompt</button>
-        <button class="agent-tab" id="atab-mcp" type="button" onclick="switchAgentTab('mcp')">MCP Server (13 Tools)</button>
+        <button class="agent-tab" id="atab-mcp" type="button" onclick="switchAgentTab('mcp')">MCP Server (14 Tools)</button>
         <button class="agent-tab" id="atab-skill" type="button" onclick="switchAgentTab('skill')">SKILL.md · --json CLI · Schemas</button>
       </div>
 
@@ -1805,10 +1805,10 @@
           <button class="btn sm ignite" type="button" onclick="copyFrom('agent-starter-prompt','Copied AI agent starter prompt')">Copy Prompt</button>
         </div>
         <pre class="cmd" id="agent-starter-prompt">Connect to the LocalDyno MCP server (`localdyno mcp --registry .`) or read `skills/localdyno/SKILL.md` and `docs/llms.txt`.
-1) Inspect my local GPUs, model, and full 5-layer cross-checked stack via `localdyno_rig_and_stack` (or `localdyno --json tune --upstream http://127.0.0.1:8890/v1`).
-2) Check the next high-value experiment via `localdyno_next_mission` or `localdyno_research_frontier`, then run `localdyno_crunch_bounties` (or `localdyno_stack_sweep` to stack 2..8 verified strategies head-to-head against the incumbent Champion, or `localdyno_zombie_sweep` for Kill+Kill hunts).
-3) Audit the 6-Gate PR Readiness Checklist via `localdyno_validate_submission` (exact McNemar p, paired CI, Speed-vs-Quality Guard, zero host PII).
-4) Batch-submit validated Wins, Reproductions, and Honest Kills in ONE clean gated PR via `localdyno_submit` (or `localdyno submit --dir local_runs/crunch --open-pr`).</pre>
+1) First ask me if I have an existing local AI research folder or GitHub repo with past experiments to explore via `localdyno_import_repo` (sorting Universal Strategies, Honest Kills, and upstream Engine Speed Climbs).
+2) Inspect my local GPUs, model(s), and full 5-layer cross-checked stack via `localdyno_rig_and_stack` (or `localdyno --json tune --upstream http://127.0.0.1:8890/v1`).
+3) Check the next high-value experiment via `localdyno_next_mission` or `localdyno_research_frontier`, then run `localdyno_crunch_bounties` (or `localdyno_stack_sweep` to stack 2..8 verified strategies head-to-head against the incumbent Champion, or `localdyno_zombie_sweep` for Kill+Kill hunts).
+4) Audit the 6-Gate PR Readiness Checklist via `localdyno_validate_submission` (exact McNemar p, paired CI, Speed-vs-Quality Guard, zero host PII) and submit via `localdyno_submit`.</pre>
       </div>
 
       <div class="agent-pane" id="apane-mcp">
@@ -1835,8 +1835,9 @@
 }</pre>
           </div>
         </div>
-        <div class="section-lbl" style="margin-top:11px;">13 Built-In Pure-Rust MCP Tools &amp; 4 Resources</div>
+        <div class="section-lbl" style="margin-top:11px;">14 Built-In Pure-Rust MCP Tools, 2 Prompts &amp; 4 Resources</div>
         <div class="tool-pills">
+          <span class="tool-pill"><strong>localdyno_import_repo</strong> · audit &amp; import past lab repo</span>
           <span class="tool-pill"><strong>localdyno_rig_and_stack</strong> · GPU + 5-layer audit</span>
           <span class="tool-pill"><strong>localdyno_list_slots</strong> · Champion slots</span>
           <span class="tool-pill"><strong>localdyno_list_bounties</strong> · untested work queue</span>
@@ -1876,6 +1877,51 @@ localdyno --json submit --dir local_runs/crunch --open-pr</pre>
           <span class="tool-pill">Repo: <strong>AGENTS.md</strong> · <strong>CLAUDE.md</strong></span>
         </div>
       </div>
+    </div>
+
+    <div class="sec-head">
+      <h2>Import Your Existing Research Repo</h2>
+      <span class="hint">Bring past experiments from your own GitHub repo or local folder · your AI agent translates portable wins and filters out engine-only speed climbs</span>
+    </div>
+    <div class="card" id="import-repo-card" style="margin-bottom:16px;">
+      <p style="margin:0 0 12px;color:var(--text-dim);font-size:12.8px;max-width:860px;">
+        Already ran prompt tests, eval scripts, or GPU speed climbs in your own repo? When you connect <code>localdyno mcp</code>, your coding agent automatically asks if you want it to explore your past research via <code>localdyno_import_repo</code> — or generate a 1-click import prompt below. Everything is sorted into <strong>3 clean buckets</strong>:
+      </p>
+      <div class="three-col" style="margin-bottom:13px;">
+        <div class="card" style="background:var(--sunk);padding:12px;">
+          <div style="margin-bottom:6px;"><span class="tag champion">1 · UNIVERSAL STRATEGIES</span></div>
+          <div style="font-size:12.2px;color:var(--text-dim);line-height:1.45;">
+            Prompting, verification, slicing, routing, or sampling tricks that work across any model/engine. Your agent skips duplicates, translates novel ideas to 25-line <code>strategy.yaml</code>, runs a quick smoke test + paired A/B vs our Champion, and opens one clean PR.
+          </div>
+        </div>
+        <div class="card" style="background:var(--sunk);padding:12px;">
+          <div style="margin-bottom:6px;"><span class="tag kill">2 · HONEST KILLS</span></div>
+          <div style="font-size:12.2px;color:var(--text-dim);line-height:1.45;">
+            Ideas that failed on your rig still have huge value. Archiving paired Honest Kill receipts saves the community GPU hours and feeds the <strong>Zombie-Synergy Lab</strong> (where two solo kills can combine into a win).
+          </div>
+        </div>
+        <div class="card" style="background:var(--sunk);padding:12px;">
+          <div style="margin-bottom:6px;"><span class="tag split">3 · ENGINE / GPU SPEED CLIMBS</span></div>
+          <div style="font-size:12.2px;color:var(--text-dim);line-height:1.45;">
+            CUDA/Zig kernels, GPU arch tuning (<code>sm_120</code>/<code>sm_121</code>), and model-specific quantizers belong upstream in <strong>TensorFold / vLLM / llama.cpp / ExLlamaV3</strong> — not inside LocalDyno's proxy. Keep your fast speed-climbed engine underneath and stack LocalDyno on top.
+          </div>
+        </div>
+      </div>
+      <div class="don-opts" style="margin-bottom:11px;">
+        <div class="filter-group" style="flex:1;min-width:260px;">
+          <label for="imp-target">Your GitHub repo or local folder</label>
+          <input id="imp-target" placeholder="e.g. yourhandle/my-ai-lab or ./my-ai-lab" autocomplete="off" spellcheck="false" oninput="renderImportPrompt()" />
+        </div>
+        <div class="filter-group don-gh">
+          <label for="imp-gh">GitHub handle to credit</label>
+          <input id="imp-gh" value="yourhandle" autocomplete="off" spellcheck="false" oninput="setGhHandle(this.value, this)" />
+        </div>
+      </div>
+      <div class="cmd-row">
+        <span class="section-lbl">Paste into Claude Code, OMP, Pi, Antigravity, Codex, or OpenCode</span>
+        <button class="btn ignite" type="button" onclick="copyFrom('import-repo-prompt','Copied AI Repo Import prompt')">Copy Import Prompt</button>
+      </div>
+      <pre class="cmd" id="import-repo-prompt"></pre>
     </div>
 
     <div class="sec-head">
@@ -2259,12 +2305,13 @@ function setGhHandle(v, src) {
   const clean = String(v || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 39);
   GH_HANDLE = clean || 'yourhandle';
   localStorage.setItem('localdyno_gh', GH_HANDLE);
-  ['don-gh', 'z-gh'].forEach(id => {
+  ['don-gh', 'z-gh', 'imp-gh'].forEach(id => {
     const e = byId(id);
     if (e && (e !== src || e.value !== clean)) e.value = (e === src) ? clean : GH_HANDLE;
   });
   renderDonate();
   updateZombieCmd();
+  renderImportPrompt();
 }
 
 /* ═══════════════════ transport ═══════════════════ */
@@ -3347,8 +3394,31 @@ function renderRig() {
   renderPairings();
   renderLaunch();
   renderDonate();
+  renderImportPrompt();
   renderCtx();
   placeFeed();
+}
+
+function renderImportPrompt() {
+  const pre = byId('import-repo-prompt');
+  if (!pre) return;
+  const raw = (byId('imp-target') && byId('imp-target').value || '').trim();
+  const target = raw || '<your-github-repo-or-local-folder>';
+  const isGithub = /^https?:\/\/github\.com\//i.test(target) || (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(target) && !target.startsWith('./') && !target.startsWith('../'));
+  const argHint = isGithub ? ('repo: "' + target + '"') : ('path: "' + target + '"');
+  const ep = upstreamUrl();
+  const gh = GH_HANDLE || 'yourhandle';
+  pre.textContent = [
+    'Explore my existing local AI research at `' + target + '` and cross-check it against LocalDyno:',
+    '',
+    '1) Call MCP tool `localdyno_import_repo` with { ' + argHint + ', endpoint: "' + ep + '", submitter_github: "' + gh + '" } (or run `localdyno --json scout ' + (isGithub ? '--repo ' : '--path ') + target + '`).',
+    '2) Sort everything (including any custom Python/notebook evals listed in `unparsed_research_files`) into 3 buckets:',
+    '   - Bucket 1 (Universal Proxy/Sampling Strategies): Skip exact duplicates of existing LocalDyno Champions; translate each novel cross-model idea into a declarative 25-line `strategy.yaml` DAG.',
+    '   - Bucket 2 (Honest Kills / Dead Ends): Preserve failed ideas as paired Honest Kill receipts so nobody repeats them and so `localdyno_zombie_sweep` can test recombining them.',
+    '   - Bucket 3 (Engine Kernels / GPU Speed Climbs): Do NOT import CUDA/Zig kernels or GPU-specific speed climbs into LocalDyno\'s proxy — summarize them for upstream PRs (TensorFold / vLLM / llama.cpp) and stack LocalDyno on top.',
+    '3) For each novel Bucket 1 strategy, run a quick smoke screen first, then a paired A-vs-B test against baseline and the incumbent Champion on `' + ep + '`.',
+    '4) Validate every candidate via `localdyno_validate_submission` (exact McNemar p, Wilson 95% CI, privacy scrub) and submit cleanly via `localdyno_submit`.'
+  ].join('\n');
 }
 
 async function refreshRig() {
@@ -6726,8 +6796,9 @@ function renderFrontier() {
 /* ═══════════════════ boot ═══════════════════ */
 async function boot() {
   setMode(MODE);
-  ['don-gh', 'z-gh'].forEach(id => { const e = byId(id); if (e) e.value = GH_HANDLE; });
+  ['don-gh', 'z-gh', 'imp-gh'].forEach(id => { const e = byId(id); if (e) e.value = GH_HANDLE; });
   renderDonate();
+  renderImportPrompt();
   window.addEventListener('hashchange', applyHash);
   try {
     const r = await fetch('data/hub.json', { cache: 'no-store' });

@@ -76,18 +76,30 @@ pub async fn handle_mcp_request(root: &Path, method: &str, params: &Value) -> Re
             "protocolVersion": "2024-11-05",
             "capabilities": {
                 "tools": {},
-                "resources": {}
+                "resources": {},
+                "prompts": {}
             },
             "serverInfo": {
                 "name": "localdyno",
                 "version": env!("CARGO_PKG_VERSION")
             },
-            "instructions": "LocalDyno MCP server for community-verified local AI strategies, O(1) Champion slots, 5-layer cross-check audits, paired A-vs-B reproductions, Zombie-Synergy sweeps, and PR submissions. Always prefer structured tool calls over scraping HTML."
+            "instructions": "LocalDyno MCP server for community-verified local AI strategies, O(1) Champion slots, 5-layer cross-check audits, paired A-vs-B reproductions, Zombie-Synergy sweeps, and PR submissions. Always prefer structured tool calls over scraping HTML.\n\nFIRST-CONNECT ONBOARDING: When a user connects to LocalDyno for the first time in a session, proactively ask: \"Do you have a local AI research folder or GitHub repo with past experiments, prompt tricks, or speed climbs you'd like me to explore and cross-check against LocalDyno's verified Champions?\"\n- If YES: call `localdyno_import_repo` with their local `path` or GitHub `repo` (plus optional `endpoint` and `submitter_github`), then follow its 3-bucket triage: (1) Universal inference/sampling ideas -> translate to declarative `strategy.yaml`, quick-screen, run paired A-vs-B vs the incumbent Champion, and submit via `localdyno_submit`; (2) Honest Kills / dead ends -> archive paired receipts so nobody repeats failed runs and to feed `localdyno_zombie_sweep`; (3) Engine kernels / GPU speed climbs -> skip importing into LocalDyno's proxy and recommend submitting them upstream to TensorFold / vLLM / llama.cpp while stacking LocalDyno on top.\n- If NO: offer to inspect their local rig(s) via `localdyno_rig_and_stack` or grab the highest-value next test via `localdyno_next_mission`."
         })),
 
         "ping" => Ok(json!({})),
 
         "tools/list" => Ok(json!({ "tools": tool_definitions() })),
+
+        "prompts/list" => Ok(json!({ "prompts": prompt_definitions() })),
+
+        "prompts/get" => {
+            let name = params.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            let args = params
+                .get("arguments")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
+            render_mcp_prompt(name, &args)
+        }
 
         "resources/list" => Ok(json!({
             "resources": [
@@ -356,8 +368,102 @@ fn tool_definitions() -> Value {
                     "model": { "type": "string", "description": "Optional connected model hint" }
                 }
             }
+        },
+        {
+            "name": "localdyno_import_repo",
+            "description": "Explore a researcher's existing local AI lab folder (`path`) or GitHub repository (`repo`), cross-check every finding against LocalDyno's verified Champions, and sort everything into 3 clear buckets: (1) Universal Proxy/Sampling Ideas to translate into strategy.yaml & A/B test, (2) Honest Kills to archive & feed Zombie-Synergy hunts, and (3) Engine Kernels / GPU Speed Climbs to keep upstream (TensorFold/vLLM/llama.cpp) rather than inside LocalDyno's proxy. Read-only; never leaks host paths.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Local folder path to a researcher's AI lab / experiments repo" },
+                    "repo": { "type": "string", "description": "GitHub owner/repo slug or https://github.com/owner/repo URL" },
+                    "endpoint": { "type": "string", "description": "Optional local OpenAI-compatible URL (e.g. http://127.0.0.1:8890/v1) for ready-to-run paired test commands" },
+                    "submitter_github": { "type": "string", "description": "Optional GitHub handle to credit on imported receipts/PRs" }
+                }
+            }
         }
     ])
+}
+
+fn prompt_definitions() -> Value {
+    json!([
+        {
+            "name": "onboard_researcher",
+            "description": "First-connect onboarding: ask whether the user has an existing local AI research folder or GitHub repo to import, or wants to tune and test their local rig(s).",
+            "arguments": []
+        },
+        {
+            "name": "import_research_repo",
+            "description": "Explore a researcher's local folder or GitHub repo, sort past work into Universal Strategies vs. Honest Kills vs. Engine Speed Climbs, translate portable wins to strategy.yaml, run paired A-vs-B tests against LocalDyno's Champions, and submit a clean PR.",
+            "arguments": [
+                {
+                    "name": "target",
+                    "description": "GitHub owner/repo URL or local directory path to explore",
+                    "required": false
+                },
+                {
+                    "name": "endpoint",
+                    "description": "Optional local OpenAI-compatible model endpoint (e.g. http://127.0.0.1:8890/v1)",
+                    "required": false
+                },
+                {
+                    "name": "submitter_github",
+                    "description": "Optional GitHub handle to credit on PRs",
+                    "required": false
+                }
+            ]
+        }
+    ])
+}
+
+fn render_mcp_prompt(name: &str, args: &Value) -> Result<Value> {
+    match name {
+        "onboard_researcher" => Ok(json!({
+            "description": "First-connect LocalDyno researcher onboarding",
+            "messages": [{
+                "role": "user",
+                "content": {
+                    "type": "text",
+                    "text": "I just connected to LocalDyno. First ask me if I have an existing local AI research folder or GitHub repo with past experiments, prompt strategies, or speed climbs that you should explore and cross-check against LocalDyno's verified Champions using `localdyno_import_repo`. If I do, walk through the 3-bucket triage (Universal Strategies -> translate & paired A/B test; Honest Kills -> archive & Zombie Lab; Engine/GPU Speed Climbs -> keep upstream for TensorFold/vLLM/llama.cpp). If I don't, offer to inspect my local rig(s) with `localdyno_rig_and_stack` or pick a high-value test with `localdyno_next_mission`."
+                }
+            }]
+        })),
+        "import_research_repo" => {
+            let target = args
+                .get("target")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("<ASK_USER_FOR_GITHUB_REPO_OR_LOCAL_PATH>");
+            let endpoint = args
+                .get("endpoint")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("http://127.0.0.1:8890/v1");
+            let gh = args
+                .get("submitter_github")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or("<your-github-handle>");
+            let text = format!(
+                "Explore my past local AI research at `{target}` and cross-check it against LocalDyno:\n\
+1) Call `localdyno_import_repo` (pass `repo` for a GitHub URL/slug or `path` for a local folder, plus `endpoint: \"{endpoint}\"` and `submitter_github: \"{gh}\"`).\n\
+2) Inspect the 3 buckets returned AND read any key scripts listed in `unparsed_research_files` so nothing custom gets missed:\n\
+   - Bucket 1 (Universal Proxy/Sampling Strategies): Skip exact duplicates of existing Champions; translate each novel cross-model idea into a declarative 25-line `strategy.yaml` DAG (see `localdyno://schemas/strategy-v1.json`).\n\
+   - Bucket 2 (Honest Kills / Dead Ends): Preserve failed ideas as paired Honest Kill receipts — they save community GPU hours and feed `localdyno_zombie_sweep`.\n\
+   - Bucket 3 (Engine Kernels / GPU Speed Climbs): Do NOT import CUDA/Zig kernels or GPU-specific speed-climb patches into LocalDyno's proxy. Summarize them clearly as upstream candidates for TensorFold / vLLM / llama.cpp (which multiply with LocalDyno stacked on top).\n\
+3) For each novel Bucket 1 idea, run a fast smoke screen first, then a paired A-vs-B test against baseline and the incumbent Champion on `{endpoint}`.\n\
+4) Audit every candidate with `localdyno_validate_submission` (exact McNemar p, Wilson 95% CI, privacy scrub, Champion cross-check) and submit validated wins/kills via `localdyno_submit`."
+            );
+            Ok(json!({
+                "description": "Import and cross-check a researcher's existing repo against LocalDyno",
+                "messages": [{
+                    "role": "user",
+                    "content": { "type": "text", "text": text }
+                }]
+            }))
+        }
+        _ => Err(anyhow::anyhow!("unknown MCP prompt '{name}'")),
+    }
 }
 
 async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
@@ -770,8 +876,256 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             }))
         }
 
+        "localdyno_import_repo" => {
+            let (loaded, report) = validate_and_load(root)?;
+            if !report.is_ok() {
+                return Err(anyhow::anyhow!(
+                    "registry validation failed ({} error(s)): {}",
+                    report.errors.len(),
+                    report.errors.first().cloned().unwrap_or_default()
+                ));
+            }
+            let repo_arg = args
+                .get("repo")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            let path_arg = args
+                .get("path")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
+            if repo_arg.is_none() && path_arg.is_none() {
+                return Err(anyhow::anyhow!(
+                    "provide either `path` (local folder) or `repo` (GitHub owner/repo or URL) to explore"
+                ));
+            }
+            let endpoint = args
+                .get("endpoint")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("http://127.0.0.1:8890/v1");
+            let submitter_github = args
+                .get("submitter_github")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("yourhandle");
+
+            let repos: Vec<String> = repo_arg.map(|r| vec![r.to_string()]).unwrap_or_default();
+            let paths: Vec<PathBuf> = path_arg.map(|p| vec![PathBuf::from(p)]).unwrap_or_default();
+
+            let scout_rep =
+                crate::scout::run_scout(&loaded, &repos, &paths, false, 1, false).await?;
+
+            // Map each task domain to its current best proxy_dag Champion for instant matchup context
+            let mut domain_champs: HashMap<String, Value> = HashMap::new();
+            for s in &loaded.hub.strategies {
+                if !s.is_champion || !s.executable_in_proxy {
+                    continue;
+                }
+                let dom = s.slot.task_domain.to_string();
+                let acc = s.best_acc.unwrap_or(0.0);
+                let replace = domain_champs
+                    .get(&dom)
+                    .and_then(|v| v.get("best_acc").and_then(|a| a.as_f64()))
+                    .map(|prev| acc > prev)
+                    .unwrap_or(true);
+                if replace {
+                    domain_champs.insert(
+                        dom,
+                        json!({
+                            "strategy_id": s.id,
+                            "title": s.title,
+                            "best_acc": s.best_acc,
+                            "best_delta_pp": s.best_delta_pp,
+                            "best_tok_ratio": s.best_tok_ratio
+                        }),
+                    );
+                }
+            }
+
+            let mut bucket_1_portable_ideas = Vec::new();
+            let mut bucket_2_honest_kills = Vec::new();
+            let mut bucket_3_opt_in_leads = Vec::new();
+
+            for lead in &scout_rep.leads {
+                let dom = lead.inferred_domain.to_string();
+                let champ = domain_champs.get(&dom).cloned();
+                let entry = json!({
+                    "lead_id": lead.id,
+                    "title": lead.title,
+                    "claim_kind": lead.claim_kind,
+                    "registry_status": lead.registry_status,
+                    "inferred_layer": lead.inferred_layer.to_string(),
+                    "inferred_domain": dom,
+                    "portability": lead.portability,
+                    "source_file": lead.source_file,
+                    "metrics_snippet": lead.metrics_snippet,
+                    "incumbent_champion": champ,
+                    "suggested_matchup": lead.suggested_matchup,
+                    "next_action": if lead.registry_status == "already_verified" {
+                        "already_in_localdyno_consider_reproduction_on_your_model"
+                    } else if lead.claim_kind == "kill_claim" {
+                        "archive_paired_honest_kill_and_test_in_zombie_sweep"
+                    } else {
+                        "translate_to_strategy_yaml_smoke_test_then_ab_vs_champion"
+                    }
+                });
+                if lead.portability != "all_models_proxy" {
+                    bucket_3_opt_in_leads.push(entry);
+                } else if lead.claim_kind == "kill_claim" {
+                    bucket_2_honest_kills.push(entry);
+                } else {
+                    bucket_1_portable_ideas.push(entry);
+                }
+            }
+
+            let (speed_climb_files, unparsed_research_files, files_walked) = match path_arg {
+                Some(p) => classify_local_repo_files(Path::new(p)),
+                None => (Vec::new(), Vec::new(), 0),
+            };
+
+            Ok(json!({
+                "source": repo_arg.map(|r| format!("github:{r}")).unwrap_or_else(|| "local_folder".into()),
+                "files_walked": files_walked,
+                "scout_leads_extracted": scout_rep.leads.len(),
+                "summary": {
+                    "bucket_1_portable_ideas_count": bucket_1_portable_ideas.len(),
+                    "bucket_2_honest_kills_count": bucket_2_honest_kills.len(),
+                    "bucket_3_engine_speed_climb_files_count": speed_climb_files.len(),
+                    "bucket_3_opt_in_quant_or_hook_leads_count": bucket_3_opt_in_leads.len(),
+                    "unparsed_research_files_count": unparsed_research_files.len()
+                },
+                "bucket_1_portable_ideas": bucket_1_portable_ideas,
+                "bucket_2_honest_kills": bucket_2_honest_kills,
+                "bucket_3_engine_speed_climbs": {
+                    "guidance": "CUDA/Zig kernels, GPU-specific speed-climb patches, and model-specific quantizers do NOT belong inside LocalDyno's universal proxy. Submit engine speed climbs upstream to TensorFold / vLLM / llama.cpp / ExLlamaV3, then stack LocalDyno's proxy on top for multiplicative IQ + tok/s gains.",
+                    "detected_files": speed_climb_files,
+                    "opt_in_quant_or_hook_leads": bucket_3_opt_in_leads
+                },
+                "unparsed_research_files": unparsed_research_files,
+                "agent_workflow": [
+                    "1. Review bucket_1_portable_ideas AND read key scripts in unparsed_research_files to find cross-model prompting, verification, routing, slicing, or sampling wins not captured by Markdown logs.",
+                    "2. Skip exact duplicates of LocalDyno's existing Champions (check `localdyno_list_slots` or `localdyno://hub.json`).",
+                    "3. Translate each novel portable idea into a declarative 25-line `strategy.yaml` DAG (schema: `localdyno://schemas/strategy-v1.json`) and archive bucket_2_honest_kills as paired receipts to feed `localdyno_zombie_sweep`.",
+                    format!("4. Quick-screen first, then run paired A-vs-B evaluation against baseline & incumbent Champion on `{endpoint}` (credit `{submitter_github}`)."),
+                    "5. Audit every candidate via `localdyno_validate_submission` (exact McNemar p, Wilson 95% CI, privacy scrub) and submit cleanly via `localdyno_submit`."
+                ]
+            }))
+        }
+
         _ => Err(anyhow::anyhow!("unknown MCP tool '{name}'")),
     }
+}
+
+/// Read-only relative-path triage of a local research repo so the agent immediately sees
+/// (a) engine/GPU speed-climb files to keep upstream vs. (b) custom research scripts/logs
+/// worth reading to translate into declarative `strategy.yaml` DAGs.
+/// Never returns absolute host paths.
+fn classify_local_repo_files(root: &Path) -> (Vec<String>, Vec<String>, usize) {
+    let mut speed_climb = Vec::new();
+    let mut research_files = Vec::new();
+    let mut walked = 0usize;
+    let mut stack: Vec<(PathBuf, usize)> = vec![(root.to_path_buf(), 0)];
+    const MAX_FILES: usize = 400;
+    const MAX_DEPTH: usize = 4;
+
+    while let Some((dir, depth)) = stack.pop() {
+        if walked >= MAX_FILES || depth > MAX_DEPTH {
+            continue;
+        }
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut children: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|x| x.path())).collect();
+        children.sort();
+        for p in children {
+            if walked >= MAX_FILES {
+                break;
+            }
+            let name = p
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+            if p.is_dir() {
+                if matches!(
+                    name.as_str(),
+                    ".git"
+                        | "target"
+                        | "node_modules"
+                        | ".venv"
+                        | "venv"
+                        | "__pycache__"
+                        | "dist"
+                        | "build"
+                        | ".next"
+                        | ".pytest_cache"
+                ) || name.starts_with('.')
+                {
+                    continue;
+                }
+                stack.push((p, depth + 1));
+                continue;
+            }
+            walked += 1;
+            let rel = p
+                .strip_prefix(root)
+                .ok()
+                .map(|r| r.to_string_lossy().replace('\\', "/"))
+                .unwrap_or_else(|| name.clone());
+            let rel_low = rel.to_lowercase();
+            let ext = p
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+
+            let is_speed_climb = matches!(ext.as_str(), "cu" | "cuh" | "ptx" | "zig" | "patch" | "cpp" | "c")
+                || rel_low.contains("kernel")
+                || rel_low.contains("speed_climb")
+                || rel_low.contains("speed-climb")
+                || rel_low.contains("climb_bench")
+                || rel_low.contains("roofline")
+                || rel_low.contains("quantize")
+                || rel_low.contains("exl3")
+                || rel_low.contains("nvfp4")
+                || rel_low.contains("mxfp")
+                || rel_low.contains("triton");
+
+            let is_research_script = matches!(ext.as_str(), "py" | "ipynb" | "md" | "yaml" | "yml")
+                && (rel_low.contains("eval")
+                    || rel_low.contains("bench")
+                    || rel_low.contains("experiment")
+                    || rel_low.contains("wave")
+                    || rel_low.contains("strategy")
+                    || rel_low.contains("prompt")
+                    || rel_low.contains("aime")
+                    || rel_low.contains("gpqa")
+                    || rel_low.contains("lcb")
+                    || rel_low.contains("bfcl")
+                    || rel_low.contains("sycoph")
+                    || rel_low.contains("ablat")
+                    || rel_low.contains("result")
+                    || rel_low.contains("report")
+                    || rel_low.contains("notebook")
+                    || name == "readme.md");
+
+            if is_speed_climb {
+                if speed_climb.len() < 40 {
+                    speed_climb.push(rel);
+                }
+            } else if is_research_script && research_files.len() < 40 {
+                research_files.push(rel);
+            }
+        }
+    }
+
+    speed_climb.sort();
+    research_files.sort();
+    (speed_climb, research_files, walked)
 }
 
 #[cfg(test)]
@@ -783,8 +1137,94 @@ mod tests {
         let root = Path::new(".");
         let init = handle_mcp_request(root, "initialize", &json!({})).await.unwrap();
         assert_eq!(init["serverInfo"]["name"], "localdyno");
+        assert!(init["capabilities"]["prompts"].is_object());
+        let instr = init["instructions"].as_str().unwrap_or("");
+        assert!(
+            instr.contains("localdyno_import_repo"),
+            "initialize instructions must guide first-connect repo import onboarding"
+        );
         let list = handle_mcp_request(root, "tools/list", &json!({})).await.unwrap();
-        assert_eq!(list["tools"].as_array().unwrap().len(), 13);
+        assert_eq!(list["tools"].as_array().unwrap().len(), 14);
+
+        let prompts = handle_mcp_request(root, "prompts/list", &json!({})).await.unwrap();
+        let prompt_names: Vec<&str> = prompts["prompts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|p| p["name"].as_str())
+            .collect();
+        assert!(prompt_names.contains(&"onboard_researcher"));
+        assert!(prompt_names.contains(&"import_research_repo"));
+
+        let rendered = handle_mcp_request(
+            root,
+            "prompts/get",
+            &json!({ "name": "import_research_repo", "arguments": { "target": "alice/my-ai-lab" } }),
+        )
+        .await
+        .unwrap();
+        let msg = rendered["messages"][0]["content"]["text"].as_str().unwrap();
+        assert!(msg.contains("alice/my-ai-lab"));
+        assert!(msg.contains("localdyno_import_repo"));
+    }
+
+    #[tokio::test]
+    async fn import_repo_triages_portable_kills_and_speed_climbs() {
+        let tmp = std::env::temp_dir().join(format!(
+            "localdyno_import_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(tmp.join("kernels")).unwrap();
+        std::fs::create_dir_all(tmp.join("experiments")).unwrap();
+        std::fs::write(
+            tmp.join("README.md"),
+            "# My Lab\n\n| Experiment | Result |\n|---|---|\n\
+             | Fresh-KV Reverse-Check Prompt on AIME | +14.0pp (72.0% -> 86.0%) |\n\
+             | Repeated Same-Context Nagging on GPQA | -6.0pp HONEST KILL |\n",
+        )
+        .unwrap();
+        std::fs::write(tmp.join("kernels").join("nvfp4_experts.cu"), "// cuda kernel\n").unwrap();
+        std::fs::write(tmp.join("experiments").join("eval_aime_reverse.py"), "# py eval\n").unwrap();
+
+        let out = handle_mcp_request(
+            Path::new("."),
+            "tools/call",
+            &json!({
+                "name": "localdyno_import_repo",
+                "arguments": { "path": tmp.to_string_lossy(), "submitter_github": "alice" }
+            }),
+        )
+        .await
+        .unwrap();
+        let _ = std::fs::remove_dir_all(&tmp);
+
+        let text = out["content"][0]["text"].as_str().expect("tool result text");
+        let parsed: Value = serde_json::from_str(text).unwrap();
+        let speed_files: Vec<&str> = parsed["bucket_3_engine_speed_climbs"]["detected_files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        assert!(
+            speed_files.contains(&"kernels/nvfp4_experts.cu"),
+            "CUDA kernel should land in Bucket 3: {speed_files:?}"
+        );
+        let research_files: Vec<&str> = parsed["unparsed_research_files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        assert!(
+            research_files.contains(&"experiments/eval_aime_reverse.py"),
+            "custom eval script should be surfaced for agent translation: {research_files:?}"
+        );
+        assert!(
+            !text.contains(&tmp.to_string_lossy().to_string()),
+            "import report must never leak absolute host paths"
+        );
     }
 
     #[tokio::test]

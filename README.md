@@ -321,16 +321,21 @@ localdyno lab reproduce \
   --submitter-x @yourxhandle
 ```
 
-**2. Submit your own strategy, or your own kill.** Write the flow in `registry/strategies/<your-slug>.yaml`, run the paired battery, and open a PR. A clean kill earns the same credit as a win.
+**2. Import an existing research repo (and how Speed Climbs fit).** If you already have a folder or GitHub repo of past experiments, connect your AI coding agent (Claude Code, OMP, Pi, Antigravity, Codex, OpenCode) to `localdyno mcp --registry .` — on first connect it automatically offers to explore your repo via `localdyno_import_repo` and sort your past work into 3 buckets:
+- **Universal inference & sampling strategies** → deduplicated against our Champions, translated into declarative 25-line `strategy.yaml` flows, quick-screened, and paired A/B tested on your GPU.
+- **Honest Kills / dead ends** → archived with paired receipts so nobody repeats failed runs and to feed our Kill+Kill Zombie-Synergy lab.
+- **Engine kernels & GPU speed climbs** (CUDA/Zig patches, `sm_120`/`sm_121` tuning, model-specific quantizers) → kept out of the universal proxy and flagged for upstream engine PRs (TensorFold, vLLM, llama.cpp, ExLlamaV3). Speed climbs make your engine faster underneath; LocalDyno makes every model smarter on top.
 
-**3. Check the gates locally and open the PR.**
+**3. Submit your own strategy, or your own kill.** Write the flow in `registry/strategies/<your-slug>.yaml`, run the paired battery, and open a PR. A clean kill earns the same credit as a win.
+
+**4. Check the gates locally and open the PR.**
 
 ```bash
 localdyno submit --receipt local_runs/repro_*.json --check-only
 localdyno submit --receipt local_runs/repro_*.json --open-pr
 ```
 
-**4. Dispute a result.** If you cannot reproduce a number, open a dispute issue with your receipt. A failed reproduction is a contribution.
+**5. Dispute a result.** If you cannot reproduce a number, open a dispute issue with your receipt. A failed reproduction is a contribution.
 
 Details are in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/testing-and-promotion.md](docs/testing-and-promotion.md).
 
