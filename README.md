@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="#the-shim-is-the-big-deal">The shim</a> ·
+  <a href="#hand-it-to-your-agent">Hand it to your agent</a> ·
   <a href="#why-this-exists">Why</a> ·
   <a href="#how-to-read-these-numbers">How to read the numbers</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
@@ -50,6 +51,17 @@ Point your app at the shim instead of the engine. **Zero app rewrites, zero engi
 - **It pulls the synergies together automatically:** Winning strategies compose over your engine with no wiring. That includes **6 Zombie Synergies** (pairs of killed ideas that became verified wins once combined), while keeping the **44 Honest Kills** out of your prompt loop so you stop wasting tokens on traps.
 - **Your local model improves over time:** Good inference tricks usually die in X threads and private scripts. Whenever any researcher proves a better Champion with paired receipts that pass CI, running shims can hot-sync the upgrade with **no restart**.
 - **Instant side-by-side proof:** Try the zero-GPU demo in two minutes, or send `X-Dyno-Bypass: 1` on any live request to compare raw stock output directly against the shimmed answer.
+
+## Hand it to your agent
+
+You do not have to configure this or run benchmarks by hand. LocalDyno ships with [`docs/llms.txt`](docs/llms.txt), an agent skill ([`skills/localdyno/SKILL.md`](skills/localdyno/SKILL.md)), `localdyno agent-init`, and a **13-tool native MCP server** (`localdyno mcp --registry .`) with zero external dependencies.
+
+Hand this repo to your coding agent — **Google Neon** is a great fit for this, or any MCP/CLI agent you use — and let it drive:
+
+- **Explain & install:** Have your agent read `docs/llms.txt`, explain how the shim fits your rig, and wire `localdyno serve` in front of your local engine.
+- **Re-verify on your own models:** Point it at `localdyno lab reproduce` (or `localdyno missions`) to independently test the active Champions against whatever model you run.
+- **Hunt Zombie Synergies automatically:** Have it run `localdyno lab zombie-sweep` and `localdyno lab stack-sweep` across the 44 Honest Kills to find pairs that flip into verified wins on your hardware.
+- **Run original research:** Pull contrarian research prompts straight from `localdyno frontier --wild-prompt`, test new inference-time ideas head-to-head, validate all 6 CI gates, and open a PR with `localdyno submit --open-pr`.
 
 ## Why this exists
 
