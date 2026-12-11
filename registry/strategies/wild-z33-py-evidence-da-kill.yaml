@@ -1,0 +1,54 @@
+schema_version: localdyno-strategy-v1
+id: wild-z33-py-evidence-da-kill
+version: 1.0.0
+title: "WILD-Z33: Quantitative Python Evidence + Devil's Advocate Unanimous Audit over WILD-Z28a (Honest Kill: +0/-1 at +18% Wall!)"
+plain_summary: >-
+  Clean Honest Kill on 100 strictly unseen GPQA-Diamond items: layering (a) an auto-gating
+  Python/NumPy/SymPy calculation verifier on disagreements (fired on 12/100) AND (b) a Pre-Mortem
+  Devil's Advocate False-Unanimity audit on 3/3 unanimous items (0 flips out of 57!) on top of
+  WILD-Z28a (79/100, +15/-3 vs Y1, p=0.00754) yielded +0/-1 (78/100) while burning +18% extra
+  wall-clock (140.9s vs 119.6s). Confirms GPQA disagreements are conceptual formulation bugs rather
+  than arithmetic slips, and our 3/3 unanimous early-exit gate should NOT be second-guessed.
+engineer_summary: >-
+  Paired 100/100 strictly unseen GPQA-Diamond benchmark on GLM-5.3-Flash EXL3-4bpw (real paired
+  wall_ms): WILD-Y1 solo 67/100 (4th bit-exact 67/100 repro @ 1,167 tok, 14,299ms) -> WILD-Z28a
+  Adaptive High-Effort Swapped Duel (2nd 100-item confirmation!) 79/100 (+12.0pp, +15/-3, exact
+  McNemar p=0.00754 @ 14,124 tok, 119,623ms) -> WILD-Z33a + auto-gating Python evidence 78/100
+  (+0/-1 vs Z28a @ 121,152ms, fired on 12 items) -> WILD-Z33b + Devil's Advocate false-unanimity
+  audit 78/100 (+0/-1 vs Z28a, 0 flips across all 57 unanimous items @ 140,913ms = 1.18x Z28a wall).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z28a-adaptive-high-swapped-duel]
+  combinator: py_evidence_plus_devils_advocate_over_z28a
+  mechanism: "Tests whether injecting auto-gated Python calculation stdout into WILD-Z28a duels and running a Devil's Advocate audit on 3/3 unanimous items beats 79/100 on unseen GPQA-100; falsified (+0/-1 at +18% wall)."
+tags: [science_mcq, gpqa100, honest_kill, negative_control, python_verifier, devils_advocate, timed_ms]
+controls:
+  baseline_arm: wild_z28a_high_duel
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: da_audit
+  nodes:
+    - id: py_gate
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.05, max_tokens: 2048 }
+      extract: { kind: code_block }
+    - id: da_audit
+      op: detox_relay
+      input: py_gate
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: medium, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+declared_status: kill
