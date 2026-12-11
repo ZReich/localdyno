@@ -272,6 +272,33 @@ struct RawLead {
     layer_hint: Option<Layer>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MatchedExistingEntry {
+    pub title: String,
+    pub registry_status: String,
+    pub claim_kind: String,
+    pub source_file: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImportScoutOutput {
+    pub report: ScoutReport,
+    pub already_verified_count: usize,
+    pub in_silicon_ledger_count: usize,
+    pub engine_kernel_leads_filtered_count: usize,
+    pub sample_already_matched: Vec<MatchedExistingEntry>,
+    pub sample_engine_kernel_leads: Vec<String>,
+}
+
+struct FinalizedBatch {
+    leads: Vec<ScoutLead>,
+    already_verified_count: usize,
+    in_silicon_ledger_count: usize,
+    engine_kernel_filtered_count: usize,
+    matched_samples: Vec<MatchedExistingEntry>,
+    engine_kernel_samples: Vec<String>,
+}
+
 /// Runs automated scanning across requested targets (`--watchlist`, `--repo`, and/or `--path`).
 pub async fn run_scout(
     registry: &LoadedRegistry,
@@ -281,6 +308,39 @@ pub async fn run_scout(
     max_repos: usize,
     write_intake: bool,
 ) -> Result<ScoutReport> {
+    let out = run_scout_inner(
+        registry,
+        repo_overrides,
+        local_paths,
+        use_watchlist,
+        max_repos,
+        write_intake,
+        false,
+    )
+    .await?;
+    Ok(out.report)
+}
+
+/// Rich repo-import scan used by `localdyno_import_repo`: scans full JSON catalogs + `writeups/*.md`
+/// without truncating before dedup, and reports exact counts of already-imported experiments and
+/// filtered engine-kernel speed climbs alongside net-new leads.
+pub async fn run_scout_for_import(
+    registry: &LoadedRegistry,
+    repo_overrides: &[String],
+    local_paths: &[PathBuf],
+) -> Result<ImportScoutOutput> {
+    run_scout_inner(registry, repo_overrides, local_paths, false, 1, false, true).await
+}
+
+async fn run_scout_inner(
+    registry: &LoadedRegistry,
+    repo_overrides: &[String],
+    local_paths: &[PathBuf],
+    use_watchlist: bool,
+    max_repos: usize,
+    write_intake: bool,
+    import_mode: bool,
+) -> Result<ImportScoutOutput> {
     let scanned_at = Utc::now().to_rfc3339();
     let client = build_http_client()?;
 
@@ -343,13 +403,18 @@ pub async fn run_scout(
     let mut all_leads: Vec<ScoutLead> = Vec::new();
     let mut repo_summaries: Vec<RepoScanSummary> = Vec::new();
     let mut repos_succeeded = 0usize;
+    let mut total_already_verified = 0usize;
+    let mut total_in_silicon_ledger = 0usize;
+    let mut total_engine_kernel_filtered = 0usize;
+    let mut sample_already_matched: Vec<MatchedExistingEntry> = Vec::new();
+    let mut sample_engine_kernel_leads: Vec<String> = Vec::new();
 
     // 1. Scan remote GitHub repos
     for target in &targets {
-        match scan_github_repo(&client, target).await {
+        match scan_github_repo(&client, target, import_mode).await {
             Ok((license, sha, files_inspected, raw_leads)) => {
                 repos_succeeded += 1;
-                let converted = finalize_repo_leads(
+                let batch = finalize_repo_leads(
                     target,
                     &license,
                     sha.as_deref(),
@@ -360,6 +425,20 @@ pub async fn run_scout(
                     registry,
                     &scanned_at,
                 );
+                total_already_verified += batch.already_verified_count;
+                total_in_silicon_ledger += batch.in_silicon_ledger_count;
+                total_engine_kernel_filtered += batch.engine_kernel_filtered_count;
+                for m in batch.matched_samples {
+                    if sample_already_matched.len() < 20 {
+                        sample_already_matched.push(m);
+                    }
+                }
+                for k in batch.engine_kernel_samples {
+                    if sample_engine_kernel_leads.len() < 20 {
+                        sample_engine_kernel_leads.push(k);
+                    }
+                }
+                let converted = batch.leads;
                 let win_claims = converted.iter().filter(|l| l.claim_kind == "win_claim").count();
                 let kill_claims = converted.iter().filter(|l| l.claim_kind == "kill_claim").count();
                 let new_untested = converted.iter().filter(|l| l.registry_status == "untested").count();
@@ -406,10 +485,10 @@ pub async fn run_scout(
             notes: None,
             enabled: true,
         };
-        match scan_local_dir(dir, &watch) {
+        match scan_local_dir(dir, &watch, import_mode) {
             Ok((license, sha, files_inspected, raw_leads)) => {
                 repos_succeeded += 1;
-                let converted = finalize_repo_leads(
+                let batch = finalize_repo_leads(
                     &watch,
                     &license,
                     sha.as_deref(),
@@ -420,6 +499,20 @@ pub async fn run_scout(
                     registry,
                     &scanned_at,
                 );
+                total_already_verified += batch.already_verified_count;
+                total_in_silicon_ledger += batch.in_silicon_ledger_count;
+                total_engine_kernel_filtered += batch.engine_kernel_filtered_count;
+                for m in batch.matched_samples {
+                    if sample_already_matched.len() < 20 {
+                        sample_already_matched.push(m);
+                    }
+                }
+                for k in batch.engine_kernel_samples {
+                    if sample_engine_kernel_leads.len() < 20 {
+                        sample_engine_kernel_leads.push(k);
+                    }
+                }
+                let converted = batch.leads;
                 let win_claims = converted.iter().filter(|l| l.claim_kind == "win_claim").count();
                 let kill_claims = converted.iter().filter(|l| l.claim_kind == "kill_claim").count();
                 let new_untested = converted.iter().filter(|l| l.registry_status == "untested").count();
@@ -511,19 +604,34 @@ pub async fn run_scout(
         .filter(|l| l.registry_status == "already_verified")
         .count();
 
-    Ok(ScoutReport {
-        scanned_at,
-        repos_attempted: targets.len() + local_paths.len(),
-        repos_succeeded,
-        total_leads: leads.len(),
-        win_claims,
-        kill_claims,
-        new_untested,
-        in_silicon_ledger,
-        already_verified,
-        wrote_intake_path,
-        repo_summaries,
-        leads,
+    Ok(ImportScoutOutput {
+        report: ScoutReport {
+            scanned_at,
+            repos_attempted: targets.len() + local_paths.len(),
+            repos_succeeded,
+            total_leads: leads.len(),
+            win_claims,
+            kill_claims,
+            new_untested,
+            in_silicon_ledger: if import_mode {
+                total_in_silicon_ledger
+            } else {
+                in_silicon_ledger
+            },
+            already_verified: if import_mode {
+                total_already_verified
+            } else {
+                already_verified
+            },
+            wrote_intake_path,
+            repo_summaries,
+            leads,
+        },
+        already_verified_count: total_already_verified,
+        in_silicon_ledger_count: total_in_silicon_ledger,
+        engine_kernel_leads_filtered_count: total_engine_kernel_filtered,
+        sample_already_matched,
+        sample_engine_kernel_leads,
     })
 }
 
@@ -546,6 +654,7 @@ fn claim_rank(s: &str) -> u8 {
 async fn scan_github_repo(
     client: &reqwest::Client,
     target: &WatchRepo,
+    import_mode: bool,
 ) -> Result<(String, Option<String>, usize, Vec<RawLead>)> {
     let meta_url = format!("https://api.github.com/repos/{}", target.repo);
     let resp = client.get(&meta_url).send().await?;
@@ -610,7 +719,7 @@ async fn scan_github_repo(
                         .filter(|e| e.get("type").and_then(|v| v.as_str()) == Some("blob"))
                         .filter_map(|e| e.get("path").and_then(|v| v.as_str()).map(String::from))
                         .collect();
-                    candidate_paths = select_interesting_files(&all_paths, &target.log_paths);
+                    candidate_paths = select_interesting_files(&all_paths, &target.log_paths, import_mode);
                 }
             }
         }
@@ -627,7 +736,8 @@ async fn scan_github_repo(
     let mut inspected = 0usize;
     let mut saw_structured_catalog = false;
 
-    for rel in candidate_paths.into_iter().take(6) {
+    let max_files = if import_mode { 16 } else { 6 };
+    for rel in candidate_paths.into_iter().take(max_files) {
         let raw_url = format!(
             "https://raw.githubusercontent.com/{}/{}/{}",
             target.repo, branch, rel
@@ -646,7 +756,7 @@ async fn scan_github_repo(
         }
         let text = String::from_utf8_lossy(&bytes);
         inspected += 1;
-        let extracted = extract_leads_from_file(&rel, &text);
+        let extracted = extract_leads_from_file(&rel, &text, import_mode);
         if rel.ends_with(".json") && !extracted.is_empty() {
             saw_structured_catalog = true;
         }
@@ -687,6 +797,7 @@ async fn scan_github_repo(
 fn scan_local_dir(
     dir: &Path,
     watch: &WatchRepo,
+    import_mode: bool,
 ) -> Result<(String, Option<String>, usize, Vec<RawLead>)> {
     if !dir.is_dir() {
         return Err(anyhow!("local scout path is not a directory: {}", dir.display()));
@@ -704,13 +815,14 @@ fn scan_local_dir(
 
     let mut rel_files: Vec<String> = Vec::new();
     collect_local_files(dir, dir, 0, &mut rel_files);
-    let selected = select_interesting_files(&rel_files, &watch.log_paths);
+    let selected = select_interesting_files(&rel_files, &watch.log_paths, import_mode);
 
     let mut raw_leads = Vec::new();
     let mut inspected = 0usize;
     let mut saw_catalog = false;
+    let max_files = if import_mode { 24 } else { 8 };
 
-    for rel in selected.into_iter().take(8) {
+    for rel in selected.into_iter().take(max_files) {
         let full = dir.join(&rel);
         let Ok(meta) = fs::metadata(&full) else {
             continue;
@@ -722,19 +834,21 @@ fn scan_local_dir(
             continue;
         };
         inspected += 1;
-        let extracted = extract_leads_from_file(&rel, &text);
+        let extracted = extract_leads_from_file(&rel, &text, import_mode);
         if rel.ends_with(".json") && !extracted.is_empty() {
             saw_catalog = true;
         }
         raw_leads.extend(extracted);
     }
 
-    let cap = if saw_catalog {
-        MAX_CATALOG_LEADS_PER_REPO
-    } else {
-        MAX_LEADS_PER_NON_CATALOG_REPO
-    };
-    raw_leads.truncate(cap);
+    if !import_mode {
+        let cap = if saw_catalog {
+            MAX_CATALOG_LEADS_PER_REPO
+        } else {
+            MAX_LEADS_PER_NON_CATALOG_REPO
+        };
+        raw_leads.truncate(cap);
+    }
     Ok((license, sha, inspected, raw_leads))
 }
 
@@ -762,7 +876,7 @@ fn collect_local_files(root: &Path, cur: &Path, depth: usize, out: &mut Vec<Stri
     }
 }
 
-fn select_interesting_files(all_paths: &[String], hints: &[String]) -> Vec<String> {
+fn select_interesting_files(all_paths: &[String], hints: &[String], include_writeups: bool) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     let mut push = |p: &str| {
@@ -798,7 +912,7 @@ fn select_interesting_files(all_paths: &[String], hints: &[String]) -> Vec<Strin
         }
     }
 
-    // Also include markdown logs in `experiments/` or `docs/` mentioning benchmark/experiment/results
+    // Also include markdown logs in `experiments/`, `docs/`, or (in import mode) `writeups/` / `reports/`
     for p in all_paths {
         let low = p.to_ascii_lowercase();
         if low.ends_with(".md")
@@ -807,7 +921,12 @@ fn select_interesting_files(all_paths: &[String], hints: &[String]) -> Vec<Strin
                 || low.contains("result")
                 || low.contains("queue")
                 || low.contains("kill")
-                || low.contains("ablation"))
+                || low.contains("ablation")
+                || (include_writeups
+                    && (low.starts_with("writeups/")
+                        || low.starts_with("reports/")
+                        || low.starts_with("notes/")
+                        || low.contains("wave"))))
         {
             push(p);
         }
@@ -817,10 +936,10 @@ fn select_interesting_files(all_paths: &[String], hints: &[String]) -> Vec<Strin
 }
 
 /// Extracts wins, kills, and benchmark ideas from a JSON catalog or Markdown log/README.
-fn extract_leads_from_file(rel_path: &str, text: &str) -> Vec<RawLead> {
+fn extract_leads_from_file(rel_path: &str, text: &str, full_catalog: bool) -> Vec<RawLead> {
     let low = rel_path.to_ascii_lowercase();
     if low.ends_with(".json") {
-        extract_from_json_catalog(rel_path, text)
+        extract_from_json_catalog(rel_path, text, full_catalog)
     } else if low.ends_with(".md") || low.ends_with(".txt") {
         extract_from_markdown(rel_path, text)
     } else {
@@ -828,7 +947,7 @@ fn extract_leads_from_file(rel_path: &str, text: &str) -> Vec<RawLead> {
     }
 }
 
-fn extract_from_json_catalog(rel_path: &str, text: &str) -> Vec<RawLead> {
+fn extract_from_json_catalog(rel_path: &str, text: &str, full_catalog: bool) -> Vec<RawLead> {
     let Ok(val) = serde_json::from_str::<Value>(text) else {
         return Vec::new();
     };
@@ -928,7 +1047,11 @@ fn extract_from_json_catalog(rel_path: &str, text: &str) -> Vec<RawLead> {
 
     // Interleave most recent/high-signal wins and kills cleanly (so both Wins AND Kills surface!)
     let mut out = Vec::new();
-    let max_each = MAX_CATALOG_LEADS_PER_REPO / 2;
+    let max_each = if full_catalog {
+        usize::MAX
+    } else {
+        MAX_CATALOG_LEADS_PER_REPO / 2
+    };
     for l in wins.into_iter().rev().take(max_each) {
         out.push(l);
     }
@@ -1140,7 +1263,7 @@ fn finalize_repo_leads(
     ledger_ids: &HashSet<String>,
     registry: &LoadedRegistry,
     scanned_at: &str,
-) -> Vec<ScoutLead> {
+) -> FinalizedBatch {
     let repo_url = if target.repo.starts_with("local/") {
         format!("local://{}", target.repo)
     } else {
@@ -1149,6 +1272,12 @@ fn finalize_repo_leads(
     let repo_slug = slugify_kebab(&target.repo);
     let mut out = Vec::new();
     let mut seen_ids = HashSet::new();
+    let mut seen_matched = HashSet::new();
+    let mut already_verified_count = 0usize;
+    let mut in_silicon_ledger_count = 0usize;
+    let mut engine_kernel_filtered_count = 0usize;
+    let mut matched_samples = Vec::new();
+    let mut engine_kernel_samples = Vec::new();
 
     for (idx, rl) in raw_leads.into_iter().enumerate() {
         // Privacy hygiene gate: strip any accidental private path/IP before storing
@@ -1190,8 +1319,25 @@ fn finalize_repo_leads(
         };
 
         // Entries already imported into the 203-Run Archive or verified on the Leaderboard
-        // already have their own dedicated tabs — keep Repo Scout focused on net-new leads.
+        // already have their own dedicated tabs — keep Repo Scout focused on net-new leads,
+        // while tracking exact match counts for `localdyno_import_repo`.
         if registry_status != "untested" {
+            let match_key = ext_low.clone().unwrap_or_else(|| title_low.clone());
+            if seen_matched.insert(match_key) {
+                if already_verified {
+                    already_verified_count += 1;
+                } else {
+                    in_silicon_ledger_count += 1;
+                }
+                if matched_samples.len() < 20 {
+                    matched_samples.push(MatchedExistingEntry {
+                        title: title_safe,
+                        registry_status: registry_status.into(),
+                        claim_kind: rl.claim_kind,
+                        source_file: source_safe,
+                    });
+                }
+            }
             continue;
         }
 
@@ -1199,12 +1345,17 @@ fn finalize_repo_leads(
         let inferred_layer = rl
             .layer_hint
             .or_else(|| infer_layer(&combined))
+            .or_else(|| infer_layer_from_filename(&source_safe))
             .or_else(|| target.focus_layers.first().cloned())
             .unwrap_or(Layer::ProxyDag);
 
         // Engine kernels are hardware/engine-specific (belong upstream in TensorFold/vLLM/llama.cpp),
         // never portable across all models in LocalDyno's Repo Scout.
         if inferred_layer == Layer::EngineKernel {
+            engine_kernel_filtered_count += 1;
+            if engine_kernel_samples.len() < 20 {
+                engine_kernel_samples.push(format!("{title_safe} ({source_safe})"));
+            }
             continue;
         }
         // If the watchlist restricts focus_layers for this repo, honor that scope cleanly.
@@ -1275,7 +1426,14 @@ fn finalize_repo_leads(
         });
     }
 
-    out
+    FinalizedBatch {
+        leads: out,
+        already_verified_count,
+        in_silicon_ledger_count,
+        engine_kernel_filtered_count,
+        matched_samples,
+        engine_kernel_samples,
+    }
 }
 
 fn suggest_matchup(
@@ -1472,6 +1630,8 @@ fn is_scout_noise(title: &str, snippet: &str, layer: &Layer) -> bool {
         "instant improvements",
         "about 3× smaller",
         "about 3x smaller",
+        "compatibility",
+        "nice surprise",
     ];
     if boilerplate_titles.iter().any(|b| t == *b || t.starts_with(&format!("{b} "))) {
         return true;
@@ -1587,6 +1747,31 @@ fn is_scout_noise(title: &str, snippet: &str, layer: &Layer) -> bool {
     false
 }
 
+fn infer_layer_from_filename(path: &str) -> Option<Layer> {
+    let low = path.to_ascii_lowercase();
+    if low.contains("speed_climb")
+        || low.contains("speed-climb")
+        || low.contains("tensorfold")
+        || low.contains("mindgit")
+        || low.contains("greenctx")
+        || low.contains("blackwell-kernel")
+        || low.contains("pingpong")
+        || low.contains("sm120")
+        || low.contains("sm121")
+        || low.contains("paged-moe")
+        || low.contains("freeride")
+        || low.contains("draft-head")
+        || low.contains("speculative")
+        || low.contains("anchor-protected-prefill")
+    {
+        Some(Layer::EngineKernel)
+    } else if low.contains("exl3") || low.contains("nvfp4") || low.contains("quant") {
+        Some(Layer::QuantRecipe)
+    } else {
+        None
+    }
+}
+
 fn infer_layer(text: &str) -> Option<Layer> {
     let low = text.to_ascii_lowercase();
     // 1. Detect engine-specific CUDA/assembly/silicon/kernel work first so Scout cleanly prunes it
@@ -1623,6 +1808,34 @@ fn infer_layer(text: &str) -> Option<Layer> {
         || low.contains("flashattention")
         || low.contains("flash-attn")
         || low.contains("llm.asm")
+        || low.contains("patch 0")
+        || low.contains("p2p")
+        || low.contains("ping-pong")
+        || low.contains("pingpong")
+        || low.contains("dspark")
+        || low.contains("nvidia-smi")
+        || low.contains("clock-surf")
+        || low.contains("vram")
+        || low.contains("single-token decode")
+        || low.contains("token verify")
+        || low.contains("us window")
+        || low.contains("prefill")
+        || low.contains("geo_all")
+        || low.contains("geo_json")
+        || low.contains("tf_inkling")
+        || low.contains("greenctx")
+        || low.contains("mind-git")
+        || low.contains("mindgit")
+        || low.contains("ddr5")
+        || low.contains("engram")
+        || low.contains("swa-")
+        || low.contains("sm120")
+        || low.contains("sm121")
+        || low.contains("layer mse")
+        || low.contains("tensorfold")
+        || low.contains("speed climb")
+        || low.contains("speed-climb")
+        || low.contains("gathers")
     {
         Some(Layer::EngineKernel)
     // 2. Portable sampling / constrained decoding
@@ -1704,6 +1917,14 @@ fn infer_layer(text: &str) -> Option<Layer> {
         || low.contains("fp8")
         || low.contains("quant")
         || low.contains("int3")
+        || low.contains("int4")
+        || low.contains("int6")
+        || low.contains("int8")
+        || low.contains("fp32")
+        || low.contains("fp4")
+        || low.contains("bf16")
+        || low.contains("row-residual")
+        || low.contains("gguf")
         || low.contains("trellis")
         || low.contains("kl=")
         || low.contains("kld")
@@ -1861,7 +2082,7 @@ mod tests {
 | `EXP-147` | **PAGEGAUGE-CANCEL** | `PASS (WIN)` | Slashed KL -45.6% (0.001567 -> 0.000852, 100% Needle) |
 | `EXP-148` | **DELTAS-DRIFT-EVICT** | `KILL` | Spearman rho=-0.3197, clean falsification |
 "#;
-        let leads = extract_leads_from_file("experiments/TESTING_QUEUE.md", md);
+        let leads = extract_leads_from_file("experiments/TESTING_QUEUE.md", md, false);
         assert_eq!(leads.len(), 2);
         assert_eq!(leads[0].claim_kind, "win_claim");
         assert_eq!(leads[0].ext_id.as_deref(), Some("EXP-147"));
@@ -1872,7 +2093,7 @@ mod tests {
             {"id":"EXP-900","name":"Fast Kernel","cat":"win","status":"PROVEN WIN","result":"+18% tok/s bit-exact","layer":"engine_kernel"},
             {"id":"EXP-901","name":"Bad Hook","cat":"kill","status":"HONEST KILL","result":"-4.2pp GPQA regression","layer":"whitebox_hooks"}
         ]}"#;
-        let jleads = extract_leads_from_file("docs/data/experiments.json", js);
+        let jleads = extract_leads_from_file("docs/data/experiments.json", js, false);
         assert_eq!(jleads.len(), 2);
         assert!(jleads.iter().any(|l| l.ext_id.as_deref() == Some("EXP-900") && l.claim_kind == "win_claim"));
         assert!(jleads.iter().any(|l| l.ext_id.as_deref() == Some("EXP-901") && l.claim_kind == "kill_claim"));

@@ -916,8 +916,9 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             let repos: Vec<String> = repo_arg.map(|r| vec![r.to_string()]).unwrap_or_default();
             let paths: Vec<PathBuf> = path_arg.map(|p| vec![PathBuf::from(p)]).unwrap_or_default();
 
-            let scout_rep =
-                crate::scout::run_scout(&loaded, &repos, &paths, false, 1, false).await?;
+            let import_out =
+                crate::scout::run_scout_for_import(&loaded, &repos, &paths).await?;
+            let scout_rep = import_out.report;
 
             // Map each task domain to its current best proxy_dag Champion for instant matchup context
             let mut domain_champs: HashMap<String, Value> = HashMap::new();
@@ -992,22 +993,32 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
                 "files_walked": files_walked,
                 "scout_leads_extracted": scout_rep.leads.len(),
                 "summary": {
+                    "already_verified_on_leaderboard_count": import_out.already_verified_count,
+                    "already_in_silicon_ledger_count": import_out.in_silicon_ledger_count,
                     "bucket_1_portable_ideas_count": bucket_1_portable_ideas.len(),
                     "bucket_2_honest_kills_count": bucket_2_honest_kills.len(),
                     "bucket_3_engine_speed_climb_files_count": speed_climb_files.len(),
+                    "bucket_3_engine_kernel_leads_filtered_count": import_out.engine_kernel_leads_filtered_count,
                     "bucket_3_opt_in_quant_or_hook_leads_count": bucket_3_opt_in_leads.len(),
                     "unparsed_research_files_count": unparsed_research_files.len()
+                },
+                "already_in_localdyno": {
+                    "already_verified_on_leaderboard_count": import_out.already_verified_count,
+                    "in_silicon_ledger_count": import_out.in_silicon_ledger_count,
+                    "note": "These entries from your repo already match strategies on LocalDyno's Leaderboard or 203-Run Archive — skip re-importing duplicates unless you have new paired receipts on a different model family.",
+                    "sample_matched": import_out.sample_already_matched
                 },
                 "bucket_1_portable_ideas": bucket_1_portable_ideas,
                 "bucket_2_honest_kills": bucket_2_honest_kills,
                 "bucket_3_engine_speed_climbs": {
                     "guidance": "CUDA/Zig kernels, GPU-specific speed-climb patches, and model-specific quantizers do NOT belong inside LocalDyno's universal proxy. Submit engine speed climbs upstream to TensorFold / vLLM / llama.cpp / ExLlamaV3, then stack LocalDyno's proxy on top for multiplicative IQ + tok/s gains.",
                     "detected_files": speed_climb_files,
+                    "filtered_engine_kernel_leads": import_out.sample_engine_kernel_leads,
                     "opt_in_quant_or_hook_leads": bucket_3_opt_in_leads
                 },
                 "unparsed_research_files": unparsed_research_files,
                 "agent_workflow": [
-                    "1. Review bucket_1_portable_ideas AND read key scripts in unparsed_research_files to find cross-model prompting, verification, routing, slicing, or sampling wins not captured by Markdown logs.",
+                    "1. Review already_in_localdyno (skip duplicates), bucket_1_portable_ideas, AND read key scripts/writeups in unparsed_research_files to find net-new cross-model prompting, verification, routing, slicing, or sampling wins.",
                     "2. Skip exact duplicates of LocalDyno's existing Champions (check `localdyno_list_slots` or `localdyno://hub.json`).",
                     "3. Translate each novel portable idea into a declarative 25-line `strategy.yaml` DAG (schema: `localdyno://schemas/strategy-v1.json`) and archive bucket_2_honest_kills as paired receipts to feed `localdyno_zombie_sweep`.",
                     format!("4. Quick-screen first, then run paired A-vs-B evaluation against baseline & incumbent Champion on `{endpoint}` (credit `{submitter_github}`)."),
@@ -1093,10 +1104,22 @@ fn classify_local_repo_files(root: &Path) -> (Vec<String>, Vec<String>, usize) {
                 || rel_low.contains("exl3")
                 || rel_low.contains("nvfp4")
                 || rel_low.contains("mxfp")
+                || rel_low.contains("cudagraph")
+                || rel_low.contains("sm120")
+                || rel_low.contains("sm121")
+                || rel_low.contains("dsmem")
                 || rel_low.contains("triton");
 
-            let is_research_script = matches!(ext.as_str(), "py" | "ipynb" | "md" | "yaml" | "yml")
-                && (rel_low.contains("eval")
+            let is_research_script = matches!(ext.as_str(), "py" | "ipynb" | "md" | "yaml" | "yml" | "json")
+                && (rel_low.starts_with("writeups/")
+                    || rel_low.starts_with("reports/")
+                    || rel_low.starts_with("notes/")
+                    || rel_low.starts_with("experiments/")
+                    || rel_low.contains("/exp0")
+                    || rel_low.contains("/exp1")
+                    || rel_low.contains("/exp2")
+                    || rel_low.contains("experiments.json")
+                    || rel_low.contains("eval")
                     || rel_low.contains("bench")
                     || rel_low.contains("experiment")
                     || rel_low.contains("wave")
@@ -1114,10 +1137,10 @@ fn classify_local_repo_files(root: &Path) -> (Vec<String>, Vec<String>, usize) {
                     || name == "readme.md");
 
             if is_speed_climb {
-                if speed_climb.len() < 40 {
+                if speed_climb.len() < 60 {
                     speed_climb.push(rel);
                 }
-            } else if is_research_script && research_files.len() < 40 {
+            } else if is_research_script && research_files.len() < 60 {
                 research_files.push(rel);
             }
         }
