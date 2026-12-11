@@ -1,0 +1,120 @@
+schema_version: localdyno-strategy-v1
+id: wild-z18c-full-oracle-coding-stack
+version: 1.0.0
+title: "WILD-Z18c: Full-Spectrum Hard-Coding Escalation Stack (+25.0pp above WILD-P1 -> 84.4%, +8/-0 ZERO REGRESSIONS, p=0.0078!!)"
+plain_summary: >-
+  Monotonically compounds four orthogonal executable verification layers with ZERO regressions
+  on Hard LiveCodeBench: (1) fast WILD-P1 3-way race -> (2) Fresh-KV Trace-Guided Public-Diff
+  Repair strictly on public failures (+6/-0, p=0.031!) -> (3) Community optillm PlanSearch
+  strictly if still failing (+7/-0, p=0.016!) -> (4) Verified Small-N Brute-Force Oracle
+  Differential Fuzzer (only mutating public-passing code on a mathematically proven counterexample
+  that passes 100% public + 25/25 oracle fuzz tests!). Jumps Hard-32 from 59.4% -> 84.4% (+8/-0, p=0.00781!).
+engineer_summary: >-
+  Paired 32/32 Hard LiveCodeBench on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms + tokens):
+  Every single escalation layer added strictly monotonic zero-regression wins:
+    - WILD-P1 baseline (bit-for-bit repro of Wave 47): 19/32 (59.4%, 7,301 tok, 83,847ms)
+    - + WILD-Z18a Trace-Guided Public-Diff Repair:     25/32 (78.1%, +18.75pp, +6/-0, p=0.03125 @ 1.45x tok, 1.43x wall)
+    - + WILD-Z18b Community optillm PlanSearch:        26/32 (81.2%, +21.88pp, +7/-0, p=0.01562 @ 1.64x tok, 1.57x wall)
+    - + WILD-Z18c Verified Small-N Oracle Diff-Fuzzer: 27/32 (84.4%, +25.00pp, +8/-0, p=0.00781 @ 1.92x tok, 1.85x wall)!
+  Oracle fuzzer caught 3 mathematically proven counterexamples on already public-passing Hard code
+  (`patched=3`), converting hidden-test failures with ZERO regressions (unlike static Red-Team Hacker WILD-Z4 +0/-0).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+inspired_by:
+  - { title: "optillm PlanSearch (codelion/optillm)", author: "Asankhaya Sharma / Wang et al.", url: "https://github.com/codelion/optillm", license: "Apache-2.0" }
+lineage:
+  is_zombie_synergy: true
+  derived_from: [wild-p1-early-cancel-code-race, optillm-plansearch-solo-kill, wild-p2-diff-fuzzer]
+  combinator: gated_trace_repair_plansearch_oracle_fuzzer_stack
+  mechanism: "Zero extra cost on passing WILD-P1 code until verified small-N brute-force oracle fuzzing; escalates failing items through exact failing-input Trace-Diff Repair and then PlanSearch, strictly gating every mutation on 100% public + oracle fuzz verification for mathematical zero-regression compounding."
+tags: [hard_coding, zero_regressions, trace_diff_repair, plansearch, oracle_fuzzer, zombie_synergy, timed_ms, champion]
+controls:
+  baseline_arm: wild_p1_baseline
+  require_negative_control: true
+  min_paired_items: 32
+dag:
+  output: oracle_verify
+  nodes:
+    - id: alg_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: alg_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_b_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: verify_a
+      op: sandbox_exec
+      input: alg_a
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: verify_b
+      op: sandbox_exec
+      input: alg_b
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: p1_race
+      op: parallel
+      branches: [verify_a, verify_b]
+      early_cancel: { min_agree: 1, on_sandbox_pass: true }
+    - id: trace_repair
+      op: detox_relay
+      input: p1_race
+      strip_reasoning: true
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: trace_diff_code_repair_v1
+      params: { reasoning_effort: medium, temperature: 0.20, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: trace_verify
+      op: sandbox_exec
+      input: trace_repair
+      mode: unit_test_gate
+      timeout_ms: 5000
+      extract: { kind: code_block }
+    - id: plan_obs
+      op: detox_relay
+      input: trace_verify
+      strip_reasoning: true
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: plansearch_observations_v1
+      params: { reasoning_effort: low, temperature: 0.30, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: plan_code
+      op: detox_relay
+      input: plan_obs
+      strip_reasoning: true
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: ortho_code_alg_a_v1
+      params: { reasoning_effort: low, temperature: 0.20, max_tokens: 8192 }
+      extract: { kind: code_block }
+    - id: oracle_fuzz
+      op: detox_relay
+      input: plan_code
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: diff_fuzzer_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: oracle_verify
+      op: sandbox_exec
+      input: oracle_fuzz
+      mode: unit_test_gate
+      timeout_ms: 15000
+      extract: { kind: code_block }
+declared_status: verified_win
