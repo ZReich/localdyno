@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-11T15:43:20.845809400+00:00",
+    "generated_at": "2026-12-11T15:54:14.071465400+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 97,
-    "proxy_executable_strategies": 85,
-    "total_receipts": 145,
-    "total_paired_items": 8999,
+    "total_strategies": 98,
+    "proxy_executable_strategies": 86,
+    "total_receipts": 146,
+    "total_paired_items": 9035,
     "active_champions": 21,
-    "verified_wins": 49,
+    "verified_wins": 50,
     "domain_splits": 2,
     "honest_kills": 44,
     "zombie_synergies": 6,
     "total_slots": 32,
-    "untested_bounties": 70,
+    "untested_bounties": 71,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -182,16 +182,16 @@
         "task_domain": "hard_coding",
         "compute_tier": "single_low"
       },
-      "champion_id": "wild-z43b-dirty-data-xray-preflight",
-      "champion_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
-      "champion_acc": 0.6041666666666666,
-      "champion_delta_pp": 58.33333333333333,
-      "champion_tok_ratio": 1.4375439144351625,
+      "champion_id": "wild-z44-ast-graph-monorepo-slicer",
+      "champion_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
+      "champion_acc": 1.0,
+      "champion_delta_pp": 100.0,
+      "champion_tok_ratio": 0.3770730614074407,
       "pareto_frontier_ids": [
-        "wild-z43b-dirty-data-xray-preflight"
+        "wild-z44-ast-graph-monorepo-slicer"
       ],
-      "total_strategies": 1,
-      "verified_wins": 1,
+      "total_strategies": 2,
+      "verified_wins": 2,
       "honest_kills": 0
     },
     {
@@ -644,6 +644,691 @@
     }
   ],
   "strategies": [
+    {
+      "id": "wild-z44-ast-graph-monorepo-slicer",
+      "version": "1.0.0",
+      "sha256": "3220317e60fe0f48ff7cce491dbd3c9a68aedff704b7494bd11075a617446a98",
+      "file": "registry/strategies/wild-z44-ast-graph-monorepo-slicer.yaml",
+      "title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
+      "plain_summary": "DESTROYS BOTH INDUSTRY-STANDARD BM25 RAG AND TRACEBACK-ONLY CONTEXT ON 149-FILE (~70K-TOKEN) ENTERPRISE MONOREPOS WITH ZERO EXTRA LLM CALLS! On 36 realistic 149-file Python monorepos with 2-hop cross-module bugs, legacy/v1/mock decoy clones, and unseen hidden regression suites: traceback-only agents scored 0/36 (0.0% @ 9.30s, spiraling to 758 tok) and industry-standard BM25 Top-5 lexical RAG scored 0/36 (0.0% @ 9.26s, fooled by legacy/mock sibling clones and blind to opaque 2-hop imported helpers). Our 15ms deterministic `ast` Static Import-Graph Slicer walks exact Python import edges from `test_public.py` + traceback frames — compressing 149 files (~69,683 tokens) down to ONLY the 4 exact active files (881 prompt tokens = 79x lossless compression!) — hitting 36/36 (100.0%, +100.0pp, +36/-0, exact McNemar p=2.91e-11!) at 3.14x FASTER real wall-clock (2.95s vs 9.26s) and 34% fewer prompt tokens than BM25 RAG!",
+      "engineer_summary": "Paired 36-repo Enterprise 149-File Monorepo SWE Debugging benchmark (~278KB / ~69,683 tokens per repo across 4 architectures x 9 variants: billing_tier_discount, cache_invalidation_key, rate_limiter_window, dag_scheduler_topo; 2-hop upstream root causes + 6 legacy/v1/mock decoy clones + unseen test_hidden.py regression suites) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_traceback_only 0/36 (0.0%, 446 ptok, 758 gen tok, 9,304ms); baseline_bm25_top5_rag 0/36 (0.0%, 1,334 ptok, 744 gen tok, 9,256ms); wild_z44_ast_graph_slice (15ms deterministic `ast.parse()` static import-graph BFS -> 1-shot surgical patch, ZERO extra LLM calls) 36/36 (100.0%, +100.0pp, +36/-0 vs both BM25 RAG and traceback-only, exact McNemar p=2.91e-11!) at 881 ptok (79x monorepo compression, 34% fewer ptok than BM25), 280 gen tok (2.66x fewer gen tok), and 2,948ms (3.14x FASTER real wall-clock!). Earlier Wave 85 pilot on 28-file 18K-tok repos also matched full-repo dump 36/36 -> 36/36 at 19.2x fewer ptok & 1.62x faster wall.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "swe",
+        "monorepo",
+        "ast_graph",
+        "static_slicing",
+        "lossless_compression",
+        "zero_extra_calls",
+        "speedup",
+        "timed_ms",
+        "champion"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z19-2hop-recursive-block-grep-120k",
+        "wild-z43b-dirty-data-xray-preflight"
+      ],
+      "combinator": "deterministic_ast_import_graph_bfs_slice_to_single_shot_patch",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win",
+        "pareto_frontier",
+        "champion"
+      ],
+      "is_champion": true,
+      "on_pareto_frontier": true,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 36,
+      "total_items_tested": 36,
+      "best_acc": 1.0,
+      "best_baseline_acc": 0.0,
+      "best_delta_pp": 100.0,
+      "best_mcnemar_p": 2.9103830456733717e-11,
+      "best_n01": 36,
+      "best_n10": 0,
+      "avg_candidate_tok": 280.4166666666667,
+      "best_tok_ratio": 0.3770730614074407,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "Stock",
+      "best_wall_ratio": 0.31848343792485617,
+      "has_token_telemetry": true,
+      "best_ci90_low": 86.1943867144663,
+      "best_ci90_high": 100.0,
+      "underpowered": false,
+      "dag_topology_hash": "d3861b53edb5aa46",
+      "models_tested": [
+        "zai-org/GLM-5.3-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z44_monorepo_ast36_glm53.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z44-monorepo-ast36-glm53",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "created_at": "2026-12-11T15:56:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "glm53-dflash2-tp2",
+              "model_id": "zai-org/GLM-5.3-Flash",
+              "quant_format": "EXL3-4bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dflash2-parallel7-max2048",
+              "temperature": 0.05,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "monorepo149_swe_2hop_hidden_tests36",
+              "split": "36_monorepo149_70k_wave86",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_bm25_top5_rag",
+              "candidate_arm": "wild_z44_ast_graph_slice"
+            },
+            "negative_controls": [
+              {
+                "name": "traceback_only_control_plus_legacy_mock_decoy_clones_and_hidden_tests",
+                "passed": true,
+                "detail": "PERFECT +100.0pp ANNIHILATION AT 3.14x FASTER REAL WALL-CLOCK! On 36 149-file (~69,683-token) Python monorepos with 2-hop cross-module bugs, 6 legacy/v1/mock decoy clones, and unseen test_hidden.py regression suites: baseline_traceback_only 0/36 (0.0%, 446 ptok, 758 gen tok, 9,304ms); baseline_bm25_top5_rag 0/36 (0.0%, 1,334 ptok, 744 gen tok, 9,256ms); wild_z44_ast_graph_slice (15ms static `ast` import-graph BFS, ZERO extra LLM calls) 36/36 (100.0%, +100.0pp, +36/-0 vs both BM25 RAG & traceback-only, exact McNemar p=2.91e-11!) at 881 ptok (79x compression, 34% fewer ptok than BM25), 280 gen tok (2.66x fewer gen tok), and 2,948ms (3.14x FASTER wall-clock)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "mono_bill_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 257,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 23086,
+                "candidate_ms": 3374
+              },
+              {
+                "id": "mono_cache_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 287,
+                "candidate_tok": 226,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4554,
+                "candidate_ms": 3348
+              },
+              {
+                "id": "mono_rate_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 368,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4460,
+                "candidate_ms": 2417
+              },
+              {
+                "id": "mono_dag_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 394,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4174,
+                "candidate_ms": 3108
+              },
+              {
+                "id": "mono_bill_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 257,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 24506,
+                "candidate_ms": 2383
+              },
+              {
+                "id": "mono_cache_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 270,
+                "candidate_tok": 226,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3206,
+                "candidate_ms": 2578
+              },
+              {
+                "id": "mono_rate_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 361,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4493,
+                "candidate_ms": 2580
+              },
+              {
+                "id": "mono_dag_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 236,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3384,
+                "candidate_ms": 3264
+              },
+              {
+                "id": "mono_bill_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 247,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 23283,
+                "candidate_ms": 2374
+              },
+              {
+                "id": "mono_cache_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 226,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3558,
+                "candidate_ms": 2633
+              },
+              {
+                "id": "mono_rate_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 417,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5141,
+                "candidate_ms": 2686
+              },
+              {
+                "id": "mono_dag_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 422,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4712,
+                "candidate_ms": 3415
+              },
+              {
+                "id": "mono_bill_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 256,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 26828,
+                "candidate_ms": 3534
+              },
+              {
+                "id": "mono_cache_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 265,
+                "candidate_tok": 224,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4660,
+                "candidate_ms": 3544
+              },
+              {
+                "id": "mono_rate_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 330,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4198,
+                "candidate_ms": 2653
+              },
+              {
+                "id": "mono_dag_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 334,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3890,
+                "candidate_ms": 3503
+              },
+              {
+                "id": "mono_bill_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 246,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 27000,
+                "candidate_ms": 2452
+              },
+              {
+                "id": "mono_cache_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 226,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3797,
+                "candidate_ms": 2656
+              },
+              {
+                "id": "mono_rate_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 422,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5251,
+                "candidate_ms": 2683
+              },
+              {
+                "id": "mono_dag_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 273,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3733,
+                "candidate_ms": 3578
+              },
+              {
+                "id": "mono_bill_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 971,
+                "candidate_tok": 259,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 11241,
+                "candidate_ms": 2667
+              },
+              {
+                "id": "mono_cache_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 314,
+                "candidate_tok": 225,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4550,
+                "candidate_ms": 2731
+              },
+              {
+                "id": "mono_rate_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 370,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4338,
+                "candidate_ms": 2483
+              },
+              {
+                "id": "mono_dag_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 316,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4719,
+                "candidate_ms": 4204
+              },
+              {
+                "id": "mono_bill_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 255,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 25746,
+                "candidate_ms": 3264
+              },
+              {
+                "id": "mono_cache_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 268,
+                "candidate_tok": 225,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4008,
+                "candidate_ms": 2674
+              },
+              {
+                "id": "mono_rate_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 335,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4478,
+                "candidate_ms": 2856
+              },
+              {
+                "id": "mono_dag_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 415,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4998,
+                "candidate_ms": 3547
+              },
+              {
+                "id": "mono_bill_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 246,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 26631,
+                "candidate_ms": 2315
+              },
+              {
+                "id": "mono_cache_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 287,
+                "candidate_tok": 226,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3897,
+                "candidate_ms": 2674
+              },
+              {
+                "id": "mono_rate_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 535,
+                "candidate_tok": 271,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6018,
+                "candidate_ms": 2686
+              },
+              {
+                "id": "mono_dag_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 440,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4968,
+                "candidate_ms": 3476
+              },
+              {
+                "id": "mono_bill_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2048,
+                "candidate_tok": 257,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 25111,
+                "candidate_ms": 2763
+              },
+              {
+                "id": "mono_cache_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 338,
+                "candidate_tok": 239,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4615,
+                "candidate_ms": 2991
+              },
+              {
+                "id": "mono_rate_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 500,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6103,
+                "candidate_ms": 2820
+              },
+              {
+                "id": "mono_dag_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 388,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3866,
+                "candidate_ms": 3205
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 36,
+            "baseline_ok": 0,
+            "candidate_ok": 36,
+            "baseline_acc": 0.0,
+            "candidate_acc": 1.0,
+            "delta_pp": 100.0,
+            "wilson_95_low": 0.9035813714055363,
+            "wilson_95_high": 1.0,
+            "n01_improved": 36,
+            "n10_regressed": 0,
+            "mcnemar_p": 2.9103830456733717e-11,
+            "avg_baseline_tok": 743.6666666666666,
+            "avg_candidate_tok": 280.4166666666667,
+            "tok_ratio": 0.3770730614074407,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 36,
+                "baseline_ok": 0,
+                "candidate_ok": 36,
+                "delta_pp": 100.0,
+                "n01": 36,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 9255.583333333334,
+            "avg_candidate_ms": 2947.75,
+            "wall_ratio": 0.31848343792485617,
+            "paired_delta_ci90_low": 86.1943867144663,
+            "paired_delta_ci90_high": 100.0,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z44-ast-graph-monorepo-slicer",
+        "version": "1.0.0",
+        "title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
+        "plain_summary": "DESTROYS BOTH INDUSTRY-STANDARD BM25 RAG AND TRACEBACK-ONLY CONTEXT ON 149-FILE (~70K-TOKEN) ENTERPRISE MONOREPOS WITH ZERO EXTRA LLM CALLS! On 36 realistic 149-file Python monorepos with 2-hop cross-module bugs, legacy/v1/mock decoy clones, and unseen hidden regression suites: traceback-only agents scored 0/36 (0.0% @ 9.30s, spiraling to 758 tok) and industry-standard BM25 Top-5 lexical RAG scored 0/36 (0.0% @ 9.26s, fooled by legacy/mock sibling clones and blind to opaque 2-hop imported helpers). Our 15ms deterministic `ast` Static Import-Graph Slicer walks exact Python import edges from `test_public.py` + traceback frames — compressing 149 files (~69,683 tokens) down to ONLY the 4 exact active files (881 prompt tokens = 79x lossless compression!) — hitting 36/36 (100.0%, +100.0pp, +36/-0, exact McNemar p=2.91e-11!) at 3.14x FASTER real wall-clock (2.95s vs 9.26s) and 34% fewer prompt tokens than BM25 RAG!",
+        "engineer_summary": "Paired 36-repo Enterprise 149-File Monorepo SWE Debugging benchmark (~278KB / ~69,683 tokens per repo across 4 architectures x 9 variants: billing_tier_discount, cache_invalidation_key, rate_limiter_window, dag_scheduler_topo; 2-hop upstream root causes + 6 legacy/v1/mock decoy clones + unseen test_hidden.py regression suites) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_traceback_only 0/36 (0.0%, 446 ptok, 758 gen tok, 9,304ms); baseline_bm25_top5_rag 0/36 (0.0%, 1,334 ptok, 744 gen tok, 9,256ms); wild_z44_ast_graph_slice (15ms deterministic `ast.parse()` static import-graph BFS -> 1-shot surgical patch, ZERO extra LLM calls) 36/36 (100.0%, +100.0pp, +36/-0 vs both BM25 RAG and traceback-only, exact McNemar p=2.91e-11!) at 881 ptok (79x monorepo compression, 34% fewer ptok than BM25), 280 gen tok (2.66x fewer gen tok), and 2,948ms (3.14x FASTER real wall-clock!). Earlier Wave 85 pilot on 28-file 18K-tok repos also matched full-repo dump 36/36 -> 36/36 at 19.2x fewer ptok & 1.62x faster wall.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z19-2hop-recursive-block-grep-120k",
+            "wild-z43b-dirty-data-xray-preflight"
+          ],
+          "combinator": "deterministic_ast_import_graph_bfs_slice_to_single_shot_patch",
+          "mechanism": "Replaces lexical BM25 RAG and traceback-only slicing on large Python monorepos with a 15ms static `ast` import-graph BFS from failing test/traceback files, achieving 79x lossless context compression and 100% immunity to legacy/mock clones at zero extra LLM calls."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "swe",
+          "monorepo",
+          "ast_graph",
+          "static_slicing",
+          "lossless_compression",
+          "zero_extra_calls",
+          "speedup",
+          "timed_ms",
+          "champion"
+        ],
+        "controls": {
+          "baseline_arm": "baseline_bm25_top5_rag",
+          "require_negative_control": true,
+          "min_paired_items": 36,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "verify_swe_patch",
+          "nodes": [
+            {
+              "id": "ast_slice_patcher",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.05,
+                "max_tokens": 2048
+              },
+              "extract": {
+                "kind": "json_block"
+              }
+            },
+            {
+              "id": "verify_swe_patch",
+              "op": "sandbox_exec",
+              "input": "ast_slice_patcher",
+              "mode": "stdout_verify",
+              "timeout_ms": 15000,
+              "extract": {
+                "kind": "raw"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
     {
       "id": "wild-z40-parallel-map-extract-join",
       "version": "1.0.0",
@@ -3719,833 +4404,6 @@
               },
               "extract": {
                 "kind": "boxed"
-              }
-            }
-          ]
-        },
-        "declared_status": "verified_win"
-      }
-    },
-    {
-      "id": "wild-z43b-dirty-data-xray-preflight",
-      "version": "1.0.0",
-      "sha256": "eeb7bd10b7cc9f5554727dbef2174466ed55d97d9f9135a0fe29f8b443938775",
-      "file": "registry/strategies/wild-z43b-dirty-data-xray-preflight.yaml",
-      "title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
-      "plain_summary": "SOLVES THE #1 REAL-WORLD DATA-SCIENCE & CSV ANALYTICS FAILURE MODE WITH ZERO EXTRA LLM CALLS! Standard AI coding agents inspect `head -n 5` of CSV files — where top rows look spotless while rows 6-120 hide real production dirty-data traps (`\"$1,250.00\"`, `\"PAID \"`, `\"10%\"`, `\"45 min\"`, `\"SEV-1\"`, mixed `MM/DD/YYYY` dates, `\"true\"`/`\"yes\"` booleans, negative vs positive refund signs, and stale `updated_at` duplicate keys). A 100% general, task-agnostic 2ms deterministic Python CSV X-Ray Profiler scans EVERY column of EVERY CSV before the LLM writes a single token — reporting exact repr() distinct values, non-numeric formats, date formats, duplicate IDs, sign ranges, and 1:N join fan-out cardinalities. On 48 realistic dirty multi-table CSV tasks (4 enterprise families x 12): standard `head -n 5` collapsed to 1/48 (2.1% @ 6.30s), 2-turn LLM- written probing reached only 7/48 (14.6% @ 12.28s), while ZERO-extra-call WILD-Z43b exploded to 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions, p=7.45e-9!) — beating 2-turn LLM probing by +45.8pp (+27/-5, p=0.000113) while running 1.28x FASTER (9.62s vs 12.28s) and using 34% fewer tokens!",
-      "engineer_summary": "Paired 48-task Realistic Dirty Multi-Table CSV Analytics benchmark (4 families x 12: dirty_net_rev, dirty_fx_margin, dirty_cohort_ltv, dirty_sla_breach; top 5 rows spotless, rows 6-120 containing hidden production dirty-data anomalies) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_head5_py 1/48 (2.1%, 533.7 tok, 6,304ms); 2-turn LLM-written exploratory probe control wild_z43a_llm_probe_py 7/48 (14.6%, +7/-1 vs head5, p=0.0703, 1,164.8 tok, 12,281ms); wild_z43b_xray_0ms_py (task-agnostic deterministic full-scan CSV profiler card -> 1-shot Python, ZERO extra LLM calls) 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions vs head5, exact McNemar p=7.45e-9; +27/-5 = +45.8pp vs 2-turn LLM probe, p=0.000113!) at 767.2 tok and 9,623ms (1.28x faster and 34% fewer tokens than 2-turn LLM probing; 12/12 = 100% on dirty_net_rev vs 0/12 head5 & 0/12 LLM probe). Stacks cleanly with NASA Dual Verification in WILD-Z43c to reach 41/48 (85.4%)!",
-      "slot": {
-        "layer": "proxy_dag",
-        "model_class": "universal",
-        "task_domain": "hard_coding",
-        "compute_tier": "single_low"
-      },
-      "slot_id": "proxy_dag::universal::hard_coding::single_low",
-      "authors": [
-        {
-          "name": "Zach Reichert",
-          "github": "ZReich",
-          "x_handle": "@Drain29",
-          "role": "author"
-        }
-      ],
-      "tags": [
-        "hard_coding",
-        "data_science",
-        "dirty_data",
-        "csv_xray",
-        "preflight",
-        "zero_extra_calls",
-        "deterministic_profiler",
-        "timed_ms",
-        "champion"
-      ],
-      "conflicts_with": [],
-      "is_zombie_synergy": false,
-      "derived_from": [
-        "wild-z32a-upfront-probe-patch-kill",
-        "wild-z17d-lossless-block-grep-rlm"
-      ],
-      "combinator": "deterministic_full_scan_data_xray_preflight_to_single_shot_codegen",
-      "executable_in_proxy": true,
-      "dag_node_count": 2,
-      "verdict": "verified_win",
-      "badges": [
-        "submitted",
-        "verified_win",
-        "pareto_frontier",
-        "champion"
-      ],
-      "is_champion": true,
-      "on_pareto_frontier": true,
-      "reproduction_count": 0,
-      "receipt_count": 1,
-      "primary_n_items": 48,
-      "total_items_tested": 48,
-      "best_acc": 0.6041666666666666,
-      "best_baseline_acc": 0.020833333333333332,
-      "best_delta_pp": 58.33333333333333,
-      "best_mcnemar_p": 7.450580596923836e-9,
-      "best_n01": 28,
-      "best_n10": 0,
-      "avg_candidate_tok": 767.2291666666666,
-      "best_tok_ratio": 1.4375439144351625,
-      "cost_unit": "tok",
-      "provisional": false,
-      "best_baseline_label": "Stock",
-      "best_wall_ratio": 1.5263189200799696,
-      "has_token_telemetry": true,
-      "best_ci90_low": 43.55116354631544,
-      "best_ci90_high": 68.44883645368454,
-      "underpowered": false,
-      "dag_topology_hash": "e7cfc9bb473c6adb",
-      "models_tested": [
-        "zai-org/GLM-5.3-Flash"
-      ],
-      "receipts": [
-        {
-          "file": "registry/receipts/wild_z43b_dirty_csv_xray48_glm53.json",
-          "receipt": {
-            "schema_version": "localdyno-receipt-v1",
-            "receipt_id": "wild-z43b-dirty-csv-xray48-glm53",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "created_at": "2026-12-11T15:44:00Z",
-            "submitter": {
-              "name": "Zach Reichert",
-              "github": "ZReich",
-              "x_handle": "@Drain29",
-              "role": "author"
-            },
-            "is_reproduction": false,
-            "verification_level": "item_verified",
-            "fingerprint": {
-              "engine": "TensorFold",
-              "engine_version": "glm53-dflash2-tp2",
-              "model_id": "zai-org/GLM-5.3-Flash",
-              "quant_format": "EXL3-4bpw",
-              "hardware_chip": "2x RTX PRO 6000 Blackwell",
-              "patch_stack": "dflash2-parallel7-max2048",
-              "temperature": 0.05,
-              "seed": 42
-            },
-            "benchmark": {
-              "dataset_id": "dirty_multi_table_csv_analytics48",
-              "split": "48_dirty_csv_4families_wave84",
-              "metric_kind": "paired_binary_accuracy",
-              "baseline_arm": "baseline_head5_py",
-              "candidate_arm": "wild_z43b_xray_0ms_py"
-            },
-            "negative_controls": [
-              {
-                "name": "two_turn_llm_exploratory_probe_control_and_spotless_head5",
-                "passed": true,
-                "detail": "ZERO-EXTRA-LLM-CALL 2ms Deterministic Dirty-Data X-Ray Pre-Flight! On 48 realistic dirty multi-table CSV tasks (spotless head-5 rows, production anomalies in rows 6-120): baseline_head5_py 1/48 (2.1%, 6,304ms); 2-turn LLM-written exploratory probe control wild_z43a_llm_probe_py 7/48 (14.6%, 12,281ms, 1,165 tok); wild_z43b_xray_0ms_py 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions vs head5, exact McNemar p=7.45e-9; +27/-5 = +45.8pp vs 2-turn LLM probe, p=0.000113!) at 767 tok and 9,623ms (1.28x faster & 34% fewer tokens than 2-turn LLM probe)!"
-              }
-            ],
-            "items": [
-              {
-                "id": "xray_rev_00",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 425,
-                "candidate_tok": 936,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5448,
-                "candidate_ms": 12833
-              },
-              {
-                "id": "xray_fx_00",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 512,
-                "candidate_tok": 827,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6774,
-                "candidate_ms": 11103
-              },
-              {
-                "id": "xray_coh_00",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 425,
-                "candidate_tok": 893,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 3669,
-                "candidate_ms": 7374
-              },
-              {
-                "id": "xray_sla_00",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 693,
-                "candidate_tok": 653,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 7656,
-                "candidate_ms": 7560
-              },
-              {
-                "id": "xray_rev_01",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 537,
-                "candidate_tok": 931,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6327,
-                "candidate_ms": 13544
-              },
-              {
-                "id": "xray_fx_01",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 478,
-                "candidate_tok": 858,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5748,
-                "candidate_ms": 9405
-              },
-              {
-                "id": "xray_coh_01",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 548,
-                "candidate_tok": 609,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6862,
-                "candidate_ms": 8519
-              },
-              {
-                "id": "xray_sla_01",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 695,
-                "candidate_tok": 688,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 9664,
-                "candidate_ms": 10439
-              },
-              {
-                "id": "xray_rev_02",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 481,
-                "candidate_tok": 981,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6910,
-                "candidate_ms": 13394
-              },
-              {
-                "id": "xray_fx_02",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 447,
-                "candidate_tok": 911,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 4477,
-                "candidate_ms": 9190
-              },
-              {
-                "id": "xray_coh_02",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 441,
-                "candidate_tok": 625,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 4471,
-                "candidate_ms": 7056
-              },
-              {
-                "id": "xray_sla_02",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 589,
-                "candidate_tok": 645,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6058,
-                "candidate_ms": 7930
-              },
-              {
-                "id": "xray_rev_03",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 489,
-                "candidate_tok": 776,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5639,
-                "candidate_ms": 10731
-              },
-              {
-                "id": "xray_fx_03",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 452,
-                "candidate_tok": 915,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5205,
-                "candidate_ms": 11329
-              },
-              {
-                "id": "xray_coh_03",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 432,
-                "candidate_tok": 614,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 4536,
-                "candidate_ms": 8387
-              },
-              {
-                "id": "xray_sla_03",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 688,
-                "candidate_tok": 654,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 8104,
-                "candidate_ms": 7932
-              },
-              {
-                "id": "xray_rev_04",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 457,
-                "candidate_tok": 949,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5616,
-                "candidate_ms": 11263
-              },
-              {
-                "id": "xray_fx_04",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 476,
-                "candidate_tok": 715,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6584,
-                "candidate_ms": 10488
-              },
-              {
-                "id": "xray_coh_04",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 543,
-                "candidate_tok": 619,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6663,
-                "candidate_ms": 8315
-              },
-              {
-                "id": "xray_sla_04",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 849,
-                "candidate_tok": 683,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 8985,
-                "candidate_ms": 7864
-              },
-              {
-                "id": "xray_rev_05",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 530,
-                "candidate_tok": 878,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6321,
-                "candidate_ms": 10586
-              },
-              {
-                "id": "xray_fx_05",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 482,
-                "candidate_tok": 895,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 4789,
-                "candidate_ms": 9239
-              },
-              {
-                "id": "xray_coh_05",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 427,
-                "candidate_tok": 634,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 4209,
-                "candidate_ms": 7784
-              },
-              {
-                "id": "xray_sla_05",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 629,
-                "candidate_tok": 759,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6138,
-                "candidate_ms": 7964
-              },
-              {
-                "id": "xray_rev_06",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 462,
-                "candidate_tok": 927,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6236,
-                "candidate_ms": 12524
-              },
-              {
-                "id": "xray_fx_06",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 447,
-                "candidate_tok": 801,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6129,
-                "candidate_ms": 11629
-              },
-              {
-                "id": "xray_coh_06",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 510,
-                "candidate_tok": 600,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6401,
-                "candidate_ms": 7303
-              },
-              {
-                "id": "xray_sla_06",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 710,
-                "candidate_tok": 640,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 7267,
-                "candidate_ms": 7126
-              },
-              {
-                "id": "xray_rev_07",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 518,
-                "candidate_tok": 864,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5905,
-                "candidate_ms": 11870
-              },
-              {
-                "id": "xray_fx_07",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 430,
-                "candidate_tok": 759,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 4989,
-                "candidate_ms": 9370
-              },
-              {
-                "id": "xray_coh_07",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 548,
-                "candidate_tok": 593,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 7095,
-                "candidate_ms": 8174
-              },
-              {
-                "id": "xray_sla_07",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 561,
-                "candidate_tok": 657,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 7079,
-                "candidate_ms": 8229
-              },
-              {
-                "id": "xray_rev_08",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 501,
-                "candidate_tok": 887,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5262,
-                "candidate_ms": 9655
-              },
-              {
-                "id": "xray_fx_08",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 461,
-                "candidate_tok": 781,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5067,
-                "candidate_ms": 10589
-              },
-              {
-                "id": "xray_coh_08",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 454,
-                "candidate_tok": 639,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5027,
-                "candidate_ms": 7605
-              },
-              {
-                "id": "xray_sla_08",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 717,
-                "candidate_tok": 656,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 9993,
-                "candidate_ms": 9634
-              },
-              {
-                "id": "xray_rev_09",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 478,
-                "candidate_tok": 878,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6498,
-                "candidate_ms": 10450
-              },
-              {
-                "id": "xray_fx_09",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 500,
-                "candidate_tok": 781,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5497,
-                "candidate_ms": 10092
-              },
-              {
-                "id": "xray_coh_09",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 773,
-                "candidate_tok": 684,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 8999,
-                "candidate_ms": 8308
-              },
-              {
-                "id": "xray_sla_09",
-                "domain": "hard_coding",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 696,
-                "candidate_tok": 649,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 8856,
-                "candidate_ms": 8951
-              },
-              {
-                "id": "xray_rev_10",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 529,
-                "candidate_tok": 969,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6749,
-                "candidate_ms": 13466
-              },
-              {
-                "id": "xray_fx_10",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 454,
-                "candidate_tok": 715,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5270,
-                "candidate_ms": 8215
-              },
-              {
-                "id": "xray_coh_10",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 556,
-                "candidate_tok": 686,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6154,
-                "candidate_ms": 7200
-              },
-              {
-                "id": "xray_sla_10",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 665,
-                "candidate_tok": 842,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6911,
-                "candidate_ms": 9148
-              },
-              {
-                "id": "xray_rev_11",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 457,
-                "candidate_tok": 924,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6093,
-                "candidate_ms": 12834
-              },
-              {
-                "id": "xray_fx_11",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 431,
-                "candidate_tok": 959,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5446,
-                "candidate_ms": 12564
-              },
-              {
-                "id": "xray_coh_11",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 453,
-                "candidate_tok": 631,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5665,
-                "candidate_ms": 8483
-              },
-              {
-                "id": "xray_sla_11",
-                "domain": "hard_coding",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 582,
-                "candidate_tok": 657,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 7174,
-                "candidate_ms": 8239
-              }
-            ],
-            "notes": "",
-            "source_artifact": null
-          },
-          "computed": {
-            "n_items": 48,
-            "baseline_ok": 1,
-            "candidate_ok": 29,
-            "baseline_acc": 0.020833333333333332,
-            "candidate_acc": 0.6041666666666666,
-            "delta_pp": 58.33333333333333,
-            "wilson_95_low": 0.4631040849254725,
-            "wilson_95_high": 0.7297917213940862,
-            "n01_improved": 28,
-            "n10_regressed": 0,
-            "mcnemar_p": 7.450580596923836e-9,
-            "avg_baseline_tok": 533.7083333333334,
-            "avg_candidate_tok": 767.2291666666666,
-            "tok_ratio": 1.4375439144351625,
-            "baseline_trunc_pct": 0.0,
-            "candidate_trunc_pct": 0.0,
-            "trunc_delta_pp": 0.0,
-            "cap_guard_failed": false,
-            "negative_controls_ok": true,
-            "domain_breakdown": [
-              {
-                "domain": "hard_coding",
-                "n_items": 48,
-                "baseline_ok": 1,
-                "candidate_ok": 29,
-                "delta_pp": 58.333333333333336,
-                "n01": 28,
-                "n10": 0
-              }
-            ],
-            "verdict": "verified_win",
-            "tok_s_delta_pct": null,
-            "cost_unit": "tok",
-            "infra_error_count": 0,
-            "provisional": false,
-            "baseline_label": "Stock",
-            "has_wall_timing": true,
-            "has_token_telemetry": true,
-            "avg_baseline_ms": 6304.479166666667,
-            "avg_candidate_ms": 9622.645833333334,
-            "wall_ratio": 1.5263189200799696,
-            "paired_delta_ci90_low": 43.55116354631544,
-            "paired_delta_ci90_high": 68.44883645368454,
-            "is_underpowered": false
-          }
-        }
-      ],
-      "manifest": {
-        "schema_version": "localdyno-strategy-v1",
-        "id": "wild-z43b-dirty-data-xray-preflight",
-        "version": "1.0.0",
-        "title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
-        "plain_summary": "SOLVES THE #1 REAL-WORLD DATA-SCIENCE & CSV ANALYTICS FAILURE MODE WITH ZERO EXTRA LLM CALLS! Standard AI coding agents inspect `head -n 5` of CSV files — where top rows look spotless while rows 6-120 hide real production dirty-data traps (`\"$1,250.00\"`, `\"PAID \"`, `\"10%\"`, `\"45 min\"`, `\"SEV-1\"`, mixed `MM/DD/YYYY` dates, `\"true\"`/`\"yes\"` booleans, negative vs positive refund signs, and stale `updated_at` duplicate keys). A 100% general, task-agnostic 2ms deterministic Python CSV X-Ray Profiler scans EVERY column of EVERY CSV before the LLM writes a single token — reporting exact repr() distinct values, non-numeric formats, date formats, duplicate IDs, sign ranges, and 1:N join fan-out cardinalities. On 48 realistic dirty multi-table CSV tasks (4 enterprise families x 12): standard `head -n 5` collapsed to 1/48 (2.1% @ 6.30s), 2-turn LLM- written probing reached only 7/48 (14.6% @ 12.28s), while ZERO-extra-call WILD-Z43b exploded to 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions, p=7.45e-9!) — beating 2-turn LLM probing by +45.8pp (+27/-5, p=0.000113) while running 1.28x FASTER (9.62s vs 12.28s) and using 34% fewer tokens!",
-        "engineer_summary": "Paired 48-task Realistic Dirty Multi-Table CSV Analytics benchmark (4 families x 12: dirty_net_rev, dirty_fx_margin, dirty_cohort_ltv, dirty_sla_breach; top 5 rows spotless, rows 6-120 containing hidden production dirty-data anomalies) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_head5_py 1/48 (2.1%, 533.7 tok, 6,304ms); 2-turn LLM-written exploratory probe control wild_z43a_llm_probe_py 7/48 (14.6%, +7/-1 vs head5, p=0.0703, 1,164.8 tok, 12,281ms); wild_z43b_xray_0ms_py (task-agnostic deterministic full-scan CSV profiler card -> 1-shot Python, ZERO extra LLM calls) 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions vs head5, exact McNemar p=7.45e-9; +27/-5 = +45.8pp vs 2-turn LLM probe, p=0.000113!) at 767.2 tok and 9,623ms (1.28x faster and 34% fewer tokens than 2-turn LLM probing; 12/12 = 100% on dirty_net_rev vs 0/12 head5 & 0/12 LLM probe). Stacks cleanly with NASA Dual Verification in WILD-Z43c to reach 41/48 (85.4%)!",
-        "slot": {
-          "layer": "proxy_dag",
-          "model_class": "universal",
-          "task_domain": "hard_coding",
-          "compute_tier": "single_low"
-        },
-        "authors": [
-          {
-            "name": "Zach Reichert",
-            "github": "ZReich",
-            "x_handle": "@Drain29",
-            "role": "author"
-          }
-        ],
-        "inspired_by": [],
-        "lineage": {
-          "is_zombie_synergy": false,
-          "derived_from": [
-            "wild-z32a-upfront-probe-patch-kill",
-            "wild-z17d-lossless-block-grep-rlm"
-          ],
-          "combinator": "deterministic_full_scan_data_xray_preflight_to_single_shot_codegen",
-          "mechanism": "Replaces both blind `head -n 5` previews and bloated LLM-written Phase-1 probes with a 2ms deterministic full-scan data profiler emitting exact repr() distinct values, date formats, non-numeric samples, sign ranges, duplicate IDs, and 1:N join cardinalities at zero extra LLM calls."
-        },
-        "conflicts_with": [],
-        "tags": [
-          "hard_coding",
-          "data_science",
-          "dirty_data",
-          "csv_xray",
-          "preflight",
-          "zero_extra_calls",
-          "deterministic_profiler",
-          "timed_ms",
-          "champion"
-        ],
-        "controls": {
-          "baseline_arm": "baseline_head5_py",
-          "require_negative_control": true,
-          "min_paired_items": 48,
-          "guard_domains": []
-        },
-        "dag": {
-          "output": "exec_xray_solution",
-          "nodes": [
-            {
-              "id": "xray_single_shot_coder",
-              "op": "chat_call",
-              "upstream": "primary",
-              "fresh_kv": true,
-              "system_prompt_id": "exec_python_oracle_v1",
-              "params": {
-                "reasoning_effort": "low",
-                "temperature": 0.05,
-                "max_tokens": 2048
-              },
-              "extract": {
-                "kind": "code_block"
-              }
-            },
-            {
-              "id": "exec_xray_solution",
-              "op": "sandbox_exec",
-              "input": "xray_single_shot_coder",
-              "mode": "stdout_verify",
-              "timeout_ms": 10000,
-              "extract": {
-                "kind": "raw"
               }
             }
           ]
@@ -26257,6 +26115,831 @@
               },
               "extract": {
                 "kind": "boxed"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "wild-z43b-dirty-data-xray-preflight",
+      "version": "1.0.0",
+      "sha256": "eeb7bd10b7cc9f5554727dbef2174466ed55d97d9f9135a0fe29f8b443938775",
+      "file": "registry/strategies/wild-z43b-dirty-data-xray-preflight.yaml",
+      "title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+      "plain_summary": "SOLVES THE #1 REAL-WORLD DATA-SCIENCE & CSV ANALYTICS FAILURE MODE WITH ZERO EXTRA LLM CALLS! Standard AI coding agents inspect `head -n 5` of CSV files — where top rows look spotless while rows 6-120 hide real production dirty-data traps (`\"$1,250.00\"`, `\"PAID \"`, `\"10%\"`, `\"45 min\"`, `\"SEV-1\"`, mixed `MM/DD/YYYY` dates, `\"true\"`/`\"yes\"` booleans, negative vs positive refund signs, and stale `updated_at` duplicate keys). A 100% general, task-agnostic 2ms deterministic Python CSV X-Ray Profiler scans EVERY column of EVERY CSV before the LLM writes a single token — reporting exact repr() distinct values, non-numeric formats, date formats, duplicate IDs, sign ranges, and 1:N join fan-out cardinalities. On 48 realistic dirty multi-table CSV tasks (4 enterprise families x 12): standard `head -n 5` collapsed to 1/48 (2.1% @ 6.30s), 2-turn LLM- written probing reached only 7/48 (14.6% @ 12.28s), while ZERO-extra-call WILD-Z43b exploded to 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions, p=7.45e-9!) — beating 2-turn LLM probing by +45.8pp (+27/-5, p=0.000113) while running 1.28x FASTER (9.62s vs 12.28s) and using 34% fewer tokens!",
+      "engineer_summary": "Paired 48-task Realistic Dirty Multi-Table CSV Analytics benchmark (4 families x 12: dirty_net_rev, dirty_fx_margin, dirty_cohort_ltv, dirty_sla_breach; top 5 rows spotless, rows 6-120 containing hidden production dirty-data anomalies) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_head5_py 1/48 (2.1%, 533.7 tok, 6,304ms); 2-turn LLM-written exploratory probe control wild_z43a_llm_probe_py 7/48 (14.6%, +7/-1 vs head5, p=0.0703, 1,164.8 tok, 12,281ms); wild_z43b_xray_0ms_py (task-agnostic deterministic full-scan CSV profiler card -> 1-shot Python, ZERO extra LLM calls) 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions vs head5, exact McNemar p=7.45e-9; +27/-5 = +45.8pp vs 2-turn LLM probe, p=0.000113!) at 767.2 tok and 9,623ms (1.28x faster and 34% fewer tokens than 2-turn LLM probing; 12/12 = 100% on dirty_net_rev vs 0/12 head5 & 0/12 LLM probe). Stacks cleanly with NASA Dual Verification in WILD-Z43c to reach 41/48 (85.4%)!",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "data_science",
+        "dirty_data",
+        "csv_xray",
+        "preflight",
+        "zero_extra_calls",
+        "deterministic_profiler",
+        "timed_ms",
+        "champion"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z32a-upfront-probe-patch-kill",
+        "wild-z17d-lossless-block-grep-rlm"
+      ],
+      "combinator": "deterministic_full_scan_data_xray_preflight_to_single_shot_codegen",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 48,
+      "total_items_tested": 48,
+      "best_acc": 0.6041666666666666,
+      "best_baseline_acc": 0.020833333333333332,
+      "best_delta_pp": 58.33333333333333,
+      "best_mcnemar_p": 7.450580596923836e-9,
+      "best_n01": 28,
+      "best_n10": 0,
+      "avg_candidate_tok": 767.2291666666666,
+      "best_tok_ratio": 1.4375439144351625,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "Stock",
+      "best_wall_ratio": 1.5263189200799696,
+      "has_token_telemetry": true,
+      "best_ci90_low": 43.55116354631544,
+      "best_ci90_high": 68.44883645368454,
+      "underpowered": false,
+      "dag_topology_hash": "e7cfc9bb473c6adb",
+      "models_tested": [
+        "zai-org/GLM-5.3-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z43b_dirty_csv_xray48_glm53.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z43b-dirty-csv-xray48-glm53",
+            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
+            "created_at": "2026-12-11T15:44:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "glm53-dflash2-tp2",
+              "model_id": "zai-org/GLM-5.3-Flash",
+              "quant_format": "EXL3-4bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dflash2-parallel7-max2048",
+              "temperature": 0.05,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "dirty_multi_table_csv_analytics48",
+              "split": "48_dirty_csv_4families_wave84",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_head5_py",
+              "candidate_arm": "wild_z43b_xray_0ms_py"
+            },
+            "negative_controls": [
+              {
+                "name": "two_turn_llm_exploratory_probe_control_and_spotless_head5",
+                "passed": true,
+                "detail": "ZERO-EXTRA-LLM-CALL 2ms Deterministic Dirty-Data X-Ray Pre-Flight! On 48 realistic dirty multi-table CSV tasks (spotless head-5 rows, production anomalies in rows 6-120): baseline_head5_py 1/48 (2.1%, 6,304ms); 2-turn LLM-written exploratory probe control wild_z43a_llm_probe_py 7/48 (14.6%, 12,281ms, 1,165 tok); wild_z43b_xray_0ms_py 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions vs head5, exact McNemar p=7.45e-9; +27/-5 = +45.8pp vs 2-turn LLM probe, p=0.000113!) at 767 tok and 9,623ms (1.28x faster & 34% fewer tokens than 2-turn LLM probe)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "xray_rev_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 425,
+                "candidate_tok": 936,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5448,
+                "candidate_ms": 12833
+              },
+              {
+                "id": "xray_fx_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 512,
+                "candidate_tok": 827,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6774,
+                "candidate_ms": 11103
+              },
+              {
+                "id": "xray_coh_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 425,
+                "candidate_tok": 893,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3669,
+                "candidate_ms": 7374
+              },
+              {
+                "id": "xray_sla_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 693,
+                "candidate_tok": 653,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7656,
+                "candidate_ms": 7560
+              },
+              {
+                "id": "xray_rev_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 537,
+                "candidate_tok": 931,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6327,
+                "candidate_ms": 13544
+              },
+              {
+                "id": "xray_fx_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 478,
+                "candidate_tok": 858,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5748,
+                "candidate_ms": 9405
+              },
+              {
+                "id": "xray_coh_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 548,
+                "candidate_tok": 609,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6862,
+                "candidate_ms": 8519
+              },
+              {
+                "id": "xray_sla_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 695,
+                "candidate_tok": 688,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9664,
+                "candidate_ms": 10439
+              },
+              {
+                "id": "xray_rev_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 481,
+                "candidate_tok": 981,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6910,
+                "candidate_ms": 13394
+              },
+              {
+                "id": "xray_fx_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 447,
+                "candidate_tok": 911,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4477,
+                "candidate_ms": 9190
+              },
+              {
+                "id": "xray_coh_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 441,
+                "candidate_tok": 625,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4471,
+                "candidate_ms": 7056
+              },
+              {
+                "id": "xray_sla_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 589,
+                "candidate_tok": 645,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6058,
+                "candidate_ms": 7930
+              },
+              {
+                "id": "xray_rev_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 489,
+                "candidate_tok": 776,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5639,
+                "candidate_ms": 10731
+              },
+              {
+                "id": "xray_fx_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 452,
+                "candidate_tok": 915,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5205,
+                "candidate_ms": 11329
+              },
+              {
+                "id": "xray_coh_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 432,
+                "candidate_tok": 614,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4536,
+                "candidate_ms": 8387
+              },
+              {
+                "id": "xray_sla_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 688,
+                "candidate_tok": 654,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8104,
+                "candidate_ms": 7932
+              },
+              {
+                "id": "xray_rev_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 457,
+                "candidate_tok": 949,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5616,
+                "candidate_ms": 11263
+              },
+              {
+                "id": "xray_fx_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 476,
+                "candidate_tok": 715,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6584,
+                "candidate_ms": 10488
+              },
+              {
+                "id": "xray_coh_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 543,
+                "candidate_tok": 619,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6663,
+                "candidate_ms": 8315
+              },
+              {
+                "id": "xray_sla_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 849,
+                "candidate_tok": 683,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8985,
+                "candidate_ms": 7864
+              },
+              {
+                "id": "xray_rev_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 530,
+                "candidate_tok": 878,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6321,
+                "candidate_ms": 10586
+              },
+              {
+                "id": "xray_fx_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 482,
+                "candidate_tok": 895,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4789,
+                "candidate_ms": 9239
+              },
+              {
+                "id": "xray_coh_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 427,
+                "candidate_tok": 634,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4209,
+                "candidate_ms": 7784
+              },
+              {
+                "id": "xray_sla_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 629,
+                "candidate_tok": 759,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6138,
+                "candidate_ms": 7964
+              },
+              {
+                "id": "xray_rev_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 462,
+                "candidate_tok": 927,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6236,
+                "candidate_ms": 12524
+              },
+              {
+                "id": "xray_fx_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 447,
+                "candidate_tok": 801,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6129,
+                "candidate_ms": 11629
+              },
+              {
+                "id": "xray_coh_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 510,
+                "candidate_tok": 600,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6401,
+                "candidate_ms": 7303
+              },
+              {
+                "id": "xray_sla_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 710,
+                "candidate_tok": 640,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7267,
+                "candidate_ms": 7126
+              },
+              {
+                "id": "xray_rev_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 518,
+                "candidate_tok": 864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5905,
+                "candidate_ms": 11870
+              },
+              {
+                "id": "xray_fx_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 430,
+                "candidate_tok": 759,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4989,
+                "candidate_ms": 9370
+              },
+              {
+                "id": "xray_coh_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 548,
+                "candidate_tok": 593,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7095,
+                "candidate_ms": 8174
+              },
+              {
+                "id": "xray_sla_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 561,
+                "candidate_tok": 657,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7079,
+                "candidate_ms": 8229
+              },
+              {
+                "id": "xray_rev_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 501,
+                "candidate_tok": 887,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5262,
+                "candidate_ms": 9655
+              },
+              {
+                "id": "xray_fx_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 781,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5067,
+                "candidate_ms": 10589
+              },
+              {
+                "id": "xray_coh_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 454,
+                "candidate_tok": 639,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5027,
+                "candidate_ms": 7605
+              },
+              {
+                "id": "xray_sla_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 717,
+                "candidate_tok": 656,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9993,
+                "candidate_ms": 9634
+              },
+              {
+                "id": "xray_rev_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 478,
+                "candidate_tok": 878,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6498,
+                "candidate_ms": 10450
+              },
+              {
+                "id": "xray_fx_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 500,
+                "candidate_tok": 781,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5497,
+                "candidate_ms": 10092
+              },
+              {
+                "id": "xray_coh_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 773,
+                "candidate_tok": 684,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8999,
+                "candidate_ms": 8308
+              },
+              {
+                "id": "xray_sla_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 696,
+                "candidate_tok": 649,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8856,
+                "candidate_ms": 8951
+              },
+              {
+                "id": "xray_rev_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 529,
+                "candidate_tok": 969,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6749,
+                "candidate_ms": 13466
+              },
+              {
+                "id": "xray_fx_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 454,
+                "candidate_tok": 715,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5270,
+                "candidate_ms": 8215
+              },
+              {
+                "id": "xray_coh_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 556,
+                "candidate_tok": 686,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6154,
+                "candidate_ms": 7200
+              },
+              {
+                "id": "xray_sla_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 665,
+                "candidate_tok": 842,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6911,
+                "candidate_ms": 9148
+              },
+              {
+                "id": "xray_rev_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 457,
+                "candidate_tok": 924,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6093,
+                "candidate_ms": 12834
+              },
+              {
+                "id": "xray_fx_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 431,
+                "candidate_tok": 959,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5446,
+                "candidate_ms": 12564
+              },
+              {
+                "id": "xray_coh_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 453,
+                "candidate_tok": 631,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5665,
+                "candidate_ms": 8483
+              },
+              {
+                "id": "xray_sla_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 582,
+                "candidate_tok": 657,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7174,
+                "candidate_ms": 8239
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 48,
+            "baseline_ok": 1,
+            "candidate_ok": 29,
+            "baseline_acc": 0.020833333333333332,
+            "candidate_acc": 0.6041666666666666,
+            "delta_pp": 58.33333333333333,
+            "wilson_95_low": 0.4631040849254725,
+            "wilson_95_high": 0.7297917213940862,
+            "n01_improved": 28,
+            "n10_regressed": 0,
+            "mcnemar_p": 7.450580596923836e-9,
+            "avg_baseline_tok": 533.7083333333334,
+            "avg_candidate_tok": 767.2291666666666,
+            "tok_ratio": 1.4375439144351625,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 48,
+                "baseline_ok": 1,
+                "candidate_ok": 29,
+                "delta_pp": 58.333333333333336,
+                "n01": 28,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 6304.479166666667,
+            "avg_candidate_ms": 9622.645833333334,
+            "wall_ratio": 1.5263189200799696,
+            "paired_delta_ci90_low": 43.55116354631544,
+            "paired_delta_ci90_high": 68.44883645368454,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z43b-dirty-data-xray-preflight",
+        "version": "1.0.0",
+        "title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+        "plain_summary": "SOLVES THE #1 REAL-WORLD DATA-SCIENCE & CSV ANALYTICS FAILURE MODE WITH ZERO EXTRA LLM CALLS! Standard AI coding agents inspect `head -n 5` of CSV files — where top rows look spotless while rows 6-120 hide real production dirty-data traps (`\"$1,250.00\"`, `\"PAID \"`, `\"10%\"`, `\"45 min\"`, `\"SEV-1\"`, mixed `MM/DD/YYYY` dates, `\"true\"`/`\"yes\"` booleans, negative vs positive refund signs, and stale `updated_at` duplicate keys). A 100% general, task-agnostic 2ms deterministic Python CSV X-Ray Profiler scans EVERY column of EVERY CSV before the LLM writes a single token — reporting exact repr() distinct values, non-numeric formats, date formats, duplicate IDs, sign ranges, and 1:N join fan-out cardinalities. On 48 realistic dirty multi-table CSV tasks (4 enterprise families x 12): standard `head -n 5` collapsed to 1/48 (2.1% @ 6.30s), 2-turn LLM- written probing reached only 7/48 (14.6% @ 12.28s), while ZERO-extra-call WILD-Z43b exploded to 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions, p=7.45e-9!) — beating 2-turn LLM probing by +45.8pp (+27/-5, p=0.000113) while running 1.28x FASTER (9.62s vs 12.28s) and using 34% fewer tokens!",
+        "engineer_summary": "Paired 48-task Realistic Dirty Multi-Table CSV Analytics benchmark (4 families x 12: dirty_net_rev, dirty_fx_margin, dirty_cohort_ltv, dirty_sla_breach; top 5 rows spotless, rows 6-120 containing hidden production dirty-data anomalies) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_head5_py 1/48 (2.1%, 533.7 tok, 6,304ms); 2-turn LLM-written exploratory probe control wild_z43a_llm_probe_py 7/48 (14.6%, +7/-1 vs head5, p=0.0703, 1,164.8 tok, 12,281ms); wild_z43b_xray_0ms_py (task-agnostic deterministic full-scan CSV profiler card -> 1-shot Python, ZERO extra LLM calls) 29/48 (60.4%, +58.3pp, +28/-0 ZERO regressions vs head5, exact McNemar p=7.45e-9; +27/-5 = +45.8pp vs 2-turn LLM probe, p=0.000113!) at 767.2 tok and 9,623ms (1.28x faster and 34% fewer tokens than 2-turn LLM probing; 12/12 = 100% on dirty_net_rev vs 0/12 head5 & 0/12 LLM probe). Stacks cleanly with NASA Dual Verification in WILD-Z43c to reach 41/48 (85.4%)!",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z32a-upfront-probe-patch-kill",
+            "wild-z17d-lossless-block-grep-rlm"
+          ],
+          "combinator": "deterministic_full_scan_data_xray_preflight_to_single_shot_codegen",
+          "mechanism": "Replaces both blind `head -n 5` previews and bloated LLM-written Phase-1 probes with a 2ms deterministic full-scan data profiler emitting exact repr() distinct values, date formats, non-numeric samples, sign ranges, duplicate IDs, and 1:N join cardinalities at zero extra LLM calls."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "data_science",
+          "dirty_data",
+          "csv_xray",
+          "preflight",
+          "zero_extra_calls",
+          "deterministic_profiler",
+          "timed_ms",
+          "champion"
+        ],
+        "controls": {
+          "baseline_arm": "baseline_head5_py",
+          "require_negative_control": true,
+          "min_paired_items": 48,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "exec_xray_solution",
+          "nodes": [
+            {
+              "id": "xray_single_shot_coder",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "exec_python_oracle_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.05,
+                "max_tokens": 2048
+              },
+              "extract": {
+                "kind": "code_block"
+              }
+            },
+            {
+              "id": "exec_xray_solution",
+              "op": "sandbox_exec",
+              "input": "xray_single_shot_coder",
+              "mode": "stdout_verify",
+              "timeout_ms": 10000,
+              "extract": {
+                "kind": "raw"
               }
             }
           ]
@@ -131124,13 +131807,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 21,
-      "verified_wins": 49,
+      "verified_wins": 50,
       "honest_kills": 44,
       "zombie_synergies": 5,
       "reproductions": 46,
-      "strategies_authored": 97,
-      "total_paired_items": 8999,
-      "credit_score": 7070
+      "strategies_authored": 98,
+      "total_paired_items": 9035,
+      "credit_score": 7110
     }
   ],
   "evaluated_orgs": [
@@ -131141,8 +131824,8 @@
       "models": [
         "zai-org/GLM-5.3-Flash"
       ],
-      "receipts": 90,
-      "total_paired_items": 5428,
+      "receipts": 91,
+      "total_paired_items": 5464,
       "engines": [
         "TensorFold"
       ]
@@ -131599,36 +132282,6 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-z43b-dirty-data-xray-preflight-wild-z13-p1-plansearch-zombie",
-      "kind": "untested_stack",
-      "priority": 1,
-      "domain": "hard_coding",
-      "title": "Stack Test: wild-z43b-dirty-data-xray-preflight + wild-z13-p1-plansearch-zombie",
-      "rationale": "Both 'wild-z43b-dirty-data-xray-preflight' and 'wild-z13-p1-plansearch-zombie' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z43b-dirty-data-xray-preflight' on hard_coding.",
-      "strategies": [
-        "wild-z43b-dirty-data-xray-preflight",
-        "wild-z13-p1-plansearch-zombie"
-      ],
-      "baseline_strategy": "wild-z43b-dirty-data-xray-preflight",
-      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-depth 3",
-      "mcp_tool": "localdyno_stack_sweep"
-    },
-    {
-      "id": "bounty-stack-wild-z43b-dirty-data-xray-preflight-wild-z18c-full-oracle-coding-stack",
-      "kind": "untested_stack",
-      "priority": 1,
-      "domain": "hard_coding",
-      "title": "Stack Test: wild-z43b-dirty-data-xray-preflight + wild-z18c-full-oracle-coding-stack",
-      "rationale": "Both 'wild-z43b-dirty-data-xray-preflight' and 'wild-z18c-full-oracle-coding-stack' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z43b-dirty-data-xray-preflight' on hard_coding.",
-      "strategies": [
-        "wild-z43b-dirty-data-xray-preflight",
-        "wild-z18c-full-oracle-coding-stack"
-      ],
-      "baseline_strategy": "wild-z43b-dirty-data-xray-preflight",
-      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-depth 3",
-      "mcp_tool": "localdyno_stack_sweep"
-    },
-    {
       "id": "bounty-stack-wild-z43c-xray-nasa-dual-analytics-wild-z13-p1-plansearch-zombie",
       "kind": "untested_stack",
       "priority": 1,
@@ -131659,17 +132312,47 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-z43c-xray-nasa-dual-analytics-wild-z43b-dirty-data-xray-preflight",
+      "id": "bounty-stack-wild-z44-ast-graph-monorepo-slicer-wild-z13-p1-plansearch-zombie",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "hard_coding",
-      "title": "Stack Test: wild-z43c-xray-nasa-dual-analytics + wild-z43b-dirty-data-xray-preflight",
-      "rationale": "Both 'wild-z43c-xray-nasa-dual-analytics' and 'wild-z43b-dirty-data-xray-preflight' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z43c-xray-nasa-dual-analytics' on hard_coding.",
+      "title": "Stack Test: wild-z44-ast-graph-monorepo-slicer + wild-z13-p1-plansearch-zombie",
+      "rationale": "Both 'wild-z44-ast-graph-monorepo-slicer' and 'wild-z13-p1-plansearch-zombie' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z44-ast-graph-monorepo-slicer' on hard_coding.",
       "strategies": [
-        "wild-z43c-xray-nasa-dual-analytics",
-        "wild-z43b-dirty-data-xray-preflight"
+        "wild-z44-ast-graph-monorepo-slicer",
+        "wild-z13-p1-plansearch-zombie"
       ],
-      "baseline_strategy": "wild-z43c-xray-nasa-dual-analytics",
+      "baseline_strategy": "wild-z44-ast-graph-monorepo-slicer",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-wild-z44-ast-graph-monorepo-slicer-wild-z18c-full-oracle-coding-stack",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "hard_coding",
+      "title": "Stack Test: wild-z44-ast-graph-monorepo-slicer + wild-z18c-full-oracle-coding-stack",
+      "rationale": "Both 'wild-z44-ast-graph-monorepo-slicer' and 'wild-z18c-full-oracle-coding-stack' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z44-ast-graph-monorepo-slicer' on hard_coding.",
+      "strategies": [
+        "wild-z44-ast-graph-monorepo-slicer",
+        "wild-z18c-full-oracle-coding-stack"
+      ],
+      "baseline_strategy": "wild-z44-ast-graph-monorepo-slicer",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-wild-z44-ast-graph-monorepo-slicer-wild-z43c-xray-nasa-dual-analytics",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "hard_coding",
+      "title": "Stack Test: wild-z44-ast-graph-monorepo-slicer + wild-z43c-xray-nasa-dual-analytics",
+      "rationale": "Both 'wild-z44-ast-graph-monorepo-slicer' and 'wild-z43c-xray-nasa-dual-analytics' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z44-ast-graph-monorepo-slicer' on hard_coding.",
+      "strategies": [
+        "wild-z44-ast-graph-monorepo-slicer",
+        "wild-z43c-xray-nasa-dual-analytics"
+      ],
+      "baseline_strategy": "wild-z44-ast-graph-monorepo-slicer",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-depth 3",
       "mcp_tool": "localdyno_stack_sweep"
     },
@@ -131818,20 +132501,6 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
-      "id": "bounty-repro-wild-z43b-dirty-data-xray-preflight",
-      "kind": "needs_reproduction",
-      "priority": 2,
-      "domain": "hard_coding",
-      "title": "Reproduce wild-z43b-dirty-data-xray-preflight: needs 2nd independent rig",
-      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
-      "strategies": [
-        "wild-z43b-dirty-data-xray-preflight"
-      ],
-      "baseline_strategy": null,
-      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
-      "mcp_tool": "localdyno_reproduce_champion"
-    },
-    {
       "id": "bounty-repro-wild-z43c-xray-nasa-dual-analytics",
       "kind": "needs_reproduction",
       "priority": 2,
@@ -131843,6 +132512,20 @@
       ],
       "baseline_strategy": null,
       "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43c-xray-nasa-dual-analytics --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
+      "id": "bounty-repro-wild-z44-ast-graph-monorepo-slicer",
+      "kind": "needs_reproduction",
+      "priority": 2,
+      "domain": "hard_coding",
+      "title": "Reproduce wild-z44-ast-graph-monorepo-slicer: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "wild-z44-ast-graph-monorepo-slicer"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding",
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
@@ -132095,6 +132778,20 @@
       ],
       "baseline_strategy": null,
       "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z41-relational-prose-sql-join --domain long_context",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
+      "id": "bounty-repro-wild-z43b-dirty-data-xray-preflight",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce wild-z43b-dirty-data-xray-preflight: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "wild-z43b-dirty-data-xray-preflight"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
@@ -132655,7 +133352,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 31,
+      "eligible_wins_count": 32,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -132702,22 +133399,22 @@
         },
         "hard_coding": {
           "domain": "hard_coding",
-          "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-          "title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+          "title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::hard_coding::single_low",
-          "profile_score": 56.78,
+          "profile_score": 117.8,
           "baseline_label": "Stock",
-          "baseline_acc": 0.020833333333333332,
-          "candidate_acc": 0.6041666666666666,
-          "delta_pp": 58.33333333333333,
-          "ci90_low": 43.55116354631544,
-          "ci90_high": 68.44883645368454,
-          "tok_ratio": 1.4375439144351625,
+          "baseline_acc": 0.0,
+          "candidate_acc": 1.0,
+          "delta_pp": 100.0,
+          "ci90_low": 86.1943867144663,
+          "ci90_high": 100.0,
+          "tok_ratio": 0.3770730614074407,
           "cost_unit": "tok",
-          "wall_ratio": 1.5263189200799696,
+          "wall_ratio": 0.31848343792485617,
           "has_wall_timing": true,
-          "n_items": 48,
+          "n_items": 36,
           "underpowered": false,
           "provisional": false,
           "cross_llm_families": 1
@@ -132790,6 +133487,7 @@
         }
       },
       "ranked_strategy_ids": [
+        "wild-z44-ast-graph-monorepo-slicer",
         "wild-z41-relational-prose-sql-join",
         "wild-z40-parallel-map-extract-join",
         "wild-z19-2hop-recursive-block-grep-120k",
@@ -132837,7 +133535,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 49,
+      "eligible_wins_count": 50,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -132884,22 +133582,22 @@
         },
         "hard_coding": {
           "domain": "hard_coding",
-          "strategy_id": "wild-z43c-xray-nasa-dual-analytics",
-          "title": "WILD-Z43c: 0.1ms Dirty-Data X-Ray Pre-Flight + NASA Dual EN||ZH Differential Arbiter (+83.3pp!! 2.1% -> 85.4%, +40/-0, p=1.82e-12; +12/-0 Over 1-Shot X-Ray, p=0.00049!)",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+          "title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
           "layer": "proxy_dag",
-          "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
-          "profile_score": 107.86,
+          "slot_id": "proxy_dag::universal::hard_coding::single_low",
+          "profile_score": 132.82,
           "baseline_label": "Stock",
-          "baseline_acc": 0.020833333333333332,
-          "candidate_acc": 0.8541666666666666,
-          "delta_pp": 83.33333333333333,
-          "ci90_low": 69.59703224248884,
-          "ci90_high": 90.40296775751115,
-          "tok_ratio": 4.41252244515575,
+          "baseline_acc": 0.0,
+          "candidate_acc": 1.0,
+          "delta_pp": 100.0,
+          "ci90_low": 86.1943867144663,
+          "ci90_high": 100.0,
+          "tok_ratio": 0.3770730614074407,
           "cost_unit": "tok",
-          "wall_ratio": 2.836700097483601,
+          "wall_ratio": 0.31848343792485617,
           "has_wall_timing": true,
-          "n_items": 48,
+          "n_items": 36,
           "underpowered": false,
           "provisional": false,
           "cross_llm_families": 1
@@ -132994,6 +133692,7 @@
         }
       },
       "ranked_strategy_ids": [
+        "wild-z44-ast-graph-monorepo-slicer",
         "wild-z41-relational-prose-sql-join",
         "wild-z40-parallel-map-extract-join",
         "wild-z43c-xray-nasa-dual-analytics",
@@ -133061,7 +133760,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.25,
       "requires_wall_timing_for_proxy": true,
-      "eligible_wins_count": 12,
+      "eligible_wins_count": 13,
       "unranked_missing_timing_ids": [
         "exp-224-early-cancel-race",
         "wild-a5-detox-relay",
@@ -133073,25 +133772,25 @@
       "domain_champions": {
         "hard_coding": {
           "domain": "hard_coding",
-          "strategy_id": "wild-p1-early-cancel-code-race",
-          "title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+          "title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
           "layer": "proxy_dag",
-          "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
-          "profile_score": 15.85,
+          "slot_id": "proxy_dag::universal::hard_coding::single_low",
+          "profile_score": 118.9,
           "baseline_label": "Stock",
-          "baseline_acc": 0.59375,
-          "candidate_acc": 0.71875,
-          "delta_pp": 12.5,
-          "ci90_low": -3.1694742829312603,
-          "ci90_high": 26.69888604763714,
-          "tok_ratio": 0.8960310413994936,
+          "baseline_acc": 0.0,
+          "candidate_acc": 1.0,
+          "delta_pp": 100.0,
+          "ci90_low": 86.1943867144663,
+          "ci90_high": 100.0,
+          "tok_ratio": 0.3770730614074407,
           "cost_unit": "tok",
-          "wall_ratio": 0.7229197105093269,
+          "wall_ratio": 0.31848343792485617,
           "has_wall_timing": true,
-          "n_items": 32,
-          "underpowered": true,
+          "n_items": 36,
+          "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 2
+          "cross_llm_families": 1
         },
         "long_context": {
           "domain": "long_context",
@@ -133161,6 +133860,7 @@
         }
       },
       "ranked_strategy_ids": [
+        "wild-z44-ast-graph-monorepo-slicer",
         "wild-z41-relational-prose-sql-join",
         "wild-z40-parallel-map-extract-join",
         "wild-z17d-lossless-block-grep-rlm",
@@ -133191,7 +133891,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 31,
+      "eligible_wins_count": 32,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -133238,22 +133938,22 @@
         },
         "hard_coding": {
           "domain": "hard_coding",
-          "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-          "title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+          "title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::hard_coding::single_low",
-          "profile_score": 66.49,
+          "profile_score": 126.56,
           "baseline_label": "Stock",
-          "baseline_acc": 0.020833333333333332,
-          "candidate_acc": 0.6041666666666666,
-          "delta_pp": 58.33333333333333,
-          "ci90_low": 43.55116354631544,
-          "ci90_high": 68.44883645368454,
-          "tok_ratio": 1.4375439144351625,
+          "baseline_acc": 0.0,
+          "candidate_acc": 1.0,
+          "delta_pp": 100.0,
+          "ci90_low": 86.1943867144663,
+          "ci90_high": 100.0,
+          "tok_ratio": 0.3770730614074407,
           "cost_unit": "tok",
-          "wall_ratio": 1.5263189200799696,
+          "wall_ratio": 0.31848343792485617,
           "has_wall_timing": true,
-          "n_items": 48,
+          "n_items": 36,
           "underpowered": false,
           "provisional": false,
           "cross_llm_families": 1
@@ -133326,6 +134026,7 @@
         }
       },
       "ranked_strategy_ids": [
+        "wild-z44-ast-graph-monorepo-slicer",
         "wild-z41-relational-prose-sql-join",
         "wild-z40-parallel-map-extract-join",
         "wild-z43b-dirty-data-xray-preflight",
@@ -133375,7 +134076,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 18,
+      "eligible_wins_count": 19,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -133422,25 +134123,25 @@
         },
         "hard_coding": {
           "domain": "hard_coding",
-          "strategy_id": "wild-p1-early-cancel-code-race",
-          "title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+          "title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
           "layer": "proxy_dag",
-          "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
-          "profile_score": 6.98,
+          "slot_id": "proxy_dag::universal::hard_coding::single_low",
+          "profile_score": 121.54,
           "baseline_label": "Stock",
-          "baseline_acc": 0.59375,
-          "candidate_acc": 0.71875,
-          "delta_pp": 12.5,
-          "ci90_low": -3.1694742829312603,
-          "ci90_high": 26.69888604763714,
-          "tok_ratio": 0.8960310413994936,
+          "baseline_acc": 0.0,
+          "candidate_acc": 1.0,
+          "delta_pp": 100.0,
+          "ci90_low": 86.1943867144663,
+          "ci90_high": 100.0,
+          "tok_ratio": 0.3770730614074407,
           "cost_unit": "tok",
-          "wall_ratio": 0.7229197105093269,
+          "wall_ratio": 0.31848343792485617,
           "has_wall_timing": true,
-          "n_items": 32,
-          "underpowered": true,
+          "n_items": 36,
+          "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 2
+          "cross_llm_families": 1
         },
         "long_context": {
           "domain": "long_context",
@@ -133509,6 +134210,7 @@
         }
       },
       "ranked_strategy_ids": [
+        "wild-z44-ast-graph-monorepo-slicer",
         "wild-z41-relational-prose-sql-join",
         "wild-z40-parallel-map-extract-join",
         "wild-z39-blind-schema-join-hunter",
@@ -133543,9 +134245,9 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 90,
-      "total_paired_items": 5428,
-      "wins_count": 57,
+      "total_receipts": 91,
+      "total_paired_items": 5464,
+      "wins_count": 58,
       "kills_count": 31,
       "domain_splits_count": 1,
       "untimed_receipts_count": 21,
@@ -133560,6 +134262,33 @@
         "tool_calling"
       ],
       "rows": [
+        {
+          "receipt_id": "wild-z44-monorepo-ast36-glm53",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+          "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": true,
+          "dataset_id": "monorepo149_swe_2hop_hidden_tests36",
+          "comparator_label": "Stock",
+          "baseline_acc": 0.0,
+          "candidate_acc": 1.0,
+          "delta_pp": 100.0,
+          "ci90_low": 86.1943867144663,
+          "ci90_high": 100.0,
+          "n_items": 36,
+          "n01": 36,
+          "n10": 0,
+          "mcnemar_p": 2.9103830456733717e-11,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 0.3770730614074407,
+          "cost_unit": "tok",
+          "wall_ratio": 0.31848343792485617,
+          "engine": "TensorFold",
+          "quant_format": "EXL3-4bpw"
+        },
         {
           "receipt_id": "wild-z41-2hop-relational-messy30-glm53",
           "strategy_id": "wild-z41-relational-prose-sql-join",
@@ -133648,7 +134377,7 @@
           "domain": "hard_coding",
           "layer": "proxy_dag",
           "verdict": "verified_win",
-          "is_champion": true,
+          "is_champion": false,
           "dataset_id": "dirty_multi_table_csv_analytics48",
           "comparator_label": "Stock",
           "baseline_acc": 0.020833333333333332,
@@ -136001,17 +136730,17 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "baseline_acc": 0.020833333333333332,
-            "candidate_acc": 0.6041666666666666,
-            "delta_pp": 58.33333333333333,
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
-            "n_items": 48,
-            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=48, vs. Stock)"
+            "baseline_acc": 0.0,
+            "candidate_acc": 1.0,
+            "delta_pp": 100.0,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
+            "n_items": 36,
+            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=36, vs. Stock)"
           },
           {
             "domain": "tool_calling",
@@ -136094,17 +136823,17 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "baseline_acc": 0.020833333333333332,
-            "candidate_acc": 0.6041666666666666,
-            "delta_pp": 58.33333333333333,
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
-            "n_items": 48,
-            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=48, vs. Stock)"
+            "baseline_acc": 0.0,
+            "candidate_acc": 1.0,
+            "delta_pp": 100.0,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
+            "n_items": 36,
+            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=36, vs. Stock)"
           },
           {
             "domain": "tool_calling",
@@ -136187,17 +136916,17 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "baseline_acc": 0.59375,
-            "candidate_acc": 0.71875,
-            "delta_pp": 12.5,
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
-            "n_items": 32,
-            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=32, vs. Stock)"
+            "baseline_acc": 0.0,
+            "candidate_acc": 1.0,
+            "delta_pp": 100.0,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
+            "n_items": 36,
+            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=36, vs. Stock)"
           },
           {
             "domain": "tool_calling",
@@ -136276,17 +137005,17 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "baseline_acc": 0.59375,
-            "candidate_acc": 0.71875,
-            "delta_pp": 12.5,
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
-            "n_items": 32,
-            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=32, vs. Stock)"
+            "baseline_acc": 0.0,
+            "candidate_acc": 1.0,
+            "delta_pp": 100.0,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
+            "n_items": 36,
+            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=36, vs. Stock)"
           },
           {
             "domain": "tool_calling",
@@ -136369,17 +137098,17 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43c-xray-nasa-dual-analytics",
-            "strategy_title": "WILD-Z43c: 0.1ms Dirty-Data X-Ray Pre-Flight + NASA Dual EN||ZH Differential Arbiter (+83.3pp!! 2.1% -> 85.4%, +40/-0, p=1.82e-12; +12/-0 Over 1-Shot X-Ray, p=0.00049!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "baseline_acc": 0.020833333333333332,
-            "candidate_acc": 0.8541666666666666,
-            "delta_pp": 83.33333333333333,
-            "wall_ratio": 2.836700097483601,
-            "tok_ratio": 4.41252244515575,
-            "n_items": 48,
-            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=48, vs. Stock)"
+            "baseline_acc": 0.0,
+            "candidate_acc": 1.0,
+            "delta_pp": 100.0,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
+            "n_items": 36,
+            "note": "VerifiedWin directly on zai-org/GLM-5.3-Flash (n=36, vs. Stock)"
           },
           {
             "domain": "tool_calling",
@@ -137134,12 +137863,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active balanced Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
           },
@@ -137222,12 +137951,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active coding-agent Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
           },
@@ -137307,17 +138036,14 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
-            "verified_on_this_model": true,
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
+            "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "baseline_acc": 0.40625,
-            "candidate_acc": 0.5,
-            "delta_pp": 9.375,
-            "wall_ratio": 1.0437765496954445,
-            "tok_ratio": 1.726640328065613,
-            "n_items": 32,
-            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B (n=32, vs. Stock)"
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
+            "n_items": 0,
+            "note": "Active fast-agent Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
           },
           {
             "domain": "tool_calling",
@@ -137390,17 +138116,14 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
-            "verified_on_this_model": true,
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
+            "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "baseline_acc": 0.40625,
-            "candidate_acc": 0.5,
-            "delta_pp": 9.375,
-            "wall_ratio": 1.0437765496954445,
-            "tok_ratio": 1.726640328065613,
-            "n_items": 32,
-            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B (n=32, vs. Stock)"
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
+            "n_items": 0,
+            "note": "Active low-vram Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
           },
           {
             "domain": "tool_calling",
@@ -137481,12 +138204,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43c-xray-nasa-dual-analytics",
-            "strategy_title": "WILD-Z43c: 0.1ms Dirty-Data X-Ray Pre-Flight + NASA Dual EN||ZH Differential Arbiter (+83.3pp!! 2.1% -> 85.4%, +40/-0, p=1.82e-12; +12/-0 Over 1-Shot X-Ray, p=0.00049!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 2.836700097483601,
-            "tok_ratio": 4.41252244515575,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active max-iq Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
           },
@@ -138245,12 +138968,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active balanced Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -138332,12 +139055,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active coding-agent Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -138417,12 +139140,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active fast-agent Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -138497,12 +139220,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active low-vram Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -138584,12 +139307,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43c-xray-nasa-dual-analytics",
-            "strategy_title": "WILD-Z43c: 0.1ms Dirty-Data X-Ray Pre-Flight + NASA Dual EN||ZH Differential Arbiter (+83.3pp!! 2.1% -> 85.4%, +40/-0, p=1.82e-12; +12/-0 Over 1-Shot X-Ray, p=0.00049!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 2.836700097483601,
-            "tok_ratio": 4.41252244515575,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active max-iq Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -138802,12 +139525,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active balanced Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
           },
@@ -138884,12 +139607,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active coding-agent Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
           },
@@ -138969,12 +139692,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active fast-agent Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
           },
@@ -139046,12 +139769,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active low-vram Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
           },
@@ -139128,12 +139851,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43c-xray-nasa-dual-analytics",
-            "strategy_title": "WILD-Z43c: 0.1ms Dirty-Data X-Ray Pre-Flight + NASA Dual EN||ZH Differential Arbiter (+83.3pp!! 2.1% -> 85.4%, +40/-0, p=1.82e-12; +12/-0 Over 1-Shot X-Ray, p=0.00049!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 2.836700097483601,
-            "tok_ratio": 4.41252244515575,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active max-iq Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
           },
@@ -139286,12 +140009,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active balanced Champion on other model(s) — untested on thinkingmachines/Inkling-2-Mini (run repro mission)"
           },
@@ -139368,12 +140091,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43b-dirty-data-xray-preflight",
-            "strategy_title": "WILD-Z43b: Zero-Extra-LLM-Call 0.1ms Deterministic Dirty-Data X-Ray Pre-Flight (+58.3pp!! 2.1% -> 60.4%, +28/-0, p=7.45e-9; Crushes 2-Turn LLM Probing +45.8pp @ 1.28x Faster!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 1.5263189200799696,
-            "tok_ratio": 1.4375439144351625,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active coding-agent Champion on other model(s) — untested on thinkingmachines/Inkling-2-Mini (run repro mission)"
           },
@@ -139450,12 +140173,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active fast-agent Champion on other model(s) — untested on thinkingmachines/Inkling-2-Mini (run repro mission)"
           },
@@ -139527,12 +140250,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-p1-early-cancel-code-race",
-            "strategy_title": "WILD-P1: 1-of-3 Verified Early-Cancel Orthogonal Code Race",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 0.7229197105093269,
-            "tok_ratio": 0.8960310413994936,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active low-vram Champion on other model(s) — untested on thinkingmachines/Inkling-2-Mini (run repro mission)"
           },
@@ -139609,12 +140332,12 @@
           },
           {
             "domain": "hard_coding",
-            "strategy_id": "wild-z43c-xray-nasa-dual-analytics",
-            "strategy_title": "WILD-Z43c: 0.1ms Dirty-Data X-Ray Pre-Flight + NASA Dual EN||ZH Differential Arbiter (+83.3pp!! 2.1% -> 85.4%, +40/-0, p=1.82e-12; +12/-0 Over 1-Shot X-Ray, p=0.00049!)",
+            "strategy_id": "wild-z44-ast-graph-monorepo-slicer",
+            "strategy_title": "WILD-Z44: 15ms Deterministic AST Dependency-Graph SWE Monorepo Slicer (+100.0pp!! 0/36 -> 36/36, p=2.91e-11 vs BM25 RAG & Traceback-Only @ 3.14x FASTER WALL & 79x Compression!)",
             "verified_on_this_model": false,
             "comparator_label": "Stock",
-            "wall_ratio": 2.836700097483601,
-            "tok_ratio": 4.41252244515575,
+            "wall_ratio": 0.31848343792485617,
+            "tok_ratio": 0.3770730614074407,
             "n_items": 0,
             "note": "Active max-iq Champion on other model(s) — untested on thinkingmachines/Inkling-2-Mini (run repro mission)"
           },
@@ -140913,7 +141636,7 @@
         "target_layer": "proxy_dag",
         "budget_rule": "wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)",
         "diagnosis": "selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).",
-        "nearest_win": "wild-z43c-xray-nasa-dual-analytics (+83.3 pp, +40/-0, 4.41x tok)",
+        "nearest_win": "wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)",
         "nearest_kill": "wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)",
         "lateral_seed_lenses": [
           "Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges",
@@ -141067,6 +141790,7 @@
       "wild-z41-relational-prose-sql-join": "a70fb198d941e4c2",
       "wild-z43b-dirty-data-xray-preflight": "e7cfc9bb473c6adb",
       "wild-z43c-xray-nasa-dual-analytics": "c8df6ab5f8434b6e",
+      "wild-z44-ast-graph-monorepo-slicer": "d3861b53edb5aa46",
       "wild-z5-exec-premise-kill": "e441e80732e98513",
       "wild-z5d-asymmetric-premise-referee": "cadde8bad334b463",
       "wild-z5e-zh-premise-auditor": "31c7e59af7a17b10",
@@ -141076,7 +141800,7 @@
     },
     "cross_llm_verified_count": 6,
     "single_family_champions_count": 15,
-    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 6 Champion(s) verified across >=2 model families vs. 15 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z43c-xray-nasa-dual-analytics (+83.3 pp, +40/-0, 4.41x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z41-relational-prose-sql-join (+93.3 pp, +28/-0, 1.11x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-cold-tool_calling] Claim Empty Frontier Slot: `tool_calling` (0 Active Proxy Champions)\n- **Budget / Gate:** balanced cap: tok_ratio <= 2.5x, wall_ratio <= 2.5x, negative-control gate required\n- **Live Evidence:** Zero live proxy_dag Champions verified for `tool_calling` — wide open frontier.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Adversarial premise-extraction pre-pass: decompose implicit assumptions before solving, then verify against original prompt\n  - Two-stage needle-anchor quote extraction + fresh-KV synthesis (avoids naive blind sharding that died in WILD-V1)\n  - Executable Python constraint solver / symbolic verifier (`sandbox_exec`) on structured facts extracted from long text\n- **Pre-Registered Falsifier:** Kill if negative-control benign items regress > 2 pp OR paired lift <= +2 pp on n >= 20.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (8 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (5 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-m1-full-cades-kill` (+0.0pp, +2/-2)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (6 kills — `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15), `wild-z9a-extract-detox-longctx-kill` (-20.0pp, +2/-10)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (5 kills — `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4), `wild-l2-hard-trunc-3800-kill` (-3.3pp, +1/-3)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
+    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 6 Champion(s) verified across >=2 model families vs. 15 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z41-relational-prose-sql-join (+93.3 pp, +28/-0, 1.11x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-cold-tool_calling] Claim Empty Frontier Slot: `tool_calling` (0 Active Proxy Champions)\n- **Budget / Gate:** balanced cap: tok_ratio <= 2.5x, wall_ratio <= 2.5x, negative-control gate required\n- **Live Evidence:** Zero live proxy_dag Champions verified for `tool_calling` — wide open frontier.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Adversarial premise-extraction pre-pass: decompose implicit assumptions before solving, then verify against original prompt\n  - Two-stage needle-anchor quote extraction + fresh-KV synthesis (avoids naive blind sharding that died in WILD-V1)\n  - Executable Python constraint solver / symbolic verifier (`sandbox_exec`) on structured facts extracted from long text\n- **Pre-Registered Falsifier:** Kill if negative-control benign items regress > 2 pp OR paired lift <= +2 pp on n >= 20.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (8 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (5 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-m1-full-cades-kill` (+0.0pp, +2/-2)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (6 kills — `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15), `wild-z9a-extract-detox-longctx-kill` (-20.0pp, +2/-10)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (5 kills — `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4), `wild-l2-hard-trunc-3800-kill` (-3.3pp, +1/-3)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
   },
   "agent_missions": [
     {
@@ -141120,23 +141844,23 @@
       }
     },
     {
-      "id": "mission-xfam-wild-z43b-dirty-data-xray-preflight",
+      "id": "mission-xfam-wild-z44-ast-graph-monorepo-slicer",
       "kind": "cross_family_transfer",
       "priority_score": 92.0,
       "est_gpu_mins": 4,
       "domain": "hard_coding",
       "target_profile": "balanced",
-      "title": "Cross-LLM Transfer: verify `wild-z43b-dirty-data-xray-preflight` on a 2nd model family",
+      "title": "Cross-LLM Transfer: verify `wild-z44-ast-graph-monorepo-slicer` on a 2nd model family",
       "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
       "strategies": [
-        "wild-z43b-dirty-data-xray-preflight"
+        "wild-z44-ast-graph-monorepo-slicer"
       ],
-      "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding --quick",
-      "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
+      "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding --quick",
+      "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding",
       "mcp_tool": "localdyno_reproduce_champion",
       "structured_payload": {
         "existing_win_families": "glm",
-        "strategy_id": "wild-z43b-dirty-data-xray-preflight"
+        "strategy_id": "wild-z44-ast-graph-monorepo-slicer"
       }
     },
     {
@@ -141626,23 +142350,23 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z43b-dirty-data-xray-preflight",
+        "id": "mission-xfam-wild-z44-ast-graph-monorepo-slicer",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
         "est_gpu_mins": 4,
         "domain": "hard_coding",
         "target_profile": "balanced",
-        "title": "Cross-LLM Transfer: verify `wild-z43b-dirty-data-xray-preflight` on a 2nd model family",
+        "title": "Cross-LLM Transfer: verify `wild-z44-ast-graph-monorepo-slicer` on a 2nd model family",
         "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
         "strategies": [
-          "wild-z43b-dirty-data-xray-preflight"
+          "wild-z44-ast-graph-monorepo-slicer"
         ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding",
         "mcp_tool": "localdyno_reproduce_champion",
         "structured_payload": {
           "existing_win_families": "glm",
-          "strategy_id": "wild-z43b-dirty-data-xray-preflight"
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer"
         }
       },
       {
@@ -141908,23 +142632,23 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z43b-dirty-data-xray-preflight",
+        "id": "mission-xfam-wild-z44-ast-graph-monorepo-slicer",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
         "est_gpu_mins": 4,
         "domain": "hard_coding",
         "target_profile": "coding-agent",
-        "title": "Cross-LLM Transfer: verify `wild-z43b-dirty-data-xray-preflight` on a 2nd model family",
+        "title": "Cross-LLM Transfer: verify `wild-z44-ast-graph-monorepo-slicer` on a 2nd model family",
         "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
         "strategies": [
-          "wild-z43b-dirty-data-xray-preflight"
+          "wild-z44-ast-graph-monorepo-slicer"
         ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding",
         "mcp_tool": "localdyno_reproduce_champion",
         "structured_payload": {
           "existing_win_families": "glm",
-          "strategy_id": "wild-z43b-dirty-data-xray-preflight"
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer"
         }
       },
       {
@@ -142290,6 +143014,26 @@
         }
       },
       {
+        "id": "mission-xfam-wild-z44-ast-graph-monorepo-slicer",
+        "kind": "cross_family_transfer",
+        "priority_score": 92.0,
+        "est_gpu_mins": 4,
+        "domain": "hard_coding",
+        "target_profile": "fast-agent",
+        "title": "Cross-LLM Transfer: verify `wild-z44-ast-graph-monorepo-slicer` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "wild-z44-ast-graph-monorepo-slicer"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer"
+        }
+      },
+      {
         "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -142407,26 +143151,6 @@
         "structured_payload": {
           "existing_win_families": "glm",
           "strategy_id": "wild-z39-blind-schema-join-hunter"
-        }
-      },
-      {
-        "id": "mission-xfam-wild-z43b-dirty-data-xray-preflight",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "hard_coding",
-        "target_profile": "fast-agent",
-        "title": "Cross-LLM Transfer: verify `wild-z43b-dirty-data-xray-preflight` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z43b-dirty-data-xray-preflight"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z43b-dirty-data-xray-preflight"
         }
       }
     ],
@@ -142472,6 +143196,26 @@
         }
       },
       {
+        "id": "mission-xfam-wild-z44-ast-graph-monorepo-slicer",
+        "kind": "cross_family_transfer",
+        "priority_score": 92.0,
+        "est_gpu_mins": 4,
+        "domain": "hard_coding",
+        "target_profile": "low-vram",
+        "title": "Cross-LLM Transfer: verify `wild-z44-ast-graph-monorepo-slicer` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "wild-z44-ast-graph-monorepo-slicer"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer"
+        }
+      },
+      {
         "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -142569,26 +143313,6 @@
         "structured_payload": {
           "existing_win_families": "glm",
           "strategy_id": "wild-z39-blind-schema-join-hunter"
-        }
-      },
-      {
-        "id": "mission-xfam-wild-z43b-dirty-data-xray-preflight",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "hard_coding",
-        "target_profile": "low-vram",
-        "title": "Cross-LLM Transfer: verify `wild-z43b-dirty-data-xray-preflight` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z43b-dirty-data-xray-preflight"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z43b-dirty-data-xray-preflight"
         }
       },
       {
@@ -142754,23 +143478,23 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z43c-xray-nasa-dual-analytics",
+        "id": "mission-xfam-wild-z44-ast-graph-monorepo-slicer",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
         "est_gpu_mins": 4,
         "domain": "hard_coding",
         "target_profile": "max-iq",
-        "title": "Cross-LLM Transfer: verify `wild-z43c-xray-nasa-dual-analytics` on a 2nd model family",
+        "title": "Cross-LLM Transfer: verify `wild-z44-ast-graph-monorepo-slicer` on a 2nd model family",
         "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
         "strategies": [
-          "wild-z43c-xray-nasa-dual-analytics"
+          "wild-z44-ast-graph-monorepo-slicer"
         ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43c-xray-nasa-dual-analytics --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43c-xray-nasa-dual-analytics --domain hard_coding",
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z44-ast-graph-monorepo-slicer --domain hard_coding",
         "mcp_tool": "localdyno_reproduce_champion",
         "structured_payload": {
           "existing_win_families": "glm",
-          "strategy_id": "wild-z43c-xray-nasa-dual-analytics"
+          "strategy_id": "wild-z44-ast-graph-monorepo-slicer"
         }
       },
       {
@@ -142894,23 +143618,23 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z43b-dirty-data-xray-preflight",
+        "id": "mission-xfam-wild-z43c-xray-nasa-dual-analytics",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
         "est_gpu_mins": 4,
         "domain": "hard_coding",
         "target_profile": "max-iq",
-        "title": "Cross-LLM Transfer: verify `wild-z43b-dirty-data-xray-preflight` on a 2nd model family",
+        "title": "Cross-LLM Transfer: verify `wild-z43c-xray-nasa-dual-analytics` on a 2nd model family",
         "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
         "strategies": [
-          "wild-z43b-dirty-data-xray-preflight"
+          "wild-z43c-xray-nasa-dual-analytics"
         ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43b-dirty-data-xray-preflight --domain hard_coding",
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43c-xray-nasa-dual-analytics --domain hard_coding --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z43c-xray-nasa-dual-analytics --domain hard_coding",
         "mcp_tool": "localdyno_reproduce_champion",
         "structured_payload": {
           "existing_win_families": "glm",
-          "strategy_id": "wild-z43b-dirty-data-xray-preflight"
+          "strategy_id": "wild-z43c-xray-nasa-dual-analytics"
         }
       },
       {
