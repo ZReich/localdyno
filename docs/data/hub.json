@@ -1,11 +1,11 @@
 {
   "meta": {
-    "generated_at": "2026-12-11T15:10:56.429927100+00:00",
+    "generated_at": "2026-12-11T15:21:39.217450400+00:00",
     "schema_version": "localdyno-hub-v1",
     "total_strategies": 94,
     "proxy_executable_strategies": 82,
-    "total_receipts": 141,
-    "total_paired_items": 8843,
+    "total_receipts": 142,
+    "total_paired_items": 8873,
     "active_champions": 20,
     "verified_wins": 46,
     "domain_splits": 2,
@@ -244,9 +244,9 @@
       },
       "champion_id": "wild-z19-2hop-recursive-block-grep-120k",
       "champion_title": "WILD-Z19: 2-Hop Recursive Hidden-Alias Block-Filter RLM (80.0% on 120K-Token Hidden-Alias Docs in 9.5s, +13.3pp vs 1-Hop!)",
-      "champion_acc": 0.8666666666666667,
-      "champion_delta_pp": 30.000000000000004,
-      "champion_tok_ratio": 1.5751581322267434,
+      "champion_acc": 0.9,
+      "champion_delta_pp": 60.00000000000001,
+      "champion_tok_ratio": 1.558189275559246,
       "pareto_frontier_ids": [
         "wild-z19-2hop-recursive-block-grep-120k"
       ],
@@ -1254,756 +1254,6 @@
       }
     },
     {
-      "id": "wild-z39-blind-schema-join-hunter",
-      "version": "1.0.0",
-      "sha256": "708508a04f5ade7dbe62a6cd90b59dc3dce1bfbbd6b200c602a232f397d689b3",
-      "file": "registry/strategies/wild-z39-blind-schema-join-hunter.yaml",
-      "title": "WILD-Z39: Zero-Attention Blind Cross-Document Contradiction Hunter (95.0% vs 52.5%, +18/-1, p=0.000076 @ 4.76x FASTER WALL + 93.8% on 100K+ in 4.5s!!)",
-      "plain_summary": "SOLVES THE BLIND LONG-CONTEXT FRONTIER WHERE ZERO TARGET ENTITY ID IS NAMED IN THE PROMPT! Unlike targeted 1-hop (`WILD-Z17d`) or 2-hop (`WILD-Z19`) grep, real-world legal/M&A/compliance audits ask \"Find the ONE hidden contract/SKU contradiction buried across 300-1,500 clauses (18K-100K+ tokens) — no target ID given!\" WILD-Z39 never sends the document into attention: it shows only a 6-block structural preview (~450 tok), compiles a 15-line Python schema parser + cross-clause join over `BLOCKS` (907x-1,677x compression!), and passes ONLY the 2-3 surfaced violating verbatim blocks to a Fresh-KV verifier. Exploded blind audit accuracy from 21/40 (52.5%) -> 38/40 (95.0%, +42.5pp, +18/-1, p=0.0000763!) at 4.76x FASTER wall-clock (6.65s vs 31.67s) and hit 15/16 (93.8%) on 100K+-token blind audits in 4.55 seconds per document!",
-      "engineer_summary": "Paired 40-document Blind Cross-Document Audit (~18K tokens / 300 shuffled clauses each: 20 Contract- Invoice Cap Violations + 20 Dual-Annex SKU Price Contradictions; ZERO target entity in prompt) plus 16-document 100K+-token (1,500 clauses) beyond-attention stress test on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_full_doc (16,697 ptok) 21/40 (52.5% @ 31,666ms) -> wild_z39_schema_join (1,219 ptok = 13.7x fewer prompt tokens, 1,677x char compression) 38/40 (95.0%, +42.5pp, +18/-1, exact McNemar p=0.0000763 @ 6,646ms = 4.76x FASTER wall-clock!). 100K+-token Stress-16: 15/16 (93.8%) in 4,550ms/doc (1,258 ptok, 907x compression). Completes the Long-Context RLM Trinity alongside WILD-Z17d (1-hop) and WILD-Z19 (2-hop hidden-alias).",
-      "slot": {
-        "layer": "proxy_dag",
-        "model_class": "universal",
-        "task_domain": "long_context",
-        "compute_tier": "single_low"
-      },
-      "slot_id": "proxy_dag::universal::long_context::single_low",
-      "authors": [
-        {
-          "name": "Zach Reichert",
-          "github": "ZReich",
-          "x_handle": "@Drain29",
-          "role": "author"
-        }
-      ],
-      "tags": [
-        "long_context",
-        "blind_audit",
-        "cross_document_contradiction",
-        "schema_join",
-        "rlm",
-        "speedup",
-        "zero_attention",
-        "beyond_context_100k",
-        "timed_ms",
-        "champion"
-      ],
-      "conflicts_with": [],
-      "is_zombie_synergy": false,
-      "derived_from": [
-        "wild-z17d-lossless-block-grep-rlm",
-        "wild-z19-2hop-recursive-block-grep-120k"
-      ],
-      "combinator": "preview_schema_parser_plus_cross_clause_join_to_fresh_kv_verifier",
-      "executable_in_proxy": true,
-      "dag_node_count": 3,
-      "verdict": "verified_win",
-      "badges": [
-        "submitted",
-        "verified_win",
-        "pareto_frontier",
-        "champion"
-      ],
-      "is_champion": true,
-      "on_pareto_frontier": true,
-      "reproduction_count": 0,
-      "receipt_count": 1,
-      "primary_n_items": 40,
-      "total_items_tested": 40,
-      "best_acc": 0.95,
-      "best_baseline_acc": 0.525,
-      "best_delta_pp": 42.49999999999999,
-      "best_mcnemar_p": 0.00007629394531250012,
-      "best_n01": 18,
-      "best_n10": 1,
-      "avg_candidate_tok": 381.775,
-      "best_tok_ratio": 0.17059901244498066,
-      "cost_unit": "tok",
-      "provisional": false,
-      "best_baseline_label": "Stock",
-      "best_wall_ratio": 0.20989161164616246,
-      "has_token_telemetry": true,
-      "best_ci90_low": 25.760499207257915,
-      "best_ci90_high": 55.19188174512304,
-      "underpowered": false,
-      "dag_topology_hash": "26abb531bd496db3",
-      "models_tested": [
-        "zai-org/GLM-5.3-Flash"
-      ],
-      "receipts": [
-        {
-          "file": "registry/receipts/wild_z39_blind_contradiction40_glm53.json",
-          "receipt": {
-            "schema_version": "localdyno-receipt-v1",
-            "receipt_id": "wild-z39-blind-contradiction40-glm53",
-            "strategy_id": "wild-z39-blind-schema-join-hunter",
-            "created_at": "2026-12-11T14:55:00Z",
-            "submitter": {
-              "name": "Zach Reichert",
-              "github": "ZReich",
-              "x_handle": "@Drain29",
-              "role": "author"
-            },
-            "is_reproduction": false,
-            "verification_level": "item_verified",
-            "fingerprint": {
-              "engine": "TensorFold",
-              "engine_version": "glm53-dflash2-tp2",
-              "model_id": "zai-org/GLM-5.3-Flash",
-              "quant_format": "EXL3-4bpw",
-              "hardware_chip": "2x RTX PRO 6000 Blackwell",
-              "patch_stack": "dflash2-parallel7-max4096",
-              "temperature": 0.0,
-              "seed": 42
-            },
-            "benchmark": {
-              "dataset_id": "blind_cross_doc_contradiction40_plus_100k",
-              "split": "40_blind_audit_18k_plus_16_100k_wave80",
-              "metric_kind": "paired_binary_accuracy",
-              "baseline_arm": "baseline_full_doc",
-              "candidate_arm": "wild_z39_schema_join"
-            },
-            "negative_controls": [
-              {
-                "name": "zero_target_entity_plus_100k_beyond_attention_stress16",
-                "passed": true,
-                "detail": "MILESTONE RECEIPT #140! ZERO target entity ID named in prompt! On 40 ~18K-token shuffled enterprise bundles (20 Contract-Invoice Cap Violations + 20 Dual-Annex SKU Price Contradictions): baseline_full_doc 21/40 (52.5% @ 16,697 ptok, 31.67s) -> wild_z39_schema_join 38/40 (95.0%, +42.5pp, +18/-1, exact McNemar p=0.0000763 @ 1,219 ptok & 6.65s = 4.76x FASTER WALL-CLOCK!). On 16 100K+-token (1,500 clauses) beyond-attention blind bundles: 15/16 (93.8%) in 4.55s/doc (907x compression)!"
-              }
-            ],
-            "items": [
-              {
-                "id": "blind_cap_00",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 324,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 38001,
-                "candidate_ms": 4405
-              },
-              {
-                "id": "blind_cap_01",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 404,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 50599,
-                "candidate_ms": 7056
-              },
-              {
-                "id": "blind_cap_02",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 372,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 49254,
-                "candidate_ms": 4171
-              },
-              {
-                "id": "blind_cap_03",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 340,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 51195,
-                "candidate_ms": 5757
-              },
-              {
-                "id": "blind_cap_04",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 360,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 46484,
-                "candidate_ms": 4563
-              },
-              {
-                "id": "blind_cap_05",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 3674,
-                "candidate_tok": 293,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 48238,
-                "candidate_ms": 3649
-              },
-              {
-                "id": "blind_cap_06",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 325,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 62226,
-                "candidate_ms": 3825
-              },
-              {
-                "id": "blind_cap_07",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 390,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 44742,
-                "candidate_ms": 6608
-              },
-              {
-                "id": "blind_cap_08",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 3177,
-                "candidate_tok": 388,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 47229,
-                "candidate_ms": 4525
-              },
-              {
-                "id": "blind_cap_09",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 391,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 50026,
-                "candidate_ms": 4743
-              },
-              {
-                "id": "blind_cap_10",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 387,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 50341,
-                "candidate_ms": 8511
-              },
-              {
-                "id": "blind_cap_11",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 322,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 44119,
-                "candidate_ms": 7421
-              },
-              {
-                "id": "blind_cap_12",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": false,
-                "baseline_tok": 4096,
-                "candidate_tok": 1905,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 47245,
-                "candidate_ms": 40996
-              },
-              {
-                "id": "blind_cap_13",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 3961,
-                "candidate_tok": 372,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 54571,
-                "candidate_ms": 4552
-              },
-              {
-                "id": "blind_cap_14",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 371,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 38348,
-                "candidate_ms": 3445
-              },
-              {
-                "id": "blind_cap_15",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 394,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 43163,
-                "candidate_ms": 7279
-              },
-              {
-                "id": "blind_cap_16",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 321,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 46756,
-                "candidate_ms": 3539
-              },
-              {
-                "id": "blind_cap_17",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 392,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 55017,
-                "candidate_ms": 6537
-              },
-              {
-                "id": "blind_cap_18",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 415,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 46702,
-                "candidate_ms": 4448
-              },
-              {
-                "id": "blind_cap_19",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 385,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 39768,
-                "candidate_ms": 4691
-              },
-              {
-                "id": "blind_price_00",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": false,
-                "baseline_tok": 38,
-                "candidate_tok": 693,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5576,
-                "candidate_ms": 11172
-              },
-              {
-                "id": "blind_price_01",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 41,
-                "candidate_tok": 301,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 15343,
-                "candidate_ms": 7019
-              },
-              {
-                "id": "blind_price_02",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 277,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 90375,
-                "candidate_ms": 7344
-              },
-              {
-                "id": "blind_price_03",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 27,
-                "candidate_tok": 274,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 21691,
-                "candidate_ms": 6084
-              },
-              {
-                "id": "blind_price_04",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 78,
-                "candidate_tok": 279,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6240,
-                "candidate_ms": 4720
-              },
-              {
-                "id": "blind_price_05",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 71,
-                "candidate_tok": 305,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 7997,
-                "candidate_ms": 7284
-              },
-              {
-                "id": "blind_price_06",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 30,
-                "candidate_tok": 675,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6551,
-                "candidate_ms": 13015
-              },
-              {
-                "id": "blind_price_07",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 72,
-                "candidate_tok": 274,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 11645,
-                "candidate_ms": 5703
-              },
-              {
-                "id": "blind_price_08",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 29,
-                "candidate_tok": 242,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6952,
-                "candidate_ms": 5345
-              },
-              {
-                "id": "blind_price_09",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 43,
-                "candidate_tok": 270,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 21497,
-                "candidate_ms": 6144
-              },
-              {
-                "id": "blind_price_10",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 43,
-                "candidate_tok": 249,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6296,
-                "candidate_ms": 4772
-              },
-              {
-                "id": "blind_price_11",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 36,
-                "candidate_tok": 267,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 12864,
-                "candidate_ms": 4614
-              },
-              {
-                "id": "blind_price_12",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 39,
-                "candidate_tok": 276,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 7928,
-                "candidate_ms": 6580
-              },
-              {
-                "id": "blind_price_13",
-                "domain": "long_context",
-                "baseline_ok": false,
-                "candidate_ok": true,
-                "baseline_tok": 4096,
-                "candidate_tok": 345,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 49065,
-                "candidate_ms": 1615
-              },
-              {
-                "id": "blind_price_14",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 34,
-                "candidate_tok": 302,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6304,
-                "candidate_ms": 5299
-              },
-              {
-                "id": "blind_price_15",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 48,
-                "candidate_tok": 292,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 11197,
-                "candidate_ms": 6572
-              },
-              {
-                "id": "blind_price_16",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 29,
-                "candidate_tok": 288,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5611,
-                "candidate_ms": 6946
-              },
-              {
-                "id": "blind_price_17",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 40,
-                "candidate_tok": 246,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6661,
-                "candidate_ms": 7088
-              },
-              {
-                "id": "blind_price_18",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 25,
-                "candidate_tok": 278,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 5855,
-                "candidate_ms": 5698
-              },
-              {
-                "id": "blind_price_19",
-                "domain": "long_context",
-                "baseline_ok": true,
-                "candidate_ok": true,
-                "baseline_tok": 155,
-                "candidate_tok": 287,
-                "baseline_trunc": false,
-                "candidate_trunc": false,
-                "baseline_ms": 6977,
-                "candidate_ms": 2124
-              }
-            ],
-            "notes": "",
-            "source_artifact": null
-          },
-          "computed": {
-            "n_items": 40,
-            "baseline_ok": 21,
-            "candidate_ok": 38,
-            "baseline_acc": 0.525,
-            "candidate_acc": 0.95,
-            "delta_pp": 42.49999999999999,
-            "wilson_95_low": 0.8349612263085903,
-            "wilson_95_high": 0.9861793326138516,
-            "n01_improved": 18,
-            "n10_regressed": 1,
-            "mcnemar_p": 0.00007629394531250012,
-            "avg_baseline_tok": 2237.85,
-            "avg_candidate_tok": 381.775,
-            "tok_ratio": 0.17059901244498066,
-            "baseline_trunc_pct": 0.0,
-            "candidate_trunc_pct": 0.0,
-            "trunc_delta_pp": 0.0,
-            "cap_guard_failed": false,
-            "negative_controls_ok": true,
-            "domain_breakdown": [
-              {
-                "domain": "long_context",
-                "n_items": 40,
-                "baseline_ok": 21,
-                "candidate_ok": 38,
-                "delta_pp": 42.5,
-                "n01": 18,
-                "n10": 1
-              }
-            ],
-            "verdict": "verified_win",
-            "tok_s_delta_pct": null,
-            "cost_unit": "tok",
-            "infra_error_count": 0,
-            "provisional": false,
-            "baseline_label": "Stock",
-            "has_wall_timing": true,
-            "has_token_telemetry": true,
-            "avg_baseline_ms": 31666.225,
-            "avg_candidate_ms": 6646.475,
-            "wall_ratio": 0.20989161164616246,
-            "paired_delta_ci90_low": 25.760499207257915,
-            "paired_delta_ci90_high": 55.19188174512304,
-            "is_underpowered": false
-          }
-        }
-      ],
-      "manifest": {
-        "schema_version": "localdyno-strategy-v1",
-        "id": "wild-z39-blind-schema-join-hunter",
-        "version": "1.0.0",
-        "title": "WILD-Z39: Zero-Attention Blind Cross-Document Contradiction Hunter (95.0% vs 52.5%, +18/-1, p=0.000076 @ 4.76x FASTER WALL + 93.8% on 100K+ in 4.5s!!)",
-        "plain_summary": "SOLVES THE BLIND LONG-CONTEXT FRONTIER WHERE ZERO TARGET ENTITY ID IS NAMED IN THE PROMPT! Unlike targeted 1-hop (`WILD-Z17d`) or 2-hop (`WILD-Z19`) grep, real-world legal/M&A/compliance audits ask \"Find the ONE hidden contract/SKU contradiction buried across 300-1,500 clauses (18K-100K+ tokens) — no target ID given!\" WILD-Z39 never sends the document into attention: it shows only a 6-block structural preview (~450 tok), compiles a 15-line Python schema parser + cross-clause join over `BLOCKS` (907x-1,677x compression!), and passes ONLY the 2-3 surfaced violating verbatim blocks to a Fresh-KV verifier. Exploded blind audit accuracy from 21/40 (52.5%) -> 38/40 (95.0%, +42.5pp, +18/-1, p=0.0000763!) at 4.76x FASTER wall-clock (6.65s vs 31.67s) and hit 15/16 (93.8%) on 100K+-token blind audits in 4.55 seconds per document!",
-        "engineer_summary": "Paired 40-document Blind Cross-Document Audit (~18K tokens / 300 shuffled clauses each: 20 Contract- Invoice Cap Violations + 20 Dual-Annex SKU Price Contradictions; ZERO target entity in prompt) plus 16-document 100K+-token (1,500 clauses) beyond-attention stress test on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_full_doc (16,697 ptok) 21/40 (52.5% @ 31,666ms) -> wild_z39_schema_join (1,219 ptok = 13.7x fewer prompt tokens, 1,677x char compression) 38/40 (95.0%, +42.5pp, +18/-1, exact McNemar p=0.0000763 @ 6,646ms = 4.76x FASTER wall-clock!). 100K+-token Stress-16: 15/16 (93.8%) in 4,550ms/doc (1,258 ptok, 907x compression). Completes the Long-Context RLM Trinity alongside WILD-Z17d (1-hop) and WILD-Z19 (2-hop hidden-alias).",
-        "slot": {
-          "layer": "proxy_dag",
-          "model_class": "universal",
-          "task_domain": "long_context",
-          "compute_tier": "single_low"
-        },
-        "authors": [
-          {
-            "name": "Zach Reichert",
-            "github": "ZReich",
-            "x_handle": "@Drain29",
-            "role": "author"
-          }
-        ],
-        "inspired_by": [],
-        "lineage": {
-          "is_zombie_synergy": false,
-          "derived_from": [
-            "wild-z17d-lossless-block-grep-rlm",
-            "wild-z19-2hop-recursive-block-grep-120k"
-          ],
-          "combinator": "preview_schema_parser_plus_cross_clause_join_to_fresh_kv_verifier",
-          "mechanism": "Replaces full-document attention on blind cross-document audits (no target entity in prompt) with a preview-synthesized Python schema parser & cross-clause group-by invariant joiner over `BLOCKS`, feeding only the surfaced conflicting verbatim blocks into a fresh-KV solver."
-        },
-        "conflicts_with": [],
-        "tags": [
-          "long_context",
-          "blind_audit",
-          "cross_document_contradiction",
-          "schema_join",
-          "rlm",
-          "speedup",
-          "zero_attention",
-          "beyond_context_100k",
-          "timed_ms",
-          "champion"
-        ],
-        "controls": {
-          "baseline_arm": "baseline_full_doc",
-          "require_negative_control": true,
-          "min_paired_items": 40,
-          "guard_domains": []
-        },
-        "dag": {
-          "output": "fresh_kv_verifier",
-          "nodes": [
-            {
-              "id": "schema_join_codegen",
-              "op": "chat_call",
-              "upstream": "primary",
-              "fresh_kv": true,
-              "system_prompt_id": "exec_python_oracle_v1",
-              "params": {
-                "reasoning_effort": "low",
-                "temperature": 0.0,
-                "max_tokens": 1024
-              },
-              "extract": {
-                "kind": "code_block"
-              }
-            },
-            {
-              "id": "schema_join_exec",
-              "op": "sandbox_exec",
-              "input": "schema_join_codegen",
-              "mode": "stdout_verify",
-              "timeout_ms": 6000,
-              "extract": {
-                "kind": "raw"
-              }
-            },
-            {
-              "id": "fresh_kv_verifier",
-              "op": "detox_relay",
-              "input": "schema_join_exec",
-              "strip_reasoning": true,
-              "skip_if_input_passed": false,
-              "upstream": "primary",
-              "system_prompt_id": "concise_antispiral_v1",
-              "params": {
-                "reasoning_effort": "low",
-                "temperature": 0.0,
-                "max_tokens": 1024
-              },
-              "extract": {
-                "kind": "boxed"
-              }
-            }
-          ]
-        },
-        "declared_status": "verified_win"
-      }
-    },
-    {
       "id": "wild-z19-2hop-recursive-block-grep-120k",
       "version": "1.0.0",
       "sha256": "542b01e82e1bab2b727ffe6474c8179a320ffb4c236b9f9f49378e9335dc0de7",
@@ -2048,38 +1298,490 @@
       "badges": [
         "submitted",
         "verified_win",
-        "reproduced_2x",
+        "reproduced_3x",
         "pareto_frontier",
         "champion"
       ],
       "is_champion": true,
       "on_pareto_frontier": true,
-      "reproduction_count": 2,
-      "receipt_count": 2,
+      "reproduction_count": 3,
+      "receipt_count": 3,
       "primary_n_items": 30,
-      "total_items_tested": 60,
-      "best_acc": 0.8666666666666667,
-      "best_baseline_acc": 0.5666666666666667,
-      "best_delta_pp": 30.000000000000004,
-      "best_mcnemar_p": 0.011718749999999981,
-      "best_n01": 10,
-      "best_n10": 1,
-      "avg_candidate_tok": 1303.2333333333333,
-      "best_tok_ratio": 1.5751581322267434,
+      "total_items_tested": 90,
+      "best_acc": 0.9,
+      "best_baseline_acc": 0.3,
+      "best_delta_pp": 60.00000000000001,
+      "best_mcnemar_p": 7.629394531250002e-6,
+      "best_n01": 18,
+      "best_n10": 0,
+      "avg_candidate_tok": 2064.133333333333,
+      "best_tok_ratio": 1.558189275559246,
       "cost_unit": "tok",
       "provisional": false,
       "best_baseline_label": "WILD-Z17D-1HOP-CTRL",
-      "best_wall_ratio": 1.5357927291385212,
+      "best_wall_ratio": 1.6136192521760213,
       "has_token_telemetry": true,
-      "best_ci90_low": 11.493757623116485,
-      "best_ci90_high": 44.75624237688351,
+      "best_ci90_low": 40.09727383412424,
+      "best_ci90_high": 72.40272616587576,
       "underpowered": false,
       "dag_topology_hash": "439f0c3ce0324cfc",
       "models_tested": [
         "Qwen/Qwen4-35B-A3B",
+        "thinkingmachines/Inkling-2-Mini",
         "zai-org/GLM-5.3-Flash"
       ],
       "receipts": [
+        {
+          "file": "registry/receipts/repro_wild_z19_2hop_120k_inkling2_mini.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "repro-wild-z19-2hop-120k-triple-lab-inkling2-mini",
+            "strategy_id": "wild-z19-2hop-recursive-block-grep-120k",
+            "created_at": "2026-12-11T15:23:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": true,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-inkling2-tp4-29b5f93",
+              "model_id": "thinkingmachines/Inkling-2-Mini",
+              "quant_format": "NVFP4-MXFP8-Native",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "sm121-ctx32k-parallel6-mtp",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "longctx_120k_2hop_hidden_alias30",
+              "split": "30_120k_hidden_alias_spark2_wave2b",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "wild_z17d_1hop_ctrl",
+              "candidate_arm": "wild_z19_2hop_recursive"
+            },
+            "negative_controls": [
+              {
+                "name": "triple_lab_universal_champion_2_and_zero_regressions",
+                "passed": true,
+                "detail": "TRIPLE-LAB (3-FAMILY: Z.ai + Alibaba + Thinking Machines!) UNIVERSAL CHAMPION #2 UNLOCKED! On 30 120,000-token (~439KB = 3.75x LARGER than Inkling-2-Mini's 32K KV window!) 2-hop hidden-alias documents on Thinking Machines Inkling-2-Mini (26.4B/3.4B active, inkling2_loop 3-pass recurrent MoE, NVFP4/MXFP8): 1-hop control wild_z17d_1hop_ctrl 9/30 (30.0%) -> 2-hop recursive wild_z19_2hop_recursive 27/30 (90.0%!!, +60.0pp, +18/-0 ZERO REGRESSIONS!!, exact McNemar p=0.00000763) using only 3,900 prompt tokens out of 120,000 (30.8x lossless compression) — surpassing BOTH Z.ai GLM-5.3-Flash (24/30 = 80.0%) and Alibaba Qwen4-35B (26/30 = 86.7%)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "alias120k_00",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1187,
+                "candidate_tok": 2442,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 240054,
+                "candidate_ms": 476595
+              },
+              {
+                "id": "alias120k_01",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1134,
+                "candidate_tok": 2432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 228523,
+                "candidate_ms": 449097
+              },
+              {
+                "id": "alias120k_02",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1309,
+                "candidate_tok": 2381,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 210469,
+                "candidate_ms": 389759
+              },
+              {
+                "id": "alias120k_03",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1394,
+                "candidate_tok": 1966,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 217928,
+                "candidate_ms": 366665
+              },
+              {
+                "id": "alias120k_04",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1249,
+                "candidate_tok": 1728,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 247927,
+                "candidate_ms": 378058
+              },
+              {
+                "id": "alias120k_05",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1358,
+                "candidate_tok": 1870,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 257324,
+                "candidate_ms": 387324
+              },
+              {
+                "id": "alias120k_06",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1121,
+                "candidate_tok": 2066,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 175688,
+                "candidate_ms": 338693
+              },
+              {
+                "id": "alias120k_07",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1164,
+                "candidate_tok": 2117,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 195032,
+                "candidate_ms": 344027
+              },
+              {
+                "id": "alias120k_08",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1151,
+                "candidate_tok": 2081,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 192806,
+                "candidate_ms": 483335
+              },
+              {
+                "id": "alias120k_09",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1272,
+                "candidate_tok": 1903,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 259151,
+                "candidate_ms": 405809
+              },
+              {
+                "id": "alias120k_10",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1618,
+                "candidate_tok": 2132,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 255995,
+                "candidate_ms": 371238
+              },
+              {
+                "id": "alias120k_11",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1333,
+                "candidate_tok": 1667,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 228346,
+                "candidate_ms": 283966
+              },
+              {
+                "id": "alias120k_12",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1443,
+                "candidate_tok": 1893,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 247108,
+                "candidate_ms": 388442
+              },
+              {
+                "id": "alias120k_13",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1221,
+                "candidate_tok": 2284,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 204572,
+                "candidate_ms": 473449
+              },
+              {
+                "id": "alias120k_14",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1216,
+                "candidate_tok": 2100,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 332135,
+                "candidate_ms": 509085
+              },
+              {
+                "id": "alias120k_15",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1367,
+                "candidate_tok": 2144,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 341112,
+                "candidate_ms": 494477
+              },
+              {
+                "id": "alias120k_16",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1635,
+                "candidate_tok": 1909,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 268092,
+                "candidate_ms": 306730
+              },
+              {
+                "id": "alias120k_17",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1215,
+                "candidate_tok": 2287,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 205331,
+                "candidate_ms": 385678
+              },
+              {
+                "id": "alias120k_18",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1190,
+                "candidate_tok": 2245,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 212659,
+                "candidate_ms": 480554
+              },
+              {
+                "id": "alias120k_19",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1545,
+                "candidate_tok": 1731,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 301108,
+                "candidate_ms": 360894
+              },
+              {
+                "id": "alias120k_20",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1284,
+                "candidate_tok": 2098,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 276108,
+                "candidate_ms": 332887
+              },
+              {
+                "id": "alias120k_21",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1146,
+                "candidate_tok": 2281,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 248448,
+                "candidate_ms": 350944
+              },
+              {
+                "id": "alias120k_22",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1366,
+                "candidate_tok": 2158,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 141682,
+                "candidate_ms": 229658
+              },
+              {
+                "id": "alias120k_23",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1449,
+                "candidate_tok": 2317,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 155401,
+                "candidate_ms": 246161
+              },
+              {
+                "id": "alias120k_24",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1145,
+                "candidate_tok": 2004,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 133133,
+                "candidate_ms": 235274
+              },
+              {
+                "id": "alias120k_25",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1244,
+                "candidate_tok": 1617,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 141483,
+                "candidate_ms": 189929
+              },
+              {
+                "id": "alias120k_26",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1689,
+                "candidate_tok": 2303,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 175339,
+                "candidate_ms": 276717
+              },
+              {
+                "id": "alias120k_27",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1471,
+                "candidate_tok": 2002,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 164190,
+                "candidate_ms": 236748
+              },
+              {
+                "id": "alias120k_28",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1176,
+                "candidate_tok": 2257,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 138310,
+                "candidate_ms": 254634
+              },
+              {
+                "id": "alias120k_29",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1649,
+                "candidate_tok": 1509,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 171118,
+                "candidate_ms": 169120
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 30,
+            "baseline_ok": 9,
+            "candidate_ok": 27,
+            "baseline_acc": 0.3,
+            "candidate_acc": 0.9,
+            "delta_pp": 60.00000000000001,
+            "wilson_95_low": 0.7437891742081593,
+            "wilson_95_high": 0.9654001112526658,
+            "n01_improved": 18,
+            "n10_regressed": 0,
+            "mcnemar_p": 7.629394531250002e-6,
+            "avg_baseline_tok": 1324.7,
+            "avg_candidate_tok": 2064.133333333333,
+            "tok_ratio": 1.558189275559246,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "long_context",
+                "n_items": 30,
+                "baseline_ok": 9,
+                "candidate_ok": 27,
+                "delta_pp": 60.0,
+                "n01": 18,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "WILD-Z17D-1HOP-CTRL",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 218885.73333333334,
+            "avg_candidate_ms": 353198.23333333334,
+            "wall_ratio": 1.6136192521760213,
+            "paired_delta_ci90_low": 40.09727383412424,
+            "paired_delta_ci90_high": 72.40272616587576,
+            "is_underpowered": false
+          }
+        },
         {
           "file": "registry/receipts/repro_wild_z19_2hop_hidden_alias_120k_qwen4_35b.json",
           "receipt": {
@@ -3104,6 +2806,756 @@
                 "reasoning_effort": "low",
                 "temperature": 0.05,
                 "max_tokens": 2048
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "wild-z39-blind-schema-join-hunter",
+      "version": "1.0.0",
+      "sha256": "708508a04f5ade7dbe62a6cd90b59dc3dce1bfbbd6b200c602a232f397d689b3",
+      "file": "registry/strategies/wild-z39-blind-schema-join-hunter.yaml",
+      "title": "WILD-Z39: Zero-Attention Blind Cross-Document Contradiction Hunter (95.0% vs 52.5%, +18/-1, p=0.000076 @ 4.76x FASTER WALL + 93.8% on 100K+ in 4.5s!!)",
+      "plain_summary": "SOLVES THE BLIND LONG-CONTEXT FRONTIER WHERE ZERO TARGET ENTITY ID IS NAMED IN THE PROMPT! Unlike targeted 1-hop (`WILD-Z17d`) or 2-hop (`WILD-Z19`) grep, real-world legal/M&A/compliance audits ask \"Find the ONE hidden contract/SKU contradiction buried across 300-1,500 clauses (18K-100K+ tokens) — no target ID given!\" WILD-Z39 never sends the document into attention: it shows only a 6-block structural preview (~450 tok), compiles a 15-line Python schema parser + cross-clause join over `BLOCKS` (907x-1,677x compression!), and passes ONLY the 2-3 surfaced violating verbatim blocks to a Fresh-KV verifier. Exploded blind audit accuracy from 21/40 (52.5%) -> 38/40 (95.0%, +42.5pp, +18/-1, p=0.0000763!) at 4.76x FASTER wall-clock (6.65s vs 31.67s) and hit 15/16 (93.8%) on 100K+-token blind audits in 4.55 seconds per document!",
+      "engineer_summary": "Paired 40-document Blind Cross-Document Audit (~18K tokens / 300 shuffled clauses each: 20 Contract- Invoice Cap Violations + 20 Dual-Annex SKU Price Contradictions; ZERO target entity in prompt) plus 16-document 100K+-token (1,500 clauses) beyond-attention stress test on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_full_doc (16,697 ptok) 21/40 (52.5% @ 31,666ms) -> wild_z39_schema_join (1,219 ptok = 13.7x fewer prompt tokens, 1,677x char compression) 38/40 (95.0%, +42.5pp, +18/-1, exact McNemar p=0.0000763 @ 6,646ms = 4.76x FASTER wall-clock!). 100K+-token Stress-16: 15/16 (93.8%) in 4,550ms/doc (1,258 ptok, 907x compression). Completes the Long-Context RLM Trinity alongside WILD-Z17d (1-hop) and WILD-Z19 (2-hop hidden-alias).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "long_context",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::long_context::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "long_context",
+        "blind_audit",
+        "cross_document_contradiction",
+        "schema_join",
+        "rlm",
+        "speedup",
+        "zero_attention",
+        "beyond_context_100k",
+        "timed_ms",
+        "champion"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z17d-lossless-block-grep-rlm",
+        "wild-z19-2hop-recursive-block-grep-120k"
+      ],
+      "combinator": "preview_schema_parser_plus_cross_clause_join_to_fresh_kv_verifier",
+      "executable_in_proxy": true,
+      "dag_node_count": 3,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win",
+        "pareto_frontier",
+        "champion"
+      ],
+      "is_champion": true,
+      "on_pareto_frontier": true,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 40,
+      "total_items_tested": 40,
+      "best_acc": 0.95,
+      "best_baseline_acc": 0.525,
+      "best_delta_pp": 42.49999999999999,
+      "best_mcnemar_p": 0.00007629394531250012,
+      "best_n01": 18,
+      "best_n10": 1,
+      "avg_candidate_tok": 381.775,
+      "best_tok_ratio": 0.17059901244498066,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "Stock",
+      "best_wall_ratio": 0.20989161164616246,
+      "has_token_telemetry": true,
+      "best_ci90_low": 25.760499207257915,
+      "best_ci90_high": 55.19188174512304,
+      "underpowered": false,
+      "dag_topology_hash": "26abb531bd496db3",
+      "models_tested": [
+        "zai-org/GLM-5.3-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z39_blind_contradiction40_glm53.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z39-blind-contradiction40-glm53",
+            "strategy_id": "wild-z39-blind-schema-join-hunter",
+            "created_at": "2026-12-11T14:55:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "glm53-dflash2-tp2",
+              "model_id": "zai-org/GLM-5.3-Flash",
+              "quant_format": "EXL3-4bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dflash2-parallel7-max4096",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "blind_cross_doc_contradiction40_plus_100k",
+              "split": "40_blind_audit_18k_plus_16_100k_wave80",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_full_doc",
+              "candidate_arm": "wild_z39_schema_join"
+            },
+            "negative_controls": [
+              {
+                "name": "zero_target_entity_plus_100k_beyond_attention_stress16",
+                "passed": true,
+                "detail": "MILESTONE RECEIPT #140! ZERO target entity ID named in prompt! On 40 ~18K-token shuffled enterprise bundles (20 Contract-Invoice Cap Violations + 20 Dual-Annex SKU Price Contradictions): baseline_full_doc 21/40 (52.5% @ 16,697 ptok, 31.67s) -> wild_z39_schema_join 38/40 (95.0%, +42.5pp, +18/-1, exact McNemar p=0.0000763 @ 1,219 ptok & 6.65s = 4.76x FASTER WALL-CLOCK!). On 16 100K+-token (1,500 clauses) beyond-attention blind bundles: 15/16 (93.8%) in 4.55s/doc (907x compression)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "blind_cap_00",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 324,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 38001,
+                "candidate_ms": 4405
+              },
+              {
+                "id": "blind_cap_01",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 404,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 50599,
+                "candidate_ms": 7056
+              },
+              {
+                "id": "blind_cap_02",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 372,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 49254,
+                "candidate_ms": 4171
+              },
+              {
+                "id": "blind_cap_03",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 340,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 51195,
+                "candidate_ms": 5757
+              },
+              {
+                "id": "blind_cap_04",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 46484,
+                "candidate_ms": 4563
+              },
+              {
+                "id": "blind_cap_05",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3674,
+                "candidate_tok": 293,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 48238,
+                "candidate_ms": 3649
+              },
+              {
+                "id": "blind_cap_06",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 325,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 62226,
+                "candidate_ms": 3825
+              },
+              {
+                "id": "blind_cap_07",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 390,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 44742,
+                "candidate_ms": 6608
+              },
+              {
+                "id": "blind_cap_08",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3177,
+                "candidate_tok": 388,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 47229,
+                "candidate_ms": 4525
+              },
+              {
+                "id": "blind_cap_09",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 391,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 50026,
+                "candidate_ms": 4743
+              },
+              {
+                "id": "blind_cap_10",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 387,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 50341,
+                "candidate_ms": 8511
+              },
+              {
+                "id": "blind_cap_11",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 322,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 44119,
+                "candidate_ms": 7421
+              },
+              {
+                "id": "blind_cap_12",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4096,
+                "candidate_tok": 1905,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 47245,
+                "candidate_ms": 40996
+              },
+              {
+                "id": "blind_cap_13",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3961,
+                "candidate_tok": 372,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 54571,
+                "candidate_ms": 4552
+              },
+              {
+                "id": "blind_cap_14",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 371,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 38348,
+                "candidate_ms": 3445
+              },
+              {
+                "id": "blind_cap_15",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 394,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 43163,
+                "candidate_ms": 7279
+              },
+              {
+                "id": "blind_cap_16",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 321,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 46756,
+                "candidate_ms": 3539
+              },
+              {
+                "id": "blind_cap_17",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 392,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 55017,
+                "candidate_ms": 6537
+              },
+              {
+                "id": "blind_cap_18",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 415,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 46702,
+                "candidate_ms": 4448
+              },
+              {
+                "id": "blind_cap_19",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 385,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 39768,
+                "candidate_ms": 4691
+              },
+              {
+                "id": "blind_price_00",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 38,
+                "candidate_tok": 693,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5576,
+                "candidate_ms": 11172
+              },
+              {
+                "id": "blind_price_01",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 41,
+                "candidate_tok": 301,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 15343,
+                "candidate_ms": 7019
+              },
+              {
+                "id": "blind_price_02",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 277,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 90375,
+                "candidate_ms": 7344
+              },
+              {
+                "id": "blind_price_03",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 27,
+                "candidate_tok": 274,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21691,
+                "candidate_ms": 6084
+              },
+              {
+                "id": "blind_price_04",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 78,
+                "candidate_tok": 279,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6240,
+                "candidate_ms": 4720
+              },
+              {
+                "id": "blind_price_05",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 71,
+                "candidate_tok": 305,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7997,
+                "candidate_ms": 7284
+              },
+              {
+                "id": "blind_price_06",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 30,
+                "candidate_tok": 675,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6551,
+                "candidate_ms": 13015
+              },
+              {
+                "id": "blind_price_07",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 72,
+                "candidate_tok": 274,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 11645,
+                "candidate_ms": 5703
+              },
+              {
+                "id": "blind_price_08",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6952,
+                "candidate_ms": 5345
+              },
+              {
+                "id": "blind_price_09",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 43,
+                "candidate_tok": 270,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21497,
+                "candidate_ms": 6144
+              },
+              {
+                "id": "blind_price_10",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 43,
+                "candidate_tok": 249,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6296,
+                "candidate_ms": 4772
+              },
+              {
+                "id": "blind_price_11",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 36,
+                "candidate_tok": 267,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12864,
+                "candidate_ms": 4614
+              },
+              {
+                "id": "blind_price_12",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 39,
+                "candidate_tok": 276,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7928,
+                "candidate_ms": 6580
+              },
+              {
+                "id": "blind_price_13",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 345,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 49065,
+                "candidate_ms": 1615
+              },
+              {
+                "id": "blind_price_14",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 34,
+                "candidate_tok": 302,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6304,
+                "candidate_ms": 5299
+              },
+              {
+                "id": "blind_price_15",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 292,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 11197,
+                "candidate_ms": 6572
+              },
+              {
+                "id": "blind_price_16",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 288,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5611,
+                "candidate_ms": 6946
+              },
+              {
+                "id": "blind_price_17",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 40,
+                "candidate_tok": 246,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6661,
+                "candidate_ms": 7088
+              },
+              {
+                "id": "blind_price_18",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 25,
+                "candidate_tok": 278,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5855,
+                "candidate_ms": 5698
+              },
+              {
+                "id": "blind_price_19",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 155,
+                "candidate_tok": 287,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6977,
+                "candidate_ms": 2124
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 40,
+            "baseline_ok": 21,
+            "candidate_ok": 38,
+            "baseline_acc": 0.525,
+            "candidate_acc": 0.95,
+            "delta_pp": 42.49999999999999,
+            "wilson_95_low": 0.8349612263085903,
+            "wilson_95_high": 0.9861793326138516,
+            "n01_improved": 18,
+            "n10_regressed": 1,
+            "mcnemar_p": 0.00007629394531250012,
+            "avg_baseline_tok": 2237.85,
+            "avg_candidate_tok": 381.775,
+            "tok_ratio": 0.17059901244498066,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "long_context",
+                "n_items": 40,
+                "baseline_ok": 21,
+                "candidate_ok": 38,
+                "delta_pp": 42.5,
+                "n01": 18,
+                "n10": 1
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 31666.225,
+            "avg_candidate_ms": 6646.475,
+            "wall_ratio": 0.20989161164616246,
+            "paired_delta_ci90_low": 25.760499207257915,
+            "paired_delta_ci90_high": 55.19188174512304,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z39-blind-schema-join-hunter",
+        "version": "1.0.0",
+        "title": "WILD-Z39: Zero-Attention Blind Cross-Document Contradiction Hunter (95.0% vs 52.5%, +18/-1, p=0.000076 @ 4.76x FASTER WALL + 93.8% on 100K+ in 4.5s!!)",
+        "plain_summary": "SOLVES THE BLIND LONG-CONTEXT FRONTIER WHERE ZERO TARGET ENTITY ID IS NAMED IN THE PROMPT! Unlike targeted 1-hop (`WILD-Z17d`) or 2-hop (`WILD-Z19`) grep, real-world legal/M&A/compliance audits ask \"Find the ONE hidden contract/SKU contradiction buried across 300-1,500 clauses (18K-100K+ tokens) — no target ID given!\" WILD-Z39 never sends the document into attention: it shows only a 6-block structural preview (~450 tok), compiles a 15-line Python schema parser + cross-clause join over `BLOCKS` (907x-1,677x compression!), and passes ONLY the 2-3 surfaced violating verbatim blocks to a Fresh-KV verifier. Exploded blind audit accuracy from 21/40 (52.5%) -> 38/40 (95.0%, +42.5pp, +18/-1, p=0.0000763!) at 4.76x FASTER wall-clock (6.65s vs 31.67s) and hit 15/16 (93.8%) on 100K+-token blind audits in 4.55 seconds per document!",
+        "engineer_summary": "Paired 40-document Blind Cross-Document Audit (~18K tokens / 300 shuffled clauses each: 20 Contract- Invoice Cap Violations + 20 Dual-Annex SKU Price Contradictions; ZERO target entity in prompt) plus 16-document 100K+-token (1,500 clauses) beyond-attention stress test on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms): baseline_full_doc (16,697 ptok) 21/40 (52.5% @ 31,666ms) -> wild_z39_schema_join (1,219 ptok = 13.7x fewer prompt tokens, 1,677x char compression) 38/40 (95.0%, +42.5pp, +18/-1, exact McNemar p=0.0000763 @ 6,646ms = 4.76x FASTER wall-clock!). 100K+-token Stress-16: 15/16 (93.8%) in 4,550ms/doc (1,258 ptok, 907x compression). Completes the Long-Context RLM Trinity alongside WILD-Z17d (1-hop) and WILD-Z19 (2-hop hidden-alias).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "long_context",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z17d-lossless-block-grep-rlm",
+            "wild-z19-2hop-recursive-block-grep-120k"
+          ],
+          "combinator": "preview_schema_parser_plus_cross_clause_join_to_fresh_kv_verifier",
+          "mechanism": "Replaces full-document attention on blind cross-document audits (no target entity in prompt) with a preview-synthesized Python schema parser & cross-clause group-by invariant joiner over `BLOCKS`, feeding only the surfaced conflicting verbatim blocks into a fresh-KV solver."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "long_context",
+          "blind_audit",
+          "cross_document_contradiction",
+          "schema_join",
+          "rlm",
+          "speedup",
+          "zero_attention",
+          "beyond_context_100k",
+          "timed_ms",
+          "champion"
+        ],
+        "controls": {
+          "baseline_arm": "baseline_full_doc",
+          "require_negative_control": true,
+          "min_paired_items": 40,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "fresh_kv_verifier",
+          "nodes": [
+            {
+              "id": "schema_join_codegen",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "exec_python_oracle_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.0,
+                "max_tokens": 1024
+              },
+              "extract": {
+                "kind": "code_block"
+              }
+            },
+            {
+              "id": "schema_join_exec",
+              "op": "sandbox_exec",
+              "input": "schema_join_codegen",
+              "mode": "stdout_verify",
+              "timeout_ms": 6000,
+              "extract": {
+                "kind": "raw"
+              }
+            },
+            {
+              "id": "fresh_kv_verifier",
+              "op": "detox_relay",
+              "input": "schema_join_exec",
+              "strip_reasoning": true,
+              "skip_if_input_passed": false,
+              "upstream": "primary",
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "reasoning_effort": "low",
+                "temperature": 0.0,
+                "max_tokens": 1024
               },
               "extract": {
                 "kind": "boxed"
@@ -128309,10 +128761,10 @@
       "verified_wins": 46,
       "honest_kills": 44,
       "zombie_synergies": 5,
-      "reproductions": 45,
+      "reproductions": 46,
       "strategies_authored": 94,
-      "total_paired_items": 8843,
-      "credit_score": 6815
+      "total_paired_items": 8873,
+      "credit_score": 6850
     }
   ],
   "evaluated_orgs": [
@@ -128352,8 +128804,8 @@
         "thinkingmachines/Inkling-2-Mini",
         "thinkingmachines/Inkling-2-Small-594B"
       ],
-      "receipts": 26,
-      "total_paired_items": 1705,
+      "receipts": 27,
+      "total_paired_items": 1735,
       "engines": [
         "TensorFold"
       ]
@@ -128766,17 +129218,17 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-z39-blind-schema-join-hunter-wild-z19-2hop-recursive-block-grep-120k",
+      "id": "bounty-stack-wild-z19-2hop-recursive-block-grep-120k-wild-z39-blind-schema-join-hunter",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "long_context",
-      "title": "Stack Test: wild-z39-blind-schema-join-hunter + wild-z19-2hop-recursive-block-grep-120k",
-      "rationale": "Both 'wild-z39-blind-schema-join-hunter' and 'wild-z19-2hop-recursive-block-grep-120k' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z39-blind-schema-join-hunter' on long_context.",
+      "title": "Stack Test: wild-z19-2hop-recursive-block-grep-120k + wild-z39-blind-schema-join-hunter",
+      "rationale": "Both 'wild-z19-2hop-recursive-block-grep-120k' and 'wild-z39-blind-schema-join-hunter' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z19-2hop-recursive-block-grep-120k' on long_context.",
       "strategies": [
-        "wild-z39-blind-schema-join-hunter",
-        "wild-z19-2hop-recursive-block-grep-120k"
+        "wild-z19-2hop-recursive-block-grep-120k",
+        "wild-z39-blind-schema-join-hunter"
       ],
-      "baseline_strategy": "wild-z39-blind-schema-join-hunter",
+      "baseline_strategy": "wild-z19-2hop-recursive-block-grep-120k",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain long_context --max-depth 3",
       "mcp_tool": "localdyno_stack_sweep"
     },
@@ -129901,10 +130353,10 @@
       },
       "ranked_strategy_ids": [
         "wild-z40-parallel-map-extract-join",
+        "wild-z19-2hop-recursive-block-grep-120k",
         "wild-z39-blind-schema-join-hunter",
         "wild-y1-concise-antispiral-lock",
         "wild-omega-en-ja-py",
-        "wild-z19-2hop-recursive-block-grep-120k",
         "wild-s1-executable-thought-triad",
         "wild-z17d-lossless-block-grep-rlm",
         "exp-224-early-cancel-race",
@@ -130103,9 +130555,9 @@
       },
       "ranked_strategy_ids": [
         "wild-z40-parallel-map-extract-join",
+        "wild-z19-2hop-recursive-block-grep-120k",
         "wild-z39-blind-schema-join-hunter",
         "wild-y1-concise-antispiral-lock",
-        "wild-z19-2hop-recursive-block-grep-120k",
         "exp-224-early-cancel-race",
         "wild-z29b-adaptive-high-omega-duel",
         "wild-omega-en-ja-py",
@@ -130431,10 +130883,10 @@
       },
       "ranked_strategy_ids": [
         "wild-z40-parallel-map-extract-join",
+        "wild-z19-2hop-recursive-block-grep-120k",
         "wild-z39-blind-schema-join-hunter",
         "wild-y1-concise-antispiral-lock",
         "exp-224-early-cancel-race",
-        "wild-z19-2hop-recursive-block-grep-120k",
         "wild-omega-en-ja-py",
         "wild-s1-executable-thought-triad",
         "wild-z17d-lossless-block-grep-rlm",
@@ -130622,9 +131074,9 @@
         "wild-p1-early-cancel-code-race",
         "wild-q2-native-zh-compression",
         "wild-d3-gate-bias-030",
+        "wild-z19-2hop-recursive-block-grep-120k",
         "wild-r3a-gumbel-router-jitter",
         "wild-b7-gdn-decay-shift",
-        "wild-z19-2hop-recursive-block-grep-120k",
         "wild-j2-blind-audit",
         "exp-165-needle-triad-zombie-win",
         "exp-224-early-cancel-race"
@@ -136225,9 +136677,9 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 1,
-      "total_paired_items": 76,
-      "wins_count": 1,
+      "total_receipts": 2,
+      "total_paired_items": 106,
+      "wins_count": 2,
       "kills_count": 0,
       "domain_splits_count": 0,
       "untimed_receipts_count": 1,
@@ -136235,6 +136687,33 @@
         "long_context"
       ],
       "rows": [
+        {
+          "receipt_id": "repro-wild-z19-2hop-120k-triple-lab-inkling2-mini",
+          "strategy_id": "wild-z19-2hop-recursive-block-grep-120k",
+          "strategy_title": "WILD-Z19: 2-Hop Recursive Hidden-Alias Block-Filter RLM (80.0% on 120K-Token Hidden-Alias Docs in 9.5s, +13.3pp vs 1-Hop!)",
+          "domain": "long_context",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": true,
+          "dataset_id": "longctx_120k_2hop_hidden_alias30",
+          "comparator_label": "WILD-Z17D-1HOP-CTRL",
+          "baseline_acc": 0.3,
+          "candidate_acc": 0.9,
+          "delta_pp": 60.00000000000001,
+          "ci90_low": 40.09727383412424,
+          "ci90_high": 72.40272616587576,
+          "n_items": 30,
+          "n01": 18,
+          "n10": 0,
+          "mcnemar_p": 7.629394531250002e-6,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.558189275559246,
+          "cost_unit": "tok",
+          "wall_ratio": 1.6136192521760213,
+          "engine": "TensorFold",
+          "quant_format": "NVFP4-MXFP8-Native"
+        },
         {
           "receipt_id": "repro-wild-z17d-triple-lab-inkling2-mini",
           "strategy_id": "wild-z17d-lossless-block-grep-rlm",
