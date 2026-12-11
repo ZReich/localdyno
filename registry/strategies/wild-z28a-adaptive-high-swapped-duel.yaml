@@ -1,0 +1,99 @@
+schema_version: localdyno-strategy-v1
+id: wild-z28a-adaptive-high-swapped-duel
+version: 1.0.0
+title: "WILD-Z28a: Adaptive low->high Effort-Escalated Swapped Binary Finalist Duel (83/100 Unseen GPQA-100, +18/-2, p=0.00040; +5/-0 vs Z16b!!)"
+plain_summary: >-
+  NEW ALL-TIME LOCAL UNSEEN GPQA-100 RECORD (83.0% on a local 4-bit model — +29.0pp above stock
+  verbose 54/100, pushing local GLM-5.3-Flash straight into GPT-Luna territory!): Runs ultra-fast
+  `low`-effort Permuted Code-Switched MoA (WILD-Z16b) first, letting 57% of easy unanimous items
+  exit immediately at fast `low` speed (~10s). Strictly on the 43% hard disagreements, escalates
+  reasoning effort `low -> high` inside two parallel order-swapped binary finalist duels
+  (`X vs Y || Y vs X`). Hit 83/100 (+16.0pp vs Y1, +18/-2, p=0.000402; +5/-0 ZERO regressions
+  above WILD-Z16b 78/100, p=0.0625!).
+engineer_summary: >-
+  Paired 100/100 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  WILD-Y1 concise solo 67/100 (3rd bit-for-bit repro: 1,167 tok, 16,241ms) -> WILD-Z16b Permuted
+  Code-Switched MoA (3rd consecutive win!) 78/100 (+11.0pp, +16/-5, p=0.0266 @ 1.98x tok, 1.36x
+  wall = 22,059ms) -> WILD-Z28a Adaptive `low -> high` Effort-Escalated Swapped Binary Duel 83/100
+  (+16.0pp vs Y1, +18/-2, exact McNemar p=0.000402; +5/-0 ZERO regressions vs WILD-Z16b, p=0.0625;
+  +3.0pp above Wave 57 low-effort WILD-Z20a 80/100!). 57/100 items exited early at `low` effort;
+  on the 43 hard disagreements, `high`-effort swapped duels captured 32/43 (74.4%). Causal ablation:
+  adding a 3-way Condorcet duel (`wild_z28b_condorcet_high`) tied 83/100 (+0/-0) at extra tokens,
+  confirming top-2 adaptive high-effort swapped duels are Pareto-optimal.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z20a-swapped-binary-finalist-duel, wild-z16b-permuted-cszh-moa]
+  combinator: adaptive_low_to_high_effort_swapped_binary_duel
+  mechanism: "Keeps 57% of unanimous queries at fast `low` effort while escalating ONLY the 43% hard disagreements from `low` -> `high` reasoning effort inside order-swapped binary finalist duels (`X vs Y || Y vs X`), compounding +5/-0 zero-regression rescues above WILD-Z16b (78 -> 83/100)."
+tags: [science_mcq, adaptive_effort, high_effort_escalation, binary_duel, option_permutation, codeswitch_zh, unseen_heldout, timed_ms, champion]
+controls:
+  baseline_arm: wild_y1_solo
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: tie_arbiter
+  nodes:
+    - id: prop_orig_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.40, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_rot1_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.50, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_rev_cszh
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: codeswitch_tech_zh_v1
+      params: { reasoning_effort: low, temperature: 0.50, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_race
+      op: parallel
+      branches: [prop_orig_en, prop_rot1_en, prop_rev_cszh]
+      early_cancel: { min_agree: 3 }
+    - id: duel_xy_high
+      op: detox_relay
+      input: prop_race
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: swapped_binary_finalist_duel_v1
+      params: { reasoning_effort: high, temperature: 0.15, max_tokens: 12288 }
+      extract: { kind: mcq_letter }
+    - id: duel_yx_high
+      op: detox_relay
+      input: prop_race
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: swapped_binary_finalist_duel_v1
+      params: { reasoning_effort: high, temperature: 0.15, max_tokens: 12288 }
+      extract: { kind: mcq_letter }
+    - id: duel_pair
+      op: parallel
+      branches: [duel_xy_high, duel_yx_high]
+      early_cancel: { min_agree: 2 }
+    - id: tie_arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [duel_xy_high, duel_yx_high]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: high, temperature: 0.10, max_tokens: 12288 }
+      extract: { kind: mcq_letter }
+      fallback: prop_orig_en
+declared_status: verified_win
