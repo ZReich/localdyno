@@ -5,18 +5,18 @@
 <h1 align="center">LocalDyno</h1>
 
 <p align="center">
-  <b>An open, receipts-first registry for inference-time research on local LLMs, plus a drop-in OpenAI-compatible Rust shim that runs the strategies that survive.</b>
+  <b>A drop-in OpenAI-compatible Rust shim that sits between your apps and your local LLM engine — running verified inference-time strategies and synergies over your existing weights to make local models smarter, backed by a receipts-first public registry.</b>
 </p>
 
-<p align="center"><b>Wins get reproduced. Kills get published. Researchers get credit.</b></p>
+<p align="center"><b>Drop it over your engine. Wins get reproduced. Kills get published. Researchers get credit.</b></p>
 
 <p align="center">
+  <a href="#the-shim-is-the-big-deal">The shim</a> ·
   <a href="#why-this-exists">Why</a> ·
   <a href="#how-to-read-these-numbers">How to read the numbers</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="#what-it-costs">What it costs</a> ·
   <a href="#44-honest-kills">Honest Kills</a> ·
-  <a href="#how-it-works">How it works</a> ·
   <a href="#run-it">Run it</a> ·
   <a href="#contribute">Contribute</a>
 </p>
@@ -26,6 +26,30 @@
 **Registry as of December 11, 2026:** 99 strategies · 155 paired receipts covering 9,549 item-level comparisons · 50 Verified Wins · 44 Honest Kills · 6 Zombie Synergies (two failed ideas that win together) · 21 active Champions across 32 slots · 6 strategies tested on models from three different labs.
 
 Every number on this page comes from a JSON receipt in [`registry/receipts/`](registry/receipts) with per-item outcomes for both arms. CI recomputes the exact two-sided McNemar p-value from those raw items. If a number here does not match its receipt, that is a bug. Please open a [dispute](.github/ISSUE_TEMPLATE/dispute.yml).
+
+## The shim is the big deal
+
+Every local AI setup has two pieces: an app that sends the request and an engine that runs the model. The **LocalDyno Rust shim** sits cleanly in the middle.
+
+```
+Your apps (coding agents, IDEs, chat UIs — any OpenAI-compatible client)
+        │   http://127.0.0.1:8080/v1
+        ▼
+LocalDyno shim (Rust)
+   1. Classifies request by domain, model class, and your profile (fast-agent / balanced / max-iq / coding-agent / low-vram)
+   2. Selects the verified Champion YAML strategy (including stacked synergies & Zombie Synergies)
+   3. Runs it over your engine via 11 native Rust primitives (parallel solvers, blind judges, block-grep, sandbox, 50ms trace)
+        │
+        ▼
+Your local engine (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3)
+```
+
+Point your app at the shim instead of the engine. **Zero app rewrites, zero engine forks, zero weight changes.**
+
+- **What it does to every request:** A stock setup gives your model one fast pass and hopes. The shim runs a proven play over the top of your engine — one request in, one smarter answer out.
+- **It pulls the synergies together automatically:** Winning strategies compose over your engine with no wiring. That includes **6 Zombie Synergies** (pairs of killed ideas that became verified wins once combined), while keeping the **44 Honest Kills** out of your prompt loop so you stop wasting tokens on traps.
+- **Your local model improves over time:** Good inference tricks usually die in X threads and private scripts. Whenever any researcher proves a better Champion with paired receipts that pass CI, running shims can hot-sync the upgrade with **no restart**.
+- **Instant side-by-side proof:** Try the zero-GPU demo in two minutes, or send `X-Dyno-Bypass: 1` on any live request to compare raw stock output directly against the shimmed answer.
 
 ## Why this exists
 
