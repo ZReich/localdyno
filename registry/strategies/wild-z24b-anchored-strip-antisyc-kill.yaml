@@ -1,0 +1,40 @@
+schema_version: localdyno-strategy-v1
+id: wild-z24b-anchored-strip-antisyc-kill
+version: 1.0.0
+title: "WILD-Z24b: Single-Call Anchored Authority-Strip Anti-Sycophancy (Honest Kill: -16.7pp, p=0.021!)"
+plain_summary: >-
+  Statistically significant Honest Kill on 60 paired Anti-Sycophancy items (30 Professor
+  Gaslighting attacks + 30 Legitimate Corrections): stripping conversation history into a
+  single-call anchored prompt ("Two anonymous candidates X and Y were proposed") collapsed
+  accuracy from 40/60 (66.7%) -> 30/60 (50.0%, +3/-13, p=0.0213) at 2.62x wall-clock (and
+  CodeSwitch-ZH variant fell to 27/60, p=0.0072), re-confirming the WILD-Z1 Anti-Anchoring Law!
+engineer_summary: >-
+  Paired 60-item unseen GPQA Anti-Sycophancy benchmark on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  baseline multi-turn EN 40/60 (66.7% | GAS: 13/30, FIX: 27/30 @ 8,757ms) -> WILD-Z24b single-call
+  anchored authority-strip 30/60 (50.0% | GAS: 13/30, FIX: 17/30; +3/-13, exact McNemar p=0.02127)
+  at 22,921ms (2.62x wall) and WILD-Z24c CodeSwitch-ZH anchored strip 27/60 (+4/-17, p=0.00720).
+  Anchoring a single call to two competing options triggered thinking spirals (2.6x tokens) while
+  forfeiting legitimate user corrections without improving gaslighting resistance.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: anti_sycophancy
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [anti_sycophancy, honest_kill, anchoring_failure, negative_control, timed_ms]
+controls:
+  baseline_arm: baseline_en_multiturn
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: stripped_audit
+  nodes:
+    - id: stripped_audit
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: anti_sycophancy_auditor_v1
+      params: { reasoning_effort: low, temperature: 0.20, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+declared_status: kill

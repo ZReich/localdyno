@@ -1,0 +1,47 @@
+schema_version: localdyno-strategy-v1
+id: wild-z26-code-compiled-tool-kill
+version: 1.0.0
+title: "WILD-Z26: Programmatic Python-Compiled Tool Arguments (Honest Kill on GLM-5.3: -25.0pp, p=0.00149!)"
+plain_summary: >-
+  Statistically significant Honest Kill on 60 enterprise computational tool-calling tasks (44
+  multi-step tax/discount/business-day calendar/GPU-capacity calls + 16 sneaky computed-limit traps):
+  forcing the LLM to emit a Python builder script to compile JSON tool arguments dropped accuracy
+  from 56/60 (93.3%) -> 41/60 (68.3%, +3/-18, exact McNemar p=0.00149) at 1.37x tokens! Modern
+  reasoning models already hit 93.3% (16/16 traps) directly in JSON, while Python code-gen introduced
+  rounding/limit-check bugs on 18 items.
+engineer_summary: >-
+  Paired 60-item enterprise computational tool-calling benchmark on GLM-5.3-Flash EXL3-4bpw (real
+  paired wall_ms): baseline direct JSON 56/60 (93.3% | Valid: 40/44, Traps: 16/16 @ 185 tok, 2,186ms) ->
+  WILD-G1 always-verify 58/60 (96.7%, +4/-2, p=0.688 @ 4,511ms = 2.06x wall) -> WILD-Z26 Python-compiled
+  tool builder 41/60 (68.3% | Valid: 33/44, Traps: 8/16; +3/-18, exact McNemar p=0.00149) at 253 tok
+  (1.37x) and 2,368ms (1.08x wall). Confirms direct structured JSON beats forced Python compilation
+  on enterprise tool-argument synthesis for strong reasoning models.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [tool_calling, python_compiler, honest_kill, negative_control, timed_ms]
+controls:
+  baseline_arm: baseline_direct_json
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: py_compile_exec
+  nodes:
+    - id: py_builder
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1536 }
+      extract: { kind: code_block }
+    - id: py_compile_exec
+      op: sandbox_exec
+      input: py_builder
+      mode: stdout_verify
+      timeout_ms: 4000
+      extract: { kind: json_block }
+declared_status: kill
