@@ -1,0 +1,46 @@
+schema_version: localdyno-strategy-v1
+id: wild-z34a-1shot-csp-kill
+version: 1.0.0
+title: "WILD-Z34a: 1-Shot Symbolic Python CSP Compilation Without Cardinality Gate (Honest Kill: -52.0pp, p=0.0000026!)"
+plain_summary: >-
+  Catastrophic Honest Kill on 50 Hard Unique-Solution Constraint-Satisfaction Puzzles (20 5x3
+  Einstein/Zebra grids with 1.73M states, 15 8-var non-linear CSPs, 15 8-job precedence schedules):
+  compiling natural-language constraints into a 1-shot Python solver WITHOUT a cardinality/execution
+  self-repair gate collapsed accuracy from 38/50 (76.0%) CoT -> 12/50 (24.0%, +3/-29, exact McNemar
+  p=0.00000256!) due to unpruned timeouts, syntax/import omissions, and subtle clue mistranslations.
+  Forms the exact dead parent of Zombie Synergy #5 (WILD-Z34b -> 50/50 = 100.0%!).
+engineer_summary: >-
+  Paired 50-item Hard Unique-Solution CSP benchmark on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  baseline_cot_text 38/50 (76.0%: Einstein 5x3 16/20, Hard-Sched8 12/15, NonLinear-CSP8 10/15 @
+  2,413 tok, 47,988ms) -> wild_z34a_1shot_csp_py 12/50 (24.0%: 3/20, 6/15, 3/15; +3/-29, exact
+  McNemar p=0.00000256 @ 2,004 tok, 46,811ms). Failure anatomy: 36/50 returned exec/timeout/JSON
+  errors (cnt=-1), 1 returned count=0 (over-constrained), 1 returned count>1 (dropped clue).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [csp, logic_grid, scheduling, symbolic_compiler, honest_kill, negative_control, timed_ms]
+controls:
+  baseline_arm: baseline_cot_text
+  require_negative_control: true
+  min_paired_items: 50
+dag:
+  output: py_exec
+  nodes:
+    - id: csp_compile
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: exec_python_oracle_v1
+      params: { reasoning_effort: low, temperature: 0.05, max_tokens: 2560 }
+      extract: { kind: code_block }
+    - id: py_exec
+      op: sandbox_exec
+      input: csp_compile
+      mode: stdout_verify
+      timeout_ms: 10000
+      extract: { kind: json_block }
+declared_status: kill
