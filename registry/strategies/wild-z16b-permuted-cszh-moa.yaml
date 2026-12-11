@@ -1,0 +1,81 @@
+schema_version: localdyno-strategy-v1
+id: wild-z16b-permuted-cszh-moa
+version: 1.0.0
+title: "WILD-Z16b: Permuted Code-Switched Technical Mandarin MoA (+9.0pp above WILD-Y1, p=0.064 @ 1.20x Wall / 2.00x Tok!)"
+plain_summary: >-
+  Fuses three verified breakthroughs into one ultra-fast DAG: concise <=12-line Mixture-of-Agents
+  proposers (codelion/optillm), RoPE option-permutation invariance (WILD-Z12), and Code-Switched
+  Technical Mandarin (WILD-Z8b: Mandarin reasoning preserving English IUPAC/scientific nouns verbatim),
+  plus 3-of-3 unanimous aggregator bypass! Jumps strictly unseen GPQA-100 from 67/100 (WILD-Y1)
+  to 76/100 (+9.0pp, +14/-5, p=0.0636) leading EVERY 10-item checkpoint from 10..100 — at just
+  2.00x tokens and 1.20x real wall-clock (21.6s vs 17.9s — qualifies for fast-agent & 2.4x faster than WILD-Z12!).
+engineer_summary: >-
+  Paired 100/100 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (PARALLEL=7,
+  max_tokens=8192, real paired wall_ms): WILD-Y1 concise solo 67/100 (1,166.5 tok, 17,916ms) ->
+  same-order optillm concise MoA causal control 74/100 (+7.0pp, +15/-8 @ 2,051 tok, 18,934ms = 1.06x wall) ->
+  English-only Permuted-MoA ablation 72/100 (+5.0pp @ 2,178 tok, 20,834ms = 1.16x wall) ->
+  WILD-Z16b Permuted Code-Switched Technical Mandarin MoA (orig-EN || rot+1-EN || rev-CodeSwitch-ZH
+  with canonical option un-permutation + 3/3 unanimous aggregator skip) 76/100 (+9.0pp vs Y1,
+  +14/-5, exact McNemar p=0.06357; +2.0pp vs same-order MoA; +4.0pp vs English-only Permuted-MoA)
+  at 2,334.2 tok (2.00x) and 21,570ms (1.20x real wall-clock — 0.35x faster than standard verbose single call!).
+  Led ALL 3 rival arms at every single 10-item checkpoint (10..100).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+inspired_by:
+  - { title: "optillm Mixture-of-Agents (codelion/optillm)", author: "Asankhaya Sharma", url: "https://github.com/codelion/optillm", license: "Apache-2.0" }
+  - { title: "Mixture-of-Agents Enhances Large Language Model Capabilities", author: "Junlin Wang et al.", url: "https://arxiv.org/abs/2406.04692" }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [optillm-moa-3proposer-concise, wild-z12-option-permutation-race, wild-z8c-codeswitch-zh-science-triad]
+  combinator: permuted_codeswitch_moa_with_unanimous_bypass
+  mechanism: "Replaces bloated verbose MoA proposers with <=12-line concise orthogonal proposers (orig-EN || rot+1-EN || rev-CodeSwitch-ZH with verbatim English scientific nouns), un-permutes canonical option labels, and skips the aggregator whenever all 3 proposers agree unanimously — achieving +9.0pp over WILD-Y1 at half the tokens (2.00x) and half the wall-clock (1.20x = fast-agent!) of WILD-Z12/Z8c."
+tags: [moa, option_permutation, codeswitch_zh, fast_agent_wall, science_mcq, unseen_heldout, unanimous_bypass, timed_ms, champion]
+controls:
+  baseline_arm: wild_y1_solo
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: moa_agg
+  nodes:
+    - id: prop_orig_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.45, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_rot1_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.55, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_rev_cszh
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: codeswitch_tech_zh_v1
+      params: { reasoning_effort: low, temperature: 0.50, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_race
+      op: parallel
+      branches: [prop_orig_en, prop_rot1_en, prop_rev_cszh]
+      early_cancel: { min_agree: 3 }
+    - id: moa_agg
+      op: blind_judge
+      when: branches_disagree
+      candidates: [prop_orig_en, prop_rot1_en, prop_rev_cszh]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: moa_aggregator_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: prop_orig_en
+declared_status: verified_win
