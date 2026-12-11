@@ -6,6 +6,7 @@ use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
 };
+use crate::proxy_rigs::{list_all_rig_models, remember_rig_models, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
     gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
     record_strategy_run, stream_passthrough_live, stream_strategy_live, usage_of, RouteCtx,
@@ -110,6 +111,8 @@ pub struct ProxyState {
     pub metrics: Arc<ProxyMetrics>,
     pub overrides: Arc<RwLock<HashMap<TaskDomain, String>>>,
     pub events: Arc<RwLock<VecDeque<LiveRouteEvent>>>,
+    /// Models served only by a non-primary rig, learned from `/v1/models` and `/dyno/rig` probes.
+    pub rig_models: RigModelIndex,
 }
 
 impl ProxyState {
@@ -135,6 +138,7 @@ impl ProxyState {
             metrics: Arc::new(ProxyMetrics::default()),
             overrides: Arc::new(RwLock::new(HashMap::new())),
             events: Arc::new(RwLock::new(VecDeque::with_capacity(64))),
+            rig_models: RigModelIndex::default(),
         }
     }
 }
@@ -218,6 +222,12 @@ async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
         &overrides,
     )
     .await;
+    let probed: Vec<Option<&[String]>> = snap
+        .rigs
+        .iter()
+        .map(|r| r.connected.then_some(r.available_models.as_slice()))
+        .collect();
+    remember_rig_models(&state.rig_models, &probed).await;
     Json(snap)
 }
 
@@ -713,18 +723,7 @@ async fn status_handler(State(state): State<ProxyState>) -> impl IntoResponse {
 }
 
 async fn models_handler(State(state): State<ProxyState>) -> impl IntoResponse {
-    let upstream_models = state
-        .upstream
-        .probe_models(false)
-        .await
-        .unwrap_or_else(|_| {
-            vec![state
-                .upstream
-                .primary
-                .model
-                .clone()
-                .unwrap_or_else(|| "local-model".into())]
-        });
+    let upstream_models = list_all_rig_models(&state).await;
 
     let mut data = Vec::new();
     let now = Utc::now().timestamp();
@@ -789,6 +788,12 @@ async fn chat_completions_handler(
         req.model = base_model.to_string();
     }
 
+    // A request aimed at one rig (by `x-dyno-rig`, or by a model only that rig serves) goes straight there.
+    let rig_route = match resolve_rig_route(&state, &headers, &req.model, explicit_strategy.is_some()).await {
+        Ok(route) => route,
+        Err(resp) => return resp,
+    };
+
     let domain = headers
         .get("x-dyno-domain")
         .and_then(|v| v.to_str().ok())
@@ -840,7 +845,9 @@ async fn chat_completions_handler(
         }
     }
 
-    let (chosen_strategy, match_reason) = if bypass {
+    let (chosen_strategy, match_reason) = if let Some(ref route) = rig_route {
+        (None, route.match_reason.to_string())
+    } else if bypass {
         (None, "explicit_bypass".to_string())
     } else if let Some(ref sid) = explicit_strategy {
         let m = reg_snap.resolve_strategy_owned(Some(sid), None, None, None);
@@ -888,6 +895,7 @@ async fn chat_completions_handler(
         (m, "default_passthrough".to_string())
     };
 
+    let rig_index = rig_route.as_ref().map(|r| r.index).unwrap_or(0);
     let ctx = RouteCtx {
         meta: ChunkMeta {
             id: format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
@@ -895,7 +903,7 @@ async fn chat_completions_handler(
             // Same precedence the upstream call uses: a pinned upstream model wins over the request's.
             model: state
                 .upstream
-                .primary
+                .endpoint_at(rig_index)
                 .model
                 .clone()
                 .unwrap_or_else(|| req.model.clone()),
@@ -1002,12 +1010,16 @@ async fn chat_completions_handler(
                 .passthrough_total
                 .fetch_add(1, Ordering::Relaxed);
             if want_stream {
-                return stream_passthrough_live(state, req, ctx, fg_guard).await;
+                let mut resp = stream_passthrough_live(state, req, ctx, fg_guard, rig_index).await;
+                if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
+                    resp.headers_mut().insert("x-dyno-rig", v);
+                }
+                return resp;
             }
             match state
                 .upstream
-                .call_chat(
-                    false,
+                .call_chat_streaming_on(
+                    state.upstream.endpoint_at(rig_index),
                     Some(&req.model),
                     req.messages.clone(),
                     &passthrough_params(&req),
@@ -1015,6 +1027,7 @@ async fn chat_completions_handler(
                     req.tool_choice.as_ref(),
                     None,
                     CancellationToken::new(),
+                    None,
                 )
                 .await
             {
@@ -1051,6 +1064,9 @@ async fn chat_completions_handler(
                         0,
                         out.wall_ms,
                     );
+                    if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
+                        resp.headers_mut().insert("x-dyno-rig", v);
+                    }
                     resp
                 }
                 Err(err) => gateway_error(&err.to_string(), "upstream_error"),

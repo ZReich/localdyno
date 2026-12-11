@@ -328,11 +328,13 @@ fn build_client(cfg: &LabConfig) -> Result<Arc<UpstreamClient>> {
         base_url: cfg.endpoint.clone(),
         model: cfg.model.clone(),
         api_key: cfg.api_key.clone(),
+        label: None,
     };
     let secondary = cfg.secondary_endpoint.as_ref().map(|u| UpstreamEndpoint {
         base_url: u.clone(),
         model: cfg.secondary_model.clone(),
         api_key: cfg.api_key.clone(),
+        label: None,
     });
     Ok(Arc::new(UpstreamClient::new(primary, secondary)?))
 }

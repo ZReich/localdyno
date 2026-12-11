@@ -137,6 +137,7 @@ dag:
                 base_url: url,
                 model: Some("scripted-mock".into()),
                 api_key: None,
+                label: None,
             },
             None,
         )
@@ -229,6 +230,7 @@ dag:
                 base_url: url,
                 model: Some("scripted-mock".into()),
                 api_key: None,
+                label: None,
             },
             None,
         )
@@ -313,6 +315,7 @@ dag:
                 base_url: pass_url,
                 model: Some("scripted-mock".into()),
                 api_key: None,
+                label: None,
             },
             None,
         )
@@ -349,6 +352,7 @@ dag:
                 base_url: fail_url,
                 model: Some("scripted-mock".into()),
                 api_key: None,
+                label: None,
             },
             None,
         )
@@ -430,6 +434,7 @@ dag:
                 base_url: agree_url,
                 model: Some("scripted-mock".into()),
                 api_key: None,
+                label: None,
             },
             None,
         )

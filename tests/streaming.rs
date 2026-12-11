@@ -40,6 +40,7 @@ async fn spawn_proxy(upstream_url: String) -> SocketAddr {
             base_url: upstream_url,
             model: Some("Mock-Local-35B".into()),
             api_key: None,
+            label: None,
         },
         None,
     )

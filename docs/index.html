@@ -280,8 +280,8 @@
   .pstage .pd { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; line-height: 1.4; word-break: break-word; }
 
   /* ───────── rig grids ───────── */
-  .rig-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
-  @media (max-width: 1080px) { .rig-grid { grid-template-columns: repeat(1, minmax(0,1fr)); } }
+  .rig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  @media (max-width: 720px) { .rig-grid { grid-template-columns: repeat(1, minmax(0,1fr)); } }
   .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-bottom: 18px; }
   .kv { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,0.055); font-size: 12.3px; }
   .kv:last-child { border-bottom: none; }
@@ -2543,7 +2543,7 @@ const SIM_PROFILES = {
       { index: 0, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' },
       { index: 1, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' }
     ],
-    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'TensorFold', active_model: 'Inkling-2-Small-594B', inferred_model_class: 'moe_500b_plus' },
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'TensorFold', active_model: 'Inkling-2-Small-594B', inferred_model_class: 'moe_500b_plus', model_family: 'inkling' },
     secondary: null,
     effective_model_class: 'moe_500b_plus',
     tier: 'two_to_three_x'
@@ -2553,7 +2553,7 @@ const SIM_PROFILES = {
     label: 'DGX Spark + 35B Qwen4-A3B',
     os: 'linux', arch: 'aarch64', cpu_cores: 20,
     gpus: [{ index: 0, name: 'NVIDIA GB10 Grace-Blackwell (DGX Spark)', vram_gb: 128.0, compute_cap: '12.1', driver_version: '580.x' }],
-    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'vLLM', active_model: 'Qwen4-35B-A3B', inferred_model_class: 'moe_30b_a3b' },
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'vLLM', active_model: 'Qwen4-35B-A3B', inferred_model_class: 'moe_30b_a3b', model_family: 'qwen' },
     secondary: null,
     effective_model_class: 'moe_30b_a3b',
     tier: 'two_to_three_x'
@@ -2566,8 +2566,24 @@ const SIM_PROFILES = {
       { index: 0, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' },
       { index: 1, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' }
     ],
-    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'TensorFold', active_model: 'Inkling-2-Small-594B', inferred_model_class: 'moe_500b_plus' },
-    secondary: { base_url: 'http://127.0.0.1:8895/v1', engine_guess: 'TensorFold', active_model: 'Qwen4-35B-A3B', inferred_model_class: 'moe_30b_a3b' },
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'TensorFold', active_model: 'Inkling-2-Small-594B', inferred_model_class: 'moe_500b_plus', model_family: 'inkling' },
+    secondary: { base_url: 'http://127.0.0.1:8895/v1', engine_guess: 'TensorFold', active_model: 'Qwen4-35B-A3B', inferred_model_class: 'moe_30b_a3b', model_family: 'qwen' },
+    effective_model_class: 'dual_rig_heterogeneous',
+    tier: 'dual_rig'
+  },
+  tri_rig_cluster: {
+    key: 'tri_rig_cluster',
+    label: '3-Rig Lab · GLM + Qwen + Inkling',
+    os: 'linux', arch: 'x86_64', cpu_cores: 32,
+    gpus: [
+      { index: 0, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' },
+      { index: 1, name: 'NVIDIA RTX PRO 6000 Blackwell', vram_gb: 96.0, compute_cap: '12.0', driver_version: '570.x' }
+    ],
+    primary: { label: 'server-1', base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'TensorFold', active_model: 'GLM-5.3-Flash', inferred_model_class: 'universal', model_family: 'glm' },
+    secondary: { label: 'spark-1', base_url: 'http://127.0.0.1:8895/v1', engine_guess: 'TensorFold', active_model: 'Qwen4-35B-A3B', inferred_model_class: 'moe_30b_a3b', model_family: 'qwen' },
+    extra_rigs: [
+      { label: 'spark-2', base_url: 'http://127.0.0.1:8896/v1', engine_guess: 'TensorFold', active_model: 'Inkling-2-Mini', inferred_model_class: 'moe_30b_a3b', model_family: 'inkling' }
+    ],
     effective_model_class: 'dual_rig_heterogeneous',
     tier: 'dual_rig'
   },
@@ -2576,7 +2592,7 @@ const SIM_PROFILES = {
     label: 'RTX 4090 + 14B–32B Dense',
     os: 'linux', arch: 'x86_64', cpu_cores: 16,
     gpus: [{ index: 0, name: 'NVIDIA GeForce RTX 4090', vram_gb: 24.0, compute_cap: '8.9', driver_version: '560.x' }],
-    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'ExLlamaV3', active_model: 'Qwen3-32B-exl3-4.0bpw', inferred_model_class: 'dense_7b_32b' },
+    primary: { base_url: 'http://127.0.0.1:8890/v1', engine_guess: 'ExLlamaV3', active_model: 'Qwen3-32B-exl3-4.0bpw', inferred_model_class: 'dense_7b_32b', model_family: 'qwen' },
     secondary: null,
     effective_model_class: 'dense_7b_32b',
     tier: 'single_low'
@@ -2588,6 +2604,7 @@ const SIM_SHORT = {
   dual_6000_594b: ['2× PRO 6000 · 594B', '2× PRO 6000'],
   dgx_spark_35b: ['DGX Spark · 35B', 'DGX Spark'],
   dual_rig_hetero: ['Dual-Rig 594B+35B', 'Dual-Rig'],
+  tri_rig_cluster: ['3-Rig Lab · 3 Models', '3-Rig Lab'],
   rtx4090_dense: ['RTX 4090 · 14–32B', 'RTX 4090']
 };
 function simProfile() { return SIM_PROFILES[SIM_KEY] || SIM_PROFILES.dual_6000_594b; }
@@ -2688,6 +2705,10 @@ function buildSimSnapshot() {
       available_strategies: cands.map(s => ({ id: s.id, title: s.title, is_champion: !!s.is_champion, verdict: s.verdict }))
     };
   });
+  const simRig = (u, role) => Object.assign({ role: role, connected: true, available_models: [u.active_model], error: null }, u);
+  const rigs = [simRig(p.primary, 'primary')]
+    .concat(p.secondary ? [simRig(p.secondary, 'secondary')] : [])
+    .concat((p.extra_rigs || []).map((u, i) => simRig(u, 'rig-' + (i + 3))));
   return {
     live_proxy: false,
     simulated: true,
@@ -2697,23 +2718,53 @@ function buildSimSnapshot() {
       gpu_count: p.gpus.length, total_vram_gb: totalVram,
       gpus: p.gpus, detection_source: 'simulated_profile'
     },
-    primary: Object.assign({ role: 'primary', connected: true, available_models: [p.primary.active_model], error: null }, p.primary),
+    primary: rigs[0],
     secondary: p.secondary
-      ? Object.assign({ role: 'secondary', connected: true, available_models: [p.secondary.active_model], error: null }, p.secondary)
+      ? rigs[1]
       : { role: 'secondary', base_url: null, connected: false, engine_guess: null, active_model: null, available_models: [], inferred_model_class: null, error: 'not configured' },
     effective_model_class: p.effective_model_class,
-    dual_rig_active: !!p.secondary,
-    pairings: pairings
+    dual_rig_active: rigs.length >= 2,
+    pairings: pairings,
+    rigs: rigs,
+    total_rig_count: rigs.length,
+    connected_rig_count: rigs.length,
+    multi_rig_active: rigs.length >= 2,
+    connected_families: Array.from(new Set(rigs.map(r => r.model_family).filter(Boolean))).sort()
   };
 }
 let SIM_OVERRIDES = {};
 
 /* ═══════════════════ rig rendering ═══════════════════ */
+/* Every configured rig in order. Proxies older than N-rig support only send primary / secondary. */
+function rigList() {
+  if (!RIG) return [];
+  if (Array.isArray(RIG.rigs) && RIG.rigs.length) return RIG.rigs;
+  return [RIG.primary, RIG.secondary].filter(u => u && u.base_url);
+}
+function connectedRigs() { return rigList().filter(u => u.connected); }
+function rigName(u, i) { return (u && u.label) || (u && u.role) || ('rig-' + (i + 1)); }
+/* 'DUAL-RIG' for two connected rigs, 'N-RIG CLUSTER' for three or more, '' for one */
+function clusterWord() {
+  const n = connectedRigs().length;
+  return n >= 3 ? n + '-RIG CLUSTER' : (n === 2 ? 'DUAL-RIG' : '');
+}
+/* the matched model class, worded for the number of rigs actually connected */
+function effectiveClassLabel(cls) {
+  const n = connectedRigs().length;
+  if (cls === 'dual_rig_heterogeneous' && n >= 3) return 'Multi-Rig (' + n + ' Models)';
+  return modelClassLabel(cls);
+}
+/* [LABEL=]URL exactly as `--upstream` / `--rig` accept it; role-only names add nothing, so they are dropped */
+function rigSpec(u) {
+  const auto = !u.label || u.label === u.role || /^rig-\d+$/.test(u.label);
+  return (auto ? '' : u.label + '=') + u.base_url;
+}
 function serveCommand() {
-  const p = RIG && RIG.primary && RIG.primary.base_url ? RIG.primary.base_url : 'http://127.0.0.1:8890/v1';
-  const s = RIG && RIG.secondary && RIG.secondary.base_url ? RIG.secondary.base_url : null;
-  let cmd = 'localdyno serve --upstream ' + p + ' --profile ' + (ACTIVE_PROFILE || 'balanced');
-  if (s && RIG && RIG.dual_rig_active) cmd += ' --secondary ' + s;
+  const rigs = rigList().filter(u => u.base_url);
+  const first = rigs[0] || { base_url: 'http://127.0.0.1:8890/v1' };
+  let cmd = 'localdyno serve --upstream ' + rigSpec(first) + ' --profile ' + (ACTIVE_PROFILE || 'balanced');
+  // rig 2 keeps the long-standing --secondary flag; rigs 3+ each add a --rig
+  if (RIG && RIG.dual_rig_active) rigs.slice(1).forEach((u, i) => { cmd += (i === 0 ? ' --secondary ' : ' --rig ') + rigSpec(u); });
   cmd += ' --bind 127.0.0.1:8080';
   return cmd;
 }
@@ -2725,7 +2776,7 @@ function renderConnBadge() {
   b.classList.toggle('static', !LIVE);
   // the animated .led renders the ● / ○ dot, so the label carries only the words
   t.textContent = LIVE
-    ? ('LIVE PROXY' + (RIG && RIG.dual_rig_active ? ' · DUAL-RIG' : ''))
+    ? ('LIVE PROXY' + (clusterWord() ? ' · ' + clusterWord() : ''))
     : 'PUBLIC HUB';
   const umh = document.getElementById('up-mode-hint');
   if (umh) {
@@ -2753,13 +2804,15 @@ function renderPipeline() {
   const champs = RIG ? (RIG.pairings || []).filter(p => p.active_strategy_id).length : 0;
   const clsTxt = MODE === 'eng'
     ? ((RIG && RIG.effective_model_class) || 'unknown')
-    : modelClassLabel((RIG && RIG.effective_model_class) || 'unknown');
+    : effectiveClassLabel((RIG && RIG.effective_model_class) || 'unknown');
+  const moreRigs = connectedRigs().length - 1;
   const stages = [
     ['01 · your app', 'Any OpenAI Client', 'Claude Code · OMP · Pi · Antigravity · Cursor → <code>127.0.0.1:8080/v1</code>'],
     ['02 · proxy', 'LocalDyno Shim', 'Drop-in OpenAI-compatible Rust proxy · live token streaming'],
     ['03 · auto-detect', 'Hardware &amp; Model', esc(gpuTxt) + ' → <code>' + esc(clsTxt) + '</code>'],
     ['04 · match', 'Instant Winner Lookup', champs + ' task slots armed · constant-time routing, zero scan'],
-    ['05 · engine', 'Your Local GPU(s)', esc(((RIG && RIG.primary && RIG.primary.engine_guess) || 'upstream engine')) + ' · ' + esc(((RIG && RIG.primary && RIG.primary.active_model) || 'no model'))]
+    ['05 · engine', 'Your Local GPU(s)', esc(((RIG && RIG.primary && RIG.primary.engine_guess) || 'upstream engine')) + ' · ' + esc(((RIG && RIG.primary && RIG.primary.active_model) || 'no model')) +
+      (moreRigs > 0 ? ' · + ' + moreRigs + ' more rig' + (moreRigs > 1 ? 's' : '') : '')]
   ];
   document.getElementById('pipeline').innerHTML = stages.map(s =>
     '<div class="pstage"><div class="pk">' + s[0] + '</div><div class="pt">' + s[1] + '</div><div class="pd">' + s[2] + '</div></div>'
@@ -2768,12 +2821,27 @@ function renderPipeline() {
 
 function rigPillLabel() {
   if (!LIVE) return (SIM_SHORT[SIM_KEY] || SIM_SHORT.dual_6000_594b)[1];
+  const n = connectedRigs().length;
+  const cluster = n >= 3 ? n + ' Rigs · ' : '';
   const gpus = ((RIG && RIG.hardware) || {}).gpus || [];
-  if (!gpus.length) return 'CPU host';
+  if (!gpus.length) return cluster + 'CPU host';
   const name = String(gpus[0].name || 'GPU')
     .replace(/NVIDIA\s+|GeForce\s+|\s+Blackwell|\s*\(.*\)/gi, '')
     .replace(/^RTX\s+(?=PRO)/i, '').trim() || 'GPU';
-  return (gpus.length > 1 ? gpus.length + '× ' : '') + name;
+  return cluster + (gpus.length > 1 ? gpus.length + '× ' : '') + name;
+}
+/* one row per rig for the setup step and the context popover: only shown once a second rig is attached */
+function rigRowsHtml() {
+  const rigs = rigList();
+  if (rigs.length < 2) return '';
+  const fams = (RIG && RIG.connected_families) || [];
+  return '<div class="kv"><span class="k">Rigs</span><span class="v" style="color:var(--mint);">' +
+      connectedRigs().length + ' of ' + rigs.length + ' connected' +
+      (fams.length ? ' · ' + esc(fams.join(' + ')) : '') + '</span></div>' +
+    rigs.map((u, i) =>
+      '<div class="kv"><span class="k">' + esc(rigName(u, i)) + '</span><span class="v"' +
+        (u.connected ? '' : ' style="color:var(--crimson);"') + '>' +
+        esc(u.connected ? (u.active_model || 'no model') : 'offline') + '</span></div>').join('');
 }
 function hardwareChipsHtml() {
   return Object.keys(SIM_PROFILES).map(k =>
@@ -2792,7 +2860,8 @@ function liveHardwareHtml() {
     '<div class="kv"><span class="k">VRAM</span><span class="v" style="color:var(--mint);">' + Number(num(hw.total_vram_gb)).toFixed(0) + ' GB</span></div>' +
     '<div class="kv"><span class="k">Engine</span><span class="v">' + esc(u.engine_guess || '—') + '</span></div>' +
     '<div class="kv"><span class="k">Active model</span><span class="v">' + esc(u.active_model || '—') + '</span></div>' +
-    '<div class="kv"><span class="k">Matched size</span><span class="v">' + esc(MODE === 'eng' ? cls : modelClassLabel(cls)) + '</span></div>';
+    '<div class="kv"><span class="k">Matched size</span><span class="v">' + esc(MODE === 'eng' ? cls : effectiveClassLabel(cls)) + '</span></div>' +
+    rigRowsHtml();
 }
 function renderSetupHardware() {
   const box = byId('setup-hw');
@@ -2810,8 +2879,9 @@ function renderSetupHardware() {
   box.innerHTML =
     '<div class="pill-row">' + hardwareChipsHtml() + '</div>' +
     '<div class="hw-sum"><strong>' + esc(p.label) + '</strong>' +
-      '<span class="num">' + esc(MODE === 'eng' ? p.effective_model_class : modelClassLabel(p.effective_model_class)) + ' · ' +
+      '<span class="num">' + esc(MODE === 'eng' ? p.effective_model_class : effectiveClassLabel(p.effective_model_class)) + ' · ' +
       esc(MODE === 'eng' ? p.tier : tierLabel(p.tier)) + '</span></div>' +
+    rigRowsHtml() +
     '<p class="step-note">Pick the closest match. Run <code>localdyno serve</code> on your own machine and this step detects your real GPUs and model automatically.</p>';
 }
 function setSim(k) {
@@ -2825,23 +2895,30 @@ function setSim(k) {
   loadStack();
 }
 
-function upstreamCard(u, role) {
+/* one card per rig; `i` is its position in rigList() (0 = primary) */
+function upstreamCard(u, i) {
   const connected = !!(u && u.connected);
-  const dual = role === 'secondary' && RIG && RIG.dual_rig_active;
-  const title = role === 'primary' ? 'Primary Upstream' : 'Secondary Rig';
+  const role = (u && u.role) || (i === 0 ? 'primary' : (i === 1 ? 'secondary' : 'rig-' + (i + 1)));
+  const title = i === 0 ? 'Primary Upstream' : (i === 1 ? 'Secondary Rig' : 'Rig ' + (i + 1));
+  const named = u && u.label && u.label !== role;
+  const cluster = i > 0 && connected && RIG && RIG.dual_rig_active ? clusterWord() : '';
+  const tags =
+    (cluster ? '<span class="tag flame">' + esc(cluster) + ' ACTIVE</span>' : '') +
+    (u && u.model_family ? '<span class="tag split">' + esc(u.model_family) + '</span>' : '');
   return '<div class="card hoverable">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px;">' +
-      '<h3 style="margin:0;">' + title + '</h3>' +
+      '<h3 style="margin:0;">' + title + (named ? ' · ' + esc(u.label) : '') + '</h3>' +
       '<span class="conn ' + (connected ? 'live' : 'static') + '" style="font-size:9.5px;padding:4px 10px 4px 8px;">' +
         '<i class="led"></i>' + (connected ? 'CONNECTED' : 'OFFLINE') + '</span>' +
     '</div>' +
-    (dual ? '<div class="badge-row" style="margin:-4px 0 9px;"><span class="tag flame">DUAL-RIG ACTIVE</span></div>' : '') +
+    (tags ? '<div class="badge-row" style="margin:-4px 0 9px;">' + tags + '</div>' : '') +
     '<div class="kv"><span class="k">Base URL</span><span class="v">' + esc((u && u.base_url) || '—') + '</span></div>' +
     '<div class="kv"><span class="k">Engine guess</span><span class="v">' + esc((u && u.engine_guess) || '—') + '</span></div>' +
     '<div class="kv"><span class="k">Active model</span><span class="v">' + esc((u && u.active_model) || '—') + '</span></div>' +
     '<div class="kv"><span class="k">Model class</span><span class="v" style="color:var(--flame-2);">' + esc((u && u.inferred_model_class) || '—') + '</span></div>' +
     '<div class="kv"><span class="k">Models served</span><span class="v">' + esc(((u && u.available_models) || []).join(', ') || '—') + '</span></div>' +
     (u && u.error ? '<div class="kv"><span class="k">Error</span><span class="v" style="color:var(--crimson);">' + esc(u.error) + '</span></div>' : '') +
+    (!u ? '<div class="kv"><span class="k">Add a rig</span><span class="v">--rig name=http://&lt;host&gt;:8895/v1</span></div>' : '') +
   '</div>';
 }
 
@@ -2860,8 +2937,14 @@ function renderRigCards() {
       '<div class="gmeta">' + esc(hw.cpu_cores || '?') + ' cores · ' + esc(hw.os || '?') + '/' + esc(hw.arch || '?') + '</div></div>' +
       '<div class="vram">CPU</div></div>';
 
+  const allRigs = rigList();
+  const onlineN = connectedRigs().length;
+  const fams = (RIG && RIG.connected_families) || [];
+  const rigPrefix = allRigs.length > 1
+    ? (onlineN + '/' + allRigs.length + ' rigs online' + (fams.length ? ' (' + fams.join(' + ') + ')' : '') + ' · ')
+    : '';
   document.getElementById('rig-source-hint').textContent =
-    (LIVE ? 'live · ' : 'simulated · ') + 'detection source: ' + ((hw.detection_source) || 'n/a');
+    rigPrefix + (LIVE ? 'live · ' : 'simulated · ') + 'detection source: ' + ((hw.detection_source) || 'n/a');
 
   document.getElementById('rig-cards').innerHTML =
     '<div class="card hoverable">' +
@@ -2874,8 +2957,8 @@ function renderRigCards() {
       '<div class="kv"><span class="k">Effective class</span><span class="v">' + esc((RIG && RIG.effective_model_class) || '—') + '</span></div>' +
       '<div class="kv"><span class="k">Default tier</span><span class="v">' + esc((RIG && RIG.default_tier) || '—') + '</span></div>' +
     '</div>' +
-    upstreamCard(RIG && RIG.primary, 'primary') +
-    upstreamCard(RIG && RIG.secondary, 'secondary');
+    // a lone rig keeps an empty second card that shows how to attach another machine
+    (rigList().length > 1 ? rigList() : [RIG && RIG.primary, null]).map(upstreamCard).join('');
 }
 
 function reasonTag(reason) {
@@ -3118,6 +3201,7 @@ function agentSetupPrompt() {
   const pb = activeProfileBoard();
   const slug = (pb && pb.slug) || ACTIVE_PROFILE || 'balanced';
   const up = upstreamUrl();
+  const extraRigs = rigList().slice(1).filter(u => u.base_url && u.connected).map(rigSpec);
   const routed = ((RIG && RIG.pairings) || []).filter(p => p.active_strategy_id)
     .map(p => '   - ' + p.domain + ' -> ' + p.active_strategy_id);
   return [
@@ -3125,10 +3209,10 @@ function agentSetupPrompt() {
     '',
     'My hardware: ' + rigSummaryLine() + (LIVE ? '' : ' [preview preset: confirm against my real rig first]'),
     'My goal: --profile ' + slug + (pb ? ' (' + pb.label + ' · ' + goalCapsText(pb) + ')' : ''),
-    'My model server: ' + up,
+    'My model server' + (extraRigs.length ? 's (' + (extraRigs.length + 1) + ' rigs)' : '') + ': ' + [up].concat(extraRigs).join(' , '),
     '',
     '1) Connect to the LocalDyno MCP server (`localdyno mcp --registry .`), or read `skills/localdyno/SKILL.md` and `docs/llms.txt`.',
-    '2) Detect my GPUs, model, and cross-checked 5-layer stack with `localdyno_rig_and_stack` (or `localdyno --json tune --upstream ' + up + ' --profile ' + slug + '`). Tell me if it differs from the hardware above.',
+    '2) Detect my GPUs, model, and cross-checked 5-layer stack with `localdyno_rig_and_stack` (or `localdyno --json tune --upstream ' + up + extraRigs.map(r => ' --rig ' + r).join('') + ' --profile ' + slug + '`). Tell me if it differs from the hardware above.',
     '3) Start the proxy: `' + serveCommand() + '`',
     '4) Point my OpenAI-compatible clients at http://127.0.0.1:8080/v1 and send one test request per task. Expected routing:'
   ].concat(routed.length ? routed : ['   - (no verified Champion fits this goal yet: requests pass through to the raw model)'])

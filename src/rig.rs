@@ -1,8 +1,10 @@
-use crate::openai::UpstreamClient;
+use crate::frontier::known_model_family;
+use crate::openai::{UpstreamClient, UpstreamEndpoint};
 use crate::registry::LoadedRegistry;
 use crate::schema::{ComputeTier, GoalProfile, ModelClass, TaskDomain};
+use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::process::Command;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,6 +37,10 @@ pub struct UpstreamProbeInfo {
     pub available_models: Vec<String>,
     pub inferred_model_class: ModelClass,
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_family: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,6 +79,18 @@ pub struct RigSnapshot {
     pub effective_model_class: ModelClass,
     pub dual_rig_active: bool,
     pub pairings: Vec<DomainPairingRow>,
+    /// Every configured rig in order: `[primary, secondary?, ...extra rigs]`.
+    #[serde(default)]
+    pub rigs: Vec<UpstreamProbeInfo>,
+    #[serde(default)]
+    pub total_rig_count: usize,
+    #[serde(default)]
+    pub connected_rig_count: usize,
+    #[serde(default)]
+    pub multi_rig_active: bool,
+    /// Sorted, deduplicated model families across the connected rigs.
+    #[serde(default)]
+    pub connected_families: Vec<String>,
 }
 
 /// Checks via lightweight read-only `nvidia-smi` whether local GPU compute utilization is idle enough
@@ -227,12 +245,34 @@ pub fn infer_model_class(model_id: &str, dual_rig: bool) -> ModelClass {
     }
 }
 
+/// Canonical lowercase model family (`glm`, `qwen`, `inkling`, ...) for a live model ID, or `None` if unrecognized.
+/// Shares the Cross-LLM family table in `frontier`, plus families that only show up on live rigs.
+pub fn infer_model_family(model_id: &str) -> Option<String> {
+    if let Some(fam) = known_model_family(model_id) {
+        return Some(fam.to_string());
+    }
+    let lower = model_id.to_ascii_lowercase();
+    // `yi` is too short for a substring match; require it as a whole name token.
+    if lower.split(|c: char| !c.is_ascii_alphanumeric()).any(|tok| tok == "yi") {
+        return Some("yi".into());
+    }
+    [
+        "claude", "codestral", "command", "granite", "internlm", "olmo", "starcoder", "gpt",
+    ]
+    .into_iter()
+    .find(|fam| lower.contains(fam))
+    .map(String::from)
+}
+
 pub fn guess_engine_from_url_and_models(url: &str, models: &[String]) -> String {
     let u = url.to_lowercase();
     if models.iter().any(|m| m.to_lowercase().contains("mock")) {
         return "LocalDyno Built-In Mock SSE".into();
     }
-    if u.contains(":8890") || u.contains(":8895") || u.contains(":8888") {
+    if [":8888", ":8890", ":8895", ":8896", ":8897", ":8898", ":8899"]
+        .iter()
+        .any(|port| u.contains(port))
+    {
         "TensorFold".into()
     } else if u.contains(":11434") {
         "Ollama".into()
@@ -249,7 +289,7 @@ pub fn guess_engine_from_url_and_models(url: &str, models: &[String]) -> String 
     }
 }
 
-/// Probes primary (and optional secondary) upstream endpoints and computes the exact
+/// Probes every configured upstream rig and computes the exact
 /// live 4-axis pairing matrix for every task domain under the default Balanced profile.
 pub async fn build_rig_snapshot(
     registry: &LoadedRegistry,
@@ -278,15 +318,28 @@ pub async fn build_rig_snapshot_with_profile(
     default_tier: &ComputeTier,
     overrides: &HashMap<TaskDomain, String>,
 ) -> RigSnapshot {
-    let primary = probe_one(upstream, false).await;
-    let secondary = if upstream.secondary.is_some() {
-        Some(probe_one(upstream, true).await)
-    } else {
-        None
-    };
+    let rigs: Vec<UpstreamProbeInfo> = join_all(
+        upstream
+            .all_endpoints()
+            .into_iter()
+            .map(|(role, ep)| probe_one(upstream, role, ep)),
+    )
+    .await;
+    let primary = rigs[0].clone();
+    let secondary = upstream.secondary.as_ref().and(rigs.get(1).cloned());
 
-    let dual_rig_active = secondary.as_ref().map(|s| s.connected).unwrap_or(false);
-    let effective_model_class = if dual_rig_active {
+    let total_rig_count = rigs.len();
+    let connected_rig_count = rigs.iter().filter(|r| r.connected).count();
+    let multi_rig_active = connected_rig_count >= 2;
+    let dual_rig_active = multi_rig_active;
+    let connected_families: Vec<String> = rigs
+        .iter()
+        .filter(|r| r.connected)
+        .filter_map(|r| r.model_family.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let effective_model_class = if multi_rig_active {
         ModelClass::DualRigHeterogeneous
     } else {
         primary.inferred_model_class.clone()
@@ -398,47 +451,105 @@ pub async fn build_rig_snapshot_with_profile(
         effective_model_class,
         dual_rig_active,
         pairings,
+        rigs,
+        total_rig_count,
+        connected_rig_count,
+        multi_rig_active,
+        connected_families,
     }
 }
 
-async fn probe_one(upstream: &UpstreamClient, is_secondary: bool) -> UpstreamProbeInfo {
-    let ep = upstream.endpoint_for(is_secondary);
-    let role = if is_secondary { "secondary" } else { "primary" }.to_string();
-    match upstream.probe_models(is_secondary).await {
-        Ok(models) => {
-            let active = ep.model.clone().or_else(|| models.first().cloned());
-            let inferred = active
-                .as_deref()
-                .map(|m| infer_model_class(m, false))
-                .unwrap_or(ModelClass::Universal);
-            let engine_guess = guess_engine_from_url_and_models(&ep.base_url, &models);
-            UpstreamProbeInfo {
-                role,
-                base_url: ep.base_url.clone(),
-                connected: true,
-                engine_guess,
-                active_model: active,
-                available_models: models,
-                inferred_model_class: inferred,
-                error: None,
-            }
+async fn probe_one(upstream: &UpstreamClient, role: String, ep: &UpstreamEndpoint) -> UpstreamProbeInfo {
+    let (models, error) = match upstream.probe_models_for_endpoint(ep).await {
+        Ok(models) => (Some(models), None),
+        Err(err) => (None, Some(err.to_string())),
+    };
+    let connected = models.is_some();
+    let available_models = models.unwrap_or_default();
+    let active_model = ep.model.clone().or_else(|| available_models.first().cloned());
+    UpstreamProbeInfo {
+        role,
+        base_url: ep.base_url.clone(),
+        connected,
+        engine_guess: guess_engine_from_url_and_models(&ep.base_url, &available_models),
+        inferred_model_class: active_model
+            .as_deref()
+            .map(|m| infer_model_class(m, false))
+            .unwrap_or(ModelClass::Universal),
+        model_family: active_model.as_deref().and_then(infer_model_family),
+        active_model,
+        available_models,
+        error,
+        label: ep.label.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn infers_canonical_model_families() {
+        for (model, family) in [
+            ("GLM-5.3-Flash", Some("glm")),
+            ("Qwen4-35B-A3B-Mock", Some("qwen")),
+            ("Inkling-2-Mini", Some("inkling")),
+            ("deepseek-ai/DeepSeek-V4", Some("deepseek")),
+            ("gpt-oss-120b", Some("gpt-oss")),
+            ("gpt-4o", Some("gpt")),
+            ("claude-fable-5", Some("claude")),
+            ("command-r-plus", Some("command")),
+            ("01-ai/Yi-34B", Some("yi")),
+            ("ibm/granite-3-8b", Some("granite")),
+            ("codestral-22b", Some("codestral")),
+            ("Mock-Local-35B", None),
+            ("playing-around-7b", None),
+        ] {
+            assert_eq!(infer_model_family(model).as_deref(), family, "{model}");
         }
-        Err(err) => {
-            let active = ep.model.clone();
-            let inferred = active
-                .as_deref()
-                .map(|m| infer_model_class(m, false))
-                .unwrap_or(ModelClass::Universal);
-            UpstreamProbeInfo {
-                role,
-                base_url: ep.base_url.clone(),
-                connected: false,
-                engine_guess: guess_engine_from_url_and_models(&ep.base_url, &[]),
-                active_model: active,
-                available_models: Vec::new(),
-                inferred_model_class: inferred,
-                error: Some(err.to_string()),
-            }
+    }
+
+    #[test]
+    fn live_families_match_the_frontier_table() {
+        for model in ["GLM-5.3-Flash", "Qwen4-35B-A3B", "Inkling-2-Mini", "kimi-k3", "Llama-4-70B"] {
+            assert_eq!(
+                infer_model_family(model),
+                Some(crate::frontier::infer_model_family(model)),
+                "{model}"
+            );
         }
+    }
+
+    #[test]
+    fn recognizes_tensorfold_cluster_ports() {
+        for port in [8890, 8895, 8896, 8897, 8898, 8899] {
+            let url = format!("http://127.0.0.1:{port}/v1");
+            assert_eq!(guess_engine_from_url_and_models(&url, &[]), "TensorFold", "{url}");
+        }
+        assert_eq!(
+            guess_engine_from_url_and_models("http://127.0.0.1:11434/v1", &[]),
+            "Ollama"
+        );
+    }
+
+    #[test]
+    fn old_snapshot_json_without_rig_fields_still_deserializes() {
+        let probe = serde_json::json!({
+            "role": "primary", "base_url": "http://127.0.0.1:8890/v1", "connected": true,
+            "engine_guess": "TensorFold", "active_model": "Qwen4-35B-A3B",
+            "available_models": ["Qwen4-35B-A3B"], "inferred_model_class": "moe_30b_a3b", "error": null
+        });
+        let snap: RigSnapshot = serde_json::from_value(serde_json::json!({
+            "live_proxy": true, "default_tier": "two_to_three_x",
+            "hardware": { "os": "linux", "arch": "x86_64", "cpu_cores": 8, "gpu_count": 0,
+                          "total_vram_gb": 0.0, "gpus": [], "detection_source": "host-cpu-fallback" },
+            "primary": probe, "secondary": null, "effective_model_class": "moe_30b_a3b",
+            "dual_rig_active": false, "pairings": []
+        }))
+        .unwrap();
+        assert!(snap.rigs.is_empty());
+        assert_eq!(snap.total_rig_count, 0);
+        assert!(!snap.multi_rig_active);
+        assert!(snap.primary.label.is_none() && snap.primary.model_family.is_none());
     }
 }

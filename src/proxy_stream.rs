@@ -116,12 +116,13 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
     .await;
 }
 
-/// True incremental passthrough: every upstream delta is forwarded the moment it arrives.
+/// True incremental passthrough to rig `rig_index` (0 = primary): every upstream delta is forwarded the moment it arrives.
 pub(crate) async fn stream_passthrough_live(
     state: ProxyState,
     req: ChatCompletionRequest,
     ctx: RouteCtx,
     fg_guard: ForegroundGuard,
+    rig_index: usize,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -130,8 +131,8 @@ pub(crate) async fn stream_passthrough_live(
     let task = tokio::spawn(async move {
         let outcome = state
             .upstream
-            .call_chat_streaming(
-                false,
+            .call_chat_streaming_on(
+                state.upstream.endpoint_at(rig_index),
                 Some(&req.model),
                 req.messages.clone(),
                 &passthrough_params(&req),

@@ -118,6 +118,43 @@ pub struct UpstreamEndpoint {
     pub base_url: String,
     pub model: Option<String>,
     pub api_key: Option<String>,
+    /// Human-readable rig name (e.g. `spark-2`), shown in the Hub and accepted by `endpoint_by_target`.
+    pub label: Option<String>,
+}
+
+/// Parses one rig spec: `LABEL=URL` (e.g. `spark-2=http://127.0.0.1:8896/v1`) or a bare `URL` / `mock`,
+/// which takes `fallback_label`.
+pub fn parse_rig_spec(raw: &str, api_key: Option<String>, fallback_label: &str) -> Result<UpstreamEndpoint> {
+    let raw = raw.trim();
+    let (label, url) = match raw.split_once('=') {
+        // A `://` before the first `=` means the `=` belongs to a bare URL's query string.
+        Some((label, url)) if !label.contains("://") => {
+            let (label, url) = (label.trim(), url.trim());
+            if label.is_empty() {
+                return Err(anyhow!("rig spec '{raw}' has an empty label (expected [LABEL=]URL)"));
+            }
+            if url.is_empty() {
+                return Err(anyhow!("rig spec '{raw}' has an empty URL (expected [LABEL=]URL)"));
+            }
+            let lower = url.to_ascii_lowercase();
+            if lower != "mock" && !lower.starts_with("http://") && !lower.starts_with("https://") {
+                return Err(anyhow!(
+                    "rig spec '{raw}': URL must start with http:// or https://, or be 'mock'"
+                ));
+            }
+            (label, url)
+        }
+        _ => (fallback_label, raw),
+    };
+    if url.is_empty() {
+        return Err(anyhow!("rig spec has an empty URL (expected [LABEL=]URL)"));
+    }
+    Ok(UpstreamEndpoint {
+        base_url: url.to_string(),
+        model: None,
+        api_key,
+        label: Some(label.to_string()),
+    })
 }
 
 impl UpstreamEndpoint {
@@ -147,6 +184,8 @@ pub struct UpstreamClient {
     http: Client,
     pub primary: UpstreamEndpoint,
     pub secondary: Option<UpstreamEndpoint>,
+    /// Rigs #3..#N. Rig #2 stays in `secondary` so dual-rig strategies keep working unchanged.
+    pub extra_rigs: Vec<UpstreamEndpoint>,
 }
 
 #[derive(Debug, Clone)]
@@ -243,6 +282,14 @@ pub fn merge_tool_call_delta(calls: &mut Vec<Value>, delta: &Value) {
 
 impl UpstreamClient {
     pub fn new(primary: UpstreamEndpoint, secondary: Option<UpstreamEndpoint>) -> Result<Self> {
+        Self::new_multi(primary, secondary, Vec::new())
+    }
+
+    pub fn new_multi(
+        primary: UpstreamEndpoint,
+        secondary: Option<UpstreamEndpoint>,
+        extra_rigs: Vec<UpstreamEndpoint>,
+    ) -> Result<Self> {
         let http = Client::builder()
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(600))
@@ -252,19 +299,74 @@ impl UpstreamClient {
             http,
             primary,
             secondary,
+            extra_rigs,
         })
+    }
+
+    /// Every configured rig in order, keyed by role: `primary`, `secondary`, then `rig-3`, `rig-4`, ...
+    pub fn all_endpoints(&self) -> Vec<(String, &UpstreamEndpoint)> {
+        let mut all = vec![("primary".to_string(), &self.primary)];
+        if let Some(s) = &self.secondary {
+            all.push(("secondary".to_string(), s));
+        }
+        for (i, ep) in self.extra_rigs.iter().enumerate() {
+            all.push((format!("rig-{}", i + 3), ep));
+        }
+        all
+    }
+
+    /// Position in `all_endpoints` of the rig addressed by role (`primary`, `secondary`),
+    /// number (`rig-N`, 1-based), or case-insensitive label.
+    pub fn endpoint_index_by_target(&self, target: &str) -> Option<usize> {
+        let t = target.trim().to_ascii_lowercase();
+        let rig_number = match t.as_str() {
+            "primary" => Some(1),
+            "secondary" => Some(2),
+            _ => t.strip_prefix("rig-").and_then(|n| n.parse::<usize>().ok()),
+        };
+        let all = self.all_endpoints();
+        let by_number = rig_number.and_then(|n| {
+            let role = match n {
+                1 => "primary".to_string(),
+                2 => "secondary".to_string(),
+                _ => format!("rig-{n}"),
+            };
+            all.iter().position(|(r, _)| *r == role)
+        });
+        by_number.or_else(|| {
+            all.iter()
+                .position(|(_, ep)| ep.label.as_deref().is_some_and(|l| l.eq_ignore_ascii_case(&t)))
+        })
+    }
+
+    pub fn endpoint_by_target(&self, target: &str) -> Option<&UpstreamEndpoint> {
+        self.endpoint_index_by_target(target).map(|idx| self.endpoint_at(idx))
+    }
+
+    /// The rig at position `index` of `all_endpoints`; an out-of-range index yields the primary.
+    pub fn endpoint_at(&self, index: usize) -> &UpstreamEndpoint {
+        self.all_endpoints()
+            .get(index)
+            .map(|(_, ep)| *ep)
+            .unwrap_or(&self.primary)
     }
 
     pub fn endpoint_for(&self, secondary: bool) -> &UpstreamEndpoint {
         if secondary {
-            self.secondary.as_ref().unwrap_or(&self.primary)
+            self.secondary
+                .as_ref()
+                .or_else(|| self.extra_rigs.first())
+                .unwrap_or(&self.primary)
         } else {
             &self.primary
         }
     }
 
     pub async fn probe_models(&self, secondary: bool) -> Result<Vec<String>> {
-        let ep = self.endpoint_for(secondary);
+        self.probe_models_for_endpoint(self.endpoint_for(secondary)).await
+    }
+
+    pub async fn probe_models_for_endpoint(&self, ep: &UpstreamEndpoint) -> Result<Vec<String>> {
         let mut req = self.http.get(ep.models_url());
         if let Some(key) = &ep.api_key {
             req = req.bearer_auth(key);
@@ -329,7 +431,34 @@ impl UpstreamClient {
         cancel: CancellationToken,
         sink: Option<&DeltaSink>,
     ) -> Result<CallOutcome> {
-        let ep = self.endpoint_for(use_secondary);
+        self.call_chat_streaming_on(
+            self.endpoint_for(use_secondary),
+            model_override,
+            messages,
+            params,
+            passthrough_tools,
+            passthrough_tool_choice,
+            watch,
+            cancel,
+            sink,
+        )
+        .await
+    }
+
+    /// `call_chat_streaming` against an explicit rig (any entry of `all_endpoints`).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn call_chat_streaming_on(
+        &self,
+        ep: &UpstreamEndpoint,
+        model_override: Option<&str>,
+        messages: Vec<ChatMessage>,
+        params: &CallParams,
+        passthrough_tools: Option<&Value>,
+        passthrough_tool_choice: Option<&Value>,
+        watch: Option<StreamWatchConfig>,
+        cancel: CancellationToken,
+        sink: Option<&DeltaSink>,
+    ) -> Result<CallOutcome> {
         let model = ep
             .model
             .clone()
@@ -743,6 +872,86 @@ fn estimate_delta_tokens(delta: &str) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn ep(url: &str, label: &str) -> UpstreamEndpoint {
+        parse_rig_spec(url, None, label).unwrap()
+    }
+
+    #[test]
+    fn parses_labelled_and_bare_rig_specs() {
+        let labelled = parse_rig_spec("spark-2=http://127.0.0.1:8896/v1", Some("k".into()), "rig-3").unwrap();
+        assert_eq!(labelled.label.as_deref(), Some("spark-2"));
+        assert_eq!(labelled.base_url, "http://127.0.0.1:8896/v1");
+        assert_eq!(labelled.api_key.as_deref(), Some("k"));
+
+        let bare = parse_rig_spec(" http://127.0.0.1:8896/v1 ", None, "rig-3").unwrap();
+        assert_eq!(bare.label.as_deref(), Some("rig-3"));
+        assert_eq!(bare.base_url, "http://127.0.0.1:8896/v1");
+
+        assert_eq!(parse_rig_spec("mock", None, "primary").unwrap().base_url, "mock");
+        assert_eq!(parse_rig_spec("spark-1=mock", None, "rig-2").unwrap().label.as_deref(), Some("spark-1"));
+
+        // An `=` inside a bare URL's query string is not a label separator.
+        let query = parse_rig_spec("http://127.0.0.1:8896/v1?tenant=a", None, "rig-3").unwrap();
+        assert_eq!(query.label.as_deref(), Some("rig-3"));
+        assert_eq!(query.base_url, "http://127.0.0.1:8896/v1?tenant=a");
+    }
+
+    #[test]
+    fn rejects_malformed_rig_specs() {
+        for bad in ["", "   ", "spark-2=", "=http://127.0.0.1:8896/v1", "spark-2=127.0.0.1:8896"] {
+            let err = parse_rig_spec(bad, None, "rig-3").unwrap_err().to_string();
+            assert!(err.contains("rig spec"), "{bad:?} -> {err}");
+        }
+    }
+
+    #[test]
+    fn two_rig_constructor_has_no_extra_rigs() {
+        let client = UpstreamClient::new(ep("http://127.0.0.1:1/v1", "primary"), None).unwrap();
+        assert!(client.extra_rigs.is_empty());
+        assert_eq!(client.all_endpoints().len(), 1);
+        assert_eq!(client.endpoint_for(true).base_url, "http://127.0.0.1:1/v1");
+    }
+
+    #[test]
+    fn lists_and_targets_every_rig() {
+        let client = UpstreamClient::new_multi(
+            ep("server-1=http://127.0.0.1:1/v1", "primary"),
+            Some(ep("spark-1=http://127.0.0.1:2/v1", "secondary")),
+            vec![ep("Spark-2=http://127.0.0.1:3/v1", "rig-3"), ep("http://127.0.0.1:4/v1", "rig-4")],
+        )
+        .unwrap();
+        let roles: Vec<String> = client.all_endpoints().into_iter().map(|(r, _)| r).collect();
+        assert_eq!(roles, ["primary", "secondary", "rig-3", "rig-4"]);
+
+        let url = |t: &str| client.endpoint_by_target(t).map(|e| e.base_url.as_str());
+        assert_eq!(url("primary"), Some("http://127.0.0.1:1/v1"));
+        assert_eq!(url("rig-1"), Some("http://127.0.0.1:1/v1"));
+        assert_eq!(url("secondary"), Some("http://127.0.0.1:2/v1"));
+        assert_eq!(url("RIG-2"), Some("http://127.0.0.1:2/v1"));
+        assert_eq!(url("rig-3"), Some("http://127.0.0.1:3/v1"));
+        assert_eq!(url("spark-2"), Some("http://127.0.0.1:3/v1"));
+        assert_eq!(url("server-1"), Some("http://127.0.0.1:1/v1"));
+        assert_eq!(url("rig-4"), Some("http://127.0.0.1:4/v1"));
+        assert_eq!(url("rig-5"), None);
+        assert_eq!(url("rig-0"), None);
+        assert_eq!(url("nope"), None);
+        assert_eq!(client.endpoint_for(true).base_url, "http://127.0.0.1:2/v1");
+        assert_eq!(client.endpoint_for(false).base_url, "http://127.0.0.1:1/v1");
+    }
+
+    #[test]
+    fn secondary_slot_falls_back_to_first_extra_rig() {
+        let client = UpstreamClient::new_multi(
+            ep("http://127.0.0.1:1/v1", "primary"),
+            None,
+            vec![ep("http://127.0.0.1:3/v1", "rig-3")],
+        )
+        .unwrap();
+        assert_eq!(client.endpoint_for(true).base_url, "http://127.0.0.1:3/v1");
+        assert!(client.endpoint_by_target("secondary").is_none());
+        assert_eq!(client.endpoint_by_target("rig-3").unwrap().base_url, "http://127.0.0.1:3/v1");
+    }
 
     #[test]
     fn splits_think_blocks() {

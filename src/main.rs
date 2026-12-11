@@ -11,6 +11,7 @@ use localdyno::mock_server::{
     start_mock_openai_server, DELAY_CHUNK_GAP, DELAY_CHUNK_MARKER, TOOL_CALL_MARKER,
 };
 use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
+use localdyno::upstreams::{build_upstream_endpoints, rig_roster, RigArgs};
 use localdyno::proxy::{build_router, parse_domain, parse_tier, serve_proxy, ProxyState};
 use localdyno::registry::{validate_and_load, write_hub_index};
 use localdyno::rig::{
@@ -56,7 +57,7 @@ struct Cli {
 enum Commands {
     /// Start the drop-in OpenAI-compatible LocalDyno Smart Inference Proxy
     Serve {
-        /// Primary OpenAI-compatible upstream URL (e.g. http://127.0.0.1:8890/v1)
+        /// Primary OpenAI-compatible upstream: URL or LABEL=URL (e.g. http://127.0.0.1:8890/v1 or server-1=http://127.0.0.1:8890/v1)
         #[arg(long)]
         upstream: String,
         /// Optional primary upstream model override
@@ -68,6 +69,10 @@ enum Commands {
         /// Optional secondary model override
         #[arg(long)]
         secondary_model: Option<String>,
+        /// Additional OpenAI-compatible upstream rig(s) — repeat for 2, 3, 4+ machines.
+        /// Format: URL or LABEL=URL (e.g. --rig spark-1=http://127.0.0.1:8895/v1 --rig spark-2=http://127.0.0.1:8896/v1)
+        #[arg(long = "rig", value_name = "[LABEL=]URL")]
+        rigs: Vec<String>,
         /// Optional Bearer API key for upstream
         #[arg(long)]
         api_key: Option<String>,
@@ -146,6 +151,7 @@ enum Commands {
 
     /// Compose and audit the complete 5-layer stack (live proxy + engine/quant/whitebox) for a model/endpoint
     Tune {
+        /// Primary upstream: URL, LABEL=URL, or mock
         #[arg(long, default_value = "mock")]
         upstream: String,
         #[arg(long)]
@@ -154,6 +160,10 @@ enum Commands {
         secondary: Option<String>,
         #[arg(long)]
         secondary_model: Option<String>,
+        /// Additional OpenAI-compatible upstream rig(s) — repeat for 2, 3, 4+ machines.
+        /// Format: URL or LABEL=URL (e.g. --rig spark-1=http://127.0.0.1:8895/v1 --rig spark-2=http://127.0.0.1:8896/v1)
+        #[arg(long = "rig", value_name = "[LABEL=]URL")]
+        rigs: Vec<String>,
         /// Goal profile tune (balanced [default] | max-iq | fast-agent | coding-agent | low-vram)
         #[arg(long, default_value = "balanced")]
         profile: String,
@@ -824,6 +834,7 @@ async fn async_main() -> Result<()> {
             model,
             secondary,
             secondary_model,
+            rigs,
             profile,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
@@ -833,24 +844,15 @@ async fn async_main() -> Result<()> {
             let active_profile = GoalProfile::parse_str(&profile).ok_or_else(|| {
                 anyhow!("unknown profile '{profile}' (expected balanced | max-iq | fast-agent | coding-agent | low-vram)")
             })?;
-            let (u_url, u_mod, s_url, s_mod) = if upstream.eq_ignore_ascii_case("mock") {
-                let p_name = model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
-                let s_name = secondary_model.unwrap_or_else(|| "Qwen4-35B-A3B-Mock".into());
-                let p_addr = start_mock_openai_server(&p_name).await?;
-                let s_addr = start_mock_openai_server(&s_name).await?;
-                (
-                    format!("http://{p_addr}/v1"),
-                    Some(p_name),
-                    Some(format!("http://{s_addr}/v1")),
-                    Some(s_name),
-                )
-            } else {
-                (upstream, model, secondary, secondary_model)
-            };
-            let client = UpstreamClient::new(
-                UpstreamEndpoint { base_url: u_url, model: u_mod, api_key: None },
-                s_url.map(|u| UpstreamEndpoint { base_url: u, model: s_mod, api_key: None }),
-            )?;
+            let client = build_upstream_endpoints(RigArgs {
+                upstream,
+                model,
+                secondary,
+                secondary_model,
+                rigs,
+                api_key: None,
+            })
+            .await?;
             let hw = detect_local_hardware();
             let rig = build_rig_snapshot_with_profile(
                 &loaded,
@@ -879,6 +881,23 @@ async fn async_main() -> Result<()> {
                     active_profile.label()
                 );
                 println!("Summary: {}\n", stack.cross_check_summary);
+                if rig.total_rig_count > 1 {
+                    println!(
+                        "[RIGS — {} of {} connected]",
+                        rig.connected_rig_count, rig.total_rig_count
+                    );
+                    for r in &rig.rigs {
+                        println!(
+                            "  {:<14} | {:<9} | {} ({}) @ {}",
+                            r.label.as_deref().unwrap_or(&r.role),
+                            if r.connected { "connected" } else { "offline" },
+                            r.active_model.as_deref().unwrap_or("no model"),
+                            r.model_family.as_deref().unwrap_or("unknown family"),
+                            r.base_url
+                        );
+                    }
+                    println!();
+                }
                 println!("[LIVE IN PROXY — executed automatically by `localdyno serve`]");
                 for r in &stack.live_proxy_layers {
                     println!("  {:<32} | {:<18} | {:?} — {}", r.strategy_id, r.layer.to_string(), r.cross_check, r.cross_check_reason);
@@ -902,6 +921,7 @@ async fn async_main() -> Result<()> {
             model,
             secondary,
             secondary_model,
+            rigs,
             api_key,
             bind,
             profile,
@@ -924,36 +944,22 @@ async fn async_main() -> Result<()> {
             let active_profile = GoalProfile::parse_str(&profile).ok_or_else(|| {
                 anyhow!("unknown profile '{profile}' (expected balanced | max-iq | fast-agent | coding-agent | low-vram)")
             })?;
-            let (resolved_upstream, resolved_model, resolved_secondary, resolved_sec_model) =
-                if upstream.eq_ignore_ascii_case("mock") {
-                    let pri_name = model.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
-                    let sec_name = secondary_model.unwrap_or_else(|| "Qwen4-35B-A3B-Mock".into());
-                    let mock_addr = start_mock_openai_server(&pri_name).await?;
-                    let mock_url = format!("http://{mock_addr}/v1");
-                    let sec_url = if let Some(u) = secondary {
-                        Some(u)
-                    } else {
-                        let sec_addr = start_mock_openai_server(&sec_name).await?;
-                        Some(format!("http://{sec_addr}/v1"))
-                    };
-                    println!("LocalDyno zero-GPU mock upstreams active: primary={mock_url}, secondary={}", sec_url.as_deref().unwrap_or("none"));
-                    (mock_url, Some(pri_name), sec_url, Some(sec_name))
-                } else {
-                    (upstream, model, secondary, secondary_model)
-                };
-
-            let client = UpstreamClient::new(
-                UpstreamEndpoint {
-                    base_url: resolved_upstream,
-                    model: resolved_model,
-                    api_key: api_key.clone(),
-                },
-                resolved_secondary.map(|u| UpstreamEndpoint {
-                    base_url: u,
-                    model: resolved_sec_model,
-                    api_key,
-                }),
-            )?;
+            let client = build_upstream_endpoints(RigArgs {
+                upstream,
+                model,
+                secondary,
+                secondary_model,
+                rigs,
+                api_key,
+            })
+            .await?;
+            if client.all_endpoints().len() > 1 {
+                println!(
+                    "LocalDyno rigs attached ({}): {}",
+                    client.all_endpoints().len(),
+                    rig_roster(&client)
+                );
+            }
             let tier = default_tier
                 .as_deref()
                 .and_then(parse_tier)
@@ -1817,11 +1823,13 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
             base_url: mock_url.clone(),
             model: Some("Mock-Local-35B".into()),
             api_key: None,
+            label: None,
         },
         Some(UpstreamEndpoint {
             base_url: mock_url.clone(),
             model: Some("Mock-Spark-35B".into()),
             api_key: None,
+            label: None,
         }),
     )?;
     let proxy_state = ProxyState::new(

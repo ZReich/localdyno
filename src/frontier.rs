@@ -45,10 +45,10 @@ pub fn canonical_model_name(raw: &str, scoped_map: &HashMap<String, String>) -> 
         .unwrap_or_else(|| trimmed.to_string())
 }
 
-/// Model family bucket for Cross-LLM transfer tracking (e.g., `glm`, `qwen`, `inkling`, `deepseek`).
-pub fn infer_model_family(model_id: &str) -> String {
+/// Known model family for a model ID (e.g., `glm`, `qwen`, `inkling`, `deepseek`), or `None` if unrecognized.
+pub fn known_model_family(model_id: &str) -> Option<&'static str> {
     let lower = model_id.to_ascii_lowercase();
-    for (needle, fam) in [
+    [
         ("glm", "glm"),
         ("qwen", "qwen"),
         ("inkling", "inkling"),
@@ -63,12 +63,19 @@ pub fn infer_model_family(model_id: &str) -> String {
         ("mimo", "mimo"),
         ("gpt-oss", "gpt-oss"),
         ("phi", "phi"),
-    ] {
-        if lower.contains(needle) {
-            return fam.to_string();
-        }
+    ]
+    .into_iter()
+    .find(|(needle, _)| lower.contains(needle))
+    .map(|(_, fam)| fam)
+}
+
+/// Model family bucket for Cross-LLM transfer tracking; unknown IDs fall back to their first name token.
+pub fn infer_model_family(model_id: &str) -> String {
+    if let Some(fam) = known_model_family(model_id) {
+        return fam.to_string();
     }
-    lower
+    model_id
+        .to_ascii_lowercase()
         .split(['/', '-', '_'])
         .find(|s| !s.is_empty())
         .unwrap_or("unknown")

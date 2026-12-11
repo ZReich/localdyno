@@ -4,8 +4,6 @@ use crate::lab::{
     run_bounty_crunch_opts, run_reproduce, run_stack_sweep, run_zombie_sweep, CrunchOptions, LabConfig,
     DEFAULT_LAB_MAX_TOKENS,
 };
-use crate::mock_server::start_mock_openai_server;
-use crate::openai::{UpstreamClient, UpstreamEndpoint};
 use crate::proxy::parse_domain;
 use crate::registry::validate_and_load;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware};
@@ -13,6 +11,7 @@ use crate::schema::{
     receipt_v1_json_schema, strategy_v1_json_schema, GoalProfile, TaskDomain,
 };
 use crate::sync::{audit_submission, execute_cli_submit, sync_registry};
+use crate::upstreams::{build_upstream_endpoints, RigArgs};
 use anyhow::Result;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -187,7 +186,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "localdyno_rig_and_stack",
-            "description": "Auto-detect local GPUs, probe an OpenAI-compatible upstream (or 'mock'), and compose the full 5-layer model stack with cross-check collision & Speed-vs-Quality audit.",
+            "description": "Auto-detect local GPUs, probe every OpenAI-compatible upstream rig (or 'mock'), and compose the full 5-layer model stack with cross-check collision & Speed-vs-Quality audit.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -195,6 +194,7 @@ fn tool_definitions() -> Value {
                     "model": { "type": "string", "description": "Optional model override" },
                     "secondary": { "type": "string", "description": "Optional secondary rig URL for dual-rig strategies (e.g. WILD-I1)" },
                     "secondary_model": { "type": "string" },
+                    "rigs": { "type": "array", "items": { "type": "string" }, "description": "Optional additional rigs for 2, 3, 4+ machine clusters, each 'URL' or 'LABEL=URL' (e.g. 'spark-2=http://127.0.0.1:8896/v1', or 'spark-2=mock')" },
                     "profile": { "type": "string", "enum": ["balanced", "max-iq", "fast-agent", "coding-agent", "low-vram"], "description": "Goal profile tune (default: balanced)" }
                 },
                 "required": ["upstream"]
@@ -381,28 +381,20 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
 
         "localdyno_rig_and_stack" => {
             let (loaded, _) = validate_and_load(root)?;
-            let upstream_arg = args
-                .get("upstream")
-                .and_then(|v| v.as_str())
-                .unwrap_or("mock");
-            let model_arg = args.get("model").and_then(|v| v.as_str()).map(String::from);
-            let sec_arg = args.get("secondary").and_then(|v| v.as_str()).map(String::from);
-            let sec_mod_arg = args.get("secondary_model").and_then(|v| v.as_str()).map(String::from);
-
-            let (u_url, u_mod, s_url, s_mod) = if upstream_arg.eq_ignore_ascii_case("mock") {
-                let pn = model_arg.unwrap_or_else(|| "Inkling-2-Small-594B-Mock".into());
-                let sn = sec_mod_arg.unwrap_or_else(|| "Qwen4-35B-A3B-Mock".into());
-                let pa = start_mock_openai_server(&pn).await?;
-                let sa = start_mock_openai_server(&sn).await?;
-                (format!("http://{pa}/v1"), Some(pn), Some(format!("http://{sa}/v1")), Some(sn))
-            } else {
-                (upstream_arg.to_string(), model_arg, sec_arg, sec_mod_arg)
-            };
-
-            let client = UpstreamClient::new(
-                UpstreamEndpoint { base_url: u_url, model: u_mod, api_key: None },
-                s_url.map(|u| UpstreamEndpoint { base_url: u, model: s_mod, api_key: None }),
-            )?;
+            let str_arg = |key: &str| args.get(key).and_then(|v| v.as_str()).map(String::from);
+            let client = build_upstream_endpoints(RigArgs {
+                upstream: str_arg("upstream").unwrap_or_else(|| "mock".into()),
+                model: str_arg("model"),
+                secondary: str_arg("secondary"),
+                secondary_model: str_arg("secondary_model"),
+                rigs: args
+                    .get("rigs")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| arr.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                    .unwrap_or_default(),
+                api_key: None,
+            })
+            .await?;
             let hw = detect_local_hardware();
             let profile = args
                 .get("profile")
@@ -793,5 +785,27 @@ mod tests {
         assert_eq!(init["serverInfo"]["name"], "localdyno");
         let list = handle_mcp_request(root, "tools/list", &json!({})).await.unwrap();
         assert_eq!(list["tools"].as_array().unwrap().len(), 13);
+    }
+
+    #[tokio::test]
+    async fn rig_and_stack_probes_every_rig_in_the_rigs_array() {
+        let out = handle_mcp_request(
+            Path::new("."),
+            "tools/call",
+            &json!({
+                "name": "localdyno_rig_and_stack",
+                "arguments": { "upstream": "mock", "rigs": ["spark-1=mock", "spark-2=mock"] }
+            }),
+        )
+        .await
+        .unwrap();
+        let text = out["content"][0]["text"].as_str().expect("tool result text");
+        let rig = &serde_json::from_str::<Value>(text).unwrap()["rig"];
+        assert_eq!(rig["total_rig_count"], 3);
+        assert_eq!(rig["connected_rig_count"], 3);
+        assert_eq!(rig["multi_rig_active"], true);
+        assert_eq!(rig["rigs"][2]["label"], "spark-2");
+        assert_eq!(rig["rigs"][2]["active_model"], "Inkling-2-Mini-Mock");
+        assert_eq!(rig["connected_families"], json!(["inkling", "qwen"]));
     }
 }

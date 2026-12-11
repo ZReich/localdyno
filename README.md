@@ -199,6 +199,21 @@ Replace `mock` with your **TensorFold**, **vLLM**, **SGLang**, **llama.cpp**, or
   --bind 127.0.0.1:8080
 ```
 
+**Running more than one machine?** Add one `--rig [LABEL=]URL` per extra rig (2, 3, 4+ machines). Every rig is probed in parallel and shown in the Hub, `GET /dyno/rig`, and `GET /v1/models`:
+
+```bash
+./target/release/localdyno serve \
+  --upstream server-1=http://<host-1>:8890/v1 \
+  --rig spark-1=http://<host-2>:8895/v1 \
+  --rig spark-2=http://<host-3>:8896/v1 \
+  --bind 127.0.0.1:8080
+```
+
+- The first `--rig` fills the `secondary` slot dual-rig strategies use (same as `--secondary`); the rest become `rig-3`, `rig-4`, ...
+- Ask for a model only one rig serves and the request goes straight to that rig. Or pin a rig per request with the `x-dyno-rig` header (`primary`, `secondary`, `rig-3`, or a label such as `spark-2`).
+- An offline rig is reported as offline and skipped; it never breaks `/v1/models`.
+- No GPUs handy? `--upstream mock --rig spark-1=mock --rig spark-2=mock` starts a 3-rig mock cluster.
+
 Point any OpenAI-compatible app at `http://127.0.0.1:8080/v1`, or compare a Champion strategy against raw baseline in one curl:
 
 ```bash

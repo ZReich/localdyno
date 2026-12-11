@@ -10,7 +10,7 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
    - `localdyno --json missions [--profile balanced|max-iq|fast-agent] [--model <id>]`
    - `localdyno --json frontier [--profile balanced|max-iq|fast-agent] [--wild-prompt]`
    - `localdyno --json bounties`
-   - `localdyno --json tune --upstream <http://host:port/v1 | mock> [--profile <profile>]`
+   - `localdyno --json tune --upstream <http://host:port/v1 | mock> [--rig [LABEL=]URL]... [--profile <profile>]` (repeat `--rig` for 2, 3, 4+ machines; the snapshot lists every rig under `rig.rigs`)
    - `localdyno --json lab stack-sweep --endpoint <URL> --domain <domain> --max-depth 3`
    - `localdyno --json lab crunch --endpoint <URL> --max-jobs 3`
    - `localdyno --json submit --dir local_runs/crunch --check-only` (6-Gate PR Readiness Checklist!)

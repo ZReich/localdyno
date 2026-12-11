@@ -19,7 +19,7 @@ localdyno mcp --registry .
 
 ### MCP Tools (11)
 1. `localdyno_list_slots` — List O(1) 4-axis King-of-the-Hill Champion slots (filterable by `layer`, `domain`) and hub totals.
-2. `localdyno_rig_and_stack` — Auto-detect local GPUs, probe an OpenAI-compatible upstream (or `"mock"`), and compose the full 5-layer model stack (`LiveInProxy` vs `EngineOrWeights`) with pairwise collision & Speed-vs-Quality audit.
+2. `localdyno_rig_and_stack` — Auto-detect local GPUs, probe every OpenAI-compatible upstream rig (or `"mock"`; pass extra machines as `rigs: ["LABEL=URL", ...]`), and compose the full 5-layer model stack (`LiveInProxy` vs `EngineOrWeights`) with pairwise collision & Speed-vs-Quality audit.
 3. `localdyno_validate_submission` — Validate a draft `strategy.yaml` and/or `receipt.json`, recompute exact two-sided McNemar `p` & Wilson 95% CI, check privacy hygiene, output the **6-Gate PR Readiness Checklist + `pr_tier`**, and cross-check against every active Champion.
 4. `localdyno_reproduce_champion` — Run paired A-vs-B reproduction of a verified Champion DAG against a local endpoint and emit a PR-ready `receipt.json`.
 5. `localdyno_zombie_sweep` — Systematically combine previously KILLED ideas via LocalDyno's 2-stage pilot futility funnel + collision blacklist to hunt Kill+Kill Zombie Synergies and emit PR-ready `strategy.yaml` + `receipt.json`.
