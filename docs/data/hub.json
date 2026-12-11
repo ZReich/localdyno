@@ -1,11 +1,11 @@
 {
   "meta": {
-    "generated_at": "2026-12-11T04:12:36.012358500+00:00",
+    "generated_at": "2026-12-11T04:30:36.374215400+00:00",
     "schema_version": "localdyno-hub-v1",
     "total_strategies": 79,
     "proxy_executable_strategies": 67,
-    "total_receipts": 108,
-    "total_paired_items": 6875,
+    "total_receipts": 109,
+    "total_paired_items": 6915,
     "active_champions": 20,
     "verified_wins": 40,
     "domain_splits": 2,
@@ -204,9 +204,9 @@
       },
       "champion_id": "wild-z17d-lossless-block-grep-rlm",
       "champion_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
-      "champion_acc": 0.925,
-      "champion_delta_pp": 50.0,
-      "champion_tok_ratio": 0.7587911510009466,
+      "champion_acc": 0.8,
+      "champion_delta_pp": 60.00000000000001,
+      "champion_tok_ratio": 0.4545145074721708,
       "pareto_frontier_ids": [
         "wild-z17d-lossless-block-grep-rlm"
       ],
@@ -647,37 +647,609 @@
       "badges": [
         "submitted",
         "verified_win",
-        "reproduced_1x",
+        "reproduced_2x",
         "pareto_frontier",
         "champion"
       ],
       "is_champion": true,
       "on_pareto_frontier": true,
-      "reproduction_count": 1,
-      "receipt_count": 2,
+      "reproduction_count": 2,
+      "receipt_count": 3,
       "primary_n_items": 40,
-      "total_items_tested": 60,
-      "best_acc": 0.925,
-      "best_baseline_acc": 0.425,
-      "best_delta_pp": 50.0,
-      "best_mcnemar_p": 0.00008797645568847708,
-      "best_n01": 23,
-      "best_n10": 3,
-      "avg_candidate_tok": 541.075,
-      "best_tok_ratio": 0.7587911510009466,
+      "total_items_tested": 100,
+      "best_acc": 0.8,
+      "best_baseline_acc": 0.2,
+      "best_delta_pp": 60.00000000000001,
+      "best_mcnemar_p": 8.046627044677811e-7,
+      "best_n01": 25,
+      "best_n10": 1,
+      "avg_candidate_tok": 1001.375,
+      "best_tok_ratio": 0.4545145074721708,
       "cost_unit": "tok",
       "provisional": false,
       "best_baseline_label": "sys_role_text",
-      "best_wall_ratio": 0.35165116176535427,
+      "best_wall_ratio": 0.4006439935913583,
       "has_token_telemetry": true,
-      "best_ci90_low": 30.785169369721476,
-      "best_ci90_high": 64.45292586837375,
+      "best_ci90_low": 42.34056585028502,
+      "best_ci90_high": 71.94514843542926,
       "underpowered": false,
       "dag_topology_hash": "910f92708b198acc",
       "models_tested": [
+        "Qwen/Qwen4-35B-A3B",
         "zai-org/GLM-5.3-Flash"
       ],
       "receipts": [
+        {
+          "file": "registry/receipts/repro_wild_z17d_ledger40_qwen4_35b.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "repro-wild-z17d-ledger40-qwen4-35b",
+            "strategy_id": "wild-z17d-lossless-block-grep-rlm",
+            "created_at": "2026-12-11T04:31:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "reproducer"
+            },
+            "is_reproduction": true,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-qwen4-sm121-v2",
+              "model_id": "Qwen/Qwen4-35B-A3B",
+              "quant_format": "FP8",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "parallel4-ctx32768",
+              "temperature": 0.05,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "longctx_multi_account_ledger40",
+              "split": "40_paired_12k_ledgers_qwen4_crosslab_plus_120k_beyond_32k_ctx",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "sys_role_text",
+              "candidate_arm": "z17d_verbatim_text"
+            },
+            "negative_controls": [
+              {
+                "name": "cross_lab_alibaba_qwen4_plus_120k_beyond_32k_context_window",
+                "passed": true,
+                "detail": "MASSIVE Cross-Lab Universal Transfer on Alibaba Qwen4-35B-A3B-FP8 (--context 32768): sys_role_text 8/40 (20.0%, 2,203 tok, 97,462ms) -> WILD-Z17d 32/40 (80.0%, +60.0pp!!, +25/-1, exact McNemar p=0.0000008047) at 0.45x comp tokens (1,001), 0.40x wall-clock (39,048ms = 2.50x FASTER!), and 29.7x lossless compression! PLUS solved 11/16 (68.8%!) on 120,000-token (438KB) documents that are 3.75x LARGER than Qwen4's 32K context window (276.7x lossless compression in 39.8s)! Multi-line prose POLICY-20 held 16/20 (80.0%) at 0.54x wall (32.5s vs 60.1s)."
+              }
+            ],
+            "items": [
+              {
+                "id": "ledger_00",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1376,
+                "candidate_tok": 968,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 63685,
+                "candidate_ms": 34591
+              },
+              {
+                "id": "ledger_01",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2514,
+                "candidate_tok": 951,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 112656,
+                "candidate_ms": 34499
+              },
+              {
+                "id": "ledger_02",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1879,
+                "candidate_tok": 1195,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 90635,
+                "candidate_ms": 49122
+              },
+              {
+                "id": "ledger_03",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1778,
+                "candidate_tok": 1127,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 75678,
+                "candidate_ms": 43649
+              },
+              {
+                "id": "ledger_04",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1919,
+                "candidate_tok": 996,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 83658,
+                "candidate_ms": 41028
+              },
+              {
+                "id": "ledger_05",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1614,
+                "candidate_tok": 1023,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 73087,
+                "candidate_ms": 39457
+              },
+              {
+                "id": "ledger_06",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1955,
+                "candidate_tok": 936,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 86461,
+                "candidate_ms": 34983
+              },
+              {
+                "id": "ledger_07",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1948,
+                "candidate_tok": 1088,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 94764,
+                "candidate_ms": 43050
+              },
+              {
+                "id": "ledger_08",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 1593,
+                "candidate_tok": 439,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 72110,
+                "candidate_ms": 20253
+              },
+              {
+                "id": "ledger_09",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1187,
+                "candidate_tok": 1009,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 52074,
+                "candidate_ms": 40279
+              },
+              {
+                "id": "ledger_10",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2461,
+                "candidate_tok": 1010,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 113739,
+                "candidate_ms": 41253
+              },
+              {
+                "id": "ledger_11",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 1302,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 143215,
+                "candidate_ms": 49134
+              },
+              {
+                "id": "ledger_12",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1206,
+                "candidate_tok": 1174,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 57980,
+                "candidate_ms": 46086
+              },
+              {
+                "id": "ledger_13",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2167,
+                "candidate_tok": 954,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 109756,
+                "candidate_ms": 37005
+              },
+              {
+                "id": "ledger_14",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1878,
+                "candidate_tok": 1100,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 73982,
+                "candidate_ms": 42751
+              },
+              {
+                "id": "ledger_15",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1851,
+                "candidate_tok": 1019,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 70582,
+                "candidate_ms": 38129
+              },
+              {
+                "id": "ledger_16",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2307,
+                "candidate_tok": 1082,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 101961,
+                "candidate_ms": 42806
+              },
+              {
+                "id": "ledger_17",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2416,
+                "candidate_tok": 545,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 100082,
+                "candidate_ms": 22017
+              },
+              {
+                "id": "ledger_18",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1925,
+                "candidate_tok": 1007,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 75360,
+                "candidate_ms": 38475
+              },
+              {
+                "id": "ledger_19",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2239,
+                "candidate_tok": 1079,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 101006,
+                "candidate_ms": 44963
+              },
+              {
+                "id": "ledger_20",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 1121,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 140422,
+                "candidate_ms": 44007
+              },
+              {
+                "id": "ledger_21",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1825,
+                "candidate_tok": 1749,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 74922,
+                "candidate_ms": 63347
+              },
+              {
+                "id": "ledger_22",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 1009,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 142368,
+                "candidate_ms": 37204
+              },
+              {
+                "id": "ledger_23",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 3072,
+                "candidate_tok": 696,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 134471,
+                "candidate_ms": 31269
+              },
+              {
+                "id": "ledger_24",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 949,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 128734,
+                "candidate_ms": 35650
+              },
+              {
+                "id": "ledger_25",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2149,
+                "candidate_tok": 434,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 90356,
+                "candidate_ms": 19855
+              },
+              {
+                "id": "ledger_26",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1797,
+                "candidate_tok": 1432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 81010,
+                "candidate_ms": 56686
+              },
+              {
+                "id": "ledger_27",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1563,
+                "candidate_tok": 1036,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 69569,
+                "candidate_ms": 39678
+              },
+              {
+                "id": "ledger_28",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 523,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 132128,
+                "candidate_ms": 22626
+              },
+              {
+                "id": "ledger_29",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 594,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 125516,
+                "candidate_ms": 27492
+              },
+              {
+                "id": "ledger_30",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2561,
+                "candidate_tok": 1076,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 114971,
+                "candidate_ms": 43829
+              },
+              {
+                "id": "ledger_31",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1976,
+                "candidate_tok": 956,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 91662,
+                "candidate_ms": 36056
+              },
+              {
+                "id": "ledger_32",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1844,
+                "candidate_tok": 1068,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 79224,
+                "candidate_ms": 45510
+              },
+              {
+                "id": "ledger_33",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1811,
+                "candidate_tok": 927,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 83285,
+                "candidate_ms": 36295
+              },
+              {
+                "id": "ledger_34",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 1009,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 138456,
+                "candidate_ms": 38507
+              },
+              {
+                "id": "ledger_35",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3072,
+                "candidate_tok": 985,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 137012,
+                "candidate_ms": 39660
+              },
+              {
+                "id": "ledger_36",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1387,
+                "candidate_tok": 1341,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 58571,
+                "candidate_ms": 52022
+              },
+              {
+                "id": "ledger_37",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 3072,
+                "candidate_tok": 619,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 142086,
+                "candidate_ms": 29667
+              },
+              {
+                "id": "ledger_38",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2367,
+                "candidate_tok": 1164,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 95930,
+                "candidate_ms": 37738
+              },
+              {
+                "id": "ledger_39",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1914,
+                "candidate_tok": 1363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 85322,
+                "candidate_ms": 41277
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 40,
+            "baseline_ok": 8,
+            "candidate_ok": 32,
+            "baseline_acc": 0.2,
+            "candidate_acc": 0.8,
+            "delta_pp": 60.00000000000001,
+            "wilson_95_low": 0.652426936536005,
+            "wilson_95_high": 0.895000102745623,
+            "n01_improved": 25,
+            "n10_regressed": 1,
+            "mcnemar_p": 8.046627044677811e-7,
+            "avg_baseline_tok": 2203.175,
+            "avg_candidate_tok": 1001.375,
+            "tok_ratio": 0.4545145074721708,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "long_context",
+                "n_items": 40,
+                "baseline_ok": 8,
+                "candidate_ok": 32,
+                "delta_pp": 60.0,
+                "n01": 25,
+                "n10": 1
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "sys_role_text",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 97462.15,
+            "avg_candidate_ms": 39047.625,
+            "wall_ratio": 0.4006439935913583,
+            "paired_delta_ci90_low": 42.34056585028502,
+            "paired_delta_ci90_high": 71.94514843542926,
+            "is_underpowered": false
+          }
+        },
         {
           "file": "registry/receipts/wild_z17d_block_grep_ledger40_glm53.json",
           "receipt": {
@@ -98769,10 +99341,10 @@
       "verified_wins": 40,
       "honest_kills": 36,
       "zombie_synergies": 4,
-      "reproductions": 27,
+      "reproductions": 28,
       "strategies_authored": 79,
-      "total_paired_items": 6875,
-      "credit_score": 5685
+      "total_paired_items": 6915,
+      "credit_score": 5720
     }
   ],
   "evaluated_orgs": [
@@ -98809,8 +99381,8 @@
       "models": [
         "Qwen/Qwen4-35B-A3B"
       ],
-      "receipts": 18,
-      "total_paired_items": 1294,
+      "receipts": 19,
+      "total_paired_items": 1334,
       "engines": [
         "PyTorch",
         "TensorFold"
@@ -100299,21 +100871,21 @@
           "title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::single_low",
-          "profile_score": 48.09,
+          "profile_score": 67.78,
           "baseline_label": "sys_role_text",
-          "baseline_acc": 0.425,
-          "candidate_acc": 0.925,
-          "delta_pp": 50.0,
-          "ci90_low": 30.785169369721476,
-          "ci90_high": 64.45292586837375,
-          "tok_ratio": 0.7587911510009466,
+          "baseline_acc": 0.2,
+          "candidate_acc": 0.8,
+          "delta_pp": 60.00000000000001,
+          "ci90_low": 42.34056585028502,
+          "ci90_high": 71.94514843542926,
+          "tok_ratio": 0.4545145074721708,
           "cost_unit": "tok",
-          "wall_ratio": 0.35165116176535427,
+          "wall_ratio": 0.4006439935913583,
           "has_wall_timing": true,
           "n_items": 40,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 1
+          "cross_llm_families": 2
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -100500,21 +101072,21 @@
           "title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::single_low",
-          "profile_score": 60.71,
+          "profile_score": 78.01,
           "baseline_label": "sys_role_text",
-          "baseline_acc": 0.425,
-          "candidate_acc": 0.925,
-          "delta_pp": 50.0,
-          "ci90_low": 30.785169369721476,
-          "ci90_high": 64.45292586837375,
-          "tok_ratio": 0.7587911510009466,
+          "baseline_acc": 0.2,
+          "candidate_acc": 0.8,
+          "delta_pp": 60.00000000000001,
+          "ci90_low": 42.34056585028502,
+          "ci90_high": 71.94514843542926,
+          "tok_ratio": 0.4545145074721708,
           "cost_unit": "tok",
-          "wall_ratio": 0.35165116176535427,
+          "wall_ratio": 0.4006439935913583,
           "has_wall_timing": true,
           "n_items": 40,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 1
+          "cross_llm_families": 2
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -100702,21 +101274,21 @@
           "title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::single_low",
-          "profile_score": 56.72,
+          "profile_score": 74.66,
           "baseline_label": "sys_role_text",
-          "baseline_acc": 0.425,
-          "candidate_acc": 0.925,
-          "delta_pp": 50.0,
-          "ci90_low": 30.785169369721476,
-          "ci90_high": 64.45292586837375,
-          "tok_ratio": 0.7587911510009466,
+          "baseline_acc": 0.2,
+          "candidate_acc": 0.8,
+          "delta_pp": 60.00000000000001,
+          "ci90_low": 42.34056585028502,
+          "ci90_high": 71.94514843542926,
+          "tok_ratio": 0.4545145074721708,
           "cost_unit": "tok",
-          "wall_ratio": 0.35165116176535427,
+          "wall_ratio": 0.4006439935913583,
           "has_wall_timing": true,
           "n_items": 40,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 1
+          "cross_llm_families": 2
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -100887,21 +101459,21 @@
           "title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::single_low",
-          "profile_score": 50.1,
+          "profile_score": 69.68,
           "baseline_label": "sys_role_text",
-          "baseline_acc": 0.425,
-          "candidate_acc": 0.925,
-          "delta_pp": 50.0,
-          "ci90_low": 30.785169369721476,
-          "ci90_high": 64.45292586837375,
-          "tok_ratio": 0.7587911510009466,
+          "baseline_acc": 0.2,
+          "candidate_acc": 0.8,
+          "delta_pp": 60.00000000000001,
+          "ci90_low": 42.34056585028502,
+          "ci90_high": 71.94514843542926,
+          "tok_ratio": 0.4545145074721708,
           "cost_unit": "tok",
-          "wall_ratio": 0.35165116176535427,
+          "wall_ratio": 0.4006439935913583,
           "has_wall_timing": true,
           "n_items": 40,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 1
+          "cross_llm_families": 2
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -101090,21 +101662,21 @@
           "title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::single_low",
-          "profile_score": 49.33,
+          "profile_score": 70.65,
           "baseline_label": "sys_role_text",
-          "baseline_acc": 0.425,
-          "candidate_acc": 0.925,
-          "delta_pp": 50.0,
-          "ci90_low": 30.785169369721476,
-          "ci90_high": 64.45292586837375,
-          "tok_ratio": 0.7587911510009466,
+          "baseline_acc": 0.2,
+          "candidate_acc": 0.8,
+          "delta_pp": 60.00000000000001,
+          "ci90_low": 42.34056585028502,
+          "ci90_high": 71.94514843542926,
+          "tok_ratio": 0.4545145074721708,
           "cost_unit": "tok",
-          "wall_ratio": 0.35165116176535427,
+          "wall_ratio": 0.4006439935913583,
           "has_wall_timing": true,
           "n_items": 40,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 1
+          "cross_llm_families": 2
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -104204,8 +104776,8 @@
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
             "verified_on_this_model": false,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
             "n_items": 0,
             "note": "Active balanced Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -104294,8 +104866,8 @@
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
             "verified_on_this_model": false,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
             "n_items": 0,
             "note": "Active coding-agent Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -104377,8 +104949,8 @@
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
             "verified_on_this_model": false,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
             "n_items": 0,
             "note": "Active fast-agent Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -104465,8 +105037,8 @@
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
             "verified_on_this_model": false,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
             "n_items": 0,
             "note": "Active low-vram Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -104558,8 +105130,8 @@
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
             "verified_on_this_model": false,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
             "n_items": 0,
             "note": "Active max-iq Champion on other model(s) — untested on thinkingmachines/Inkling-2-Small-594B (run repro mission)"
           },
@@ -104583,9 +105155,9 @@
         "PyTorch",
         "TensorFold"
       ],
-      "total_receipts": 18,
-      "total_paired_items": 1294,
-      "wins_count": 9,
+      "total_receipts": 19,
+      "total_paired_items": 1334,
+      "wins_count": 10,
       "kills_count": 8,
       "domain_splits_count": 1,
       "untimed_receipts_count": 9,
@@ -104597,6 +105169,33 @@
         "science_mcq"
       ],
       "rows": [
+        {
+          "receipt_id": "repro-wild-z17d-ledger40-qwen4-35b",
+          "strategy_id": "wild-z17d-lossless-block-grep-rlm",
+          "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
+          "domain": "long_context",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": true,
+          "dataset_id": "longctx_multi_account_ledger40",
+          "comparator_label": "sys_role_text",
+          "baseline_acc": 0.2,
+          "candidate_acc": 0.8,
+          "delta_pp": 60.00000000000001,
+          "ci90_low": 42.34056585028502,
+          "ci90_high": 71.94514843542926,
+          "n_items": 40,
+          "n01": 25,
+          "n10": 1,
+          "mcnemar_p": 8.046627044677811e-7,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 0.4545145074721708,
+          "cost_unit": "tok",
+          "wall_ratio": 0.4006439935913583,
+          "engine": "TensorFold",
+          "quant_format": "FP8"
+        },
         {
           "receipt_id": "exp-224-early-cancel-race-qwen4_35b_a3b-20261210T025217Z",
           "strategy_id": "exp-224-early-cancel-race",
@@ -105149,12 +105748,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z17d-lossless-block-grep-rlm",
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
-            "n_items": 0,
-            "note": "Active balanced Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
+            "baseline_acc": 0.2,
+            "candidate_acc": 0.8,
+            "delta_pp": 60.00000000000001,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
+            "n_items": 40,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B (n=40, vs. sys_role_text)"
           },
           {
             "domain": "general",
@@ -105240,12 +105842,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z17d-lossless-block-grep-rlm",
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
-            "n_items": 0,
-            "note": "Active coding-agent Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
+            "baseline_acc": 0.2,
+            "candidate_acc": 0.8,
+            "delta_pp": 60.00000000000001,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
+            "n_items": 40,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B (n=40, vs. sys_role_text)"
           },
           {
             "domain": "general",
@@ -105329,12 +105934,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z17d-lossless-block-grep-rlm",
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
-            "n_items": 0,
-            "note": "Active fast-agent Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
+            "baseline_acc": 0.2,
+            "candidate_acc": 0.8,
+            "delta_pp": 60.00000000000001,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
+            "n_items": 40,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B (n=40, vs. sys_role_text)"
           },
           {
             "domain": "general",
@@ -105417,12 +106025,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z17d-lossless-block-grep-rlm",
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
-            "n_items": 0,
-            "note": "Active low-vram Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
+            "baseline_acc": 0.2,
+            "candidate_acc": 0.8,
+            "delta_pp": 60.00000000000001,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
+            "n_items": 40,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B (n=40, vs. sys_role_text)"
           },
           {
             "domain": "general",
@@ -105511,12 +106122,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z17d-lossless-block-grep-rlm",
             "strategy_title": "WILD-Z17d: Lossless Python Block-Filter -> Fresh-KV Verbatim Solve (92.5% Ledgers +50pp @ 0.35x Wall, 90% Prose, 100% 120K Beyond-Ctx!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "sys_role_text",
-            "wall_ratio": 0.35165116176535427,
-            "tok_ratio": 0.7587911510009466,
-            "n_items": 0,
-            "note": "Active max-iq Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B (run repro mission)"
+            "baseline_acc": 0.2,
+            "candidate_acc": 0.8,
+            "delta_pp": 60.00000000000001,
+            "wall_ratio": 0.4006439935913583,
+            "tok_ratio": 0.4545145074721708,
+            "n_items": 40,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B (n=40, vs. sys_role_text)"
           },
           {
             "domain": "general",
@@ -106178,19 +106792,6 @@
         ]
       },
       {
-        "domain": "long_context",
-        "layer": "proxy_dag",
-        "gap_kind": "single_family_only",
-        "detail": "Proxy Champion(s) on `long_context` only verified as wins on 1 model family (glm) — needs Cross-LLM transfer receipt.",
-        "current_champions": [
-          "wild-z17d-lossless-block-grep-rlm",
-          "wild-z19-2hop-recursive-block-grep-120k"
-        ],
-        "families_tested": [
-          "glm"
-        ]
-      },
-      {
         "domain": "general",
         "layer": "proxy_dag",
         "gap_kind": "single_family_only",
@@ -106689,7 +107290,7 @@
         "target_layer": "proxy_dag",
         "budget_rule": "tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items",
         "diagnosis": "Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).",
-        "nearest_win": "wild-z17d-lossless-block-grep-rlm (+50.0 pp, +23/-3, 0.76x tok)",
+        "nearest_win": "wild-z17d-lossless-block-grep-rlm (+60.0 pp, +25/-1, 0.45x tok)",
         "nearest_kill": "wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)",
         "lateral_seed_lenses": [
           "State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B",
@@ -106784,9 +107385,9 @@
       "wild-z8c-codeswitch-science-triad": "944807c433bc529d",
       "wild-z9a-extract-detox-longctx-kill": "68fb5d4eb8b3261d"
     },
-    "cross_llm_verified_count": 4,
-    "single_family_champions_count": 16,
-    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 4 Champion(s) verified across >=2 model families vs. 16 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **91.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+11.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n- `wild-z4-codeforces-hacker-kill` + `optillm-plansearch-solo-kill` on `hard_coding` (n=32): error phi=0.30, union lift **+9.4 pp** (9 / 3 mutual saves) **[BOTH KILLED SOLO -> ZOMBIE CANDIDATE]**\n- `wild-y1-concise-antispiral-lock` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.41, union lift **+13.3 pp** (8 / 8 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z18c-full-oracle-coding-stack (+25.0 pp, +8/-0, 1.92x tok)`\n- **Nearest Kill:** `optillm-plansearch-solo-kill (-18.8 pp, +3/-9, 1.09x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-z22b-deterministic-schema-firewall (+19.0 pp, +19/-0, 1.20x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z17d-lossless-block-grep-rlm (+50.0 pp, +23/-3, 0.76x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-r3-neural-routing-swarm-kill (-8.3 pp, +2/-5, 1.00x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (1 kills — `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (5 kills — `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5), `wild-d1-ungated-moe-kill` (-7.9pp, +6/-13), `exp-163-sure-w13-collision-kill` (-7.5pp, +0/-3)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (3 kills — `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-m1-full-cades-kill` (+0.0pp, +2/-2), `wild-z4-codeforces-hacker-kill` (+0.0pp, +0/-0)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (6 kills — `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15), `wild-z9a-extract-detox-longctx-kill` (-20.0pp, +2/-10)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (5 kills — `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4), `wild-l2-hard-trunc-3800-kill` (-3.3pp, +1/-3)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
+    "cross_llm_verified_count": 5,
+    "single_family_champions_count": 15,
+    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 5 Champion(s) verified across >=2 model families vs. 15 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **91.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+11.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n- `wild-z4-codeforces-hacker-kill` + `optillm-plansearch-solo-kill` on `hard_coding` (n=32): error phi=0.30, union lift **+9.4 pp** (9 / 3 mutual saves) **[BOTH KILLED SOLO -> ZOMBIE CANDIDATE]**\n- `wild-y1-concise-antispiral-lock` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.41, union lift **+13.3 pp** (8 / 8 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z18c-full-oracle-coding-stack (+25.0 pp, +8/-0, 1.92x tok)`\n- **Nearest Kill:** `optillm-plansearch-solo-kill (-18.8 pp, +3/-9, 1.09x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-z22b-deterministic-schema-firewall (+19.0 pp, +19/-0, 1.20x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z17d-lossless-block-grep-rlm (+60.0 pp, +25/-1, 0.45x tok)`\n- **Nearest Kill:** `wild-z10b-bidir-prefix-longctx-kill (-32.5 pp, +2/-15, 3.97x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-r3-neural-routing-swarm-kill (-8.3 pp, +2/-5, 1.00x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (1 kills — `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (5 kills — `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5), `wild-d1-ungated-moe-kill` (-7.9pp, +6/-13), `exp-163-sure-w13-collision-kill` (-7.5pp, +0/-3)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (3 kills — `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-m1-full-cades-kill` (+0.0pp, +2/-2), `wild-z4-codeforces-hacker-kill` (+0.0pp, +0/-0)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (6 kills — `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15), `wild-z9a-extract-detox-longctx-kill` (-20.0pp, +2/-10)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (5 kills — `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4), `wild-l2-hard-trunc-3800-kill` (-3.3pp, +1/-3)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
   },
   "agent_missions": [
     {
@@ -106807,26 +107408,6 @@
       "structured_payload": {
         "existing_win_families": "glm",
         "strategy_id": "wild-s1-executable-thought-triad"
-      }
-    },
-    {
-      "id": "mission-xfam-wild-z17d-lossless-block-grep-rlm",
-      "kind": "cross_family_transfer",
-      "priority_score": 92.0,
-      "est_gpu_mins": 4,
-      "domain": "long_context",
-      "target_profile": "balanced",
-      "title": "Cross-LLM Transfer: verify `wild-z17d-lossless-block-grep-rlm` on a 2nd model family",
-      "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-      "strategies": [
-        "wild-z17d-lossless-block-grep-rlm"
-      ],
-      "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context --quick",
-      "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context",
-      "mcp_tool": "localdyno_reproduce_champion",
-      "structured_payload": {
-        "existing_win_families": "glm",
-        "strategy_id": "wild-z17d-lossless-block-grep-rlm"
       }
     },
     {
@@ -107292,6 +107873,25 @@
         "strategy_b": "optillm-plansearch-solo-kill",
         "union_lift_pp": "9.4"
       }
+    },
+    {
+      "id": "mission-wild-card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-direct-py",
+      "kind": "wild_frontier_challenge",
+      "priority_score": 72.0,
+      "est_gpu_mins": 5,
+      "domain": "long_context",
+      "target_profile": "balanced",
+      "title": "Wild Frontier: Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)",
+      "decision_unblocked": "Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).",
+      "strategies": [],
+      "quick_screen_command": "localdyno frontier --wild-prompt --domain long_context --profile balanced",
+      "full_confirm_command": "localdyno frontier --wild-prompt --domain long_context --profile balanced",
+      "mcp_tool": "localdyno_research_frontier",
+      "structured_payload": {
+        "budget_rule": "tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items",
+        "constraint_card_id": "card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-direct-py",
+        "target_layer": "proxy_dag"
+      }
     }
   ],
   "missions_by_profile": {
@@ -107317,26 +107917,6 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z17d-lossless-block-grep-rlm",
-        "kind": "cross_family_transfer",
-        "priority_score": 92.0,
-        "est_gpu_mins": 4,
-        "domain": "long_context",
-        "target_profile": "balanced",
-        "title": "Cross-LLM Transfer: verify `wild-z17d-lossless-block-grep-rlm` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z17d-lossless-block-grep-rlm"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z17d-lossless-block-grep-rlm"
-        }
-      },
-      {
         "id": "mission-xfam-wild-z18c-full-oracle-coding-stack",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
@@ -107574,6 +108154,26 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "wild-a5-detox-relay"
+        }
+      },
+      {
+        "id": "mission-timing-wild-a6-ortho-triad",
+        "kind": "timing_repro",
+        "priority_score": 84.0,
+        "est_gpu_mins": 3,
+        "domain": "science_mcq",
+        "target_profile": "fast-agent",
+        "title": "Measure wall timing for `wild-a6-ortho-triad` (unblocks `fast-agent`)",
+        "decision_unblocked": "`wild-a6-ortho-triad` is a Verified Win (2.21x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
+        "strategies": [
+          "wild-a6-ortho-triad"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
+          "strategy_id": "wild-a6-ortho-triad"
         }
       }
     ],
@@ -107599,26 +108199,6 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z17d-lossless-block-grep-rlm",
-        "kind": "cross_family_transfer",
-        "priority_score": 92.0,
-        "est_gpu_mins": 4,
-        "domain": "long_context",
-        "target_profile": "coding-agent",
-        "title": "Cross-LLM Transfer: verify `wild-z17d-lossless-block-grep-rlm` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z17d-lossless-block-grep-rlm"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z17d-lossless-block-grep-rlm"
-        }
-      },
-      {
         "id": "mission-xfam-wild-z18c-full-oracle-coding-stack",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
@@ -107856,6 +108436,26 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "wild-a5-detox-relay"
+        }
+      },
+      {
+        "id": "mission-timing-wild-a6-ortho-triad",
+        "kind": "timing_repro",
+        "priority_score": 84.0,
+        "est_gpu_mins": 3,
+        "domain": "science_mcq",
+        "target_profile": "fast-agent",
+        "title": "Measure wall timing for `wild-a6-ortho-triad` (unblocks `fast-agent`)",
+        "decision_unblocked": "`wild-a6-ortho-triad` is a Verified Win (2.21x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
+        "strategies": [
+          "wild-a6-ortho-triad"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
+          "strategy_id": "wild-a6-ortho-triad"
         }
       }
     ],
@@ -107981,26 +108581,6 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z17d-lossless-block-grep-rlm",
-        "kind": "cross_family_transfer",
-        "priority_score": 92.0,
-        "est_gpu_mins": 4,
-        "domain": "long_context",
-        "target_profile": "fast-agent",
-        "title": "Cross-LLM Transfer: verify `wild-z17d-lossless-block-grep-rlm` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z17d-lossless-block-grep-rlm"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z17d-lossless-block-grep-rlm"
-        }
-      },
-      {
         "id": "mission-xfam-wild-z22b-deterministic-schema-firewall",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
@@ -108138,6 +108718,26 @@
         "structured_payload": {
           "existing_win_families": "glm",
           "strategy_id": "wild-z18a-trace-diff-repair"
+        }
+      },
+      {
+        "id": "mission-xfam-wild-z18c-full-oracle-coding-stack",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "hard_coding",
+        "target_profile": "fast-agent",
+        "title": "Cross-LLM Transfer: verify `wild-z18c-full-oracle-coding-stack` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "wild-z18c-full-oracle-coding-stack"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z18c-full-oracle-coding-stack --domain hard_coding --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z18c-full-oracle-coding-stack --domain hard_coding",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "glm",
+          "strategy_id": "wild-z18c-full-oracle-coding-stack"
         }
       }
     ],
@@ -108163,26 +108763,6 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z17d-lossless-block-grep-rlm",
-        "kind": "cross_family_transfer",
-        "priority_score": 92.0,
-        "est_gpu_mins": 4,
-        "domain": "long_context",
-        "target_profile": "low-vram",
-        "title": "Cross-LLM Transfer: verify `wild-z17d-lossless-block-grep-rlm` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z17d-lossless-block-grep-rlm"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z17d-lossless-block-grep-rlm"
-        }
-      },
-      {
         "id": "mission-xfam-wild-z22b-deterministic-schema-firewall",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
@@ -108420,6 +109000,26 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "wild-a5-detox-relay"
+        }
+      },
+      {
+        "id": "mission-timing-wild-a6-ortho-triad",
+        "kind": "timing_repro",
+        "priority_score": 84.0,
+        "est_gpu_mins": 3,
+        "domain": "science_mcq",
+        "target_profile": "fast-agent",
+        "title": "Measure wall timing for `wild-a6-ortho-triad` (unblocks `fast-agent`)",
+        "decision_unblocked": "`wild-a6-ortho-triad` is a Verified Win (2.21x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
+        "strategies": [
+          "wild-a6-ortho-triad"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
+          "strategy_id": "wild-a6-ortho-triad"
         }
       }
     ],
@@ -108445,26 +109045,6 @@
         }
       },
       {
-        "id": "mission-xfam-wild-z17d-lossless-block-grep-rlm",
-        "kind": "cross_family_transfer",
-        "priority_score": 92.0,
-        "est_gpu_mins": 4,
-        "domain": "long_context",
-        "target_profile": "max-iq",
-        "title": "Cross-LLM Transfer: verify `wild-z17d-lossless-block-grep-rlm` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z17d-lossless-block-grep-rlm"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z17d-lossless-block-grep-rlm --domain long_context",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z17d-lossless-block-grep-rlm"
-        }
-      },
-      {
         "id": "mission-xfam-wild-z18c-full-oracle-coding-stack",
         "kind": "cross_family_transfer",
         "priority_score": 92.0,
@@ -108702,6 +109282,26 @@
         "structured_payload": {
           "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
           "strategy_id": "wild-a5-detox-relay"
+        }
+      },
+      {
+        "id": "mission-timing-wild-a6-ortho-triad",
+        "kind": "timing_repro",
+        "priority_score": 84.0,
+        "est_gpu_mins": 3,
+        "domain": "science_mcq",
+        "target_profile": "fast-agent",
+        "title": "Measure wall timing for `wild-a6-ortho-triad` (unblocks `fast-agent`)",
+        "decision_unblocked": "`wild-a6-ortho-triad` is a Verified Win (2.21x tok) currently UNRANKED in `fast-agent` because older receipts lack paired wall_ms.",
+        "strategies": [
+          "wild-a6-ortho-triad"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
+          "strategy_id": "wild-a6-ortho-triad"
         }
       }
     ]
