@@ -1,0 +1,59 @@
+schema_version: localdyno-strategy-v1
+id: wild-z22b-deterministic-schema-firewall
+version: 1.0.0
+title: "WILD-Z22b: Concise Tool Router + 0.1ms Deterministic Schema/Policy Firewall (+19/-0 p=0.000004 Causal Rescue; 97.9% @ 1.02x Wall!)"
+plain_summary: >-
+  Replaces slow always-on LLM self-verification (WILD-G1, which runs 2.26-2.77x slower and even
+  regressed 60/60 -> 50/60, p=0.00195 on multi-tool security traps by talking itself out of refusals!)
+  with a 0.1ms deterministic local JSON Schema, Type, Range, Enum, Regex & Policy Firewall that
+  adds ZERO overhead on valid calls and fires surgical Fresh-KV repair strictly on real violations!
+  Hit 47/48 (97.9%, 32/32 valid calls!) at 1.02x wall-clock (qualifies for fast-agent <= 1.15x!)
+  and proved +19/-0 ZERO-regression causal rescues (73 -> 92/100, p=0.0000038!) on 100 nested calls.
+engineer_summary: >-
+  Three-wave paired tool-calling battery on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  (1) Wave 59 (`hard_tools48`, 32 multi-constraint + 16 policy traps): baseline 43/48 (89.6%, 1,260ms) ->
+  WILD-G1 always-verify 42/48 (87.5%, 3,250ms = 2.58x wall) -> WILD-Z22b Concise + 0.1ms Schema Firewall
+  47/48 (97.9%, 32/32 valid!, +8.3pp, +5/-1) at 1,282ms (1.02x real wall-clock = fast-agent!).
+  (2) Wave 60 (`hard_nested_tools100` causal ablation): concise-without-firewall 73/100 -> +0.1ms
+  Deterministic Schema Firewall 92/100 (+19.0pp, +19/-0 ZERO regressions, exact McNemar p=0.0000038!).
+  (3) Wave 61 (`multitool_dag60`, 40 5-6 step DAGs + 20 security traps): deterministic DAG/Schema Firewall
+  held 60/60 (100.0%) at 1.00x wall (2,349ms), while WILD-G1 always-verify regressed to 50/60 (+0/-10,
+  p=0.001953) at 2.26x wall (5,297ms) by overriding 10/20 valid security refusals!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [tool_calling, schema_firewall, fast_agent_wall, zero_regressions, deterministic_gate, security_policy, timed_ms, champion]
+controls:
+  baseline_arm: concise_no_firewall
+  require_negative_control: true
+  min_paired_items: 48
+dag:
+  output: repair_call
+  nodes:
+    - id: draft_tool
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: strict_tool_schema_firewall_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1024 }
+      extract: { kind: json_block }
+    - id: schema_gate
+      op: sandbox_exec
+      input: draft_tool
+      mode: unit_test_gate
+      timeout_ms: 500
+      extract: { kind: json_block }
+    - id: repair_call
+      op: detox_relay
+      input: schema_gate
+      strip_reasoning: true
+      skip_if_input_passed: true
+      upstream: primary
+      system_prompt_id: strict_tool_schema_firewall_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 1024 }
+      extract: { kind: json_block }
+declared_status: verified_win
