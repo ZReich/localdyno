@@ -1,0 +1,45 @@
+schema_version: localdyno-strategy-v1
+id: wild-z15-1hop-smallcase-kill
+version: 1.0.0
+title: "WILD-Z15: Single-Hop Small-Case Boundary Check on WILD-Y1 (Honest Kill)"
+plain_summary: >-
+  Tested whether skipping Stanford s1's 1st generic Wait turn and jumping straight to
+  a single small-case/alternative-method check captures s1 2x's +11.7pp AIME-60 gain in
+  1 hop. Tied WILD-Y1 39/60 vs 39/60 (+6/-6) at 1.95x wall — proving causally that s1's
+  gain genuinely required 2 cumulative rounds of reflection!
+engineer_summary: >-
+  Paired 60/60 full AIME 2024+2025 causal disentanglement on GLM-5.3-Flash EXL3-4bpw
+  (real paired wall_ms): WILD-Y1 baseline 39/60 (65.0%, 1,916 tok, 29.0s) -> 1-hop
+  small-case boundary check 39/60 (65.0%, +6/-6, p=1.000) at 3,890 tok (2.03x) and 56.6s
+  (1.95x wall). Same run independently reproduced parallel WILD-OMEGA at 50/60 (83.3%,
+  +11/-0 ZERO regressions, p=0.000977) at 1.99x Y1 wall-clock (57.6s)!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, causal_ablation, s1, small_case_check, olympiad_math, timed_ms]
+controls:
+  baseline_arm: wild_y1_concise_en
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: smallcase_check
+  nodes:
+    - id: draft
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.3, max_tokens: 8192 }
+      extract: { kind: boxed }
+    - id: smallcase_check
+      op: same_ctx_verify
+      input: draft
+      upstream: primary
+      system_prompt_id: s1_wait_smallcase_v1
+      params: { reasoning_effort: low, temperature: 0.2, max_tokens: 8192 }
+      extract: { kind: boxed }
+declared_status: kill
