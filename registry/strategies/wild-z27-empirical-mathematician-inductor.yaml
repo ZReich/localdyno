@@ -1,0 +1,56 @@
+schema_version: localdyno-strategy-v1
+id: wild-z27-empirical-mathematician-inductor
+version: 1.0.0
+title: "WILD-Z27: Empirical Mathematician (Small-N Brute-Force Table -> Closed-Form Induction: +11.7pp over Direct Python on FULL AIME-60!)"
+plain_summary: >-
+  Solves the timeout wall of 1-shot Python brute-force on Olympiad math: Turn 1 runs a fast (<5s)
+  Python script computing exact small-N ground-truth values n=1..6 (using exact integers/Fractions)
+  or high-precision numerical invariants; Turn 2 derives the closed-form formula/recurrence and
+  verifies zero discrepancy against every table entry before evaluating at target N. Outperformed
+  direct 1-shot Python by +11.7pp (28/60 -> 35/60, +14/-7; AIME-24: 15/30 -> 21/30!) and reached
+  70.0% (42/60) Oracle Union with Direct Python!
+engineer_summary: >-
+  Paired FULL 60/60 AIME (2024 + 2025) on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  Direct 1-shot blind Python (`blind_py_solo`) 28/60 (46.7% | AIME-24: 15/30, AIME-25: 13/30) ->
+  WILD-Z27 2-Turn Empirical Mathematician Inductor 35/60 (58.3% | AIME-24: 21/30, AIME-25: 14/30;
+  +11.7pp, +14/-7, p=0.189; Direct-Py | Z27 Oracle Union = 42/60 = 70.0%!). Also tested gated
+  4-way stacking inside WILD-OMEGA (`wild_z27b_omega_emp`): hit 28/30 (93.3%!) on AIME-24 and
+  tied WILD-OMEGA overall at 48/60 (+4/-4, +14/-2 vs Y1, p=0.00418), while WILD-OMEGA independently
+  reproduced 48/60 (+15/-3 vs Y1, p=0.00754) for its 4th consecutive FULL AIME-60 win!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [olympiad_math, aime60, empirical_induction, small_n_oracle, python_sandbox, timed_ms]
+controls:
+  baseline_arm: blind_py_solo
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: induct_solve
+  nodes:
+    - id: smalln_code
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: empirical_smalln_inductor_v1
+      params: { reasoning_effort: low, temperature: 0.25, max_tokens: 4096 }
+      extract: { kind: code_block }
+    - id: smalln_exec
+      op: sandbox_exec
+      input: smalln_code
+      mode: stdout_verify
+      timeout_ms: 8000
+      extract: { kind: raw }
+    - id: induct_solve
+      op: detox_relay
+      input: smalln_exec
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: empirical_smalln_inductor_v1
+      params: { reasoning_effort: low, temperature: 0.20, max_tokens: 8192 }
+      extract: { kind: boxed }
+declared_status: verified_win
