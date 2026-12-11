@@ -1,11 +1,11 @@
 {
   "meta": {
-    "generated_at": "2026-12-11T18:07:18.555416400+00:00",
+    "generated_at": "2026-12-11T20:07:26.729607100+00:00",
     "schema_version": "localdyno-hub-v1",
     "total_strategies": 99,
     "proxy_executable_strategies": 87,
-    "total_receipts": 155,
-    "total_paired_items": 9549,
+    "total_receipts": 156,
+    "total_paired_items": 9579,
     "active_champions": 21,
     "verified_wins": 50,
     "domain_splits": 2,
@@ -693,16 +693,16 @@
       "badges": [
         "submitted",
         "verified_win",
-        "reproduced_2x",
+        "reproduced_3x",
         "pareto_frontier",
         "champion"
       ],
       "is_champion": true,
       "on_pareto_frontier": true,
-      "reproduction_count": 2,
-      "receipt_count": 2,
+      "reproduction_count": 3,
+      "receipt_count": 3,
       "primary_n_items": 30,
-      "total_items_tested": 60,
+      "total_items_tested": 90,
       "best_acc": 1.0,
       "best_baseline_acc": 0.0,
       "best_delta_pp": 100.0,
@@ -721,6 +721,7 @@
       "underpowered": false,
       "dag_topology_hash": "a70fb198d941e4c2",
       "models_tested": [
+        "Qwen/Qwen4-35B-A3B-FP8",
         "thinkingmachines/Inkling-2-Mini",
         "zai-org/GLM-5.3-Flash"
       ],
@@ -1173,6 +1174,457 @@
             "wall_ratio": 0.6857457073445242,
             "paired_delta_ci90_low": 83.63156999202127,
             "paired_delta_ci90_high": 100.0,
+            "is_underpowered": false
+          }
+        },
+        {
+          "file": "registry/receipts/repro_wild_z41_2hop_relational_messy30_qwen4_35b.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "repro-wild-z41-2hop-relational-messy30-qwen4-35b",
+            "strategy_id": "wild-z41-relational-prose-sql-join",
+            "created_at": "2026-12-11T20:07:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": true,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-qwen4-fp8-gb10",
+              "model_id": "Qwen/Qwen4-35B-A3B-FP8",
+              "quant_format": "FP8-Native",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "ctx32k-parallel4-fp8kv",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "messy_prose_2hop_relational_blind_audit30",
+              "split": "30_2hop_relational_messy_spark_wave25_qwen4",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_full_doc",
+              "candidate_arm": "wild_z41_relational_join"
+            },
+            "negative_controls": [
+              {
+                "name": "triple_lab_champion_7_perfect_30_of_30_at_1_34x_faster_wall",
+                "passed": true,
+                "detail": "TRIPLE-LAB CHAMPION #7 (Z.ai + Thinking Machines + Alibaba)! On 30 blind 2-hop relational messy-prose audit bundles on Alibaba Qwen4-35B-A3B-FP8 (DGX Spark GB10): baseline_full_doc scored a surprisingly strong 25/30 (83.3%, 4,587 tok, 92,269ms) -> wild_z41_relational_join hit PERFECT 30/30 (100.0%, +16.7pp, +5/-0 ZERO REGRESSIONS, exact McNemar p=0.0625) at 68,722ms (1.34x FASTER real wall-clock!). Across all 3 independent labs combined: 26/90 (28.9%) -> 89/90 (98.9%, +63/-0 ZERO REGRESSIONS, faster wall-clock on every single lab!)."
+              }
+            ],
+            "items": [
+              {
+                "id": "rel2hop_00",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4695,
+                "candidate_tok": 6868,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 94945,
+                "candidate_ms": 68868
+              },
+              {
+                "id": "rel2hop_01",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4448,
+                "candidate_tok": 6865,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 94310,
+                "candidate_ms": 68059
+              },
+              {
+                "id": "rel2hop_02",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4417,
+                "candidate_tok": 7016,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 93297,
+                "candidate_ms": 69381
+              },
+              {
+                "id": "rel2hop_03",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3490,
+                "candidate_tok": 6983,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 74053,
+                "candidate_ms": 70418
+              },
+              {
+                "id": "rel2hop_04",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3987,
+                "candidate_tok": 6931,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 85576,
+                "candidate_ms": 70004
+              },
+              {
+                "id": "rel2hop_05",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 6144,
+                "candidate_tok": 6786,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 94505,
+                "candidate_ms": 68705
+              },
+              {
+                "id": "rel2hop_06",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 6144,
+                "candidate_tok": 6953,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 126482,
+                "candidate_ms": 68504
+              },
+              {
+                "id": "rel2hop_07",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4809,
+                "candidate_tok": 6855,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 96256,
+                "candidate_ms": 70263
+              },
+              {
+                "id": "rel2hop_08",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5663,
+                "candidate_tok": 6905,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 121895,
+                "candidate_ms": 68271
+              },
+              {
+                "id": "rel2hop_09",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3881,
+                "candidate_tok": 6663,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 80261,
+                "candidate_ms": 66764
+              },
+              {
+                "id": "rel2hop_10",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4473,
+                "candidate_tok": 6944,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 91670,
+                "candidate_ms": 69873
+              },
+              {
+                "id": "rel2hop_11",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4840,
+                "candidate_tok": 6955,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 102785,
+                "candidate_ms": 69465
+              },
+              {
+                "id": "rel2hop_12",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4874,
+                "candidate_tok": 6958,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 101348,
+                "candidate_ms": 68870
+              },
+              {
+                "id": "rel2hop_13",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3988,
+                "candidate_tok": 6843,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 86657,
+                "candidate_ms": 68808
+              },
+              {
+                "id": "rel2hop_14",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4104,
+                "candidate_tok": 6934,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 81507,
+                "candidate_ms": 68588
+              },
+              {
+                "id": "rel2hop_15",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3834,
+                "candidate_tok": 6976,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 81366,
+                "candidate_ms": 70483
+              },
+              {
+                "id": "rel2hop_16",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3788,
+                "candidate_tok": 6960,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 78332,
+                "candidate_ms": 69306
+              },
+              {
+                "id": "rel2hop_17",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5043,
+                "candidate_tok": 7064,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 104957,
+                "candidate_ms": 70088
+              },
+              {
+                "id": "rel2hop_18",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4268,
+                "candidate_tok": 6739,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 87076,
+                "candidate_ms": 65666
+              },
+              {
+                "id": "rel2hop_19",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 6144,
+                "candidate_tok": 6881,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 97370,
+                "candidate_ms": 70276
+              },
+              {
+                "id": "rel2hop_20",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3154,
+                "candidate_tok": 6651,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 68644,
+                "candidate_ms": 66104
+              },
+              {
+                "id": "rel2hop_21",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3882,
+                "candidate_tok": 6958,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 83512,
+                "candidate_ms": 72300
+              },
+              {
+                "id": "rel2hop_22",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3687,
+                "candidate_tok": 6589,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 76551,
+                "candidate_ms": 64295
+              },
+              {
+                "id": "rel2hop_23",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3151,
+                "candidate_tok": 6717,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 66227,
+                "candidate_ms": 65676
+              },
+              {
+                "id": "rel2hop_24",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5137,
+                "candidate_tok": 6882,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 109023,
+                "candidate_ms": 70300
+              },
+              {
+                "id": "rel2hop_25",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4578,
+                "candidate_tok": 6964,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 97628,
+                "candidate_ms": 69027
+              },
+              {
+                "id": "rel2hop_26",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4009,
+                "candidate_tok": 6909,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 85851,
+                "candidate_ms": 68634
+              },
+              {
+                "id": "rel2hop_27",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 6144,
+                "candidate_tok": 6758,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 80428,
+                "candidate_ms": 67594
+              },
+              {
+                "id": "rel2hop_28",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4678,
+                "candidate_tok": 6859,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 99467,
+                "candidate_ms": 68982
+              },
+              {
+                "id": "rel2hop_29",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 6144,
+                "candidate_tok": 6861,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 126080,
+                "candidate_ms": 68101
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 30,
+            "baseline_ok": 25,
+            "candidate_ok": 30,
+            "baseline_acc": 0.8333333333333334,
+            "candidate_acc": 1.0,
+            "delta_pp": 16.666666666666664,
+            "wilson_95_low": 0.8864866068260312,
+            "wilson_95_high": 0.9999999999999999,
+            "n01_improved": 5,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.06250000000000006,
+            "avg_baseline_tok": 4586.6,
+            "avg_candidate_tok": 6874.233333333334,
+            "tok_ratio": 1.4987645169261181,
+            "baseline_trunc_pct": 16.666666666666664,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": -16.666666666666664,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "long_context",
+                "n_items": 30,
+                "baseline_ok": 25,
+                "candidate_ok": 30,
+                "delta_pp": 16.666666666666664,
+                "n01": 5,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 92268.63333333333,
+            "avg_candidate_ms": 68722.43333333333,
+            "wall_ratio": 0.7448081850856503,
+            "paired_delta_ci90_low": 2.806747345111002,
+            "paired_delta_ci90_high": 28.443252654888994,
             "is_underpowered": false
           }
         },
@@ -138967,10 +139419,10 @@
       "verified_wins": 50,
       "honest_kills": 44,
       "zombie_synergies": 4,
-      "reproductions": 54,
+      "reproductions": 55,
       "strategies_authored": 99,
-      "total_paired_items": 9549,
-      "credit_score": 7330
+      "total_paired_items": 9579,
+      "credit_score": 7365
     }
   ],
   "evaluated_orgs": [
@@ -139009,8 +139461,8 @@
         "Qwen/Qwen4-35B-A3B",
         "Qwen/Qwen4-35B-A3B-FP8"
       ],
-      "receipts": 29,
-      "total_paired_items": 1896,
+      "receipts": 30,
+      "total_paired_items": 1926,
       "engines": [
         "PyTorch",
         "TensorFold"
@@ -140554,7 +141006,7 @@
           "title": "WILD-Z41: Neural-Symbolic Multi-Table Relational Join over Unstructured Prose (+93.3pp!! 3.3% -> 96.7%, +28/-0, p=7.45e-9 @ 1.95x FASTER WALL!!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::multi_call_heavy",
-          "profile_score": 110.29,
+          "profile_score": 111.49,
           "baseline_label": "Stock",
           "baseline_acc": 0.0,
           "candidate_acc": 1.0,
@@ -140568,7 +141020,7 @@
           "n_items": 30,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 2
+          "cross_llm_families": 3
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -140737,7 +141189,7 @@
           "title": "WILD-Z41: Neural-Symbolic Multi-Table Relational Join over Unstructured Prose (+93.3pp!! 3.3% -> 96.7%, +28/-0, p=7.45e-9 @ 1.95x FASTER WALL!!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::multi_call_heavy",
-          "profile_score": 134.75,
+          "profile_score": 136.25,
           "baseline_label": "Stock",
           "baseline_acc": 0.0,
           "candidate_acc": 1.0,
@@ -140751,7 +141203,7 @@
           "n_items": 30,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 2
+          "cross_llm_families": 3
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -141094,7 +141546,7 @@
           "title": "WILD-Z41: Neural-Symbolic Multi-Table Relational Join over Unstructured Prose (+93.3pp!! 3.3% -> 96.7%, +28/-0, p=7.45e-9 @ 1.95x FASTER WALL!!)",
           "layer": "proxy_dag",
           "slot_id": "proxy_dag::universal::long_context::multi_call_heavy",
-          "profile_score": 119.58,
+          "profile_score": 120.78,
           "baseline_label": "Stock",
           "baseline_acc": 0.0,
           "candidate_acc": 1.0,
@@ -141108,7 +141560,7 @@
           "n_items": 30,
           "underpowered": false,
           "provisional": false,
-          "cross_llm_families": 2
+          "cross_llm_families": 3
         },
         "olympiad_math": {
           "domain": "olympiad_math",
@@ -147221,15 +147673,16 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 5,
-      "total_paired_items": 252,
-      "wins_count": 3,
+      "total_receipts": 6,
+      "total_paired_items": 282,
+      "wins_count": 4,
       "kills_count": 2,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
       "domains_tested": [
         "general",
         "hard_coding",
+        "long_context",
         "olympiad_math",
         "science_mcq"
       ],
@@ -147260,6 +147713,33 @@
           "wall_ratio": 4.966930535421134,
           "engine": "TensorFold",
           "quant_format": "FP8"
+        },
+        {
+          "receipt_id": "repro-wild-z41-2hop-relational-messy30-qwen4-35b",
+          "strategy_id": "wild-z41-relational-prose-sql-join",
+          "strategy_title": "WILD-Z41: Neural-Symbolic Multi-Table Relational Join over Unstructured Prose (+93.3pp!! 3.3% -> 96.7%, +28/-0, p=7.45e-9 @ 1.95x FASTER WALL!!)",
+          "domain": "long_context",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": true,
+          "dataset_id": "messy_prose_2hop_relational_blind_audit30",
+          "comparator_label": "Stock",
+          "baseline_acc": 0.8333333333333334,
+          "candidate_acc": 1.0,
+          "delta_pp": 16.666666666666664,
+          "ci90_low": 2.806747345111002,
+          "ci90_high": 28.443252654888994,
+          "n_items": 30,
+          "n01": 5,
+          "n10": 0,
+          "mcnemar_p": 0.06250000000000006,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.4987645169261181,
+          "cost_unit": "tok",
+          "wall_ratio": 0.7448081850856503,
+          "engine": "TensorFold",
+          "quant_format": "FP8-Native"
         },
         {
           "receipt_id": "repro-wild-omega-aime60-qwen4-35b",
@@ -147435,12 +147915,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z41-relational-prose-sql-join",
             "strategy_title": "WILD-Z41: Neural-Symbolic Multi-Table Relational Join over Unstructured Prose (+93.3pp!! 3.3% -> 96.7%, +28/-0, p=7.45e-9 @ 1.95x FASTER WALL!!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "wall_ratio": 0.6857457073445242,
-            "tok_ratio": 2.2249294704861113,
-            "n_items": 0,
-            "note": "Active balanced Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
+            "baseline_acc": 0.8333333333333334,
+            "candidate_acc": 1.0,
+            "delta_pp": 16.666666666666664,
+            "wall_ratio": 0.7448081850856503,
+            "tok_ratio": 1.4987645169261181,
+            "n_items": 30,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B-FP8 (n=30, vs. Stock)"
           },
           {
             "domain": "general",
@@ -147517,12 +148000,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z41-relational-prose-sql-join",
             "strategy_title": "WILD-Z41: Neural-Symbolic Multi-Table Relational Join over Unstructured Prose (+93.3pp!! 3.3% -> 96.7%, +28/-0, p=7.45e-9 @ 1.95x FASTER WALL!!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "wall_ratio": 0.6857457073445242,
-            "tok_ratio": 2.2249294704861113,
-            "n_items": 0,
-            "note": "Active coding-agent Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
+            "baseline_acc": 0.8333333333333334,
+            "candidate_acc": 1.0,
+            "delta_pp": 16.666666666666664,
+            "wall_ratio": 0.7448081850856503,
+            "tok_ratio": 1.4987645169261181,
+            "n_items": 30,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B-FP8 (n=30, vs. Stock)"
           },
           {
             "domain": "general",
@@ -147764,12 +148250,15 @@
             "domain": "long_context",
             "strategy_id": "wild-z41-relational-prose-sql-join",
             "strategy_title": "WILD-Z41: Neural-Symbolic Multi-Table Relational Join over Unstructured Prose (+93.3pp!! 3.3% -> 96.7%, +28/-0, p=7.45e-9 @ 1.95x FASTER WALL!!)",
-            "verified_on_this_model": false,
+            "verified_on_this_model": true,
             "comparator_label": "Stock",
-            "wall_ratio": 0.6857457073445242,
-            "tok_ratio": 2.2249294704861113,
-            "n_items": 0,
-            "note": "Active max-iq Champion on other model(s) — untested on Qwen/Qwen4-35B-A3B-FP8 (run repro mission)"
+            "baseline_acc": 0.8333333333333334,
+            "candidate_acc": 1.0,
+            "delta_pp": 16.666666666666664,
+            "wall_ratio": 0.7448081850856503,
+            "tok_ratio": 1.4987645169261181,
+            "n_items": 30,
+            "note": "VerifiedWin directly on Qwen/Qwen4-35B-A3B-FP8 (n=30, vs. Stock)"
           },
           {
             "domain": "general",
