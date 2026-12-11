@@ -1,0 +1,76 @@
+schema_version: localdyno-strategy-v1
+id: wild-z19-2hop-recursive-block-grep-120k
+version: 1.0.0
+title: "WILD-Z19: 2-Hop Recursive Hidden-Alias Block-Filter RLM (80.0% on 120K-Token Hidden-Alias Docs in 9.5s, +13.3pp vs 1-Hop!)"
+plain_summary: >-
+  Extends WILD-Z17d to multi-hop hidden-alias queries across 120,000-token (~439KB) documents
+  where the target entity ID is NEVER named in the question (only a buried codename alias in 1 of
+  1,620 paragraphs!): Hop 1 filters verbatim blocks for the query clue, Hop 2 reads the discovered
+  pivot entity and filters all target records verbatim, then hands the combined ~4.3K-token subset
+  (28x compression!) to a Fresh-KV solver. Beats 1-hop WILD-Z17d by +13.3pp (20/30 -> 24/30 = 80.0%)
+  at just 9.46s (1.08x wall) — on 120K docs that crash 32K-64K local models outright!
+engineer_summary: >-
+  Paired 30-item 120,000-token (~438,863 chars) hidden-alias 2-hop evaluation on GLM-5.3-Flash
+  EXL3-4bpw (real paired wall_ms + prompt/completion tokens): 1-hop WILD-Z17d control 20/30
+  (66.7%, 1,967 ptok, 694 tok, 8,757ms) -> 2-hop recursive WILD-Z19 24/30 (80.0%, +13.3pp, +7/-3,
+  p=0.344; led at every 6-item checkpoint 6..30!) at 4,314 ptok (28x smaller than 120K raw doc),
+  761 comp tok (1.10x), and 9,456ms (1.08x wall — qualifies for fast-agent!). Standard full-context
+  32K-64K models cannot even ingest the 120K prompt.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+inspired_by:
+  - { title: "Recursive Language Models (MIT RLM REPL Context Offloading)", author: "Alex Zhang et al.", url: "https://arxiv.org/abs/2512.24601" }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z17d-lossless-block-grep-rlm]
+  combinator: iterative_2hop_lossless_block_expansion
+  mechanism: "Chains two lightweight lossless Python block-filter hops over sandbox-resident BLOCKS so hidden-alias / cross-referenced pivot entities discovered in Hop 1 automatically expand into Hop 2 verbatim evidence before a Fresh-KV user-role solve — solving 120K multi-hop queries in <10s."
+tags: [long_context, rlm, multi_hop, hidden_alias, beyond_context_120k, lossless_compression, fast_agent_wall, timed_ms]
+controls:
+  baseline_arm: wild_z17d_1hop_ctrl
+  require_negative_control: true
+  min_paired_items: 30
+dag:
+  output: verbatim_solve
+  nodes:
+    - id: hop1_filter_code
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: rlm_lossless_block_filter_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 768 }
+      extract: { kind: code_block }
+    - id: hop1_exec
+      op: sandbox_exec
+      input: hop1_filter_code
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: raw }
+    - id: hop2_filter_code
+      op: detox_relay
+      input: hop1_exec
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: rlm_lossless_block_filter_v1
+      params: { reasoning_effort: low, temperature: 0.0, max_tokens: 768 }
+      extract: { kind: code_block }
+    - id: hop2_exec
+      op: sandbox_exec
+      input: hop2_filter_code
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: raw }
+    - id: verbatim_solve
+      op: detox_relay
+      input: hop2_exec
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.05, max_tokens: 2048 }
+      extract: { kind: boxed }
+declared_status: verified_win
