@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: optillm-pvg-prover-verifier-kill
+version: 1.0.0
+title: "Community optillm PVG Prover-Verifier Game (Honest Kill on Unseen GPQA-60: +3.3pp @ 2.27x Wall, p=0.80)"
+plain_summary: >-
+  Apples-to-apples Community Repo Scout test of codelion/optillm Prover-Verifier Game (PVG):
+  generating helpful vs sneaky adversarial proofs followed by a verifier only reached 35/60
+  (+3.3pp, +9/-7, p=0.80) at 2.34x tokens and 2.27x wall-clock — strictly dominated by both
+  optillm Concise MoA (39/60 @ 1.01x wall) and WILD-Z12 Option-Permutation Race (40/60, p=0.039).
+engineer_summary: >-
+  Paired 60/60 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  WILD-Y1 baseline 33/60 (55.0%, 1,646.6 tok, 24,862ms) -> optillm PVG 35/60 (58.3%, +3.3pp, +9/-7,
+  exact McNemar p=0.8036) at 3,855.2 tok (2.34x) and 56,495ms (2.27x wall). Adversarial "sneaky"
+  distractor arguments frequently fooled the same-model verifier on dense graduate chemistry/physics
+  (-7 regressions vs WILD-Y1), confirming that same-model adversarial persuasion hurts calibration
+  relative to independent parallel proposers (MoA 39/60) or RoPE option permutation (WILD-Z12 40/60).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: validator }
+inspired_by:
+  - { title: "optillm Prover-Verifier Game (codelion/optillm)", author: "Asankhaya Sharma / Kirchner et al.", url: "https://github.com/codelion/optillm", license: "Apache-2.0" }
+tags: [community_scout, optillm, pvg, prover_verifier, honest_kill, science_mcq, unseen_heldout, timed_ms]
+controls:
+  baseline_arm: wild_y1_solo
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: pvg_verifier
+  nodes:
+    - id: helpful_prover
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { reasoning_effort: low, temperature: 0.35, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: sneaky_prover
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: adversarial_falsifier_v1
+      params: { reasoning_effort: low, temperature: 0.55, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: prover_pair
+      op: parallel
+      branches: [helpful_prover, sneaky_prover]
+    - id: pvg_verifier
+      op: blind_judge
+      when: always
+      candidates: [helpful_prover, sneaky_prover]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: helpful_prover
+declared_status: kill

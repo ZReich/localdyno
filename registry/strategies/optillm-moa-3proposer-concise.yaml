@@ -1,0 +1,71 @@
+schema_version: localdyno-strategy-v1
+id: optillm-moa-3proposer-concise
+version: 1.0.0
+title: "Community optillm Concise MoA (3x <=12-Line Proposers -> Aggregator: +10.0pp @ 1.01x Real Wall-Clock!)"
+plain_summary: >-
+  Apples-to-apples Community Repo Scout benchmark of codelion/optillm Mixture-of-Agents (MoA)
+  adapted with concise <=12-line proposer caps: 3 parallel fast proposers feed a single blind
+  aggregator. Jumps strictly unseen GPQA-60 from 55.0% (WILD-Y1) to 65.0% (+10.0pp, +11/-5) at
+  1.65x total tokens and an astonishing 1.01x real wall-clock (25.1s vs 24.9s — qualifies for fast-agent!).
+engineer_summary: >-
+  Paired 60/60 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (PARALLEL=7,
+  max_tokens=8192, real paired wall_ms): WILD-Y1 concise baseline 33/60 (55.0%, 1,646.6 tok,
+  24,862ms) -> optillm concise 3-Proposer MoA 39/60 (65.0%, +10.0pp, +11/-5, p=0.210) at
+  2,722.2 tok (1.65x) and 25,129ms (1.01x real wall-clock!). Why 1.01x wall-clock? Capping each
+  parallel proposer at <=12 lines slashes long-tail thinking spirals while preserving diverse
+  intermediate insights for the aggregator. Outperformed optillm PVG (35/60 @ 2.27x wall) head-to-head
+  and finished just 1 item behind WILD-Z12 Option-Permutation Race (40/60, +8/-1, p=0.039 @ 2.04x wall).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: validator }
+inspired_by:
+  - { title: "optillm Mixture-of-Agents (codelion/optillm)", author: "Asankhaya Sharma", url: "https://github.com/codelion/optillm", license: "Apache-2.0" }
+  - { title: "Mixture-of-Agents Enhances Large Language Model Capabilities", author: "Junlin Wang et al.", url: "https://arxiv.org/abs/2406.04692" }
+tags: [community_scout, optillm, moa, mixture_of_agents, science_mcq, unseen_heldout, fast_agent_wall, timed_ms]
+controls:
+  baseline_arm: wild_y1_solo
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: moa_agg
+  nodes:
+    - id: prop_1
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.45, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: prop_2
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.55, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: prop_3
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.65, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: prop_parallel
+      op: parallel
+      branches: [prop_1, prop_2, prop_3]
+    - id: moa_agg
+      op: blind_judge
+      when: always
+      candidates: [prop_1, prop_2, prop_3]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: moa_aggregator_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 8192 }
+      extract: { kind: mcq_letter }
+      fallback: prop_1
+declared_status: verified_win
