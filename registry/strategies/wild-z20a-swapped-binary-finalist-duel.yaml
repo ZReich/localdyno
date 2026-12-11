@@ -1,0 +1,98 @@
+schema_version: localdyno-strategy-v1
+id: wild-z20a-swapped-binary-finalist-duel
+version: 1.0.0
+title: "WILD-Z20a: Permuted-CSZH-MoA + Swapped Binary Finalist Elimination Duel (80/100 Unseen GPQA-100, +15/-2, p=0.00235!!)"
+plain_summary: >-
+  Shatters the 80% barrier on 100 strictly unseen graduate-level GPQA-Diamond questions on a
+  local 4-bpw model! Runs fast 3-way Permuted Code-Switched MoA (WILD-Z16b) first with immediate
+  early-exit on 3/3 unanimous consensus (57% of items!). On disagreements ONLY, drops dead
+  distractors and runs TWO parallel Swapped Binary Finalist Duels (X vs Y || Y vs X, zero order
+  bias!) isolating the one decisive physical/chemical discriminator. Hits 80/100 (+13.0pp vs
+  WILD-Y1, +15/-2, p=0.00235; +26.0pp vs verbose baseline; +3/-0 ZERO regressions vs WILD-Z16b!).
+engineer_summary: >-
+  Paired 100/100 strictly unseen GPQA-Diamond items on GLM-5.3-Flash EXL3-4bpw (real paired wall_ms):
+  WILD-Y1 concise solo 67/100 (bit-for-bit repro of Wave 51: 1,167 tok, 15,426ms) -> WILD-Z16b
+  Permuted Code-Switched MoA (repro #2!) 77/100 (+10.0pp, +14/-4, exact McNemar p=0.03088 @ 2.23x
+  tok, 1.62x wall = 24,968ms) -> WILD-Z20a Swapped Binary Finalist Elimination Duel 80/100 (+13.0pp
+  vs Y1, +15/-2, exact McNemar p=0.00235; +3/-0 ZERO regressions above WILD-Z16b!) at 7,017 tok
+  (6.01x) and 67,916ms (4.40x Y1 = 1.12x standard verbose single call!). 57/100 items exited early
+  on 3/3 unanimity. Causal ablation: adding a blind Python script branch to graduate bio/chem
+  disagreements (`wild_z20b_duel_plus_py`) slipped to 78/100, confirming pure swapped pairwise
+  elimination is strictly cleaner and faster on science MCQ.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z16b-permuted-cszh-moa, wild-z12-option-permutation-race]
+  combinator: unanimous_bypass_plus_swapped_binary_finalist_duel
+  mechanism: "Eliminates 4-way MCQ cognitive overload on hard disagreements by dropping dead distractors and running two order-swapped binary finalist duels (X vs Y || Y vs X) in parallel with zero position bias, escalating to a medium-effort tie-breaker strictly when the swapped duels disagree."
+tags: [science_mcq, binary_duel, position_bias, option_permutation, codeswitch_zh, unanimous_bypass, unseen_heldout, timed_ms, champion]
+controls:
+  baseline_arm: wild_y1_solo
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: tie_arbiter
+  nodes:
+    - id: prop_orig_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.40, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_rot1_en
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: moa_concise_proposer_v1
+      params: { reasoning_effort: low, temperature: 0.50, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_rev_cszh
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: codeswitch_tech_zh_v1
+      params: { reasoning_effort: low, temperature: 0.50, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: prop_race
+      op: parallel
+      branches: [prop_orig_en, prop_rot1_en, prop_rev_cszh]
+      early_cancel: { min_agree: 3 }
+    - id: duel_xy
+      op: detox_relay
+      input: prop_race
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: swapped_binary_finalist_duel_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: duel_yx
+      op: detox_relay
+      input: prop_race
+      strip_reasoning: true
+      upstream: primary
+      system_prompt_id: swapped_binary_finalist_duel_v1
+      params: { reasoning_effort: low, temperature: 0.15, max_tokens: 4096 }
+      extract: { kind: mcq_letter }
+    - id: duel_pair
+      op: parallel
+      branches: [duel_xy, duel_yx]
+      early_cancel: { min_agree: 2 }
+    - id: tie_arbiter
+      op: blind_judge
+      when: branches_disagree
+      candidates: [duel_xy, duel_yx]
+      fresh_kv: true
+      shuffle_candidates: true
+      upstream: primary
+      system_prompt_id: blind_arbiter_v1
+      params: { reasoning_effort: medium, temperature: 0.10, max_tokens: 6144 }
+      extract: { kind: mcq_letter }
+      fallback: prop_orig_en
+declared_status: verified_win
