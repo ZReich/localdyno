@@ -1,0 +1,49 @@
+schema_version: localdyno-strategy-v1
+id: wild-z53-mirrorworld-isomorphism-kill
+version: 1.0.0
+title: "WILD-Z53 (MIRRORWORLD): Mathematically Isomorphic Universes vs WILD-OMEGA Language Diversity (Honest Kill, -10.0pp, +0/-6, p=0.03125)"
+plain_summary: >-
+  Tested Astra 6.3 Idea #3 (MIRRORWORLD): solve each problem across 3 mathematically equivalent
+  universes (Johnson edge-potential graph reweighting, bijective affine algebra shifts, and
+  Boolean polarity dualization) and deterministically invert answers back to canonical coords.
+  Lost cleanly on ALL THREE domains against matched 3-call WILD-OMEGA language diversity
+  (EN+ZH+FR): 37/60 (61.7%) vs 43/60 (71.7%, -10.0pp, +0/-6 ZERO rescues, exact McNemar
+  p=0.03125) and even trailed solo (39/60 = 65.0%). Why: scrambled weights, larger affine-shifted
+  constants, and extra Boolean negations increase arithmetic/tracking error faster than they
+  break heuristic shortcuts — proving WILD-OMEGA language diversity wins by decorrelating
+  reasoning while preserving clean canonical numbers.
+engineer_summary: >-
+  Astra 6.3 Idea #3 (MIRRORWORLD) on 60 paired tasks across 3 isomorphic families (20 greedy-trap
+  weighted shortest-path graphs with Johnson potential reweighting w'(u,v)=w(u,v)+h(u)-h(v) +
+  node permutation; 20 3x3 integer linear systems with bijective affine shift x=u+s; 20 5-var
+  Boolean #SAT counting tasks with polarity flip + var permutation; ZERO round-trip errors
+  verified by assertion on all 60x2=120 mirror maps) on DeepSeek-V4.1-Flash EXL3-3bpw (SPEC_K=7,
+  2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_solo 39/60 (65.0%: 18/20 graph, 19/20
+  algebra, 2/20 logic, 790 tok, 3,899ms); matched baseline_3x_omega_lang (EN+ZH+FR) 43/60 (71.7%:
+  20/20 graph, 20/20 algebra, 3/20 logic; +4/-0 vs solo, 2,371 tok, 13,036ms);
+  wild_z53_mirrorworld 37/60 (61.7%: 18/20 graph, 19/20 algebra, 0/20 logic; -10.0pp vs Omega3x,
+  +0/-6, exact McNemar p=0.03125; -3.3pp vs solo, +0/-2, 2,453 tok, 10,891ms). Statistically
+  significant Honest Kill (#47).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, olympiad_math, mirrorworld, isomorphism, negative_control, astra63, timed_ms]
+controls:
+  baseline_arm: baseline_3x_omega_lang
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: mirror_vote
+  nodes:
+    - id: mirror_vote
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.35, max_tokens: 1024 }
+      extract: { kind: boxed }
+declared_status: kill
