@@ -729,10 +729,12 @@ L004: [FINAL_SIGNED] ENT_407B quarterly_revenue = 184500 USD\n";
             .header("x-dyno-provenance", "1")
             .json(&json!({
                 "model": detected_model,
-                "max_tokens": 160,
+                "max_tokens": 512,
+                "reasoning_effort": "low",
+                "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
                 "messages": [{
                     "role": "user",
-                    "content": format!("{dossier}\nExtract the [FINAL_SIGNED] quarterly_revenue for exact entity ENT_407B. Reply ONLY as JSON: {{\"line_id\":\"L...\",\"quote\":\"<verbatim substring>\",\"value\":\"<number>\"}}")
+                    "content": format!("{dossier}\nExtract the [FINAL_SIGNED] quarterly_revenue for exact entity ENT_407B. Reply ONLY as a single raw JSON object with no markdown: {{\"line_id\":\"L...\",\"quote\":\"<exact verbatim substring from that line>\",\"value\":\"<exact number>\"}}")
                 }],
                 "stream": false
             }))

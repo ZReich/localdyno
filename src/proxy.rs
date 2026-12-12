@@ -1975,7 +1975,10 @@ pub(crate) async fn chat_completions_handler(
                                         .unwrap_or_default();
                                     let q_short = crate::pipeline::provenance_lock::extract_question_only(&q_tail);
                                     let rep_msgs = build_provenance_repair_messages(&q_short, &prov);
-                                    let rep_params = passthrough_params(&req);
+                                    let mut rep_params = passthrough_params(&req);
+                                    if rep_params.reasoning_effort.is_none() {
+                                        rep_params.reasoning_effort = Some("low".into());
+                                    }
                                     if let Ok(r_out) = state
                                         .upstream
                                         .call_chat_streaming_on(
@@ -2402,7 +2405,10 @@ pub(crate) async fn chat_completions_handler(
                                         .unwrap_or_default();
                                     let q_short = crate::pipeline::provenance_lock::extract_question_only(&q_tail);
                                     let rep_msgs = build_provenance_repair_messages(&q_short, &prov);
-                                    let rep_params = passthrough_params(&req);
+                                    let mut rep_params = passthrough_params(&req);
+                                    if rep_params.reasoning_effort.is_none() {
+                                        rep_params.reasoning_effort = Some("low".into());
+                                    }
                                     if let Ok(r_out) = state
                                         .upstream
                                         .call_chat_streaming_on(
