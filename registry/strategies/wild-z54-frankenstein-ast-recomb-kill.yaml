@@ -1,0 +1,54 @@
+schema_version: localdyno-strategy-v1
+id: wild-z54-frankenstein-ast-recomb-kill
+version: 1.0.0
+title: "WILD-Z54 (FRANKENSTEIN): AST 3^4=81 Function-Level Recombination vs Z38b Whole-Program Selection (Honest Kill)"
+plain_summary: >-
+  Tested Astra 6.3 Idea #4 (FRANKENSTEIN): take 3 independent implementations of a 4-stage
+  modular coding pipeline, AST-extract each stage function, assemble all 3^4=81 cross-bred
+  chimeras in RAM (0 extra LLM tokens), and select by public tests + unlabeled fuzz consensus.
+  Result on 40 hard modular tasks across 4 algorithmic families: identical 35/40 (87.5%, +0/-0)
+  to incumbent Z38b whole-program selection, with ZERO all-parents-wrong rescues and identical
+  oracle ceiling (38/40 vs 38/40). Why: real LLM coding errors concentrate in the single hardest
+  bottleneck stage (e.g. Bitmask Dijkstra `solve_core`, solo 3/10) rather than scattering
+  independently across stages — so Z38b whole-program selection already captures 100% of the gain.
+engineer_summary: >-
+  Astra 6.3 Idea #4 (FRANKENSTEIN) tested on 40 paired 4-stage modular coding tasks (4 families
+  x 10: multi-currency weighted interval scheduling, constrained waypoint Bitmask Dijkstra,
+  retroactive clawback progressive-tier ledger, semver package constraint resolver; 6 hidden
+  edge-case tests + 12 unlabeled fuzz inputs each) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark
+  SPEC_K=7 code drafter, 2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_solo 31/40 (77.5%,
+  1,699 tok, 6,982ms); incumbent baseline_z38b_whole_prog 35/40 (87.5%, +10.0pp vs solo, +4/-0,
+  oracle=38/40, 5,058 tok, 20,048ms); wild_z54_frankenstein (up to 3^4=81 AST chimeras from the
+  exact same 3 parents, 0 extra LLM tokens) 35/40 (87.5%, +0/-0 vs Z38b, p=1.000, oracle=38/40,
+  all_parents_wrong_rescues=0, 5,058 tok, 20,099ms). Even on the hardest family (`route`, solo
+  3/10, 81/81 chimeras passing public tests on 4/5 misses), every bug concentrated in `solve_core`,
+  violating Astra's preregistered kill bars (<+8pp over Z38b, <5 all-parents-wrong rescues).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, hard_coding, frankenstein, ast_recombination, negative_control, astra63, timed_ms]
+controls:
+  baseline_arm: baseline_z38b_whole_prog
+  require_negative_control: true
+  min_paired_items: 40
+dag:
+  output: frankenstein_select
+  nodes:
+    - id: sample_3_parents
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.6, max_tokens: 4096 }
+      extract: { kind: raw }
+    - id: frankenstein_select
+      op: sandbox_exec
+      input: sample_3_parents
+      mode: stdout_verify
+      timeout_ms: 25000
+      extract: { kind: raw }
+declared_status: kill
