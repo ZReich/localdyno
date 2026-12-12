@@ -2614,6 +2614,7 @@ mod tests {
                 ttft_ms: None,
                 infra_error: false,
                 infra_error_detail: None,
+                candidate_cache_hit: false,
             })
             .collect();
         let timed_items: Vec<PairedItem> = (0..20)
@@ -2632,6 +2633,7 @@ mod tests {
                 ttft_ms: None,
                 infra_error: false,
                 infra_error_detail: None,
+                candidate_cache_hit: false,
             })
             .collect();
 
@@ -2686,6 +2688,7 @@ mod tests {
                 ttft_ms: None,
                 infra_error: false,
                 infra_error_detail: None,
+                candidate_cache_hit: false,
             })
             .collect();
         let items_b: Vec<PairedItem> = (0..20)
@@ -2704,6 +2707,7 @@ mod tests {
                 ttft_ms: None,
                 infra_error: false,
                 infra_error_detail: None,
+                candidate_cache_hit: false,
             })
             .collect();
         let sa = mock_summary("kill-a", TaskDomain::ScienceMcq, "zai-org/GLM-5.3-Flash", items_a, true);

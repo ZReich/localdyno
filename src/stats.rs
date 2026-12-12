@@ -151,9 +151,11 @@ struct Tally {
     wall_ratio: Option<f64>,
     avg_tool_ready_ms: Option<f64>,
     infra_error_count: usize,
-    /// Some graded item has baseline tokens but no candidate tokens: the candidate side of the
-    /// token comparison is missing, not free.
+    /// Some graded item has baseline tokens but no candidate tokens (and no `candidate_cache_hit`):
+    /// the candidate side of the token comparison is missing, not free.
     candidate_tok_missing: bool,
+    /// At least one non-infra item explicitly attested a `0`-token local cache hit.
+    any_candidate_cache_hit: bool,
     domain_breakdown: Vec<DomainStat>,
 }
 
@@ -175,6 +177,7 @@ fn tally_legacy_summary(s: &SummaryMetrics) -> Tally {
         avg_tool_ready_ms: None,
         infra_error_count: 0,
         candidate_tok_missing: false,
+        any_candidate_cache_hit: false,
         domain_breakdown: Vec::new(),
     }
 }
@@ -200,6 +203,7 @@ fn tally_items(items: &[PairedItem]) -> Tally {
         avg_tool_ready_ms: None,
         infra_error_count: 0,
         candidate_tok_missing: false,
+        any_candidate_cache_hit: false,
         domain_breakdown: Vec::new(),
     };
     let mut sum_b_tok = 0u64;
@@ -235,10 +239,13 @@ fn tally_items(items: &[PairedItem]) -> Tally {
             continue;
         }
         non_infra_items += 1;
-        if it.baseline_tok > 0 && it.candidate_tok == 0 {
+        if it.candidate_cache_hit {
+            t.any_candidate_cache_hit = true;
+        }
+        if it.baseline_tok > 0 && it.candidate_tok == 0 && !it.candidate_cache_hit {
             t.candidate_tok_missing = true;
         }
-        if it.baseline_ms > 0 && it.candidate_ms > 0 {
+        if it.baseline_ms > 0 && (it.candidate_ms > 0 || it.candidate_cache_hit) {
             sum_b_ms += it.baseline_ms as u128;
             sum_c_ms += it.candidate_ms as u128;
             timed_items += 1;
@@ -353,7 +360,16 @@ pub fn compute_receipt_stats(
     let mcnemar_p = exact_mcnemar_p(t.n01, t.n10);
     let (measured_ratio, cost_unit) =
         cost_ratio_and_unit(t.avg_baseline_tok, t.avg_candidate_tok, &receipt.measurements);
-    let measured_ratio = measured_ratio.filter(|_| !t.candidate_tok_missing);
+    let measured_ratio = if !t.candidate_tok_missing
+        && measured_ratio.is_none()
+        && t.avg_baseline_tok > 0.0
+        && t.avg_candidate_tok == 0.0
+        && t.any_candidate_cache_hit
+    {
+        Some(0.0)
+    } else {
+        measured_ratio.filter(|_| !t.candidate_tok_missing)
+    };
     // Reported as neutral 1.0x when unavailable; `has_token_telemetry` tells readers it is unmeasured.
     let tok_ratio = measured_ratio.unwrap_or(1.0);
     let trunc_delta_pp = t.candidate_trunc_pct - t.baseline_trunc_pct;
@@ -737,6 +753,35 @@ mod tests {
             ),
             Verdict::Saturated
         );
+    }
+
+    #[test]
+    fn explicit_candidate_cache_hit_honors_zero_tok_and_zero_ms_without_spoofing() {
+        // Simulates WILD-Z92: 36 GPU-scored items + 12 explicit 0-token / 0-ms local cache hits
+        // on a 100% saturated baseline (48/48 -> 48/48).
+        let items: Vec<_> = (0..48)
+            .map(|i| {
+                let hit = i >= 36;
+                serde_json::json!({
+                    "id": format!("z92_{i}"),
+                    "baseline_ok": true,
+                    "candidate_ok": true,
+                    "baseline_tok": 1000,
+                    "candidate_tok": if hit { 0 } else { 500 },
+                    "baseline_ms": 2000,
+                    "candidate_ms": if hit { 0 } else { 900 },
+                    "candidate_cache_hit": hit
+                })
+            })
+            .collect();
+        let mut r = receipt_with(0, 0, 0);
+        r.items = serde_json::from_value(serde_json::json!(items)).unwrap();
+        let st = compute_receipt_stats(&r, None);
+        assert!(st.has_token_telemetry, "explicit cache hits must preserve token telemetry");
+        assert!(st.has_wall_timing, "explicit 0ms cache hits must preserve full wall timing");
+        assert!((st.tok_ratio - 0.375).abs() < 1e-6, "got {}", st.tok_ratio);
+        assert!((st.wall_ratio.unwrap() - 0.3375).abs() < 1e-6, "got {:?}", st.wall_ratio);
+        assert_eq!(st.verdict, Verdict::VerifiedWin);
     }
 
     #[test]

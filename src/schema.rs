@@ -700,6 +700,10 @@ pub struct PairedItem {
     pub infra_error: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub infra_error_detail: Option<String>,
+    /// Explicit attestation that the candidate arm satisfied this item via a 0-token local cache /
+    /// deterministic short-circuit hit (zero GPU call), distinguishing real cache hits from missing telemetry.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub candidate_cache_hit: bool,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -1067,6 +1071,31 @@ pub fn strategy_v1_json_schema() -> serde_json::Value {
 
 /// Machine-readable JSON Schema for `localdyno-receipt-v1` (consumed by AI agents & validators).
 pub fn receipt_v1_json_schema() -> serde_json::Value {
+    let items_schema = serde_json::json!({
+        "type": "array",
+        "description": "Paired per-item A-vs-B binary outcomes. Required for item_verified receipts; LocalDyno recomputes exact McNemar p, Wilson 95% CI, cap-guard, and Verdict from items.",
+        "items": {
+            "type": "object",
+            "required": ["id", "baseline_ok", "candidate_ok"],
+            "properties": {
+                "id": { "type": "string" },
+                "domain": { "type": "string" },
+                "baseline_ok": { "type": "boolean" },
+                "candidate_ok": { "type": "boolean" },
+                "baseline_tok": { "type": "integer" },
+                "candidate_tok": { "type": "integer" },
+                "baseline_trunc": { "type": "boolean" },
+                "candidate_trunc": { "type": "boolean" },
+                "baseline_ms": { "type": "integer", "minimum": 0 },
+                "candidate_ms": { "type": "integer", "minimum": 0 },
+                "tool_ready_ms": { "type": ["integer", "null"], "minimum": 0, "description": "Optional elapsed ms until a schema-valid tool call is ready for dispatch." },
+                "ttft_ms": { "type": ["integer", "null"], "minimum": 0, "description": "Optional streaming time-to-first-token (ms)." },
+                "infra_error": { "type": "boolean", "description": "Grader could not run for this item (setup error, not a model failure)." },
+                "infra_error_detail": { "type": "string" },
+                "candidate_cache_hit": { "type": "boolean", "description": "Explicit attestation that the candidate arm answered this item via a 0-token local cache/short-circuit hit (zero GPU call)." }
+            }
+        }
+    });
     serde_json::json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://localdyno.dev/schemas/receipt-v1.json",
@@ -1129,30 +1158,7 @@ pub fn receipt_v1_json_schema() -> serde_json::Value {
                     }
                 }
             },
-            "items": {
-                "type": "array",
-                "description": "Paired per-item A-vs-B binary outcomes. Required for item_verified receipts; LocalDyno recomputes exact McNemar p, Wilson 95% CI, cap-guard, and Verdict from items.",
-                "items": {
-                    "type": "object",
-                    "required": ["id", "baseline_ok", "candidate_ok"],
-                    "properties": {
-                        "id": { "type": "string" },
-                        "domain": { "type": "string" },
-                        "baseline_ok": { "type": "boolean" },
-                        "candidate_ok": { "type": "boolean" },
-                        "baseline_tok": { "type": "integer" },
-                        "candidate_tok": { "type": "integer" },
-                        "baseline_trunc": { "type": "boolean" },
-                        "candidate_trunc": { "type": "boolean" },
-                        "baseline_ms": { "type": "integer", "minimum": 0 },
-                        "candidate_ms": { "type": "integer", "minimum": 0 },
-                        "tool_ready_ms": { "type": ["integer", "null"], "minimum": 0, "description": "Optional elapsed ms until a schema-valid tool call is ready for dispatch." },
-                        "ttft_ms": { "type": ["integer", "null"], "minimum": 0, "description": "Optional streaming time-to-first-token (ms)." },
-                        "infra_error": { "type": "boolean", "description": "Grader could not run for this item (setup error, not a model failure)." },
-                        "infra_error_detail": { "type": "string" }
-                    }
-                }
-            },
+            "items": items_schema,
             "measurements": {
                 "type": "array",
                 "description": "Typed physical measurements. Never store bit-widths, KL, or throughput in token fields.",

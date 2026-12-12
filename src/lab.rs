@@ -553,6 +553,7 @@ async fn run_strategy_on_slice(
             ttft_ms: None,
             infra_error: infra_error_detail.is_some(),
             infra_error_detail,
+            candidate_cache_hit: false,
         });
     }
     Ok(paired)
