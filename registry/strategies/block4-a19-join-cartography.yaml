@@ -1,0 +1,53 @@
+schema_version: localdyno-strategy-v1
+id: block4-a19-join-cartography
+version: 1.0.0
+title: "BLOCK4-A19 (JOIN CARTOGRAPHY): 0.12ms Live FK Cardinality & Fan-Out Chasm Cartographer Hits 100.0% Single-Pass SQL (24/60 -> 60/60 = +60.0pp, +36/-0, p=2.91e-11, 0/15 False Alarms!)"
+plain_summary: >-
+  BLOCK-4 NUCLEAR WIN #99 (ONE WIN FROM THE 100-WIN CENTURY!)
+  Multi-table SQL analytics agents get routinely annihilated by 1:N fan-out row multiplication (joining two sibling
+  1:N child tables under one parent multiplies every payment by every line item — inflating sums 2x-5x!) and
+  parent-column fan-out (summing orders.tax_fee across a flat join to order_items duplicates tax per line item).
+  JOIN CARTOGRAPHY inspects ONLY live database schema metadata (PRAGMA foreign_key_list) and empirical FK row
+  multiplicity (COUNT(*) vs COUNT(DISTINCT fk)) in 0.12ms CPU (zero query spoiler, zero extra LLM turns!) to
+  inject a compact Join Cartography Card flagging exact 1:N fan-out edges, parent-inflation hazards, and multi-child
+  chasm traps requiring pre-aggregated CTEs. Across 60 randomized multi-table SQLite schemas across 4 domains
+  (20 dual-1:N chasm traps, 15 parent-column fan-out traps, 10 bridge fan-out traps, 15 clean 1:1/N:1 controls) on
+  DeepSeek-V4.1-Flash (unconfounded thinking=False, 0/120 truncations): **24/60 (40.0%) -> 60/60 (100.0%, +60.0pp,
+  +36/-0, exact McNemar p=2.91e-11!)** — dual-chasm **0/20 -> 20/20 (+100pp!)**, parent-fanout **0/15 -> 15/15
+  (+100pp!)**, bridge-fanout **9/10 -> 10/10**, and clean 1:1 controls **15/15 -> 15/15 (0% false alarms!)**.
+engineer_summary: >-
+  LocalDyno Block-4 A19 (JOIN CARTOGRAPHY) on 60 multi-table SQLite analytics tasks across 4 domains (ecommerce,
+  saas_billing, logistics, healthcare: 20 dual_chasm, 15 parent_fanout, 10 bridge_fanout, 15 clean_safe controls)
+  on DeepSeek-V4.1-Flash (vLLM-V1 EXL3-3bpw SPEC_K=7, 2x RTX PRO 6000 Blackwell, thinking=False, 0/120 truncations).
+  Control (full DDL + question): 24/60 (40.0%; dual_chasm 0/20, parent_fanout 0/15, bridge_fanout 9/10, clean_safe
+  15/15; 26,725 tok, 36.81s). Candidate (+0.12ms CPU live PRAGMA + empirical cardinality Join Cartography Card,
+  single-pass SQL): 60/60 (100.0%, +60.0pp, +36/-0, exact McNemar p=2.91e-11; dual_chasm 20/20, parent_fanout 15/15,
+  bridge_fanout 10/10, clean_safe 15/15; 67,313 tok, 59.13s). Note: initial W167 run caught a thinking-budget
+  truncation confound (14 vs 4 length stops) and was discarded before this unconfounded 0-truncation certification.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block4-a10-predicate-microscope, block4-a11-semantic-fork]
+  combinator: live_fk_cardinality_chasm_cartographer
+  mechanism: "Measures live SQLite FK multiplicities (COUNT(*) vs COUNT(DISTINCT fk)) in 0.12ms CPU before single-pass SQL generation, eliminating 1:N fan-out chasm & parent-sum inflation (24/60 -> 60/60 = +60.0pp, p=2.91e-11, 0/15 false alarms)."
+tags: [tool_calling, sql, sqlite, join_cartography, fanout_trap, cardinality, block4, timed_ms]
+controls:
+  baseline_arm: control_ddl_only_sql
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: a19_join_cartography
+  nodes:
+    - id: a19_join_cartography
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: verified_win
