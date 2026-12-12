@@ -1,0 +1,54 @@
+schema_version: localdyno-strategy-v1
+id: wild-z94-inverse-spectrometer
+version: 1.0.0
+title: "WILD-Z94 (INVERSE SPECTROMETER): Backward Science Option Falsification on GPQA-Diamond 60 — Honest Kill #54 (40/60 vs 40/60 Y1 Solo, +2/-2 Strictly from Length Cutoffs, Zero Decorrelation on Completed Items!)"
+plain_summary: >-
+  ASTRA BLOCK-3 BAND S #6 HONEST KILL #54 ON REAL GPQA-DIAMOND! Tested whether working backward
+  from each candidate option (recovering implied physical assumptions, dimensional scaling,
+  conservation laws, and limiting cases to falsify wrong options) decorrelates errors from forward
+  derivation (`Y1`) on 60 real unseen GPQA-Diamond graduate physics/chemistry/biology questions on
+  DeepSeek-V4.1-Flash (SPEC_K=7, thinking=True, effort=low, max_tokens=6144). Result: `z94_solo`
+  tied `y1_solo` dead even at 40/60 (66.7%, +2/-2, 0.90x tokens, 0.94x wall), and even a 2.42x-token
+  Forward+Inverse disagreement duel reached only 42/60 (+3.3pp, +2/-0, p=0.50). Forensic audit
+  proved ZERO error decorrelation on completed items: whenever both arms finished without hitting
+  6,144 tokens, they agreed 41/41 times (40/41 right, 1/41 identical error)! Crucial bonus insight:
+  19/20 (95%!) of Y1 misses were 6,144-tok length cutoffs (`pred=None`), directly motivating Band A
+  #18 WILD-Z106 (SCIENCE ESCROW) length-triggered routing!
+engineer_summary: >-
+  Astra 6.3 Block-3 Band S #6 (WILD-Z94 INVERSE SPECTROMETER) on 60 unseen GPQA-Diamond items [60:120]
+  (`hendrydong/gpqa_diamond_mc`) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=True,
+  reasoning_effort=low, max_tokens=6144, 2x RTX PRO 6000 Blackwell, paired wall_ms):
+  baseline_y1_solo 40/60 (66.7%, 19/60 length cutoffs [pred=None], 40/41 = 97.6% on completed items!,
+  185,630 tok, 5,413.7s wall); wild_z94_inverse_solo 40/60 (66.7%, +0.0pp, +2/-2, 18/60 length
+  cutoffs, 166,580 tok [0.897x], 5,084.4s wall [0.939x]); wild_z94_forward_inverse_duel 42/60 (70.0%,
+  +3.3pp, +2/-0, exact McNemar p=0.50, 449,984 tok [2.42x], 7,884.4s wall [1.46x]). Forensic audit of
+  all 4 discordant items (GPQA_085, GPQA_101, GPQA_108, GPQA_116) showed 100% were single-arm length
+  truncations and 0/41 completed pairs decorrelated. Clean Honest Kill logged on real GPQA-Diamond.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z68-hamming-6-coding-theory-consensus]
+  combinator: backward_assumption_falsification_spectrometer
+  mechanism: "Prompts backward dimensional/conservation-law option falsification on GPQA-Diamond; honestly killed at 40/60 vs 40/60 (+2/-2 strictly from length-cutoff jitter, 0% decorrelation on completed DeepSeek thinking chains)."
+tags: [science_mcq, gpqa_diamond, inverse_spectrometer, honest_kill, astra63, band_s, timed_ms]
+controls:
+  baseline_arm: baseline_y1_solo
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: inverse_spectrometer
+  nodes:
+    - id: inverse_spectrometer
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.6, max_tokens: 6144 }
+      extract: { kind: boxed }
+declared_status: honest_kill
