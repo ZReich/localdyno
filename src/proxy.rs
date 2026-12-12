@@ -1140,6 +1140,15 @@ async fn chat_completions_handler(
         .as_deref()
         .unwrap_or(&req.model);
 
+    let z89_opt_in = pre_stage
+        .as_ref()
+        .map(|p| p.compiler_z89_requested)
+        .unwrap_or(false);
+    let native_single_call = pre_stage
+        .as_ref()
+        .map(|p| p.native_handled_single_call)
+        .unwrap_or(false);
+
     let (chosen_strategy, match_reason) = if let Some(ref route) = rig_route {
         (None, route.match_reason.to_string())
     } else if bypass {
@@ -1152,6 +1161,15 @@ async fn chat_completions_handler(
             "explicit_header_or_alias".to_string()
         };
         (m, reason)
+    } else if z89_opt_in {
+        // Explicit `X-Dyno-Compiler: z89` must bypass multi-call coding DAGs (`wild-z13`)
+        // so the model emits clean Recurrence-IR JSON directly into Stage-4 Z89 lowering!
+        (None, "opt_in_z89_compiler_single_call".to_string())
+    } else if native_single_call && !matches!(req_profile, GoalProfile::MaxIq) && explicit_domain.is_none() {
+        // Native Stage-1/2/3/4 pre-processors (Z17d/Z19 verbatim block slice, Z43b CSV X-Ray,
+        // Z71 SQL DDL grain profiler, Z57b Carbon Paper spans) already handled this workload in <1ms;
+        // avoid redundant 3-5 call sandbox DAG double-dispatch under balanced/fast-agent/coding-agent!
+        (None, format!("native_{}_single_call", active_workload.as_str()))
     } else if let Some(ref dom) = domain {
         let ov_guard = state.overrides.read().await;
         if let Some(pinned) = ov_guard.get(dom) {
@@ -1253,6 +1271,7 @@ async fn chat_completions_handler(
             state.odometer.record_pipeline_metrics(
                 pre.telemetry.avoided_upstream_calls,
                 pre.telemetry.expanded_output_bytes,
+                pre.telemetry.prompt_tokens_trimmed,
                 pre.telemetry.prefix_tokens_preserved as u64,
             );
             state.odometer.record(
@@ -1708,6 +1727,16 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     }
     if tel.fanout_guard_triggered {
         headers.insert("x-localdyno-fanout-guard", HeaderValue::from_static("true"));
+    }
+    if let Some(ref reason) = tel.z89_fallback_reason {
+        let clean: String = reason
+            .chars()
+            .filter(|c| c.is_ascii() && *c != '\r' && *c != '\n')
+            .take(160)
+            .collect();
+        if let Ok(v) = HeaderValue::from_str(&clean) {
+            headers.insert("x-localdyno-z89-fallback", v);
+        }
     }
 }
 

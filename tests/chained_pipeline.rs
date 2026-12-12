@@ -777,4 +777,52 @@ async fn real_traffic_zero_xml_workload_router_tool_firewall_and_verbatim_block_
         last_upstream.len() < orig_len / 2,
         "verbatim slice must shrink prompt by >50% before GPU!"
     );
+
+    // 6. Wave-123 regressions:
+    //    (a) S3 long doc without `x-dyno-strategy` must short-circuit to single-call passthrough (no Z19 double-dispatch!)
+    //        AND record measured `prompt_tokens_trimmed > 0` in `/dyno/odometer`!
+    let odo_before: Value = http
+        .get(format!("http://{proxy_addr}/dyno/odometer"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        odo_before["prompt_tokens_trimmed"].as_u64().unwrap_or(0) > 500,
+        "odometer must record measured Z17d/Z19 trimmed prompt tokens: {odo_before}"
+    );
+
+    //    (b) `X-Dyno-Compiler: z89` on an algorithmic DP prompt WITHOUT `x-dyno-strategy` must NOT get hijacked by Z13,
+    //        AND must tolerate `"distinct_color": null` / `"stride": null` from LLMs!
+    let z89_null_ir = localdyno::pipeline::stage4_compilers::parse_recurrence_ir_detailed(
+        r#"```json
+{"eligible": true, "family": "lichao_hull", "objective": null, "distinct_color": null, "stride": null, "window_steps": null, "lag": 2, "reason": null}
+```"#,
+    )
+    .expect("must tolerate null optional fields on RecurrenceIr");
+    assert!(!z89_null_ir.distinct_color);
+    assert!(compile_recurrence_ir(&z89_null_ir).lowered);
+
+    let z89_req = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-compiler", "z89")
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [{ "role": "user", "content": "Solve this O(N log N) segment tree dynamic programming recurrence." }],
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        z89_req.headers().get("x-dyno-strategy").and_then(|v| v.to_str().ok()),
+        Some("passthrough"),
+        "X-Dyno-Compiler: z89 must bypass multi-call coding DAGs like wild-z13!"
+    );
+    assert!(
+        z89_req.headers().get("x-localdyno-z89-fallback").is_some(),
+        "non-IR fallback must emit X-LocalDyno-Z89-Fallback diagnostic header"
+    );
 }

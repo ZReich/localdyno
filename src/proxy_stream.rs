@@ -91,6 +91,7 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
         state.odometer.record_pipeline_metrics(
             tel.avoided_upstream_calls,
             tel.expanded_output_bytes,
+            tel.prompt_tokens_trimmed,
             tel.prefix_tokens_preserved as u64,
         );
     }
@@ -136,6 +137,7 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
         state.odometer.record_pipeline_metrics(
             tel.avoided_upstream_calls,
             tel.expanded_output_bytes,
+            tel.prompt_tokens_trimmed,
             tel.prefix_tokens_preserved as u64,
         );
     }

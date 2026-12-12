@@ -40,6 +40,20 @@ fn default_objective() -> OptObjective {
     OptObjective::Max
 }
 
+fn deserialize_bool_or_null<'de, D>(de: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<bool>::deserialize(de)?.unwrap_or(false))
+}
+
+fn deserialize_objective_or_null<'de, D>(de: D) -> Result<OptObjective, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::<OptObjective>::deserialize(de)?.unwrap_or(OptObjective::Max))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RecurrenceIr {
@@ -48,10 +62,14 @@ pub struct RecurrenceIr {
     pub eligible: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub family: Option<RecurrenceFamily>,
-    #[serde(default = "default_objective")]
+    #[serde(
+        default = "default_objective",
+        deserialize_with = "deserialize_objective_or_null"
+    )]
     pub objective: OptObjective,
     /// Optional distinct-color constraint (supported by `Range1d` and `Dominance2d` only).
-    #[serde(default)]
+    /// Tolerates explicit JSON `null` from LLMs (`"distinct_color": null` -> `false`).
+    #[serde(default, deserialize_with = "deserialize_bool_or_null")]
     pub distinct_color: bool,
     /// Stride `M` (`1..=4096`) for `window_stride` residue-class monotone queue.
     #[serde(default)]
@@ -1060,18 +1078,30 @@ def solve_lichao_hull(base, x, slope, lag=__LAG__):
     }
 }
 
+/// Attempts to parse a strict `RecurrenceIr` JSON object from model output, returning a
+/// diagnostic error string on failure so callers see why fallback occurred.
+pub fn parse_recurrence_ir_detailed(output: &str) -> Result<RecurrenceIr, String> {
+    let trimmed = output.trim();
+    if let Ok(ir) = serde_json::from_str::<RecurrenceIr>(trimmed) {
+        return Ok(ir);
+    }
+    let Some(start) = trimmed.find('{') else {
+        return Err("no_json_object_in_output".into());
+    };
+    let Some(end) = trimmed.rfind('}') else {
+        return Err("unterminated_json_object".into());
+    };
+    if end <= start {
+        return Err("malformed_json_bounds".into());
+    }
+    serde_json::from_str::<RecurrenceIr>(&trimmed[start..=end])
+        .map_err(|e| format!("ir_parse_error: {e}"))
+}
+
 /// Attempts to parse a strict `RecurrenceIr` JSON object from model output.
 /// Only parses when the caller explicitly requested Z89 compiler lowering (never opportunistic!).
 pub fn extract_recurrence_ir(output: &str) -> Option<RecurrenceIr> {
-    if let Ok(ir) = serde_json::from_str::<RecurrenceIr>(output.trim()) {
-        return Some(ir);
-    }
-    let start = output.find('{')?;
-    let end = output.rfind('}')?;
-    if end <= start {
-        return None;
-    }
-    serde_json::from_str::<RecurrenceIr>(&output[start..=end]).ok()
+    parse_recurrence_ir_detailed(output).ok()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

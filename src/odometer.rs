@@ -53,6 +53,8 @@ pub struct OdometerSummary {
     #[serde(default)]
     pub expanded_output_bytes: u64,
     #[serde(default)]
+    pub prompt_tokens_trimmed: u64,
+    #[serde(default)]
     pub estimated_prefix_tokens_reused: u64,
     pub requests: u64,
     pub started_at: String,
@@ -78,6 +80,8 @@ pub struct TokenOdometerSnapshot {
     pub avoided_upstream_calls: u64,
     #[serde(default)]
     pub expanded_output_bytes: u64,
+    #[serde(default)]
+    pub prompt_tokens_trimmed: u64,
     #[serde(default)]
     pub estimated_prefix_tokens_reused: u64,
     #[serde(default)]
@@ -106,6 +110,7 @@ impl TokenOdometerSnapshot {
             tokens_saved: 0,
             avoided_upstream_calls: 0,
             expanded_output_bytes: 0,
+            prompt_tokens_trimmed: 0,
             estimated_prefix_tokens_reused: 0,
             requests: 0,
             by_model: BTreeMap::new(),
@@ -122,6 +127,7 @@ impl TokenOdometerSnapshot {
             tokens_saved: self.tokens_saved,
             avoided_upstream_calls: self.avoided_upstream_calls,
             expanded_output_bytes: self.expanded_output_bytes,
+            prompt_tokens_trimmed: self.prompt_tokens_trimmed,
             estimated_prefix_tokens_reused: self.estimated_prefix_tokens_reused,
             requests: self.requests,
             started_at: self.started_at.clone(),
@@ -271,9 +277,14 @@ impl TokenOdometer {
         &self,
         avoided_calls: u64,
         expanded_bytes: u64,
+        prompt_tokens_trimmed: u64,
         est_prefix_tokens_reused: u64,
     ) {
-        if avoided_calls == 0 && expanded_bytes == 0 && est_prefix_tokens_reused == 0 {
+        if avoided_calls == 0
+            && expanded_bytes == 0
+            && prompt_tokens_trimmed == 0
+            && est_prefix_tokens_reused == 0
+        {
             return;
         }
         let now = Utc::now().to_rfc3339();
@@ -286,11 +297,16 @@ impl TokenOdometer {
             guard.expanded_output_bytes = guard
                 .expanded_output_bytes
                 .saturating_add(expanded_bytes);
+            guard.prompt_tokens_trimmed = guard
+                .prompt_tokens_trimmed
+                .saturating_add(prompt_tokens_trimmed);
             guard.estimated_prefix_tokens_reused = guard
                 .estimated_prefix_tokens_reused
                 .saturating_add(est_prefix_tokens_reused);
-            // Backward-compatible aggregate reflects ONLY measured reused/expanded estimates (zero constants!).
-            let measured_est = est_prefix_tokens_reused.saturating_add(expanded_bytes / 4);
+            // Backward-compatible aggregate reflects ONLY measured reused/trimmed/expanded bytes (zero constants!).
+            let measured_est = est_prefix_tokens_reused
+                .saturating_add(prompt_tokens_trimmed)
+                .saturating_add(expanded_bytes / 4);
             guard.tokens_saved = guard.tokens_saved.saturating_add(measured_est);
         }
         if let Some(ref path) = self.path {

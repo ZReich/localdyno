@@ -40,8 +40,8 @@ use stage3_decode::{
     apply_carbon_paper_patch, index_code_spans, select_drafter_dialect, DrafterDialectDecision,
 };
 use stage4_compilers::{
-    compile_recurrence_ir, detect_sql_fanout_hazard, extract_recurrence_ir, profile_table_grains,
-    GrainProfile,
+    compile_recurrence_ir, detect_sql_fanout_hazard, parse_recurrence_ir_detailed,
+    profile_table_grains, GrainProfile,
 };
 use tool_firewall::CompiledToolRegistry;
 use std::collections::{HashMap, VecDeque};
@@ -85,12 +85,15 @@ pub struct PipelineTelemetry {
     pub prefix_tokens_preserved: usize,
     pub avoided_upstream_calls: u64,
     pub expanded_output_bytes: u64,
-    /// Measured/honest saved token estimate (prefix reuse + expanded span bytes/4; ZERO constants!).
+    pub prompt_tokens_trimmed: u64,
+    /// Measured/honest saved token estimate (prefix reuse + verbatim trimmed prompt + expanded span bytes/4; ZERO constants!).
     pub tokens_saved: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub carbon_paper_note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fanout_warning: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub z89_fallback_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verbatim_slice_note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -128,6 +131,9 @@ impl PipelineTelemetry {
         }
         if self.expanded_output_bytes > 0 {
             flags.push(format!("expanded_bytes={}", self.expanded_output_bytes));
+        }
+        if self.prompt_tokens_trimmed > 0 {
+            flags.push(format!("prompt_trimmed={}tok", self.prompt_tokens_trimmed));
         }
         if self.prefix_tokens_preserved > 0 {
             flags.push(format!("prefix_reused={}tok", self.prefix_tokens_preserved));
@@ -251,6 +257,10 @@ pub struct PreStageOutput {
     pub tool_firewall: Option<CompiledToolRegistry>,
     /// True ONLY when the caller explicitly requested Z89 Recurrence-IR compiler lowering.
     pub compiler_z89_requested: bool,
+    /// True when native Stage 1/2/3/4 pre-processors already handled this workload
+    /// (`Z17d/Z19` verbatim slice, `Z43b` CSV X-Ray, `Z71` SQL DDL profile, or opt-in `Z89` compiler),
+    /// so `balanced`/`fast-agent` should use single-call passthrough instead of stacking a redundant multi-call DAG!
+    pub native_handled_single_call: bool,
     /// True ONLY when Stage 3b/4 has an active post-GPU transform (never forces buffering on ordinary chat/coding!).
     pub requires_post_processing: bool,
 }
@@ -386,6 +396,7 @@ pub async fn run_pre_stages(
     let mut carbon_paper_source = None;
     let mut grain_profile = None;
     let mut verbatim_slice_note = None;
+    let mut prompt_tokens_trimmed = 0u64;
     let mut table_xray_note = None;
     let mut user_context_notes: Vec<String> = Vec::new();
     let tool_firewall = CompiledToolRegistry::from_openai_tools(req.tools.as_ref());
@@ -467,6 +478,8 @@ pub async fn run_pre_stages(
             {
                 let (sliced, brep) = slice_long_prompt_verbatim(&cleaned, 6_000, 8);
                 if brep.applied {
+                    let trimmed_bytes = brep.original_bytes.saturating_sub(brep.sliced_bytes);
+                    prompt_tokens_trimmed = (trimmed_bytes / 4) as u64;
                     verbatim_slice_note = Some(format!(
                         "{}/{} blocks (hop1={}, hop2={}), {}->{} bytes",
                         brep.hop1_blocks + brep.hop2_alias_blocks,
@@ -517,6 +530,11 @@ pub async fn run_pre_stages(
     // Ordinary `hard_coding` streaming requests now get instant live SSE TTFT!
     let requires_post_processing =
         carbon_paper_source.is_some() || grain_profile.is_some() || compiler_z89_requested;
+    let native_handled_single_call = compiler_z89_requested
+        || verbatim_slice_note.is_some()
+        || table_xray_note.is_some()
+        || grain_profile.is_some()
+        || carbon_paper_source.is_some();
 
     let total_us = t_total.elapsed().as_micros() as u64;
     let mut telemetry = PipelineTelemetry {
@@ -534,9 +552,11 @@ pub async fn run_pre_stages(
         prefix_tokens_preserved,
         avoided_upstream_calls,
         expanded_output_bytes: 0,
-        tokens_saved: prefix_tokens_preserved as u64,
+        prompt_tokens_trimmed,
+        tokens_saved: (prefix_tokens_preserved as u64).saturating_add(prompt_tokens_trimmed),
         carbon_paper_note: None,
         fanout_warning: None,
+        z89_fallback_reason: None,
         verbatim_slice_note,
         table_xray_note,
         tool_firewall_status: None,
@@ -551,6 +571,7 @@ pub async fn run_pre_stages(
         grain_profile,
         tool_firewall,
         compiler_z89_requested,
+        native_handled_single_call,
         requires_post_processing,
     }
 }
@@ -622,24 +643,31 @@ pub fn run_post_stages(
         .map(|s| s.contains("wild-z89"))
         .unwrap_or(false);
     if pre.compiler_z89_requested || z89_strategy {
-        if let Some(ir) = extract_recurrence_ir(&out) {
-            let compiled = compile_recurrence_ir(&ir);
-            s4_active = true;
-            if compiled.lowered {
-                pre.telemetry.compiler_lowered = true;
-                if let Some(py) = compiled.generated_python {
-                    out = format!("```python\n{py}```");
+        s4_active = true;
+        match parse_recurrence_ir_detailed(&out) {
+            Ok(ir) => {
+                let compiled = compile_recurrence_ir(&ir);
+                if compiled.lowered {
+                    pre.telemetry.compiler_lowered = true;
+                    if let Some(py) = compiled.generated_python {
+                        out = format!("```python\n{py}```");
+                    }
+                    s4_notes.push(format!(
+                        "z89_lowered={:?}({},25/25)",
+                        compiled.family.unwrap(),
+                        compiled.complexity
+                    ));
+                } else {
+                    let reason = compiled
+                        .fallback_reason
+                        .unwrap_or_else(|| "ineligible".into());
+                    pre.telemetry.z89_fallback_reason = Some(reason.clone());
+                    s4_notes.push(format!("z89_fallback({reason})"));
                 }
-                s4_notes.push(format!(
-                    "z89_lowered={:?}({},25/25)",
-                    compiled.family.unwrap(),
-                    compiled.complexity
-                ));
-            } else {
-                s4_notes.push(format!(
-                    "z89_fallback({})",
-                    compiled.fallback_reason.as_deref().unwrap_or("ineligible")
-                ));
+            }
+            Err(err) => {
+                pre.telemetry.z89_fallback_reason = Some(err.clone());
+                s4_notes.push(format!("z89_parse_fallback({err})"));
             }
         }
     }
