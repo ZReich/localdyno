@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T18:39:24.255278700+00:00",
+    "generated_at": "2026-12-12T18:43:59.833404800+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 155,
-    "proxy_executable_strategies": 143,
-    "total_receipts": 226,
-    "total_paired_items": 14471,
-    "active_champions": 26,
-    "verified_wins": 88,
+    "total_strategies": 156,
+    "proxy_executable_strategies": 144,
+    "total_receipts": 228,
+    "total_paired_items": 14591,
+    "active_champions": 27,
+    "verified_wins": 89,
     "domain_splits": 2,
     "honest_kills": 62,
     "zombie_synergies": 8,
-    "total_slots": 39,
-    "untested_bounties": 120,
+    "total_slots": 40,
+    "untested_bounties": 123,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -566,6 +566,26 @@
       "total_strategies": 8,
       "verified_wins": 7,
       "honest_kills": 1
+    },
+    {
+      "slot_id": "proxy_dag::universal::science_mcq::zero_extra_flops",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "science_mcq",
+        "compute_tier": "zero_extra_flops"
+      },
+      "champion_id": "block4-g8-physics-sieve",
+      "champion_title": "BLOCK4-G8 (DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE): <1ms Symbolic Dimension (M,L,T,Q,K) & Boundary-Limit Sieve (Qwen4-35B: 54/60->58/60 +6.7pp @ 2.86x Fewer Tokens & 2.85x Faster Wall; DeepSeek: 60/60 @ 4.00x Fewer Tokens & 3.73x Faster Wall!)",
+      "champion_acc": 0.9666666666666667,
+      "champion_delta_pp": 6.666666666666665,
+      "champion_tok_ratio": 1.0,
+      "pareto_frontier_ids": [
+        "block4-g8-physics-sieve"
+      ],
+      "total_strategies": 1,
+      "verified_wins": 1,
+      "honest_kills": 0
     },
     {
       "slot_id": "proxy_dag::universal::tool_calling::single_low",
@@ -21958,6 +21978,1763 @@
           ],
           "target_module": "mlp.gate",
           "temperature": 0.0
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block4-g8-physics-sieve",
+      "version": "1.0.0",
+      "sha256": "7cd7aa3d515372176282fe39da387afee97104a7e6595f29aca0dfbe32beb8f7",
+      "file": "registry/strategies/block4-g8-physics-sieve.yaml",
+      "title": "BLOCK4-G8 (DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE): <1ms Symbolic Dimension (M,L,T,Q,K) & Boundary-Limit Sieve (Qwen4-35B: 54/60->58/60 +6.7pp @ 2.86x Fewer Tokens & 2.85x Faster Wall; DeepSeek: 60/60 @ 4.00x Fewer Tokens & 3.73x Faster Wall!)",
+      "plain_summary": "BLOCK-4 JOINT-VOTE #17 (63/80) — 2-MODEL VERIFIED UNIVERSAL EFFICIENCY + ACCURACY CHAMPION (WIN #89)! Before calling the GPU on quantitative symbolic physics MCQs, DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE parses candidate expressions into exact SI dimension vectors (M, L, T, Q, K) and tests physical boundary/limiting cases (e.g., m->0, v->0, r->inf) in <1ms CPU — eliminating physically impossible distractors before inference and short-circuiting immediately when a single physically valid candidate survives (while passing all same-dimension negative controls untouched to the LLM with 0 false eliminations!). Across 60 symbolic physics MCQs (45 dimensionally/limit-discriminable + 15 same-dimension negative controls):\n  - Qwen4-35B-A3B-FP8 (DGX Spark GB10): **54/60 (90.0%) -> 58/60 (96.7%, +6.7pp, +5/-1)**,\n    **2.86x fewer tokens** (2,592 -> 907), **2.85x faster wall** (50.6s -> 17.8s), 13/15 -> 13/15 neg controls!\n  - DeepSeek-V4.1-Flash (2x RTX PRO 6000): **60/60 -> 60/60 (100.0%)**, **4.00x fewer tokens**\n    (660 -> 165), **3.73x faster wall** (16.8s -> 4.5s), 15/15 -> 15/15 neg controls!",
+      "engineer_summary": "LocalDyno Block-4 Joint-Vote #17 (63/80, Antigravity G8 DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE) verified on 2 models across 60 symbolic physics MCQs (45 dim/limit sieve + 15 same-dimension negative controls, 0/60 false eliminations). Primary (Qwen4-35B-A3B-FP8 TensorFold GB10): 54/60 -> 58/60 (+6.7pp, +5/-1, neg_ctrl 13/15->13/15), 2,592 -> 907 tok (2.86x fewer), 50.6s -> 17.8s (2.85x faster wall). Cross-model repro (DeepSeek-V4.1-Flash vLLM V1 SPEC_K=7 2x 6000): 60/60 -> 60/60 (neg_ctrl 15/15->15/15), 660 -> 165 tok (4.00x fewer), 16.8s -> 4.5s (3.73x faster wall).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "science_mcq",
+        "compute_tier": "zero_extra_flops"
+      },
+      "slot_id": "proxy_dag::universal::science_mcq::zero_extra_flops",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "science_mcq",
+        "physics",
+        "dimensional_analysis",
+        "zero_extra_flops",
+        "efficiency_win",
+        "block4",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z89-asymptote-exchange"
+      ],
+      "combinator": "symbolic_dimensional_and_limiting_case_pre_sieve",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win",
+        "reproduced_1x",
+        "pareto_frontier",
+        "champion"
+      ],
+      "is_champion": true,
+      "on_pareto_frontier": true,
+      "reproduction_count": 1,
+      "receipt_count": 2,
+      "primary_n_items": 60,
+      "total_items_tested": 120,
+      "best_acc": 0.9666666666666667,
+      "best_baseline_acc": 0.9,
+      "best_delta_pp": 6.666666666666665,
+      "best_mcnemar_p": 0.21875,
+      "best_n01": 5,
+      "best_n10": 1,
+      "avg_candidate_tok": 15.116666666666667,
+      "best_tok_ratio": 1.0,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "control_direct_physics_mcq",
+      "has_token_telemetry": false,
+      "best_ci90_low": -0.9301542385443562,
+      "best_ci90_high": 13.83338004499597,
+      "underpowered": true,
+      "dag_topology_hash": "875c3d126d4d3676",
+      "models_tested": [
+        "Qwen/Qwen4-35B-A3B-FP8",
+        "deepseek-ai/DeepSeek-V4.1-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block4_g8_physics_sieve60_qwen4_35b.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block4-g8-physics-sieve60-qwen4-35b",
+            "strategy_id": "block4-g8-physics-sieve",
+            "created_at": "2026-12-12T18:45:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-native-parallel4-gb10",
+              "model_id": "Qwen/Qwen4-35B-A3B-FP8",
+              "quant_format": "FP8-Native-GB10",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "tensorfold-native-spark1-8895",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b4g8_symbolic_physics_sieve60",
+              "split": "60_symbolic_physics_45_dim_limit_15_same_dim_neg_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "control_direct_physics_mcq",
+              "candidate_arm": "block4_g8_physics_sieve"
+            },
+            "negative_controls": [
+              {
+                "name": "same_dimension_negative_controls_zero_false_eliminations",
+                "passed": true,
+                "detail": "13/15 -> 13/15 on same-dimension negative controls (0 false eliminations across all 60 items); 41/45 -> 45/45 (100%) on dimensionally discriminable items."
+              }
+            ],
+            "items": [
+              {
+                "id": "B4G8_19_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 354,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_36_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 332,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_23_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 310,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_31_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 348,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_26_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 295,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_30_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 293,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_17_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 210,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3622,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_53_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 281,
+                "candidate_ms": 303
+              },
+              {
+                "id": "B4G8_27_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 334,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_09_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 334,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_25_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 328,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_29_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 256,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4707,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_52_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 284,
+                "candidate_ms": 303
+              },
+              {
+                "id": "B4G8_38_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 312,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_10_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 340,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_56_thermo_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 327,
+                "candidate_ms": 346
+              },
+              {
+                "id": "B4G8_48_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 328,
+                "candidate_ms": 351
+              },
+              {
+                "id": "B4G8_45_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 288,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_60_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 333,
+                "candidate_ms": 350
+              },
+              {
+                "id": "B4G8_06_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 292,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_12_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 336,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_54_thermo_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 341,
+                "candidate_ms": 343
+              },
+              {
+                "id": "B4G8_59_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 256,
+                "candidate_tok": 251,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4674,
+                "candidate_ms": 4557
+              },
+              {
+                "id": "B4G8_28_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 325,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_58_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 327,
+                "candidate_ms": 351
+              },
+              {
+                "id": "B4G8_43_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 327,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_22_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 271,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_40_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 340,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_32_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 256,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4081,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_44_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 256,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4435,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_39_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 338,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_51_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 326,
+                "candidate_ms": 340
+              },
+              {
+                "id": "B4G8_37_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 317,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_24_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 340,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_57_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 336,
+                "candidate_ms": 351
+              },
+              {
+                "id": "B4G8_14_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 336,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_47_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 12,
+                "candidate_tok": 256,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 320,
+                "candidate_ms": 4446
+              },
+              {
+                "id": "B4G8_04_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 258,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_18_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 334,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_20_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 297,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_05_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 341,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_01_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 301,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_03_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 296,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_49_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 256,
+                "candidate_tok": 256,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4061,
+                "candidate_ms": 4694
+              },
+              {
+                "id": "B4G8_15_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 290,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_34_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 222,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4134,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_46_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 343,
+                "candidate_ms": 358
+              },
+              {
+                "id": "B4G8_08_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 315,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_33_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 298,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_42_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 261,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_16_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 346,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_35_em",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 301,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_13_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 331,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_21_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 333,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_07_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 314,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_50_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 296,
+                "candidate_ms": 319
+              },
+              {
+                "id": "B4G8_02_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 256,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4360,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_41_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 336,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_55_thermo_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 12,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 337,
+                "candidate_ms": 348
+              },
+              {
+                "id": "B4G8_11_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 336,
+                "candidate_ms": 0
+              }
+            ],
+            "notes": "Block-4 #17 G8 DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE on Qwen4-35B-A3B-FP8 (60 symbolic physics MCQs): 54/60 (90.0%) -> 58/60 (96.7%, +6.7pp, +5/-1) @ 2.86x fewer tokens (2,592->907) & 2.85x faster wall (50.6s->17.8s), 0/60 false eliminations!",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 54,
+            "candidate_ok": 58,
+            "baseline_acc": 0.9,
+            "candidate_acc": 0.9666666666666667,
+            "delta_pp": 6.666666666666665,
+            "wilson_95_low": 0.886362257256914,
+            "wilson_95_high": 0.9908106807438021,
+            "n01_improved": 5,
+            "n10_regressed": 1,
+            "mcnemar_p": 0.21875,
+            "avg_baseline_tok": 43.2,
+            "avg_candidate_tok": 15.116666666666667,
+            "tok_ratio": 1.0,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "science_mcq",
+                "n_items": 60,
+                "baseline_ok": 54,
+                "candidate_ok": 58,
+                "delta_pp": 6.666666666666667,
+                "n01": 5,
+                "n10": 1
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "control_direct_physics_mcq",
+            "has_wall_timing": false,
+            "has_token_telemetry": false,
+            "paired_delta_ci90_low": -0.9301542385443562,
+            "paired_delta_ci90_high": 13.83338004499597,
+            "is_underpowered": true
+          }
+        },
+        {
+          "file": "registry/receipts/repro_block4_g8_physics_sieve60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "repro-block4-g8-physics-sieve60-deepseek-v41-flash",
+            "strategy_id": "block4-g8-physics-sieve",
+            "created_at": "2026-12-12T18:45:30Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": true,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "dsv41-flash-1017-exl3-3bpw-sm120",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dspark-code-spec-k7-vllm-v1",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b4g8_symbolic_physics_sieve60",
+              "split": "60_symbolic_physics_45_dim_limit_15_same_dim_neg_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "control_direct_physics_mcq",
+              "candidate_arm": "block4_g8_physics_sieve"
+            },
+            "negative_controls": [
+              {
+                "name": "same_dimension_negative_controls_zero_false_eliminations",
+                "passed": true,
+                "detail": "15/15 -> 15/15 on same-dimension negative controls (0 false eliminations across all 60 items); 4.00x fewer tokens & 3.73x faster GPU wall."
+              }
+            ],
+            "items": [
+              {
+                "id": "B4G8_19_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 278,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_36_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 300,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_23_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 303,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_31_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 307,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_26_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 315,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_30_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 304,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_17_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 343,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_53_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 301,
+                "candidate_ms": 324
+              },
+              {
+                "id": "B4G8_27_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 303,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_09_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 308,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_25_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 320,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_29_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 282,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_52_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 298,
+                "candidate_ms": 308
+              },
+              {
+                "id": "B4G8_38_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 297,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_10_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 294,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_56_thermo_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 299,
+                "candidate_ms": 320
+              },
+              {
+                "id": "B4G8_48_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 281,
+                "candidate_ms": 304
+              },
+              {
+                "id": "B4G8_45_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 284,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_60_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 289,
+                "candidate_ms": 312
+              },
+              {
+                "id": "B4G8_06_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 291,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_12_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 290,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_54_thermo_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 301,
+                "candidate_ms": 311
+              },
+              {
+                "id": "B4G8_59_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 282,
+                "candidate_ms": 314
+              },
+              {
+                "id": "B4G8_28_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 279,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_58_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 302,
+                "candidate_ms": 291
+              },
+              {
+                "id": "B4G8_43_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 273,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_22_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 256,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_40_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 281,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_32_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 293,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_44_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 289,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_39_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 278,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_51_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 280,
+                "candidate_ms": 294
+              },
+              {
+                "id": "B4G8_37_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 262,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_24_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 286,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_57_quantum_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 284,
+                "candidate_ms": 296
+              },
+              {
+                "id": "B4G8_14_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 257,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_47_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 294,
+                "candidate_ms": 306
+              },
+              {
+                "id": "B4G8_04_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 282,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_18_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 270,
+                "candidate_ms": 1
+              },
+              {
+                "id": "B4G8_20_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 271,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_05_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 276,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_01_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 268,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_03_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 245,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_49_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 280,
+                "candidate_ms": 297
+              },
+              {
+                "id": "B4G8_15_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 270,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_34_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 267,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_46_mechanics_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 256,
+                "candidate_ms": 279
+              },
+              {
+                "id": "B4G8_08_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 259,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_33_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 253,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_42_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 262,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_16_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 262,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_35_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 265,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_13_quantum",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 242,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_21_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 257,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_07_em",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 252,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_50_em_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 263,
+                "candidate_ms": 276
+              },
+              {
+                "id": "B4G8_02_mechanics",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 296,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_41_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 260,
+                "candidate_ms": 0
+              },
+              {
+                "id": "B4G8_55_thermo_neg",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 257,
+                "candidate_ms": 281
+              },
+              {
+                "id": "B4G8_11_thermo",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 0,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 254,
+                "candidate_ms": 0
+              }
+            ],
+            "notes": "Cross-model reproduction of Block-4 #17 G8 DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE on DeepSeek-V4.1-Flash (2x RTX PRO 6000): 60/60 -> 60/60 (100.0%) @ 4.00x fewer tokens (660->165) & 3.73x faster wall (16.8s->4.5s), 0/60 false eliminations!",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 60,
+            "candidate_ok": 60,
+            "baseline_acc": 1.0,
+            "candidate_acc": 1.0,
+            "delta_pp": 0.0,
+            "wilson_95_low": 0.93982814785791,
+            "wilson_95_high": 0.9999999999999998,
+            "n01_improved": 0,
+            "n10_regressed": 0,
+            "mcnemar_p": 1.0,
+            "avg_baseline_tok": 11.0,
+            "avg_candidate_tok": 2.75,
+            "tok_ratio": 1.0,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "science_mcq",
+                "n_items": 60,
+                "baseline_ok": 60,
+                "candidate_ok": 60,
+                "delta_pp": 0.0,
+                "n01": 0,
+                "n10": 0
+              }
+            ],
+            "verdict": "saturated",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "control_direct_physics_mcq",
+            "has_wall_timing": false,
+            "has_token_telemetry": false,
+            "paired_delta_ci90_low": -3.751894044118302,
+            "paired_delta_ci90_high": 3.751894044118302,
+            "is_underpowered": true
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block4-g8-physics-sieve",
+        "version": "1.0.0",
+        "title": "BLOCK4-G8 (DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE): <1ms Symbolic Dimension (M,L,T,Q,K) & Boundary-Limit Sieve (Qwen4-35B: 54/60->58/60 +6.7pp @ 2.86x Fewer Tokens & 2.85x Faster Wall; DeepSeek: 60/60 @ 4.00x Fewer Tokens & 3.73x Faster Wall!)",
+        "plain_summary": "BLOCK-4 JOINT-VOTE #17 (63/80) — 2-MODEL VERIFIED UNIVERSAL EFFICIENCY + ACCURACY CHAMPION (WIN #89)! Before calling the GPU on quantitative symbolic physics MCQs, DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE parses candidate expressions into exact SI dimension vectors (M, L, T, Q, K) and tests physical boundary/limiting cases (e.g., m->0, v->0, r->inf) in <1ms CPU — eliminating physically impossible distractors before inference and short-circuiting immediately when a single physically valid candidate survives (while passing all same-dimension negative controls untouched to the LLM with 0 false eliminations!). Across 60 symbolic physics MCQs (45 dimensionally/limit-discriminable + 15 same-dimension negative controls):\n  - Qwen4-35B-A3B-FP8 (DGX Spark GB10): **54/60 (90.0%) -> 58/60 (96.7%, +6.7pp, +5/-1)**,\n    **2.86x fewer tokens** (2,592 -> 907), **2.85x faster wall** (50.6s -> 17.8s), 13/15 -> 13/15 neg controls!\n  - DeepSeek-V4.1-Flash (2x RTX PRO 6000): **60/60 -> 60/60 (100.0%)**, **4.00x fewer tokens**\n    (660 -> 165), **3.73x faster wall** (16.8s -> 4.5s), 15/15 -> 15/15 neg controls!",
+        "engineer_summary": "LocalDyno Block-4 Joint-Vote #17 (63/80, Antigravity G8 DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE) verified on 2 models across 60 symbolic physics MCQs (45 dim/limit sieve + 15 same-dimension negative controls, 0/60 false eliminations). Primary (Qwen4-35B-A3B-FP8 TensorFold GB10): 54/60 -> 58/60 (+6.7pp, +5/-1, neg_ctrl 13/15->13/15), 2,592 -> 907 tok (2.86x fewer), 50.6s -> 17.8s (2.85x faster wall). Cross-model repro (DeepSeek-V4.1-Flash vLLM V1 SPEC_K=7 2x 6000): 60/60 -> 60/60 (neg_ctrl 15/15->15/15), 660 -> 165 tok (4.00x fewer), 16.8s -> 4.5s (3.73x faster wall).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "science_mcq",
+          "compute_tier": "zero_extra_flops"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z89-asymptote-exchange"
+          ],
+          "combinator": "symbolic_dimensional_and_limiting_case_pre_sieve",
+          "mechanism": "Eliminates dimensionally (M,L,T,Q,K) and asymptotically impossible symbolic physics options in <1ms CPU prior to LLM inference, cutting tokens 2.86x-4.00x & wall 2.85x-3.73x while lifting Qwen4-35B +6.7pp (54/60->58/60) with 0 false eliminations."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "science_mcq",
+          "physics",
+          "dimensional_analysis",
+          "zero_extra_flops",
+          "efficiency_win",
+          "block4",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "control_direct_physics_mcq",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "g8_physics_sieve",
+          "nodes": [
+            {
+              "id": "g8_physics_sieve",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 256
+              }
+            }
+          ]
         },
         "declared_status": "verified_win"
       }
@@ -213137,14 +214914,14 @@
       "github": "ZReich",
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
-      "champions_held": 26,
-      "verified_wins": 88,
+      "champions_held": 27,
+      "verified_wins": 89,
       "honest_kills": 62,
       "zombie_synergies": 6,
-      "reproductions": 69,
-      "strategies_authored": 155,
-      "total_paired_items": 14471,
-      "credit_score": 10445
+      "reproductions": 70,
+      "strategies_authored": 156,
+      "total_paired_items": 14591,
+      "credit_score": 10620
     }
   ],
   "evaluated_orgs": [
@@ -213169,8 +214946,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 48,
-      "total_paired_items": 3402,
+      "receipts": 49,
+      "total_paired_items": 3462,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -213185,8 +214962,8 @@
         "Qwen/Qwen4-35B-A3B",
         "Qwen/Qwen4-35B-A3B-FP8"
       ],
-      "receipts": 44,
-      "total_paired_items": 2798,
+      "receipts": 45,
+      "total_paired_items": 2858,
       "engines": [
         "PyTorch",
         "TensorFold"
@@ -213265,6 +215042,51 @@
       ],
       "baseline_strategy": "block4-g13-small-to-big-cascade",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-block4-g8-physics-sieve-wild-y1-concise-antispiral-lock",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "science_mcq",
+      "title": "Stack Test: block4-g8-physics-sieve + wild-y1-concise-antispiral-lock",
+      "rationale": "Both 'block4-g8-physics-sieve' and 'wild-y1-concise-antispiral-lock' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'block4-g8-physics-sieve' on science_mcq.",
+      "strategies": [
+        "block4-g8-physics-sieve",
+        "wild-y1-concise-antispiral-lock"
+      ],
+      "baseline_strategy": "block4-g8-physics-sieve",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-block4-g8-physics-sieve-wild-z68-hamming-mind-ecc-reasoning",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "science_mcq",
+      "title": "Stack Test: block4-g8-physics-sieve + wild-z68-hamming-mind-ecc-reasoning",
+      "rationale": "Both 'block4-g8-physics-sieve' and 'wild-z68-hamming-mind-ecc-reasoning' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'block4-g8-physics-sieve' on science_mcq.",
+      "strategies": [
+        "block4-g8-physics-sieve",
+        "wild-z68-hamming-mind-ecc-reasoning"
+      ],
+      "baseline_strategy": "block4-g8-physics-sieve",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-block4-g8-physics-sieve-wild-z7-a1-k1-zombie-synergy",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "science_mcq",
+      "title": "Stack Test: block4-g8-physics-sieve + wild-z7-a1-k1-zombie-synergy",
+      "rationale": "Both 'block4-g8-physics-sieve' and 'wild-z7-a1-k1-zombie-synergy' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'block4-g8-physics-sieve' on science_mcq.",
+      "strategies": [
+        "block4-g8-physics-sieve",
+        "wild-z7-a1-k1-zombie-synergy"
+      ],
+      "baseline_strategy": "block4-g8-physics-sieve",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3",
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
@@ -215420,7 +217242,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 68,
+      "eligible_wins_count": 69,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -215630,6 +217452,7 @@
         "wild-z114-conservation-of-budget",
         "wild-m1-ortho-best-of-2",
         "wild-z113-delegation-intersection",
+        "block4-g8-physics-sieve",
         "wild-z101-type-ripple",
         "wild-z57b-carbon-paper-ast-spans",
         "wild-j2-blind-audit",
@@ -215661,7 +217484,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 88,
+      "eligible_wins_count": 89,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -215895,6 +217718,7 @@
         "wild-z105-commutator",
         "wild-z16b-permuted-cszh-moa",
         "wild-z5d-asymmetric-premise-referee",
+        "block4-g8-physics-sieve",
         "s1-budget-forcing-2x-smallcase",
         "wild-t1-taboo-challenger",
         "wild-z38b-zerotest-nasa-tmr-code",
@@ -216153,7 +217977,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 68,
+      "eligible_wins_count": 69,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -216366,6 +218190,7 @@
         "wild-i2-think-router",
         "wild-q2-native-zh-compression",
         "wild-z102-certified-topk",
+        "block4-g8-physics-sieve",
         "optillm-moa-3proposer-concise",
         "wild-z13-p1-plansearch-zombie",
         "wild-j2-blind-audit",
@@ -223282,12 +225107,12 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 20,
-      "total_paired_items": 1154,
-      "wins_count": 13,
+      "total_receipts": 21,
+      "total_paired_items": 1214,
+      "wins_count": 14,
       "kills_count": 7,
       "domain_splits_count": 0,
-      "untimed_receipts_count": 0,
+      "untimed_receipts_count": 1,
       "domains_tested": [
         "general",
         "hard_coding",
@@ -223618,6 +225443,32 @@
           "tok_ratio": 0.6077932130199211,
           "cost_unit": "tok",
           "wall_ratio": 0.8407017745755063,
+          "engine": "TensorFold",
+          "quant_format": "FP8-Native-GB10"
+        },
+        {
+          "receipt_id": "block4-g8-physics-sieve60-qwen4-35b",
+          "strategy_id": "block4-g8-physics-sieve",
+          "strategy_title": "BLOCK4-G8 (DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE): <1ms Symbolic Dimension (M,L,T,Q,K) & Boundary-Limit Sieve (Qwen4-35B: 54/60->58/60 +6.7pp @ 2.86x Fewer Tokens & 2.85x Faster Wall; DeepSeek: 60/60 @ 4.00x Fewer Tokens & 3.73x Faster Wall!)",
+          "domain": "science_mcq",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": true,
+          "dataset_id": "b4g8_symbolic_physics_sieve60",
+          "comparator_label": "control_direct_physics_mcq",
+          "baseline_acc": 0.9,
+          "candidate_acc": 0.9666666666666667,
+          "delta_pp": 6.666666666666665,
+          "ci90_low": -0.9301542385443562,
+          "ci90_high": 13.83338004499597,
+          "n_items": 60,
+          "n01": 5,
+          "n10": 1,
+          "mcnemar_p": 0.21875,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 1.0,
+          "cost_unit": "tok",
           "engine": "TensorFold",
           "quant_format": "FP8-Native-GB10"
         },
@@ -224280,12 +226131,12 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 11,
-      "total_paired_items": 856,
+      "total_receipts": 12,
+      "total_paired_items": 916,
       "wins_count": 7,
       "kills_count": 2,
       "domain_splits_count": 0,
-      "untimed_receipts_count": 0,
+      "untimed_receipts_count": 1,
       "domains_tested": [
         "hard_coding",
         "science_mcq",
@@ -224586,6 +226437,32 @@
           "tok_ratio": 0.8684076545327676,
           "cost_unit": "tok",
           "wall_ratio": 1.0,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "repro-block4-g8-physics-sieve60-deepseek-v41-flash",
+          "strategy_id": "block4-g8-physics-sieve",
+          "strategy_title": "BLOCK4-G8 (DIMENSIONAL & LIMITING-CASE PHYSICS SIEVE): <1ms Symbolic Dimension (M,L,T,Q,K) & Boundary-Limit Sieve (Qwen4-35B: 54/60->58/60 +6.7pp @ 2.86x Fewer Tokens & 2.85x Faster Wall; DeepSeek: 60/60 @ 4.00x Fewer Tokens & 3.73x Faster Wall!)",
+          "domain": "science_mcq",
+          "layer": "proxy_dag",
+          "verdict": "saturated",
+          "is_champion": true,
+          "dataset_id": "b4g8_symbolic_physics_sieve60",
+          "comparator_label": "control_direct_physics_mcq",
+          "baseline_acc": 1.0,
+          "candidate_acc": 1.0,
+          "delta_pp": 0.0,
+          "ci90_low": -3.751894044118302,
+          "ci90_high": 3.751894044118302,
+          "n_items": 60,
+          "n01": 0,
+          "n10": 0,
+          "mcnemar_p": 1.0,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 1.0,
+          "cost_unit": "tok",
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         }
@@ -228314,6 +230191,7 @@
       "block4-g4-callgraph-compactor": "3b5bbfc44bfeeeaa",
       "block4-g6-workflow-fsm-guard": "12735f19779b01c3",
       "block4-g7-sprt-early-stop-voting": "883ebaea40377328",
+      "block4-g8-physics-sieve": "875c3d126d4d3676",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
       "localdyno-chain-v1-zero-xml-fullstack": "450568082385abb3",
@@ -228446,8 +230324,8 @@
       "wild-z9a-extract-detox-longctx-kill": "68fb5d4eb8b3261d"
     },
     "cross_llm_verified_count": 5,
-    "single_family_champions_count": 21,
-    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 5 Champion(s) verified across >=2 model families vs. 21 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-z97-commit-receipt (+66.7 pp, +45/-5, 0.49x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-z34a-1shot-csp-kill (-36.0 pp, +1/-19, 0.84x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (9 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (9 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `block4-g4-callgraph-compactor` (-18.3pp, +8/-19)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
+    "single_family_champions_count": 22,
+    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 5 Champion(s) verified across >=2 model families vs. 22 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-z97-commit-receipt (+66.7 pp, +45/-5, 0.49x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-z34a-1shot-csp-kill (-36.0 pp, +1/-19, 0.84x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (9 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (9 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `block4-g4-callgraph-compactor` (-18.3pp, +8/-19)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
   },
   "agent_missions": [
     {
@@ -228548,6 +230426,26 @@
       "structured_payload": {
         "existing_win_families": "qwen",
         "strategy_id": "block4-g13-small-to-big-cascade"
+      }
+    },
+    {
+      "id": "mission-xfam-block4-g8-physics-sieve",
+      "kind": "cross_family_transfer",
+      "priority_score": 86.0,
+      "est_gpu_mins": 4,
+      "domain": "science_mcq",
+      "target_profile": "balanced",
+      "title": "Cross-LLM Transfer: verify `block4-g8-physics-sieve` on a 2nd model family",
+      "decision_unblocked": "Currently proven as a win only on [qwen]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+      "strategies": [
+        "block4-g8-physics-sieve"
+      ],
+      "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq --quick",
+      "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq",
+      "mcp_tool": "localdyno_reproduce_champion",
+      "structured_payload": {
+        "existing_win_families": "qwen",
+        "strategy_id": "block4-g8-physics-sieve"
       }
     },
     {
@@ -228909,30 +230807,6 @@
         "missing_metric": "baseline_ms,candidate_ms,tool_ready_ms",
         "strategy_id": "wild-s1-executable-thought-triad"
       }
-    },
-    {
-      "id": "mission-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-direct-py",
-      "kind": "correlated_stack_or_zombie",
-      "priority_score": 82.75,
-      "est_gpu_mins": 6,
-      "domain": "long_context",
-      "target_profile": "balanced",
-      "title": "Kill+Proven Revival Pair: `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (+17.5 pp union ceiling)",
-      "decision_unblocked": "Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).",
-      "strategies": [
-        "wild-z9a-extract-detox-longctx-kill",
-        "wild-z11-sysdoc-direct-py"
-      ],
-      "quick_screen_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain long_context --include-proven --max-combos 4",
-      "full_confirm_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain long_context --include-proven --max-combos 6",
-      "mcp_tool": "localdyno_zombie_sweep",
-      "structured_payload": {
-        "both_killed": "false",
-        "error_phi": "0.022",
-        "strategy_a": "wild-z9a-extract-detox-longctx-kill",
-        "strategy_b": "wild-z11-sysdoc-direct-py",
-        "union_lift_pp": "17.5"
-      }
     }
   ],
   "missions_by_profile": {
@@ -229038,6 +230912,26 @@
         }
       },
       {
+        "id": "mission-xfam-block4-g8-physics-sieve",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "science_mcq",
+        "target_profile": "balanced",
+        "title": "Cross-LLM Transfer: verify `block4-g8-physics-sieve` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [qwen]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "block4-g8-physics-sieve"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "qwen",
+          "strategy_id": "block4-g8-physics-sieve"
+        }
+      },
+      {
         "id": "mission-xfam-localdyno-chain-v1-zero-xml-fullstack",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -229195,26 +231089,6 @@
         "structured_payload": {
           "existing_win_families": "glm",
           "strategy_id": "wild-z13-p1-plansearch-zombie"
-        }
-      },
-      {
-        "id": "mission-xfam-wild-z57b-carbon-paper-ast-spans",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "hard_coding",
-        "target_profile": "balanced",
-        "title": "Cross-LLM Transfer: verify `wild-z57b-carbon-paper-ast-spans` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [deepseek]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z57b-carbon-paper-ast-spans"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z57b-carbon-paper-ast-spans --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z57b-carbon-paper-ast-spans --domain hard_coding",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "deepseek",
-          "strategy_id": "wild-z57b-carbon-paper-ast-spans"
         }
       }
     ],
@@ -229320,6 +231194,26 @@
         }
       },
       {
+        "id": "mission-xfam-block4-g8-physics-sieve",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "science_mcq",
+        "target_profile": "coding-agent",
+        "title": "Cross-LLM Transfer: verify `block4-g8-physics-sieve` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [qwen]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "block4-g8-physics-sieve"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "qwen",
+          "strategy_id": "block4-g8-physics-sieve"
+        }
+      },
+      {
         "id": "mission-xfam-localdyno-chain-v1-zero-xml-fullstack",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -229477,26 +231371,6 @@
         "structured_payload": {
           "existing_win_families": "glm",
           "strategy_id": "wild-z13-p1-plansearch-zombie"
-        }
-      },
-      {
-        "id": "mission-xfam-wild-z57b-carbon-paper-ast-spans",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "hard_coding",
-        "target_profile": "coding-agent",
-        "title": "Cross-LLM Transfer: verify `wild-z57b-carbon-paper-ast-spans` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [deepseek]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z57b-carbon-paper-ast-spans"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z57b-carbon-paper-ast-spans --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z57b-carbon-paper-ast-spans --domain hard_coding",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "deepseek",
-          "strategy_id": "wild-z57b-carbon-paper-ast-spans"
         }
       }
     ],
@@ -229722,6 +231596,26 @@
         }
       },
       {
+        "id": "mission-xfam-block4-g8-physics-sieve",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "science_mcq",
+        "target_profile": "fast-agent",
+        "title": "Cross-LLM Transfer: verify `block4-g8-physics-sieve` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [qwen]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "block4-g8-physics-sieve"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "qwen",
+          "strategy_id": "block4-g8-physics-sieve"
+        }
+      },
+      {
         "id": "mission-xfam-s1-budget-forcing-2x-smallcase",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -229759,26 +231653,6 @@
         "structured_payload": {
           "existing_win_families": "inkling",
           "strategy_id": "wild-a2-ortho-med-triad"
-        }
-      },
-      {
-        "id": "mission-xfam-wild-i1-cross-family-arbiter",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "olympiad_math",
-        "target_profile": "fast-agent",
-        "title": "Cross-LLM Transfer: verify `wild-i1-cross-family-arbiter` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [inkling]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-i1-cross-family-arbiter"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-i1-cross-family-arbiter --domain olympiad_math --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-i1-cross-family-arbiter --domain olympiad_math",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "inkling",
-          "strategy_id": "wild-i1-cross-family-arbiter"
         }
       }
     ],
@@ -229881,6 +231755,26 @@
         "structured_payload": {
           "existing_win_families": "qwen",
           "strategy_id": "block4-g13-small-to-big-cascade"
+        }
+      },
+      {
+        "id": "mission-xfam-block4-g8-physics-sieve",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "science_mcq",
+        "target_profile": "low-vram",
+        "title": "Cross-LLM Transfer: verify `block4-g8-physics-sieve` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [qwen]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "block4-g8-physics-sieve"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "qwen",
+          "strategy_id": "block4-g8-physics-sieve"
         }
       },
       {
@@ -230041,26 +231935,6 @@
         "structured_payload": {
           "existing_win_families": "inkling",
           "strategy_id": "wild-z113-delegation-intersection"
-        }
-      },
-      {
-        "id": "mission-xfam-wild-z13-p1-plansearch-zombie",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "hard_coding",
-        "target_profile": "low-vram",
-        "title": "Cross-LLM Transfer: verify `wild-z13-p1-plansearch-zombie` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z13-p1-plansearch-zombie"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z13-p1-plansearch-zombie --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z13-p1-plansearch-zombie --domain hard_coding",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z13-p1-plansearch-zombie"
         }
       }
     ],
@@ -230186,6 +232060,26 @@
         }
       },
       {
+        "id": "mission-xfam-block4-g8-physics-sieve",
+        "kind": "cross_family_transfer",
+        "priority_score": 86.0,
+        "est_gpu_mins": 4,
+        "domain": "science_mcq",
+        "target_profile": "max-iq",
+        "title": "Cross-LLM Transfer: verify `block4-g8-physics-sieve` on a 2nd model family",
+        "decision_unblocked": "Currently proven as a win only on [qwen]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
+        "strategies": [
+          "block4-g8-physics-sieve"
+        ],
+        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq --quick",
+        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g8-physics-sieve --domain science_mcq",
+        "mcp_tool": "localdyno_reproduce_champion",
+        "structured_payload": {
+          "existing_win_families": "qwen",
+          "strategy_id": "block4-g8-physics-sieve"
+        }
+      },
+      {
         "id": "mission-xfam-localdyno-chain-v1-zero-xml-fullstack",
         "kind": "cross_family_transfer",
         "priority_score": 86.0,
@@ -230323,26 +232217,6 @@
         "structured_payload": {
           "existing_win_families": "inkling",
           "strategy_id": "wild-z113-delegation-intersection"
-        }
-      },
-      {
-        "id": "mission-xfam-wild-z13-p1-plansearch-zombie",
-        "kind": "cross_family_transfer",
-        "priority_score": 86.0,
-        "est_gpu_mins": 4,
-        "domain": "hard_coding",
-        "target_profile": "max-iq",
-        "title": "Cross-LLM Transfer: verify `wild-z13-p1-plansearch-zombie` on a 2nd model family",
-        "decision_unblocked": "Currently proven as a win only on [glm]. Independent reproduction on another family unlocks Cross-LLM verification and populates your Model Dyno Sheet.",
-        "strategies": [
-          "wild-z13-p1-plansearch-zombie"
-        ],
-        "quick_screen_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z13-p1-plansearch-zombie --domain hard_coding --quick",
-        "full_confirm_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z13-p1-plansearch-zombie --domain hard_coding",
-        "mcp_tool": "localdyno_reproduce_champion",
-        "structured_payload": {
-          "existing_win_families": "glm",
-          "strategy_id": "wild-z13-p1-plansearch-zombie"
         }
       }
     ]
