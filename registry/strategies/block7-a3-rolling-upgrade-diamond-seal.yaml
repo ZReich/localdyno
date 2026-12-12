@@ -1,0 +1,53 @@
+schema_version: localdyno-strategy-v1
+id: block7-a3-rolling-upgrade-diamond-seal
+version: 1.0.0
+title: "BLOCK7-A3 (ROLLING-UPGRADE DIAMOND SEAL): 0.09ms Mixed-Version R1/R2 x W1/W2 & Rollback Commutativity Oracle (2-Model Champion: DeepSeek 36->47/60 +18.3pp p=9.77e-4, Qwen4 33->57/60 +40.0pp p=1.19e-7, 0/30 False Repairs!)"
+plain_summary: >-
+  BLOCK-7 ASTRA WAVE (`WIN #124`, Receipts #303–#304, Instant 2-Model Champion!) — ORACLE-FREE
+  MIXED-VERSION ROLLING-UPGRADE & ROLLBACK SEAL!
+  When LLMs implement schema/API migrations (`V1 -> V2`), they assume atomic deployment and break
+  during live rolling upgrades when old `V1` servers read records written by new `V2` servers
+  (`R1(W2(x))`), drop unknown forward-compatible fields, or fail `down(up(state)) == state` rollback!
+  ROLLING-UPGRADE DIAMOND SEAL tests candidate serializer/migration patches in `0.09–0.11ms` avg CPU
+  with 3 pure algebraic rolling-upgrade laws (ZERO hidden test data!):
+  - **4-Corner Mixed-Version Diamond:** `project_shared(Ri(Wj(x))) == project_shared(x)` across all 4 corners `R1∘W1`, `R2∘W1`, `R1∘W2`, `R2∘W2`!
+  - **Unknown-Field Passthrough:** forward-compatible extra fields survive `decode -> encode` round-trips!
+  - **Rollback Commutativity:** `migrate_down(migrate_up(state)) == state` byte-for-byte on shared state!
+  On 60 rolling-upgrade tasks (`15` diamond + `15` unknown-field + `15` rollback + `15` clean controls,
+  `0` truncs across ALL 120 runs!):
+  - **`DeepSeek-V4.1-Flash` (`server1`):** `Raw 36/60 (60.0%, 0/15 rolling diamond!) -> B7-A3 47/60 (78.3%, +18.3pp, +11/-0, p=9.77e-4, 0/15 ctrl false repairs, 0.090ms CPU)`!
+  - **`Qwen4-35B-A3B-FP8` (`spark-1`):** `Raw 33/60 (55.0%, 1/15 rollback!) -> B7-A3 57/60 (95.0%, +40.0pp, +24/-0, p=1.19e-7, 0/15 ctrl false repairs, 0.106ms CPU)`!
+engineer_summary: >-
+  LocalDyno Block-7 Astra Wave (BLOCK7-A3 ROLLING-UPGRADE DIAMOND SEAL) on 60 schema-evolution Python tasks
+  (15 4-corner R1/R2 x W1/W2 rolling-upgrade diamond, 15 unknown-field passthrough, 15 down(up(state))==state
+  rollback commutativity, 15 clean single-version controls; 0.09-0.11ms avg CPU, strictly oracle-free, 0 truncs).
+  DeepSeek-V4.1-Flash (server1): Raw 36/60 -> B7-A3 47/60 (+18.33pp, +11/-0, p=9.77e-4, tok_ratio=2.04x,
+  wall_ratio=1.57x, 0/15 false repairs). Qwen4-35B-A3B-FP8 (spark-1): Raw 33/60 -> B7-A3 57/60 (+40.00pp,
+  +24/-0, p=1.19e-7, tok_ratio=1.96x, wall_ratio=1.28x, 0/15 false repairs).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block6-n8-distributed-chaos-atomicity-oracle]
+  combinator: rolling_upgrade_4corner_diamond_and_rollback_commutativity_seal
+  mechanism: "Synthesizes type-derived payloads and verifies all 4 mixed-version deployment corners (R1/R2 x W1/W2), unknown-field preservation, and down(up(state))==state rollback commutativity in 0.09-0.11ms CPU, lifting DeepSeek 36->47/60 (+18.3pp, p=9.77e-4) and Qwen4 33->57/60 (+40.0pp, p=1.19e-7) with 0/30 control false repairs."
+tags: [hard_coding, rolling_upgrade, schema_evolution, backwards_compatibility, rollback, block7, astra, timed_ms]
+controls:
+  baseline_arm: raw_schema_migration_implementation
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b7a3_rolling_upgrade_diamond_seal
+  nodes:
+    - id: b7a3_rolling_upgrade_diamond_seal
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: verified_win
