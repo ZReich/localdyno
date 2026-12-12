@@ -1,0 +1,51 @@
+schema_version: localdyno-strategy-v1
+id: block4-g4-callgraph-compactor
+version: 1.0.0
+title: "BLOCK4-G4 (CALL-GRAPH REACHABILITY COMPACTOR — HONEST SIBLING-PRIOR KILL): 3.79x Prompt Cut & 2.18x Faster Wall, Yet -18.3pp Accuracy Drop (31/60 -> 20/60) From Destroying Sibling Codebase Conventions!"
+plain_summary: >-
+  BLOCK-4 JOINT-VOTE #18 (62/80) — INSIGHTFUL HONEST KILL #60 ON QWEN4-35B GB10!
+  Call-Graph Reachability Compactor runs a <2ms conservative AST reachability pass from `entry_point`
+  (preserving direct calls AND dynamically-dispatched dict/table callees with 0/15 false prunes!) and
+  collapses all 24 unreachable sibling function bodies into 1-line stubs. Across 60 28-function Python
+  debugging tasks on Qwen4-35B-A3B-FP8 (DGX Spark GB10, 0/60 truncations): prompt tokens dropped 3.79x
+  (294,499 -> 77,780) and end-to-end wall ran 2.18x faster (96.0s -> 44.0s), AND pure local boundary bugs
+  jumped +30.0pp (11/20 -> 17/20). HOWEVER, overall repair accuracy dropped -18.3pp (31/60 = 51.7% ->
+  20/60 = 33.3%, +8/-19, p=0.0522) because convention-dependent formula bugs collapsed 16/20 -> 0/20!
+  Root cause discovery: unreachable sibling/legacy functions carry implicit codebase-convention &
+  parameter-usage priors that models rely on to infer intended formulas when docstrings are absent.
+  Blind call-graph pruning breaks implicit sibling context — Honest Kill!
+engineer_summary: >-
+  LocalDyno Block-4 Joint-Vote #18 (62/80, Antigravity G4 CALL-GRAPH REACHABILITY COMPACTOR) on 60
+  28-function Python repos (45 static + 15 dynamic-dispatch controls, 0/15 false prunes, 1.16ms AST CPU)
+  on Qwen4-35B-A3B-FP8 (TensorFold DGX Spark GB10, max_tokens=1536, 0/60 truncations). Full-repo control:
+  31/60 (51.7%, 294,499 ptok, 96.0s). Call-Graph Compactor: 20/60 (33.3%, -18.3pp, +8/-19, p=0.0522,
+  77,780 ptok = 3.79x prompt cut, 44.0s = 2.18x wall speedup). Per-bug split: local boundary bugs 11/20 ->
+  17/20 (+30pp), sign bugs 4/20 -> 3/20, sibling-convention multiplier bugs 16/20 -> 0/20 (-80pp!).
+  Honest Kill proving static call-graph pruning harms accuracy whenever sibling code encodes domain priors.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z45-trace-slice]
+  combinator: conservative_ast_callgraph_unreachable_body_collapse
+  mechanism: "Collapses unreachable function bodies via <2ms conservative AST reachability; achieves 3.79x prompt cut & 2.18x faster wall but drops -18.3pp (31/60->20/60) by stripping implicit sibling-function convention priors (Honest Kill)."
+tags: [hard_coding, ast_pruning, call_graph, honest_kill, context_compression, block4, timed_ms]
+controls:
+  baseline_arm: control_full_28fn_repo
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: g4_callgraph_compactor
+  nodes:
+    - id: g4_callgraph_compactor
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: honest_kill

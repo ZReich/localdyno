@@ -1,17 +1,17 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T17:52:34.529225500+00:00",
+    "generated_at": "2026-12-12T18:07:32.974513300+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 151,
-    "proxy_executable_strategies": 139,
-    "total_receipts": 221,
-    "total_paired_items": 14063,
+    "total_strategies": 152,
+    "proxy_executable_strategies": 140,
+    "total_receipts": 222,
+    "total_paired_items": 14123,
     "active_champions": 26,
     "verified_wins": 87,
     "domain_splits": 2,
-    "honest_kills": 59,
+    "honest_kills": 60,
     "zombie_synergies": 8,
-    "total_slots": 38,
+    "total_slots": 39,
     "untested_bounties": 120,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
@@ -271,6 +271,24 @@
       "total_strategies": 13,
       "verified_wins": 8,
       "honest_kills": 4
+    },
+    {
+      "slot_id": "proxy_dag::universal::hard_coding::zero_extra_flops",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "zero_extra_flops"
+      },
+      "champion_id": null,
+      "champion_title": null,
+      "champion_acc": null,
+      "champion_delta_pp": null,
+      "champion_tok_ratio": null,
+      "pareto_frontier_ids": [],
+      "total_strategies": 1,
+      "verified_wins": 0,
+      "honest_kills": 1
     },
     {
       "slot_id": "proxy_dag::universal::long_context::multi_call_heavy",
@@ -205514,6 +205532,960 @@
       }
     },
     {
+      "id": "block4-g4-callgraph-compactor",
+      "version": "1.0.0",
+      "sha256": "c60e614b3cd3325ed95103dd28017166be2e471a60263d539939ac0b43f29f85",
+      "file": "registry/strategies/block4-g4-callgraph-compactor.yaml",
+      "title": "BLOCK4-G4 (CALL-GRAPH REACHABILITY COMPACTOR — HONEST SIBLING-PRIOR KILL): 3.79x Prompt Cut & 2.18x Faster Wall, Yet -18.3pp Accuracy Drop (31/60 -> 20/60) From Destroying Sibling Codebase Conventions!",
+      "plain_summary": "BLOCK-4 JOINT-VOTE #18 (62/80) — INSIGHTFUL HONEST KILL #60 ON QWEN4-35B GB10! Call-Graph Reachability Compactor runs a <2ms conservative AST reachability pass from `entry_point` (preserving direct calls AND dynamically-dispatched dict/table callees with 0/15 false prunes!) and collapses all 24 unreachable sibling function bodies into 1-line stubs. Across 60 28-function Python debugging tasks on Qwen4-35B-A3B-FP8 (DGX Spark GB10, 0/60 truncations): prompt tokens dropped 3.79x (294,499 -> 77,780) and end-to-end wall ran 2.18x faster (96.0s -> 44.0s), AND pure local boundary bugs jumped +30.0pp (11/20 -> 17/20). HOWEVER, overall repair accuracy dropped -18.3pp (31/60 = 51.7% -> 20/60 = 33.3%, +8/-19, p=0.0522) because convention-dependent formula bugs collapsed 16/20 -> 0/20! Root cause discovery: unreachable sibling/legacy functions carry implicit codebase-convention & parameter-usage priors that models rely on to infer intended formulas when docstrings are absent. Blind call-graph pruning breaks implicit sibling context — Honest Kill!",
+      "engineer_summary": "LocalDyno Block-4 Joint-Vote #18 (62/80, Antigravity G4 CALL-GRAPH REACHABILITY COMPACTOR) on 60 28-function Python repos (45 static + 15 dynamic-dispatch controls, 0/15 false prunes, 1.16ms AST CPU) on Qwen4-35B-A3B-FP8 (TensorFold DGX Spark GB10, max_tokens=1536, 0/60 truncations). Full-repo control: 31/60 (51.7%, 294,499 ptok, 96.0s). Call-Graph Compactor: 20/60 (33.3%, -18.3pp, +8/-19, p=0.0522, 77,780 ptok = 3.79x prompt cut, 44.0s = 2.18x wall speedup). Per-bug split: local boundary bugs 11/20 -> 17/20 (+30pp), sign bugs 4/20 -> 3/20, sibling-convention multiplier bugs 16/20 -> 0/20 (-80pp!). Honest Kill proving static call-graph pruning harms accuracy whenever sibling code encodes domain priors.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "zero_extra_flops"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::zero_extra_flops",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "ast_pruning",
+        "call_graph",
+        "honest_kill",
+        "context_compression",
+        "block4",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z45-trace-slice"
+      ],
+      "combinator": "conservative_ast_callgraph_unreachable_body_collapse",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "control_rejected",
+      "badges": [
+        "submitted",
+        "control_rejected"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.3333333333333333,
+      "best_baseline_acc": 0.5166666666666667,
+      "best_delta_pp": -18.33333333333334,
+      "best_mcnemar_p": 0.05223898589610989,
+      "best_n01": 8,
+      "best_n10": 19,
+      "avg_candidate_tok": 1318.7166666666667,
+      "best_tok_ratio": 0.26747098732670993,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "control_full_28fn_repo",
+      "best_wall_ratio": 0.45838193634394264,
+      "has_token_telemetry": true,
+      "best_ci90_low": -31.539621374456605,
+      "best_ci90_high": -3.944249593285326,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "Qwen/Qwen4-35B-A3B-FP8"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block4_g4_callgraph_compactor60_qwen4_35b.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block4-g4-callgraph-compactor60-qwen4-35b",
+            "strategy_id": "block4-g4-callgraph-compactor",
+            "created_at": "2026-12-12T18:09:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-native-parallel4-gb10",
+              "model_id": "Qwen/Qwen4-35B-A3B-FP8",
+              "quant_format": "FP8-Native-GB10",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "tensorfold-native-spark1-8895",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b4g4_28fn_callgraph_debug60",
+              "split": "60_repos_45_static_15_dynamic_dispatch_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "control_full_28fn_repo",
+              "candidate_arm": "block4_g4_callgraph_compactor"
+            },
+            "negative_controls": [
+              {
+                "name": "dynamic_dispatch_zero_false_pruning",
+                "passed": true,
+                "detail": "0/15 false prunes on dict-dispatched callees; conservative AST closure preserved all 4 reachable helpers in 1.16ms CPU."
+              },
+              {
+                "name": "accuracy_preservation_gate_failed_sibling_priors",
+                "passed": false,
+                "detail": "HONEST KILL: Despite 3.79x prompt cut (294499->77780 ptok) and 2.18x faster wall (96.0s->44.0s), accuracy fell -18.3pp (31/60 -> 20/60, +8/-19, p=0.0522): boundary bugs improved 11/20->17/20, but sibling-convention formula bugs collapsed 16/20->0/20 once unreachable sibling implementations were stripped!"
+              }
+            ],
+            "items": [
+              {
+                "id": "B4G4_01_dyn_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4997,
+                "candidate_tok": 1361,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1626,
+                "candidate_ms": 790
+              },
+              {
+                "id": "B4G4_02_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4920,
+                "candidate_tok": 1305,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1598,
+                "candidate_ms": 720
+              },
+              {
+                "id": "B4G4_03_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4944,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1595,
+                "candidate_ms": 720
+              },
+              {
+                "id": "B4G4_04_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4945,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1606,
+                "candidate_ms": 776
+              },
+              {
+                "id": "B4G4_05_dyn_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4970,
+                "candidate_tok": 1357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1601,
+                "candidate_ms": 726
+              },
+              {
+                "id": "B4G4_06_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4882,
+                "candidate_tok": 1304,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1578,
+                "candidate_ms": 779
+              },
+              {
+                "id": "B4G4_07_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4911,
+                "candidate_tok": 1299,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1576,
+                "candidate_ms": 752
+              },
+              {
+                "id": "B4G4_08_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4888,
+                "candidate_tok": 1303,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1595,
+                "candidate_ms": 707
+              },
+              {
+                "id": "B4G4_09_dyn_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4947,
+                "candidate_tok": 1360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1597,
+                "candidate_ms": 812
+              },
+              {
+                "id": "B4G4_10_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4929,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1594,
+                "candidate_ms": 758
+              },
+              {
+                "id": "B4G4_11_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4898,
+                "candidate_tok": 1299,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1590,
+                "candidate_ms": 713
+              },
+              {
+                "id": "B4G4_12_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4927,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1548,
+                "candidate_ms": 751
+              },
+              {
+                "id": "B4G4_13_dyn_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4948,
+                "candidate_tok": 1360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1598,
+                "candidate_ms": 758
+              },
+              {
+                "id": "B4G4_14_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4923,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1594,
+                "candidate_ms": 731
+              },
+              {
+                "id": "B4G4_15_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4937,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1558,
+                "candidate_ms": 877
+              },
+              {
+                "id": "B4G4_16_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4881,
+                "candidate_tok": 1304,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1627,
+                "candidate_ms": 882
+              },
+              {
+                "id": "B4G4_17_dyn_b1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4969,
+                "candidate_tok": 1357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1695,
+                "candidate_ms": 734
+              },
+              {
+                "id": "B4G4_18_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4944,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1601,
+                "candidate_ms": 729
+              },
+              {
+                "id": "B4G4_19_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4945,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1602,
+                "candidate_ms": 779
+              },
+              {
+                "id": "B4G4_20_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4883,
+                "candidate_tok": 1303,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1589,
+                "candidate_ms": 713
+              },
+              {
+                "id": "B4G4_21_dyn_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4996,
+                "candidate_tok": 1361,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1608,
+                "candidate_ms": 750
+              },
+              {
+                "id": "B4G4_22_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4921,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1625,
+                "candidate_ms": 748
+              },
+              {
+                "id": "B4G4_23_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4944,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1563,
+                "candidate_ms": 724
+              },
+              {
+                "id": "B4G4_24_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4921,
+                "candidate_tok": 1304,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1557,
+                "candidate_ms": 742
+              },
+              {
+                "id": "B4G4_25_dyn_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4997,
+                "candidate_tok": 1361,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1649,
+                "candidate_ms": 788
+              },
+              {
+                "id": "B4G4_26_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4911,
+                "candidate_tok": 1298,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1660,
+                "candidate_ms": 714
+              },
+              {
+                "id": "B4G4_27_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4934,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1585,
+                "candidate_ms": 714
+              },
+              {
+                "id": "B4G4_28_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4945,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1595,
+                "candidate_ms": 747
+              },
+              {
+                "id": "B4G4_29_dyn_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4983,
+                "candidate_tok": 1360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1608,
+                "candidate_ms": 741
+              },
+              {
+                "id": "B4G4_30_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4895,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1578,
+                "candidate_ms": 777
+              },
+              {
+                "id": "B4G4_31_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4925,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1568,
+                "candidate_ms": 746
+              },
+              {
+                "id": "B4G4_32_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4944,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1525,
+                "candidate_ms": 723
+              },
+              {
+                "id": "B4G4_33_dyn_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4961,
+                "candidate_tok": 1356,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1610,
+                "candidate_ms": 750
+              },
+              {
+                "id": "B4G4_34_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4860,
+                "candidate_tok": 1296,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1523,
+                "candidate_ms": 707
+              },
+              {
+                "id": "B4G4_35_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4910,
+                "candidate_tok": 1298,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1600,
+                "candidate_ms": 390
+              },
+              {
+                "id": "B4G4_36_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4926,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1584,
+                "candidate_ms": 414
+              },
+              {
+                "id": "B4G4_37_dyn_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4948,
+                "candidate_tok": 1360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1624,
+                "candidate_ms": 790
+              },
+              {
+                "id": "B4G4_38_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4911,
+                "candidate_tok": 1299,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1637,
+                "candidate_ms": 744
+              },
+              {
+                "id": "B4G4_39_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4944,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1586,
+                "candidate_ms": 772
+              },
+              {
+                "id": "B4G4_40_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4918,
+                "candidate_tok": 1304,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1681,
+                "candidate_ms": 777
+              },
+              {
+                "id": "B4G4_41_dyn_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4946,
+                "candidate_tok": 1360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1593,
+                "candidate_ms": 745
+              },
+              {
+                "id": "B4G4_42_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4919,
+                "candidate_tok": 1304,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1590,
+                "candidate_ms": 744
+              },
+              {
+                "id": "B4G4_43_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4932,
+                "candidate_tok": 1305,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1588,
+                "candidate_ms": 714
+              },
+              {
+                "id": "B4G4_44_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4925,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1606,
+                "candidate_ms": 748
+              },
+              {
+                "id": "B4G4_45_dyn_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4912,
+                "candidate_tok": 1348,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1601,
+                "candidate_ms": 783
+              },
+              {
+                "id": "B4G4_46_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4945,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1598,
+                "candidate_ms": 678
+              },
+              {
+                "id": "B4G4_47_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4895,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1593,
+                "candidate_ms": 746
+              },
+              {
+                "id": "B4G4_48_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4883,
+                "candidate_tok": 1304,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1620,
+                "candidate_ms": 754
+              },
+              {
+                "id": "B4G4_49_dyn_b0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4948,
+                "candidate_tok": 1360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1599,
+                "candidate_ms": 778
+              },
+              {
+                "id": "B4G4_50_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4944,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1648,
+                "candidate_ms": 724
+              },
+              {
+                "id": "B4G4_51_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4910,
+                "candidate_tok": 1298,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1665,
+                "candidate_ms": 806
+              },
+              {
+                "id": "B4G4_52_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4889,
+                "candidate_tok": 1299,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1628,
+                "candidate_ms": 711
+              },
+              {
+                "id": "B4G4_53_dyn_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4946,
+                "candidate_tok": 1360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1590,
+                "candidate_ms": 808
+              },
+              {
+                "id": "B4G4_54_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4930,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1571,
+                "candidate_ms": 385
+              },
+              {
+                "id": "B4G4_55_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4934,
+                "candidate_tok": 1305,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1623,
+                "candidate_ms": 879
+              },
+              {
+                "id": "B4G4_56_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4935,
+                "candidate_tok": 1305,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1598,
+                "candidate_ms": 716
+              },
+              {
+                "id": "B4G4_57_dyn_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4981,
+                "candidate_tok": 1357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1608,
+                "candidate_ms": 820
+              },
+              {
+                "id": "B4G4_58_stat_b0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4945,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1599,
+                "candidate_ms": 792
+              },
+              {
+                "id": "B4G4_59_stat_b1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4934,
+                "candidate_tok": 1305,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1526,
+                "candidate_ms": 763
+              },
+              {
+                "id": "B4G4_60_stat_b2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 4884,
+                "candidate_tok": 1304,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1638,
+                "candidate_ms": 453
+              }
+            ],
+            "notes": "Block-4 #18 (62/80) G4 CALL-GRAPH REACHABILITY COMPACTOR on Qwen4-35B-A3B-FP8 (60 28-fn repos, 0/60 trunc): 3.79x prompt cut & 2.18x faster wall (96.0s->44.0s), 0/15 dynamic false prunes, +30pp on local boundary bugs (11/20->17/20), YET -18.3pp overall (31/60->20/60, +8/-19) because stripping unreachable siblings destroyed implicit formula-convention priors (16/20->0/20 on bug_kind=2). Honest Kill #60!",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 31,
+            "candidate_ok": 20,
+            "baseline_acc": 0.5166666666666667,
+            "candidate_acc": 0.3333333333333333,
+            "delta_pp": -18.33333333333334,
+            "wilson_95_low": 0.2272926152352268,
+            "wilson_95_high": 0.4594313354788031,
+            "n01_improved": 8,
+            "n10_regressed": 19,
+            "mcnemar_p": 0.05223898589610989,
+            "avg_baseline_tok": 4930.316666666667,
+            "avg_candidate_tok": 1318.7166666666667,
+            "tok_ratio": 0.26747098732670993,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": false,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 31,
+                "candidate_ok": 20,
+                "delta_pp": -18.333333333333332,
+                "n01": 8,
+                "n10": 19
+              }
+            ],
+            "verdict": "control_rejected",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "control_full_28fn_repo",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1600.2666666666667,
+            "avg_candidate_ms": 733.5333333333333,
+            "wall_ratio": 0.45838193634394264,
+            "paired_delta_ci90_low": -31.539621374456605,
+            "paired_delta_ci90_high": -3.944249593285326,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block4-g4-callgraph-compactor",
+        "version": "1.0.0",
+        "title": "BLOCK4-G4 (CALL-GRAPH REACHABILITY COMPACTOR — HONEST SIBLING-PRIOR KILL): 3.79x Prompt Cut & 2.18x Faster Wall, Yet -18.3pp Accuracy Drop (31/60 -> 20/60) From Destroying Sibling Codebase Conventions!",
+        "plain_summary": "BLOCK-4 JOINT-VOTE #18 (62/80) — INSIGHTFUL HONEST KILL #60 ON QWEN4-35B GB10! Call-Graph Reachability Compactor runs a <2ms conservative AST reachability pass from `entry_point` (preserving direct calls AND dynamically-dispatched dict/table callees with 0/15 false prunes!) and collapses all 24 unreachable sibling function bodies into 1-line stubs. Across 60 28-function Python debugging tasks on Qwen4-35B-A3B-FP8 (DGX Spark GB10, 0/60 truncations): prompt tokens dropped 3.79x (294,499 -> 77,780) and end-to-end wall ran 2.18x faster (96.0s -> 44.0s), AND pure local boundary bugs jumped +30.0pp (11/20 -> 17/20). HOWEVER, overall repair accuracy dropped -18.3pp (31/60 = 51.7% -> 20/60 = 33.3%, +8/-19, p=0.0522) because convention-dependent formula bugs collapsed 16/20 -> 0/20! Root cause discovery: unreachable sibling/legacy functions carry implicit codebase-convention & parameter-usage priors that models rely on to infer intended formulas when docstrings are absent. Blind call-graph pruning breaks implicit sibling context — Honest Kill!",
+        "engineer_summary": "LocalDyno Block-4 Joint-Vote #18 (62/80, Antigravity G4 CALL-GRAPH REACHABILITY COMPACTOR) on 60 28-function Python repos (45 static + 15 dynamic-dispatch controls, 0/15 false prunes, 1.16ms AST CPU) on Qwen4-35B-A3B-FP8 (TensorFold DGX Spark GB10, max_tokens=1536, 0/60 truncations). Full-repo control: 31/60 (51.7%, 294,499 ptok, 96.0s). Call-Graph Compactor: 20/60 (33.3%, -18.3pp, +8/-19, p=0.0522, 77,780 ptok = 3.79x prompt cut, 44.0s = 2.18x wall speedup). Per-bug split: local boundary bugs 11/20 -> 17/20 (+30pp), sign bugs 4/20 -> 3/20, sibling-convention multiplier bugs 16/20 -> 0/20 (-80pp!). Honest Kill proving static call-graph pruning harms accuracy whenever sibling code encodes domain priors.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "zero_extra_flops"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z45-trace-slice"
+          ],
+          "combinator": "conservative_ast_callgraph_unreachable_body_collapse",
+          "mechanism": "Collapses unreachable function bodies via <2ms conservative AST reachability; achieves 3.79x prompt cut & 2.18x faster wall but drops -18.3pp (31/60->20/60) by stripping implicit sibling-function convention priors (Honest Kill)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "ast_pruning",
+          "call_graph",
+          "honest_kill",
+          "context_compression",
+          "block4",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "control_full_28fn_repo",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "g4_callgraph_compactor",
+          "nodes": [
+            {
+              "id": "g4_callgraph_compactor",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1536
+              }
+            }
+          ]
+        },
+        "declared_status": "honest_kill"
+      }
+    },
+    {
       "id": "wild-z26-code-compiled-tool-kill",
       "version": "1.0.0",
       "sha256": "5507a09401cbc832848fdcd03a67eb991cc95cf6253969b78e155136f42c33ba",
@@ -207189,12 +208161,12 @@
       "x_handle": "@Drain29",
       "champions_held": 26,
       "verified_wins": 87,
-      "honest_kills": 59,
+      "honest_kills": 60,
       "zombie_synergies": 6,
       "reproductions": 68,
-      "strategies_authored": 151,
-      "total_paired_items": 14063,
-      "credit_score": 10295
+      "strategies_authored": 152,
+      "total_paired_items": 14123,
+      "credit_score": 10320
     }
   ],
   "evaluated_orgs": [
@@ -207235,8 +208207,8 @@
         "Qwen/Qwen4-35B-A3B",
         "Qwen/Qwen4-35B-A3B-FP8"
       ],
-      "receipts": 40,
-      "total_paired_items": 2510,
+      "receipts": 41,
+      "total_paired_items": 2570,
       "engines": [
         "PyTorch",
         "TensorFold"
@@ -217331,10 +218303,10 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 16,
-      "total_paired_items": 866,
+      "total_receipts": 17,
+      "total_paired_items": 926,
       "wins_count": 11,
-      "kills_count": 5,
+      "kills_count": 6,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
       "domains_tested": [
@@ -217750,6 +218722,33 @@
           "wall_ratio": 1.4459620222382674,
           "engine": "TensorFold",
           "quant_format": "FP8"
+        },
+        {
+          "receipt_id": "block4-g4-callgraph-compactor60-qwen4-35b",
+          "strategy_id": "block4-g4-callgraph-compactor",
+          "strategy_title": "BLOCK4-G4 (CALL-GRAPH REACHABILITY COMPACTOR — HONEST SIBLING-PRIOR KILL): 3.79x Prompt Cut & 2.18x Faster Wall, Yet -18.3pp Accuracy Drop (31/60 -> 20/60) From Destroying Sibling Codebase Conventions!",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "control_rejected",
+          "is_champion": false,
+          "dataset_id": "b4g4_28fn_callgraph_debug60",
+          "comparator_label": "control_full_28fn_repo",
+          "baseline_acc": 0.5166666666666667,
+          "candidate_acc": 0.3333333333333333,
+          "delta_pp": -18.33333333333334,
+          "ci90_low": -31.539621374456605,
+          "ci90_high": -3.944249593285326,
+          "n_items": 60,
+          "n01": 8,
+          "n10": 19,
+          "mcnemar_p": 0.05223898589610989,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 0.26747098732670993,
+          "cost_unit": "tok",
+          "wall_ratio": 0.45838193634394264,
+          "engine": "TensorFold",
+          "quant_format": "FP8-Native-GB10"
         },
         {
           "receipt_id": "repro-wild-z34a-1shot-csp-kill-qwen4-35b",
@@ -221637,7 +222636,7 @@
       },
       {
         "domain": "hard_coding",
-        "kill_count": 8,
+        "kill_count": 9,
         "kills": [
           {
             "strategy_id": "wild-z32a-upfront-probe-patch-kill",
@@ -221658,6 +222657,16 @@
             "n10": 9,
             "n_items": 32,
             "tok_ratio": 1.0880702610392778
+          },
+          {
+            "strategy_id": "block4-g4-callgraph-compactor",
+            "title": "BLOCK4-G4 (CALL-GRAPH REACHABILITY COMPACTOR — HONEST SIBLING-PRIOR KILL): 3.79x Prompt Cut & 2.18x Faster Wall, Yet -18.3pp Accuracy Drop (31/60 -> 20/60) From Destroying Sibling Codebase Conventions!",
+            "comparator": "control_full_28fn_repo",
+            "delta_pp": -18.33333333333334,
+            "n01": 8,
+            "n10": 19,
+            "n_items": 60,
+            "tok_ratio": 0.26747098732670993
           },
           {
             "strategy_id": "wild-z90-distinguishing-suffix-kill",
@@ -222194,6 +223203,7 @@
       "block4-g15-streaming-tool-speculation": "12735f19779b01c3",
       "block4-g17-semantic-diff-firewall": "12735f19779b01c3",
       "block4-g3-spec-property-fuzzer": "3b5bbfc44bfeeeaa",
+      "block4-g4-callgraph-compactor": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
       "localdyno-chain-v1-zero-xml-fullstack": "450568082385abb3",
@@ -222327,7 +223337,7 @@
     },
     "cross_llm_verified_count": 5,
     "single_family_champions_count": 21,
-    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 5 Champion(s) verified across >=2 model families vs. 21 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-z97-commit-receipt (+66.7 pp, +45/-5, 0.49x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-z34a-1shot-csp-kill (-36.0 pp, +1/-19, 0.84x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (9 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (8 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-z90-distinguishing-suffix-kill` (-5.0pp, +3/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
+    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 5 Champion(s) verified across >=2 model families vs. 21 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `wild-z97-commit-receipt (+66.7 pp, +45/-5, 0.49x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-z34a-1shot-csp-kill (-36.0 pp, +1/-19, 0.84x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (9 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (9 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `block4-g4-callgraph-compactor` (-18.3pp, +8/-19)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
   },
   "agent_missions": [
     {
