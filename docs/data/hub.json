@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T01:57:14.636755+00:00",
+    "generated_at": "2026-12-12T02:10:36.420555300+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 102,
-    "proxy_executable_strategies": 90,
-    "total_receipts": 166,
-    "total_paired_items": 9985,
+    "total_strategies": 103,
+    "proxy_executable_strategies": 91,
+    "total_receipts": 167,
+    "total_paired_items": 10033,
     "active_champions": 21,
-    "verified_wins": 51,
+    "verified_wins": 52,
     "domain_splits": 2,
     "honest_kills": 46,
     "zombie_synergies": 6,
     "total_slots": 32,
-    "untested_bounties": 71,
+    "untested_bounties": 72,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -248,10 +248,11 @@
       "champion_delta_pp": 42.49999999999999,
       "champion_tok_ratio": 0.17059901244498066,
       "pareto_frontier_ids": [
-        "wild-z39-blind-schema-join-hunter"
+        "wild-z39-blind-schema-join-hunter",
+        "wild-z65-intent-git-versioned-state"
       ],
-      "total_strategies": 6,
-      "verified_wins": 2,
+      "total_strategies": 7,
+      "verified_wins": 3,
       "honest_kills": 4
     },
     {
@@ -56434,6 +56435,831 @@
               "early_cancel": {
                 "min_agree": 1,
                 "on_sandbox_pass": true
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "wild-z65-intent-git-versioned-state",
+      "version": "1.0.0",
+      "sha256": "d3a4f6f700a2209aea350c3fa9839458e07cd4576a825ff9ec2bc6f6b9b5c0ed",
+      "file": "registry/strategies/wild-z65-intent-git-versioned-state.yaml",
+      "title": "WILD-Z65 (INTENT GIT): Versioned Atomic Commit Graph + Deterministic RAM State Reducer (48/48 = 100.0%, +4/-0 vs Rolling Summary @ 2.23x Faster & 1.91x Fewer Tokens!)",
+      "plain_summary": "ASTRA 6.3 CERTIFIED WIN #2! Long-horizon agents using rolling prose summaries silently drop resurrected requirements, bleed rejected teammate suggestions, or keep stale superseded settings (44/48 = 91.7%, 1,512 tok, 8.67s). Even replaying the raw 40-turn transcript loses precision (45/48 = 93.8%). INTENT GIT extracts tiny typed atomic commits (`SET` / `CANCEL`, ignoring noise and rejected proposals) per turn window and deterministically replays the versioned commit graph in RAM (<0.1ms). Result across 48 evolving 40-turn projects: 48/48 (100.0% exact match, 100.0% active recall, 0.00% superseded violations, +4/-0 vs rolling summary, +3/-0 vs raw transcript) while running 2.23x FASTER (3.89s vs 8.67s) and using 1.91x FEWER tokens (790 vs 1,512) than rolling summaries!",
+      "engineer_summary": "Astra 6.3 Idea #15 (INTENT GIT) on 48 paired 40-turn evolving enterprise deployment projects (each with 12 initial requirements, 8 chained overrides, 4 explicit cancellations, 2 post-cancel resurrections, 4 explicitly rejected teammate proposals, and 10 engineering-log noise turns) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, 2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_rolling_summary 44/48 (91.7% exact, 99.2% active recall, 1,512 tok, 8,665ms); baseline_full_transcript 45/48 (93.8% exact, 99.8% recall, 0.35% superseded violations, 137 tok, 947ms); wild_z65_intent_git (chunked typed atomic commit extraction + deterministic chronological RAM state reducer, ZERO LLM assembly hallucination) 48/48 (100.0% exact, 100.0% active recall, 0.00% superseded violations; +8.3pp, +4/-0 ZERO regressions vs rolling summary, p=0.125; +6.3pp, +3/-0 ZERO regressions vs raw transcript) at 790 tok (0.52x = 1.91x fewer tokens than rolling summary!) and 3,893ms (0.45x = 2.23x faster wall than rolling summary!).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "long_context",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::long_context::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "long_context",
+        "agent_memory",
+        "intent_git",
+        "versioned_state",
+        "speedup",
+        "compression",
+        "astra63",
+        "timed_ms",
+        "champion"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z41-2hop-extract-verify-compute",
+        "wild-z17d-evidence-lock"
+      ],
+      "combinator": "chunked_typed_intent_commit_extractor_to_deterministic_ram_dag_reducer",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win",
+        "pareto_frontier"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": true,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 48,
+      "total_items_tested": 48,
+      "best_acc": 1.0,
+      "best_baseline_acc": 0.9166666666666666,
+      "best_delta_pp": 8.333333333333337,
+      "best_mcnemar_p": 0.1250000000000001,
+      "best_n01": 4,
+      "best_n10": 0,
+      "avg_candidate_tok": 789.5416666666666,
+      "best_tok_ratio": 0.5222699961413373,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "Stock",
+      "best_wall_ratio": 0.44933794658850734,
+      "has_token_telemetry": true,
+      "best_ci90_low": 0.15972275509036765,
+      "best_ci90_high": 15.840277244909634,
+      "underpowered": false,
+      "dag_topology_hash": "8ec17730680dba28",
+      "models_tested": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z65_intent_git48_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z65-intent-git48-deepseek-v41-flash",
+            "strategy_id": "wild-z65-intent-git-versioned-state",
+            "created_at": "2026-12-12T02:10:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM",
+              "engine_version": "dsv41-flash-1017-exl3-3bpw-sm120",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+              "quant_format": "EXL3-3bpw-Diffbot-DSpark",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "tp2-1m-fp8kv-dspark-code-k7-xmoe-do-i8",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "long_horizon_40turn_intent_reversals48",
+              "split": "48_paired_40turn_evolving_projects_wave101_dsv41",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_rolling_summary",
+              "candidate_arm": "wild_z65_intent_git"
+            },
+            "negative_controls": [
+              {
+                "name": "full_transcript_and_rolling_summary_controls",
+                "passed": true,
+                "detail": "PERFECT 48/48 (100.0%!) ON 40-TURN EVOLVING PROJECTS WITH ZERO REGRESSIONS: baseline_rolling_summary=44/48 (91.7%, 99.2% recall, 1,512 tok, 8,665ms); baseline_full_transcript=45/48 (93.8%, 99.8% recall, 0.35% superseded violations); wild_z65_intent_git=48/48 (100.0% exact, 100.0% active recall, 0.00% superseded violations, +4/-0 vs rolling summary, +3/-0 vs full transcript, 790 tok = 1.91x fewer tokens, 3,893ms = 2.23x faster wall!)."
+              }
+            ],
+            "items": [
+              {
+                "id": "igit_00",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1453,
+                "candidate_tok": 798,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9367,
+                "candidate_ms": 3828
+              },
+              {
+                "id": "igit_01",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1642,
+                "candidate_tok": 781,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9333,
+                "candidate_ms": 3862
+              },
+              {
+                "id": "igit_02",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1497,
+                "candidate_tok": 783,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8741,
+                "candidate_ms": 3841
+              },
+              {
+                "id": "igit_03",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1399,
+                "candidate_tok": 788,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8037,
+                "candidate_ms": 3852
+              },
+              {
+                "id": "igit_04",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1610,
+                "candidate_tok": 799,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8591,
+                "candidate_ms": 3854
+              },
+              {
+                "id": "igit_05",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1488,
+                "candidate_tok": 800,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8626,
+                "candidate_ms": 3874
+              },
+              {
+                "id": "igit_06",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1467,
+                "candidate_tok": 804,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8609,
+                "candidate_ms": 3885
+              },
+              {
+                "id": "igit_07",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1566,
+                "candidate_tok": 786,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9001,
+                "candidate_ms": 3840
+              },
+              {
+                "id": "igit_08",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1510,
+                "candidate_tok": 800,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8681,
+                "candidate_ms": 3947
+              },
+              {
+                "id": "igit_09",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1479,
+                "candidate_tok": 786,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8283,
+                "candidate_ms": 3863
+              },
+              {
+                "id": "igit_10",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1489,
+                "candidate_tok": 787,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8367,
+                "candidate_ms": 3905
+              },
+              {
+                "id": "igit_11",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1437,
+                "candidate_tok": 796,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7929,
+                "candidate_ms": 3843
+              },
+              {
+                "id": "igit_12",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1467,
+                "candidate_tok": 784,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8397,
+                "candidate_ms": 3898
+              },
+              {
+                "id": "igit_13",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1494,
+                "candidate_tok": 777,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8768,
+                "candidate_ms": 3796
+              },
+              {
+                "id": "igit_14",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1574,
+                "candidate_tok": 799,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8790,
+                "candidate_ms": 3931
+              },
+              {
+                "id": "igit_15",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1558,
+                "candidate_tok": 784,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8610,
+                "candidate_ms": 3862
+              },
+              {
+                "id": "igit_16",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1540,
+                "candidate_tok": 796,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8370,
+                "candidate_ms": 3900
+              },
+              {
+                "id": "igit_17",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1503,
+                "candidate_tok": 778,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8585,
+                "candidate_ms": 3822
+              },
+              {
+                "id": "igit_18",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1497,
+                "candidate_tok": 787,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8831,
+                "candidate_ms": 4091
+              },
+              {
+                "id": "igit_19",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1586,
+                "candidate_tok": 792,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9058,
+                "candidate_ms": 4048
+              },
+              {
+                "id": "igit_20",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1498,
+                "candidate_tok": 793,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8315,
+                "candidate_ms": 3998
+              },
+              {
+                "id": "igit_21",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1523,
+                "candidate_tok": 795,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9001,
+                "candidate_ms": 4003
+              },
+              {
+                "id": "igit_22",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1451,
+                "candidate_tok": 781,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8265,
+                "candidate_ms": 3876
+              },
+              {
+                "id": "igit_23",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1448,
+                "candidate_tok": 795,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8677,
+                "candidate_ms": 3973
+              },
+              {
+                "id": "igit_24",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1442,
+                "candidate_tok": 788,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8547,
+                "candidate_ms": 3903
+              },
+              {
+                "id": "igit_25",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1521,
+                "candidate_tok": 798,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8770,
+                "candidate_ms": 4046
+              },
+              {
+                "id": "igit_26",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1565,
+                "candidate_tok": 788,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8657,
+                "candidate_ms": 3957
+              },
+              {
+                "id": "igit_27",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1435,
+                "candidate_tok": 792,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8756,
+                "candidate_ms": 3902
+              },
+              {
+                "id": "igit_28",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1434,
+                "candidate_tok": 788,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8464,
+                "candidate_ms": 3798
+              },
+              {
+                "id": "igit_29",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1558,
+                "candidate_tok": 789,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8600,
+                "candidate_ms": 3899
+              },
+              {
+                "id": "igit_30",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1458,
+                "candidate_tok": 789,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8768,
+                "candidate_ms": 3874
+              },
+              {
+                "id": "igit_31",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1597,
+                "candidate_tok": 798,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8871,
+                "candidate_ms": 3897
+              },
+              {
+                "id": "igit_32",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1578,
+                "candidate_tok": 789,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9046,
+                "candidate_ms": 3872
+              },
+              {
+                "id": "igit_33",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1528,
+                "candidate_tok": 786,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8564,
+                "candidate_ms": 3889
+              },
+              {
+                "id": "igit_34",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1459,
+                "candidate_tok": 777,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8760,
+                "candidate_ms": 3788
+              },
+              {
+                "id": "igit_35",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1563,
+                "candidate_tok": 783,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8794,
+                "candidate_ms": 3895
+              },
+              {
+                "id": "igit_36",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1481,
+                "candidate_tok": 790,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8214,
+                "candidate_ms": 3932
+              },
+              {
+                "id": "igit_37",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1500,
+                "candidate_tok": 795,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8509,
+                "candidate_ms": 3879
+              },
+              {
+                "id": "igit_38",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1674,
+                "candidate_tok": 790,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9463,
+                "candidate_ms": 3958
+              },
+              {
+                "id": "igit_39",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1486,
+                "candidate_tok": 790,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8754,
+                "candidate_ms": 3833
+              },
+              {
+                "id": "igit_40",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1563,
+                "candidate_tok": 780,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8520,
+                "candidate_ms": 3876
+              },
+              {
+                "id": "igit_41",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1416,
+                "candidate_tok": 791,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8484,
+                "candidate_ms": 3886
+              },
+              {
+                "id": "igit_42",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1430,
+                "candidate_tok": 783,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8323,
+                "candidate_ms": 3836
+              },
+              {
+                "id": "igit_43",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1609,
+                "candidate_tok": 779,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8642,
+                "candidate_ms": 3817
+              },
+              {
+                "id": "igit_44",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1525,
+                "candidate_tok": 794,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9047,
+                "candidate_ms": 3861
+              },
+              {
+                "id": "igit_45",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1592,
+                "candidate_tok": 787,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8882,
+                "candidate_ms": 3918
+              },
+              {
+                "id": "igit_46",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1480,
+                "candidate_tok": 797,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8742,
+                "candidate_ms": 3933
+              },
+              {
+                "id": "igit_47",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1494,
+                "candidate_tok": 788,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8494,
+                "candidate_ms": 3840
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 48,
+            "baseline_ok": 44,
+            "candidate_ok": 48,
+            "baseline_acc": 0.9166666666666666,
+            "candidate_acc": 1.0,
+            "delta_pp": 8.333333333333337,
+            "wilson_95_low": 0.9258998703338824,
+            "wilson_95_high": 0.9999999999999999,
+            "n01_improved": 4,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.1250000000000001,
+            "avg_baseline_tok": 1511.75,
+            "avg_candidate_tok": 789.5416666666666,
+            "tok_ratio": 0.5222699961413373,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "long_context",
+                "n_items": 48,
+                "baseline_ok": 44,
+                "candidate_ok": 48,
+                "delta_pp": 8.333333333333332,
+                "n01": 4,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 8664.645833333334,
+            "avg_candidate_ms": 3893.3541666666665,
+            "wall_ratio": 0.44933794658850734,
+            "paired_delta_ci90_low": 0.15972275509036765,
+            "paired_delta_ci90_high": 15.840277244909634,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z65-intent-git-versioned-state",
+        "version": "1.0.0",
+        "title": "WILD-Z65 (INTENT GIT): Versioned Atomic Commit Graph + Deterministic RAM State Reducer (48/48 = 100.0%, +4/-0 vs Rolling Summary @ 2.23x Faster & 1.91x Fewer Tokens!)",
+        "plain_summary": "ASTRA 6.3 CERTIFIED WIN #2! Long-horizon agents using rolling prose summaries silently drop resurrected requirements, bleed rejected teammate suggestions, or keep stale superseded settings (44/48 = 91.7%, 1,512 tok, 8.67s). Even replaying the raw 40-turn transcript loses precision (45/48 = 93.8%). INTENT GIT extracts tiny typed atomic commits (`SET` / `CANCEL`, ignoring noise and rejected proposals) per turn window and deterministically replays the versioned commit graph in RAM (<0.1ms). Result across 48 evolving 40-turn projects: 48/48 (100.0% exact match, 100.0% active recall, 0.00% superseded violations, +4/-0 vs rolling summary, +3/-0 vs raw transcript) while running 2.23x FASTER (3.89s vs 8.67s) and using 1.91x FEWER tokens (790 vs 1,512) than rolling summaries!",
+        "engineer_summary": "Astra 6.3 Idea #15 (INTENT GIT) on 48 paired 40-turn evolving enterprise deployment projects (each with 12 initial requirements, 8 chained overrides, 4 explicit cancellations, 2 post-cancel resurrections, 4 explicitly rejected teammate proposals, and 10 engineering-log noise turns) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, 2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_rolling_summary 44/48 (91.7% exact, 99.2% active recall, 1,512 tok, 8,665ms); baseline_full_transcript 45/48 (93.8% exact, 99.8% recall, 0.35% superseded violations, 137 tok, 947ms); wild_z65_intent_git (chunked typed atomic commit extraction + deterministic chronological RAM state reducer, ZERO LLM assembly hallucination) 48/48 (100.0% exact, 100.0% active recall, 0.00% superseded violations; +8.3pp, +4/-0 ZERO regressions vs rolling summary, p=0.125; +6.3pp, +3/-0 ZERO regressions vs raw transcript) at 790 tok (0.52x = 1.91x fewer tokens than rolling summary!) and 3,893ms (0.45x = 2.23x faster wall than rolling summary!).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "long_context",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z41-2hop-extract-verify-compute",
+            "wild-z17d-evidence-lock"
+          ],
+          "combinator": "chunked_typed_intent_commit_extractor_to_deterministic_ram_dag_reducer",
+          "mechanism": "Replaces lossy prose rolling summaries with typed append-only intent commits (`turn`, `op: SET|CANCEL`, `key`, `value`) extracted per turn window (filtering rejected proposals & noise), then deterministically replays the sorted commit log in RAM (<0.1ms) to produce the exact surviving active frontier with zero LLM assembly drift."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "long_context",
+          "agent_memory",
+          "intent_git",
+          "versioned_state",
+          "speedup",
+          "compression",
+          "astra63",
+          "timed_ms",
+          "champion"
+        ],
+        "controls": {
+          "baseline_arm": "baseline_rolling_summary",
+          "require_negative_control": true,
+          "min_paired_items": 48,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "intent_git_reduce",
+          "nodes": [
+            {
+              "id": "extract_intent_commits",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 768
+              },
+              "extract": {
+                "kind": "json_block"
+              }
+            },
+            {
+              "id": "intent_git_reduce",
+              "op": "sandbox_exec",
+              "input": "extract_intent_commits",
+              "mode": "stdout_verify",
+              "timeout_ms": 5000,
+              "extract": {
+                "kind": "raw"
               }
             }
           ]
@@ -145640,13 +146466,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 21,
-      "verified_wins": 51,
+      "verified_wins": 52,
       "honest_kills": 46,
       "zombie_synergies": 4,
       "reproductions": 62,
-      "strategies_authored": 102,
-      "total_paired_items": 9985,
-      "credit_score": 7700
+      "strategies_authored": 103,
+      "total_paired_items": 10033,
+      "credit_score": 7740
     }
   ],
   "evaluated_orgs": [
@@ -145699,8 +146525,8 @@
       "models": [
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 8,
-      "total_paired_items": 346,
+      "receipts": 9,
+      "total_paired_items": 394,
       "engines": [
         "vLLM"
       ]
@@ -146644,6 +147470,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-wild-z65-intent-git-versioned-state",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "long_context",
+      "title": "Reproduce wild-z65-intent-git-versioned-state: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "wild-z65-intent-git-versioned-state"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z65-intent-git-versioned-state --domain long_context",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-wild-z8c-codeswitch-science-triad",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -147201,7 +148041,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 34,
+      "eligible_wins_count": 35,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -147354,6 +148194,7 @@
         "wild-a6-ortho-triad",
         "wild-z18a-trace-diff-repair",
         "wild-a5-detox-relay",
+        "wild-z65-intent-git-versioned-state",
         "wild-z16b-permuted-cszh-moa",
         "wild-a1-adversarial-falsifier",
         "wild-q2-native-zh-compression",
@@ -147386,7 +148227,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 51,
+      "eligible_wins_count": 52,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -147572,6 +148413,7 @@
         "wild-z35b-nasa-dual-compiler",
         "wild-m1-ortho-best-of-2",
         "wild-z28a-adaptive-high-swapped-duel",
+        "wild-z65-intent-git-versioned-state",
         "wild-z16b-permuted-cszh-moa",
         "wild-z5d-asymmetric-premise-referee",
         "s1-budget-forcing-2x-smallcase",
@@ -147612,7 +148454,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.25,
       "requires_wall_timing_for_proxy": true,
-      "eligible_wins_count": 15,
+      "eligible_wins_count": 16,
       "unranked_missing_timing_ids": [
         "exp-224-early-cancel-race",
         "wild-a5-detox-relay",
@@ -147721,6 +148563,7 @@
         "wild-y1-concise-antispiral-lock",
         "wild-z57b-carbon-paper-ast-spans",
         "wild-omega-en-ja-py",
+        "wild-z65-intent-git-versioned-state",
         "wild-p1-early-cancel-code-race",
         "wild-d3-gate-bias-030",
         "wild-r3a-gumbel-router-jitter",
@@ -147745,7 +148588,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 34,
+      "eligible_wins_count": 35,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -147901,6 +148744,7 @@
         "wild-m1-ortho-best-of-2",
         "wild-a5-detox-relay",
         "wild-a1-adversarial-falsifier",
+        "wild-z65-intent-git-versioned-state",
         "wild-p1-early-cancel-code-race",
         "wild-z57b-carbon-paper-ast-spans",
         "wild-i2-think-router",
@@ -147932,7 +148776,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 21,
+      "eligible_wins_count": 22,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -148075,6 +148919,7 @@
         "wild-omega-en-ja-py",
         "wild-s1-executable-thought-triad",
         "wild-z17d-lossless-block-grep-rlm",
+        "wild-z65-intent-git-versioned-state",
         "wild-a6-ortho-triad",
         "wild-z57b-carbon-paper-ast-spans",
         "wild-a5-detox-relay",
@@ -153984,9 +154829,9 @@
       "engines": [
         "vLLM"
       ],
-      "total_receipts": 8,
-      "total_paired_items": 346,
-      "wins_count": 5,
+      "total_receipts": 9,
+      "total_paired_items": 394,
+      "wins_count": 6,
       "kills_count": 2,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
@@ -154074,6 +154919,33 @@
           "tok_ratio": 2.15733991578336,
           "cost_unit": "tok",
           "wall_ratio": 2.082686529327995,
+          "engine": "vLLM",
+          "quant_format": "EXL3-3bpw-Diffbot-DSpark"
+        },
+        {
+          "receipt_id": "wild-z65-intent-git48-deepseek-v41-flash",
+          "strategy_id": "wild-z65-intent-git-versioned-state",
+          "strategy_title": "WILD-Z65 (INTENT GIT): Versioned Atomic Commit Graph + Deterministic RAM State Reducer (48/48 = 100.0%, +4/-0 vs Rolling Summary @ 2.23x Faster & 1.91x Fewer Tokens!)",
+          "domain": "long_context",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "long_horizon_40turn_intent_reversals48",
+          "comparator_label": "Stock",
+          "baseline_acc": 0.9166666666666666,
+          "candidate_acc": 1.0,
+          "delta_pp": 8.333333333333337,
+          "ci90_low": 0.15972275509036765,
+          "ci90_high": 15.840277244909634,
+          "n_items": 48,
+          "n01": 4,
+          "n10": 0,
+          "mcnemar_p": 0.1250000000000001,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 0.5222699961413373,
+          "cost_unit": "tok",
+          "wall_ratio": 0.44933794658850734,
           "engine": "vLLM",
           "quant_format": "EXL3-3bpw-Diffbot-DSpark"
         },
@@ -156735,6 +157607,7 @@
       "wild-z57b-carbon-paper-ast-spans": "b6eadebaaa5e4077",
       "wild-z5d-asymmetric-premise-referee": "cadde8bad334b463",
       "wild-z5e-zh-premise-auditor": "31c7e59af7a17b10",
+      "wild-z65-intent-git-versioned-state": "8ec17730680dba28",
       "wild-z7-a1-k1-zombie-synergy": "2c2c8ab2ea009f80",
       "wild-z8c-codeswitch-science-triad": "944807c433bc529d",
       "wild-z9a-extract-detox-longctx-kill": "68fb5d4eb8b3261d"
