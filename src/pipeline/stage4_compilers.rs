@@ -799,26 +799,26 @@ def solve_range_1d(base, x, lo_x, hi_x, color, distinct_color=__DC__):
     while sz < len(xs):
         sz <<= 1
     inf = -(10**18) if __IS_MAX__ else 10**18
-    tree = [[inf, -1, inf, -1] for _ in range(2 * sz)]
+    tree = [[inf, None, inf, None] for _ in range(2 * sz)]
 
     def ins(node, v, c):
         if node[1] == c:
             if v __CMP__ node[0]:
                 node[0] = v
-        elif node[1] == -1 or v __CMP__ node[0]:
+        elif node[1] is None or v __CMP__ node[0]:
             node[2], node[3] = node[0], node[1]
             node[0], node[1] = v, c
         elif node[3] == c:
             if v __CMP__ node[2]:
                 node[2] = v
-        elif node[3] == -1 or v __CMP__ node[2]:
+        elif node[3] is None or v __CMP__ node[2]:
             node[2], node[3] = v, c
 
     def merge(a, b):
         out = a[:]
-        if b[1] != -1:
+        if b[1] is not None:
             ins(out, b[0], b[1])
-        if b[3] != -1:
+        if b[3] is not None:
             ins(out, b[2], b[3])
         return out
 
@@ -827,7 +827,7 @@ def solve_range_1d(base, x, lo_x, hi_x, color, distinct_color=__DC__):
         l = bisect_left(xs, lo_x[i])
         r = bisect_right(xs, hi_x[i]) - 1
         if l <= r:
-            res = [inf, -1, inf, -1]
+            res = [inf, None, inf, None]
             a, b = l + sz, r + sz
             while a <= b:
                 if a & 1:
@@ -840,10 +840,10 @@ def solve_range_1d(base, x, lo_x, hi_x, color, distinct_color=__DC__):
                 b >>= 1
             bp = None
             if not distinct_color:
-                bp = res[0] if res[1] != -1 else None
-            elif res[1] != -1 and res[1] != color[i]:
+                bp = res[0] if res[1] is not None else None
+            elif res[1] is not None and res[1] != color[i]:
                 bp = res[0]
-            elif res[3] != -1 and res[3] != color[i]:
+            elif res[3] is not None and res[3] != color[i]:
                 bp = res[2]
             if bp is not None and base[i] + bp __CMP__ dp[i]:
                 dp[i] = base[i] + bp
@@ -912,7 +912,7 @@ def solve_dominance_2d(base, x, y, color, distinct_color=__DC__):
     while sz < len(ys):
         sz <<= 1
     inf = -(10**18) if __IS_MAX__ else 10**18
-    tree = [[inf, -1, inf, -1] for _ in range(2 * sz)]
+    tree = [[inf, None, inf, None] for _ in range(2 * sz)]
     undo = []
     dp = list(base)
 
@@ -920,20 +920,20 @@ def solve_dominance_2d(base, x, y, color, distinct_color=__DC__):
         if node[1] == c:
             if v __CMP__ node[0]:
                 node[0] = v
-        elif node[1] == -1 or v __CMP__ node[0]:
+        elif node[1] is None or v __CMP__ node[0]:
             node[2], node[3] = node[0], node[1]
             node[0], node[1] = v, c
         elif node[3] == c:
             if v __CMP__ node[2]:
                 node[2] = v
-        elif node[3] == -1 or v __CMP__ node[2]:
+        elif node[3] is None or v __CMP__ node[2]:
             node[2], node[3] = v, c
 
     def merge(a, b):
         out = a[:]
-        if b[1] != -1:
+        if b[1] is not None:
             ins(out, b[0], b[1])
-        if b[3] != -1:
+        if b[3] is not None:
             ins(out, b[2], b[3])
         return out
 
@@ -948,7 +948,7 @@ def solve_dominance_2d(base, x, y, color, distinct_color=__DC__):
             p >>= 1
 
     def query(l, r):
-        res = [inf, -1, inf, -1]
+        res = [inf, None, inf, None]
         a, b = l + sz, r + sz
         while a <= b:
             if a & 1:
@@ -980,10 +980,10 @@ def solve_dominance_2d(base, x, y, color, distinct_color=__DC__):
                 res = query(0, y_pos - 1)
                 bp = None
                 if not distinct_color:
-                    bp = res[0] if res[1] != -1 else None
-                elif res[1] != -1 and res[1] != color[ri]:
+                    bp = res[0] if res[1] is not None else None
+                elif res[1] is not None and res[1] != color[ri]:
                     bp = res[0]
-                elif res[3] != -1 and res[3] != color[ri]:
+                elif res[3] is not None and res[3] != color[ri]:
                     bp = res[2]
                 if bp is not None and base[ri] + bp __CMP__ dp[ri]:
                     dp[ri] = base[ri] + bp

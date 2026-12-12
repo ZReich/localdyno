@@ -15,11 +15,13 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
    - `localdyno --json lab crunch --endpoint <URL> --max-jobs 3`
    - `localdyno --json submit --dir local_runs/crunch --check-only` (6-Gate PR Readiness Checklist!)
    - `localdyno --json pr-check --base origin/main`
-3. **Live Proxy Machine Endpoints:** When `localdyno serve` is running:
+3. **Live Proxy Machine Endpoints:** When `localdyno serve --chain --open` is running:
+   - `GET /` — Live Interactive Hub Cockpit (`docs/index.html`)
    - `GET /llms.txt` — concise machine playbook
    - `GET /schemas/strategy-v1.json` & `GET /schemas/receipt-v1.json` — exact JSON Schemas
    - `GET /data/hub.json` — full verified registry index
-   - `GET /dyno/rig`, `GET /dyno/stack`, `GET /dyno/profiles`, `GET /dyno/models`, `GET /dyno/missions`, `GET /dyno/frontier` — live GPU/model auto-detection, 5-layer stack, Goal Profile Champion boards, Model Dyno Sheets, prioritized prompt-injection-safe Agent Missions, and Cross-LLM Research Frontier + Contrarian Wild-Ideation Prompt
+   - `GET /dyno/rig`, `GET /dyno/odometer`, `GET /dyno/pipeline`, `GET /dyno/stack`, `GET /dyno/profiles`, `GET /dyno/models`, `GET /dyno/missions`, `GET /dyno/frontier` — live GPU/model auto-detection, persistent Lifetime Token Odometer (measured `prompt_tokens_trimmed` / `avoided_upstream_calls` / `expanded_output_bytes` vs `estimated_prefix_tokens_reused`), 4-Stage Chained Pipeline plan, 5-layer stack, Goal Profile Champion boards, Model Dyno Sheets, prioritized prompt-injection-safe Agent Missions, and Cross-LLM Research Frontier + Contrarian Wild-Ideation Prompt
+   - `POST /v1/chat/completions` — OpenAI-compatible smart proxy with Zero-XML workload routing (`X-LocalDyno-Workload`), fail-closed `Z22b` Tool Schema Firewall (`X-LocalDyno-Tool-Firewall`), multi-turn tool-history preservation, opt-in `X-Dyno-Compiler: z89` (`X-LocalDyno-Z89-Fallback`), strict session isolation (`X-Dyno-Session`), and `X-Dyno-Bypass: 1` A/B toggle
    - `POST /dyno/validate-upload` — instant schema + McNemar + collision + privacy audit
    - `POST /dyno/sync` — zero-downtime hot-reload of verified Champions
 

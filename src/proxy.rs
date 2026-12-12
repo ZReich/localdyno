@@ -9,7 +9,9 @@ use crate::openai::{
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::{run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore};
-use crate::router::{classify_workload, resolve_strategy_for_workload, Workload};
+use crate::router::{
+    classify_workload, requires_history_preservation, resolve_strategy_for_workload, Workload,
+};
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
     gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
@@ -1144,6 +1146,7 @@ async fn chat_completions_handler(
         .as_ref()
         .map(|p| p.compiler_z89_requested)
         .unwrap_or(false);
+    let preserve_history = requires_history_preservation(&req);
     let native_single_call = pre_stage
         .as_ref()
         .map(|p| p.native_handled_single_call)
@@ -1165,6 +1168,10 @@ async fn chat_completions_handler(
         // Explicit `X-Dyno-Compiler: z89` must bypass multi-call coding DAGs (`wild-z13`)
         // so the model emits clean Recurrence-IR JSON directly into Stage-4 Z89 lowering!
         (None, "opt_in_z89_compiler_single_call".to_string())
+    } else if preserve_history && explicit_domain.is_none() {
+        // Multi-turn tool/agent conversations MUST preserve full assistant+tool history;
+        // never auto-route them into `fresh_kv: true` single-turn DAGs that drop tool turns!
+        (None, "history_preserving_passthrough".to_string())
     } else if native_single_call && !matches!(req_profile, GoalProfile::MaxIq) && explicit_domain.is_none() {
         // Native Stage-1/2/3/4 pre-processors (Z17d/Z19 verbatim block slice, Z43b CSV X-Ray,
         // Z71 SQL DDL grain profiler, Z57b Carbon Paper spans) already handled this workload in <1ms;
@@ -1415,10 +1422,27 @@ async fn chat_completions_handler(
                                         "retried_pass".into()
                                     });
                                 } else {
-                                    tool_fw_status = Some("invalid".into());
+                                    // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
+                                    res.tool_calls = None;
+                                    res.finish_reason = "stop".into();
+                                    if res.content.trim().is_empty() {
+                                        res.content = format!(
+                                            "[LocalDyno Z22b Tool Firewall blocked invalid tool call after bounded retry: {}]",
+                                            rep2.violations.join("; ")
+                                        );
+                                    }
+                                    tool_fw_status = Some("blocked_invalid".into());
                                 }
                             } else {
-                                tool_fw_status = Some("invalid".into());
+                                res.tool_calls = None;
+                                res.finish_reason = "stop".into();
+                                if res.content.trim().is_empty() {
+                                    res.content = format!(
+                                        "[LocalDyno Z22b Tool Firewall blocked invalid tool call (repair retry failed): {}]",
+                                        rep.violations.join("; ")
+                                    );
+                                }
+                                tool_fw_status = Some("blocked_invalid".into());
                             }
                         } else {
                             tool_fw_status = Some(rep.status);
@@ -1580,10 +1604,27 @@ async fn chat_completions_handler(
                                         "retried_pass".into()
                                     });
                                 } else {
-                                    tool_fw_status = Some("invalid".into());
+                                    // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
+                                    out.tool_calls = None;
+                                    out.finish_reason = "stop".into();
+                                    if out.content.trim().is_empty() {
+                                        out.content = format!(
+                                            "[LocalDyno Z22b Tool Firewall blocked invalid tool call after bounded retry: {}]",
+                                            rep2.violations.join("; ")
+                                        );
+                                    }
+                                    tool_fw_status = Some("blocked_invalid".into());
                                 }
                             } else {
-                                tool_fw_status = Some("invalid".into());
+                                out.tool_calls = None;
+                                out.finish_reason = "stop".into();
+                                if out.content.trim().is_empty() {
+                                    out.content = format!(
+                                        "[LocalDyno Z22b Tool Firewall blocked invalid tool call (repair retry failed): {}]",
+                                        rep.violations.join("; ")
+                                    );
+                                }
+                                tool_fw_status = Some("blocked_invalid".into());
                             }
                         } else {
                             tool_fw_status = Some(rep.status);

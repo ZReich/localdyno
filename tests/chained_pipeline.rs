@@ -826,3 +826,191 @@ async fn real_traffic_zero_xml_workload_router_tool_firewall_and_verbatim_block_
         "non-IR fallback must emit X-LocalDyno-Z89-Fallback diagnostic header"
     );
 }
+
+#[tokio::test]
+async fn round2_safety_history_preservation_fail_closed_tool_firewall_and_z89_negative_colors() {
+    // 1. Mock upstream that ALWAYS returns an unrepairable invalid tool call when prompted with `TRIGGER_PERMA_INVALID_TOOL`,
+    //    and records the exact messages array it receives to verify multi-turn history is preserved.
+    let seen_bodies = Arc::new(tokio::sync::Mutex::new(Vec::<Value>::new()));
+    let seen_c = seen_bodies.clone();
+
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen = seen_c.clone();
+            async move {
+                let text = body.to_string();
+                seen.lock().await.push(body);
+                if text.contains("TRIGGER_PERMA_INVALID_TOOL") {
+                    return Json(json!({
+                        "id": "chatcmpl-bad-tool",
+                        "object": "chat.completion",
+                        "created": 1_700_000_000,
+                        "model": "GLM-5.3-Flash",
+                        "choices": [{
+                            "index": 0,
+                            "message": {
+                                "role": "assistant",
+                                "content": null,
+                                "tool_calls": [{
+                                    "id": "call_bad",
+                                    "type": "function",
+                                    "function": { "name": "nonexistent_dangerous_tool", "arguments": "{}" }
+                                }]
+                            },
+                            "finish_reason": "tool_calls"
+                        }],
+                        "usage": { "prompt_tokens": 25, "completion_tokens": 12, "total_tokens": 37 }
+                    }));
+                }
+                Json(json!({
+                    "id": "chatcmpl-hist",
+                    "object": "chat.completion",
+                    "created": 1_700_000_000,
+                    "model": "GLM-5.3-Flash",
+                    "choices": [{
+                        "index": 0,
+                        "message": { "role": "assistant", "content": "PRESERVED_OK" },
+                        "finish_reason": "stop"
+                    }],
+                    "usage": { "prompt_tokens": 30, "completion_tokens": 5, "total_tokens": 35 }
+                }))
+            }
+        }),
+    );
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("GLM-5.3-Flash".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+
+    let http = reqwest::Client::new();
+
+    // A. Fail-closed Z22b Tool Firewall: unrepairable invalid tool call must NEVER be emitted to caller.
+    let bad_resp = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [{ "role": "user", "content": "TRIGGER_PERMA_INVALID_TOOL" }],
+            "tools": [{
+                "type": "function",
+                "function": {
+                    "name": "schedule_meeting",
+                    "parameters": {
+                        "type": "object",
+                        "required": ["title"],
+                        "properties": { "title": { "type": "string" } }
+                    }
+                }
+            }],
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        bad_resp
+            .headers()
+            .get("x-localdyno-tool-firewall")
+            .and_then(|v| v.to_str().ok()),
+        Some("blocked_invalid"),
+        "unrepairable tool call must fail closed with blocked_invalid"
+    );
+    let bad_body: Value = bad_resp.json().await.unwrap();
+    assert!(
+        bad_body["choices"][0]["message"]["tool_calls"].is_null(),
+        "fail-closed tool firewall must strip unrepairable tool_calls: {bad_body}"
+    );
+    assert_eq!(
+        bad_body["choices"][0]["finish_reason"].as_str(),
+        Some("stop")
+    );
+
+    // B. Multi-turn tool/agent history preservation: even if the final message looks like math/code,
+    //    presence of a `role: "tool"` turn must prevent auto-routing into `fresh_kv: true` single-turn DAGs!
+    let hist_resp = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [
+                { "role": "user", "content": "Check the invoice ledger and compute the answer." },
+                { "role": "assistant", "content": "Calling ledger tool." },
+                { "role": "tool", "content": "{\"balance\": 4200, \"currency\": \"USD\"}" },
+                { "role": "user", "content": "Find the exact remainder modulo 997 inside \\boxed{}." }
+            ],
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        hist_resp.headers().get("x-dyno-strategy").and_then(|v| v.to_str().ok()),
+        Some("passthrough"),
+        "multi-turn tool history must stay on history-preserving passthrough"
+    );
+    let last_req = seen_bodies.lock().await.last().unwrap().clone();
+    assert!(
+        last_req["messages"].as_array().unwrap().len() >= 4,
+        "upstream must receive full multi-turn history intact: {last_req}"
+    );
+
+    // C. Z89 Stage-4 negative-color sentinel fix: color `-1` must NOT be treated as empty!
+    let ir = RecurrenceIr {
+        ir_version: None,
+        eligible: true,
+        family: Some(RecurrenceFamily::Range1d),
+        objective: OptObjective::Max,
+        distinct_color: true,
+        stride: None,
+        window_steps: None,
+        lag: None,
+        reason: Some("negative color sentinel test".into()),
+    };
+    let lowered = compile_recurrence_ir(&ir);
+    assert!(lowered.lowered);
+    let code = lowered.generated_python.unwrap();
+    assert!(
+        !code.contains("(-10**30, -1)"),
+        "Z89 Range1d must use None sentinel instead of -1 for empty color"
+    );
+    let py_check = format!(
+        "{code}\n\
+         # Node 0 has color -1 (base=100, x=0), Node 1 has color -1 (base=50, x=0, range [0,0], must NOT chain to same color -1!)\n\
+         ans = solve_range_1d([100, 50], [0, 0], [0, 0], [0, 0], [-1, -1], True)\n\
+         assert ans == [100, 50], f'negative color -1 collided with empty sentinel: {{ans}}'\n\
+         # Node 2 has color 0 (base=10, x=1, range [0,1], CAN chain to node 0 color -1 -> 110!)\n\
+         ans2 = solve_range_1d([100, 50, 10], [0, 0, 1], [0, 0, 0], [0, 0, 1], [-1, -1, 0], True)\n\
+         assert ans2 == [100, 50, 110], f'expected 110 chaining from color -1: {{ans2}}'\n\
+         print('NEG_COLOR_OK')\n"
+    );
+    let py = run_python_sandbox(
+        py_check,
+        None,
+        SandboxMode::UnitTestGate,
+        5_000,
+        CancellationToken::new(),
+    )
+    .await;
+    assert!(py.passed && py.stdout.contains("NEG_COLOR_OK"), "Z89 negative-color Python check failed: {}", py.stderr);
+}

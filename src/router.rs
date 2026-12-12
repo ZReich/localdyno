@@ -283,18 +283,39 @@ fn has_consistent_run(counts: &[usize], min_run: usize) -> bool {
 }
 
 /// Checks whether a specific strategy is semantically appropriate for `workload`
-/// (prevents e.g. dirty-CSV `wild-z43c` from firing on plain code edits or DP problems!).
+/// (prevents specialized research manifests like `Z113` delegation, `Z107` client fossils,
+/// `Z118` finite-field decoding, or `Z43c` dirty-CSV from firing on general traffic!).
 pub fn strategy_matches_workload(strategy: &StrategySummary, workload: Workload) -> bool {
     let id = strategy.id.to_ascii_lowercase();
     let tags = &strategy.tags;
     let has_tag = |t: &str| tags.iter().any(|x| x.eq_ignore_ascii_case(t));
 
-    // Specialized sub-domain strategies ONLY match their true workload!
+    // Specialized sub-domain / research-only manifests must NOT hijack generic workloads!
     let is_csv_xray = id.contains("z43") || has_tag("dirty_data") || has_tag("csv");
     let is_sql_grain = id.contains("z71") || has_tag("sql") || has_tag("grain_laser");
     let is_ast_span = id.contains("z57") || id.contains("z44") || id.contains("z45");
     let is_dp_compiler = id.contains("z89") || has_tag("recurrence_ir");
     let is_relational_audit = id.contains("z40") || id.contains("z41") || id.contains("z74");
+    let is_narrow_block3_research = id.contains("z107")
+        || id.contains("z108")
+        || id.contains("z109")
+        || id.contains("z110")
+        || id.contains("z111")
+        || id.contains("z112")
+        || id.contains("z113")
+        || id.contains("z114")
+        || id.contains("z117")
+        || id.contains("z118")
+        || id.contains("z119")
+        || id.contains("z124")
+        || id.contains("z97")
+        || id.contains("z100")
+        || id.contains("z101")
+        || id.contains("z102")
+        || id.contains("z105");
+    if is_narrow_block3_research {
+        return false;
+    }
 
     match workload {
         Workload::TabularAnalytics => !is_sql_grain && !is_dp_compiler,
@@ -307,6 +328,18 @@ pub fn strategy_matches_workload(strategy: &StrategySummary, workload: Workload)
         Workload::PlainChat | Workload::Unknown => false,
         _ => !is_csv_xray && !is_sql_grain && !is_dp_compiler,
     }
+}
+
+/// True when a conversation contains prior tool results or multi-turn agent state that
+/// `fresh_kv: true` strategies would destroy by rebuilding the prompt from only the last user turn!
+pub fn requires_history_preservation(req: &ChatCompletionRequest) -> bool {
+    let has_tool_history = req
+        .messages
+        .iter()
+        .any(|m| m.role == "tool" || m.tool_calls.is_some());
+    let has_multiturn_assistant = req.messages.iter().any(|m| m.role == "assistant")
+        && req.messages.iter().filter(|m| m.role == "user").count() >= 2;
+    has_tool_history || (has_multiturn_assistant && req.tools.is_some())
 }
 
 /// Checks if the served model's own family has a receipt for `strategy` that violates the
