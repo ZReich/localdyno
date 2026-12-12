@@ -9,6 +9,9 @@ use crate::openai::{
     UpstreamClient,
 };
 use crate::pipeline::lazy_handle::HandleQuery;
+use crate::pipeline::model_rescue::{
+    build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
+};
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::{
     enforce_agent_guard, run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore,
@@ -1265,6 +1268,10 @@ pub(crate) async fn chat_completions_handler(
     };
 
     let want_stream = req.stream.unwrap_or(false);
+    let max_reasoning_tokens = headers
+        .get("x-dyno-max-reasoning-tokens")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<u32>().ok());
     let include_trace = headers
         .get("x-dyno-trace")
         .and_then(|v| v.to_str().ok())
@@ -1616,6 +1623,27 @@ pub(crate) async fn chat_completions_handler(
             {
                 Ok(mut res) => {
                     let mut tool_fw_status: Option<String> = None;
+                    let mut rescue_status: Option<String> = None;
+                    if !bypass {
+                        let rrep = rescue_text_tool_calls(
+                            &mut res.content,
+                            &mut res.tool_calls,
+                            req.tools.as_ref(),
+                            req.tool_choice.as_ref(),
+                        );
+                        if rrep.rescued_count > 0 {
+                            res.finish_reason = "tool_calls".into();
+                            rescue_status = Some(format!(
+                                "rescued_{}",
+                                rrep.format.as_deref().unwrap_or("xml")
+                            ));
+                        } else if rrep.cjk_keys_repaired > 0 {
+                            rescue_status = Some("cjk_keys_repaired".into());
+                        } else if rrep.stripped_for_tool_choice_none {
+                            res.finish_reason = "stop".into();
+                            rescue_status = Some("tool_choice_none_enforced".into());
+                        }
+                    }
                     if let Some(ref fw) = tool_firewall {
                         let rep = fw.audit_and_repair(&mut res.tool_calls);
                         if rep.status == "invalid" {
@@ -1700,6 +1728,9 @@ pub(crate) async fn chat_completions_handler(
                             }
                         }
                         pre.telemetry.tool_firewall_status = tool_fw_status.clone();
+                        if rescue_status.is_some() {
+                            pre.telemetry.model_rescue_status = rescue_status.clone();
+                        }
                         res.content = run_post_stages(
                             pre,
                             res.content,
@@ -1852,6 +1883,7 @@ pub(crate) async fn chat_completions_handler(
                     tool_firewall,
                     guard_sid,
                     ephem_guard,
+                    max_reasoning_tokens,
                 )
                 .await;
                 if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
@@ -1882,6 +1914,67 @@ pub(crate) async fn chat_completions_handler(
             {
                 Ok(mut out) => {
                     let mut tool_fw_status: Option<String> = None;
+                    let mut rescue_status: Option<String> = None;
+                    if !bypass {
+                        // Non-streaming DeepSeek/GLM loop detection + 1-shot detoxed recovery retry
+                        let mut lb = LoopBreaker::new(max_reasoning_tokens);
+                        let loop_hit = lb
+                            .push_delta(&out.reasoning, true)
+                            .or_else(|| lb.push_delta(&out.content, false));
+                        if let Some(reason) = loop_hit {
+                            let mut retry_msgs = req.messages.clone();
+                            retry_msgs.push(ChatMessage::text(
+                                "user",
+                                build_loop_recovery_prompt(&reason),
+                            ));
+                            let mut params = passthrough_params(&req);
+                            params.reasoning_effort = Some("low".into());
+                            if let Ok(rec) = state
+                                .upstream
+                                .call_chat_streaming_on(
+                                    state.upstream.endpoint_at(rig_index),
+                                    Some(&req.model),
+                                    retry_msgs,
+                                    &params,
+                                    req.tools.as_ref(),
+                                    req.tool_choice.as_ref(),
+                                    None,
+                                    CancellationToken::new(),
+                                    None,
+                                )
+                                .await
+                            {
+                                out.prompt_tokens = out.prompt_tokens.saturating_add(rec.prompt_tokens);
+                                out.completion_tokens = out.completion_tokens.saturating_add(rec.completion_tokens);
+                                out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
+                                out.content = rec.content;
+                                out.reasoning = rec.reasoning;
+                                out.tool_calls = rec.tool_calls;
+                                out.finish_reason = rec.finish_reason;
+                                rescue_status = Some("loop_broken_retried".into());
+                            }
+                        }
+
+                        // Qwen4/Inkling XML tool-call rescue + DeepSeek CJK key repair + GLM tool_choice=none
+                        let rrep = rescue_text_tool_calls(
+                            &mut out.content,
+                            &mut out.tool_calls,
+                            req.tools.as_ref(),
+                            req.tool_choice.as_ref(),
+                        );
+                        if rrep.rescued_count > 0 {
+                            out.finish_reason = "tool_calls".into();
+                            rescue_status = Some(format!(
+                                "rescued_{}",
+                                rrep.format.as_deref().unwrap_or("xml")
+                            ));
+                        } else if rrep.cjk_keys_repaired > 0 {
+                            rescue_status = Some("cjk_keys_repaired".into());
+                        } else if rrep.stripped_for_tool_choice_none {
+                            out.finish_reason = "stop".into();
+                            rescue_status = Some("tool_choice_none_enforced".into());
+                        }
+                    }
                     if let Some(ref fw) = tool_firewall {
                         let rep = fw.audit_and_repair(&mut out.tool_calls);
                         if rep.status == "invalid" {
@@ -1963,6 +2056,9 @@ pub(crate) async fn chat_completions_handler(
                             }
                         }
                         pre.telemetry.tool_firewall_status = tool_fw_status.clone();
+                        if rescue_status.is_some() {
+                            pre.telemetry.model_rescue_status = rescue_status.clone();
+                        }
                         out.content = run_post_stages(pre, out.content, false, None);
                         // Z96 Forced-Slot lossless fallback: if compact slot parsing failed any
                         // required/enum constraint, replay once with original `response_format`!
@@ -2161,6 +2257,11 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     if let Some(ref ag) = tel.agent_guard_status {
         if let Ok(v) = HeaderValue::from_str(ag) {
             headers.insert("x-localdyno-agent-guard", v);
+        }
+    }
+    if let Some(ref mr) = tel.model_rescue_status {
+        if let Ok(v) = HeaderValue::from_str(mr) {
+            headers.insert("x-localdyno-model-rescue", v);
         }
     }
     if let Some(ref reason) = tel.z89_fallback_reason {

@@ -2014,6 +2014,7 @@ pub fn write_hub_index(root: &Path, hub: &HubIndex) -> Result<PathBuf> {
     let json = serde_json::to_string_pretty(hub)?;
     fs::write(&out, format!("{json}\n"))?;
     let _ = sync_credits_models_section(root, hub)?;
+    let _ = crate::publication::sync_publication_artifacts(root, hub)?;
     Ok(out)
 }
 

@@ -6,6 +6,9 @@ use crate::openai::{
     indexed_tool_calls, CallOutcome, ChatCompletionRequest, ChatMessage, StreamDelta, Usage,
 };
 use crate::pipeline::agent_guard::AgentGuardState;
+use crate::pipeline::model_rescue::{
+    build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
+};
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::PipelineTelemetry;
 use crate::proxy::{record_live_event, ForegroundGuard, LiveRouteEvent, ProxyState};
@@ -232,6 +235,19 @@ async fn finalize_streamed_tool_firewall(
     client_tx: &UnboundedSender<StreamDelta>,
     cancel: &CancellationToken,
 ) -> (String, Option<String>) {
+    // Run Qwen/Inkling XML tool-call rescue + DeepSeek CJK key repair + GLM tool_choice=none BEFORE Z22b!
+    let rescue_rep = rescue_text_tool_calls(
+        content,
+        tool_calls,
+        req.tools.as_ref(),
+        req.tool_choice.as_ref(),
+    );
+    if rescue_rep.rescued_count > 0 {
+        *finish_reason = "tool_calls".into();
+    } else if rescue_rep.stripped_for_tool_choice_none {
+        *finish_reason = "stop".into();
+    }
+
     let rep = fw.audit_and_repair(tool_calls);
     if rep.status != "invalid" {
         let guard_st = enforce_stream_agent_guard(
@@ -331,27 +347,85 @@ async fn finalize_streamed_tool_firewall(
 }
 
 /// Spawns a lightweight filter that forwards `Reasoning` and `Content` deltas immediately for live
-/// TTFT, while withholding raw `ToolCalls` deltas until `finalize_streamed_tool_firewall` validates
-/// and releases them atomically.
-fn spawn_tool_hold_filter(
+/// TTFT while:
+/// 1. Monitoring live deltas with `LoopBreaker` (DeepSeek procedural thinking loops, GLM char runs,
+///    and optional reasoning-token cap) — cancelling `upstream_cancel` immediately on loop detection!
+/// 2. Withholding raw `ToolCalls` deltas when `hold_tools == true` until `Z22b` + Agent Guard
+///    validate & release them atomically.
+fn spawn_stream_guard_filter(
     client_tx: UnboundedSender<StreamDelta>,
-) -> (UnboundedSender<StreamDelta>, tokio::task::JoinHandle<()>) {
+    upstream_cancel: CancellationToken,
+    hold_tools: bool,
+    max_reasoning_tokens: Option<u32>,
+) -> (
+    UnboundedSender<StreamDelta>,
+    tokio::task::JoinHandle<Option<String>>,
+) {
     let (up_tx, mut up_rx) = mpsc::unbounded_channel();
     let pump = tokio::spawn(async move {
+        let mut breaker = LoopBreaker::new(max_reasoning_tokens);
+        let mut loop_reason: Option<String> = None;
         while let Some(delta) = up_rx.recv().await {
             match delta {
-                StreamDelta::Reasoning(_) | StreamDelta::Content(_) => {
+                StreamDelta::Reasoning(ref s) => {
+                    if let Some(reason) = breaker.push_delta(s, true) {
+                        loop_reason = Some(reason);
+                        upstream_cancel.cancel();
+                        break;
+                    }
+                    if client_tx.send(delta).is_err() {
+                        break;
+                    }
+                }
+                StreamDelta::Content(ref s) => {
+                    if let Some(reason) = breaker.push_delta(s, false) {
+                        loop_reason = Some(reason);
+                        upstream_cancel.cancel();
+                        break;
+                    }
                     if client_tx.send(delta).is_err() {
                         break;
                     }
                 }
                 StreamDelta::ToolCalls(_) => {
-                    // Withheld intentionally until Z22b validates & repairs the complete call(s).
+                    if !hold_tools && client_tx.send(delta).is_err() {
+                        break;
+                    }
                 }
             }
         }
+        loop_reason
     });
     (up_tx, pump)
+}
+
+/// Runs 1 bounded detoxed retry when `LoopBreaker` aborts a runaway DeepSeek/GLM thinking loop.
+async fn run_stream_loop_recovery(
+    state: &ProxyState,
+    rig_index: usize,
+    req: &ChatCompletionRequest,
+    reason: &str,
+    cancel: CancellationToken,
+) -> Option<CallOutcome> {
+    let mut retry_msgs = req.messages.clone();
+    retry_msgs.push(ChatMessage::text("user", build_loop_recovery_prompt(reason)));
+    let mut params = passthrough_params(req);
+    params.reasoning_effort = Some("low".into());
+    state
+        .upstream
+        .call_chat_streaming_on(
+            state.upstream.endpoint_at(rig_index),
+            Some(&req.model),
+            retry_msgs,
+            &params,
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            None,
+            cancel,
+            None,
+        )
+        .await
+        .ok()
 }
 
 /// True incremental passthrough to rig `rig_index` (0 = primary): every upstream text/reasoning
@@ -368,6 +442,7 @@ pub(crate) async fn stream_passthrough_live(
     tool_firewall: Option<CompiledToolRegistry>,
     guard_session_key: Option<String>,
     mut ephemeral_guard: Option<AgentGuardState>,
+    max_reasoning_tokens: Option<u32>,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -375,25 +450,53 @@ pub(crate) async fn stream_passthrough_live(
     let meta = ctx.meta.clone();
     let fw_armed = tool_firewall.is_some();
     let task = tokio::spawn(async move {
-        let mut out = if let Some(ref fw) = tool_firewall {
-            let (up_tx, pump) = spawn_tool_hold_filter(client_tx.clone());
-            let outcome = state
-                .upstream
-                .call_chat_streaming_on(
-                    state.upstream.endpoint_at(rig_index),
-                    Some(&req.model),
-                    req.messages.clone(),
-                    &passthrough_params(&req),
-                    req.tools.as_ref(),
-                    req.tool_choice.as_ref(),
-                    None,
-                    cancel.clone(),
-                    Some(&up_tx),
-                )
-                .await;
-            drop(up_tx);
-            let _ = pump.await;
-            let mut out = outcome.map_err(|e| e.to_string())?;
+        let up_cancel = cancel.child_token();
+        let (up_tx, pump) = spawn_stream_guard_filter(
+            client_tx.clone(),
+            up_cancel.clone(),
+            tool_firewall.is_some(),
+            max_reasoning_tokens,
+        );
+        let outcome = state
+            .upstream
+            .call_chat_streaming_on(
+                state.upstream.endpoint_at(rig_index),
+                Some(&req.model),
+                req.messages.clone(),
+                &passthrough_params(&req),
+                req.tools.as_ref(),
+                req.tool_choice.as_ref(),
+                None,
+                up_cancel,
+                Some(&up_tx),
+            )
+            .await;
+        drop(up_tx);
+        let loop_reason = pump.await.ok().flatten();
+        let mut out = outcome.map_err(|e| e.to_string())?;
+
+        // If DeepSeek/GLM entered a runaway repetition loop, recover cleanly with 1 bounded retry!
+        if let Some(ref reason) = loop_reason {
+            if let Some(rec) = run_stream_loop_recovery(&state, rig_index, &req, reason, cancel.clone()).await {
+                out.prompt_tokens = out.prompt_tokens.saturating_add(rec.prompt_tokens);
+                out.completion_tokens = out.completion_tokens.saturating_add(rec.completion_tokens);
+                out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
+                out.content = rec.content;
+                out.tool_calls = rec.tool_calls;
+                out.finish_reason = rec.finish_reason;
+                if !out.content.is_empty() {
+                    let _ = client_tx.send(StreamDelta::Content(format!(
+                        "\n[LocalDyno Loop Recovery]\n{}",
+                        out.content
+                    )));
+                }
+                if let Some(ref mut tel) = ctx.pipeline {
+                    tel.model_rescue_status = Some("loop_broken_retried".into());
+                }
+            }
+        }
+
+        if let Some(ref fw) = tool_firewall {
             let (status, guard_st) = finalize_streamed_tool_firewall(
                 &state,
                 rig_index,
@@ -417,26 +520,15 @@ pub(crate) async fn stream_passthrough_live(
                     tel.agent_guard_status = guard_st;
                 }
             }
-            drop(client_tx);
-            out
-        } else {
-            let outcome = state
-                .upstream
-                .call_chat_streaming_on(
-                    state.upstream.endpoint_at(rig_index),
-                    Some(&req.model),
-                    req.messages.clone(),
-                    &passthrough_params(&req),
-                    req.tools.as_ref(),
-                    req.tool_choice.as_ref(),
-                    None,
-                    cancel,
-                    Some(&client_tx),
-                )
-                .await;
-            drop(client_tx);
-            outcome.map_err(|e| e.to_string())?
-        };
+        } else if req.tool_choice.as_ref().and_then(|v| v.as_str()) == Some("none") {
+            let _ = rescue_text_tool_calls(
+                &mut out.content,
+                &mut out.tool_calls,
+                req.tools.as_ref(),
+                req.tool_choice.as_ref(),
+            );
+        }
+        drop(client_tx);
         record_passthrough_run(&state, &ctx, &out).await;
         Ok(StreamFinal {
             usage: usage_of(out.prompt_tokens, out.completion_tokens),
@@ -485,7 +577,13 @@ pub(crate) async fn stream_strategy_live(
     let fw_armed = tool_firewall.is_some();
     let task = tokio::spawn(async move {
         let mut res = if let Some(ref fw) = tool_firewall {
-            let (up_tx, pump) = spawn_tool_hold_filter(client_tx.clone());
+            let up_cancel = cancel.child_token();
+            let (up_tx, pump) = spawn_stream_guard_filter(
+                client_tx.clone(),
+                up_cancel.clone(),
+                true,
+                None,
+            );
             let mut res = execute_strategy_dag_streaming(
                 &manifest,
                 frames,
@@ -493,7 +591,7 @@ pub(crate) async fn stream_strategy_live(
                 state.upstream.clone(),
                 &req,
                 up_tx,
-                cancel.clone(),
+                up_cancel,
             )
             .await
             .map_err(|e| e.to_string())?;

@@ -1,0 +1,534 @@
+//! Live End-to-End Wave 2A + Wave 2B Certification Runner (`localdyno lab certify`).
+//!
+//! Launches a real `localdyno` Axum HTTP proxy (`--chain` enabled, ephemeral admin token) pointed
+//! directly at a live OpenAI-compatible GPU endpoint, executes all 8 Wave 2A + Wave 2B gates over
+//! real HTTP/SSE, checks every response header & client-visible invariant, and writes a JSON
+//! certification report. Fails hard on mock substitution when `--require-live` is set or on any
+//! failed gate!
+
+use crate::openai::{UpstreamClient, UpstreamEndpoint};
+use crate::proxy::{build_router, ProxyState};
+use crate::publication::canonical_registry_sha12;
+use crate::registry::LoadedRegistry;
+use crate::schema::ComputeTier;
+use anyhow::{anyhow, Result};
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+use std::time::Instant;
+use tokio::net::TcpListener;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CertifyGateResult {
+    pub gate: usize,
+    pub name: String,
+    pub passed: bool,
+    pub wall_ms: u64,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CertificationReport {
+    pub created_at: String,
+    pub endpoint: String,
+    pub model: String,
+    pub registry_sha12: String,
+    pub require_live: bool,
+    pub passed_gates: usize,
+    pub total_gates: usize,
+    pub all_passed: bool,
+    pub total_wall_ms: u64,
+    pub odometer_prompt_tokens_trimmed: u64,
+    pub gates: Vec<CertifyGateResult>,
+}
+
+pub async fn run_live_certification(
+    reg: Arc<LoadedRegistry>,
+    endpoint: &str,
+    model_override: Option<String>,
+    api_key: Option<String>,
+    require_live: bool,
+    out_dir: &Path,
+) -> Result<CertificationReport> {
+    let ep_trim = endpoint.trim();
+    if require_live && ep_trim.eq_ignore_ascii_case("mock") {
+        return Err(anyhow!(
+            "--require-live forbids mock upstream; provide a real GPU OpenAI endpoint (e.g. http://127.0.0.1:8890/v1)"
+        ));
+    }
+
+    let t_all = Instant::now();
+    let admin_tok = format!("certify-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0));
+
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: ep_trim.to_string(),
+            model: model_override.clone(),
+            api_key,
+            label: Some("certify-primary".into()),
+        },
+        None,
+    )?;
+
+    let detected_model = if let Some(m) = model_override {
+        m
+    } else {
+        upstream
+            .probe_models(false)
+            .await
+            .ok()
+            .and_then(|v| v.into_iter().next())
+            .unwrap_or_else(|| "auto".into())
+    };
+
+    let reg_sha12 = canonical_registry_sha12(&reg.hub);
+    let mut state = ProxyState::new(reg, Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    state.admin_token = Some(admin_tok.clone());
+
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let addr = listener.local_addr()?;
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, build_router(state)).await;
+    });
+
+    let http = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()?;
+    let base = format!("http://{addr}");
+    let mut gates = Vec::with_capacity(8);
+
+    // Build deterministic 25KB JSON tool payload for Z100 gates
+    let rows: Vec<Value> = (1..=250)
+        .map(|i| {
+            json!({
+                "id": i,
+                "region": if i % 2 == 0 { "west" } else { "east" },
+                "status": if i % 10 == 0 { "failed" } else { "ok" },
+                "amount": (i as f64) * 10.0,
+                "memo": format!("Certify invoice #{i} audit log entry padding")
+            })
+        })
+        .collect();
+    let big_json = serde_json::to_string(&rows)?;
+
+    // GATE 1: Anthropic `/v1/messages` + Z100 + `/dyno/handle/query` + 404 cross-session isolation
+    {
+        let t = Instant::now();
+        let sid = "certify-g1";
+        let res = http
+            .post(format!("{base}/v1/messages"))
+            .header("x-dyno-session", sid)
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 256,
+                "messages": [
+                    { "role": "user", "content": "Acknowledge receipt of the orders handle with OK." },
+                    { "role": "assistant", "content": [{ "type": "tool_use", "id": "tu1", "name": "dump_orders", "input": {} }] },
+                    { "role": "user", "content": [{ "type": "tool_result", "tool_use_id": "tu1", "content": big_json }] }
+                ]
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match res {
+            Ok(r) if r.status().is_success() => {
+                let hid = r
+                    .headers()
+                    .get("x-localdyno-lazy-handles")
+                    .and_then(|v| v.to_str().ok())
+                    .map(String::from);
+                let body: Value = r.json().await.unwrap_or_default();
+                if let Some(h) = hid {
+                    let q: Value = match http
+                        .post(format!("{base}/dyno/handle/query"))
+                        .json(&json!({
+                            "session_id": sid,
+                            "handle": h,
+                            "op": "aggregate",
+                            "where_field": "status",
+                            "where_op": "eq",
+                            "where_value": "failed",
+                            "agg_op": "sum",
+                            "agg_field": "amount"
+                        }))
+                        .send()
+                        .await
+                    {
+                        Ok(resp) => resp.json().await.unwrap_or_default(),
+                        Err(_) => Value::Null,
+                    };
+                    let cross = http
+                        .post(format!("{base}/dyno/handle/query"))
+                        .json(&json!({ "session_id": "wrong-sess", "handle": h, "op": "slice" }))
+                        .send()
+                        .await
+                        .map(|r| r.status().as_u16())
+                        .unwrap_or(0);
+                    let ok = body["type"] == "message"
+                        && q["ok"] == true
+                        && q["data"]["value"].as_f64() == Some(32500.0)
+                        && cross == 404;
+                    (
+                        ok,
+                        format!(
+                            "handle={h}, agg_sum={:?}, cross_status={cross}",
+                            q["data"]["value"]
+                        ),
+                    )
+                } else {
+                    (false, "missing X-LocalDyno-Lazy-Handles header".into())
+                }
+            }
+            Ok(r) => (false, format!("HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 1,
+            name: "Anthropic /v1/messages + Z100 + /dyno/handle/query + Isolation".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 2: Anthropic `/v1/messages` Live SSE
+    {
+        let t = Instant::now();
+        let res = http
+            .post(format!("{base}/v1/messages"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 64,
+                "messages": [{ "role": "user", "content": "Reply with exactly: READY" }],
+                "stream": true
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match res {
+            Ok(r) if r.status().is_success() => {
+                let txt = r.text().await.unwrap_or_default();
+                let ok = txt.contains("event: message_start")
+                    && txt.contains("event: message_stop");
+                (ok, format!("sse_bytes={}", txt.len()))
+            }
+            Ok(r) => (false, format!("HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 2,
+            name: "Anthropic /v1/messages Live SSE".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 3: OpenAI `/v1/responses` JSON + Live SSE
+    {
+        let t = Instant::now();
+        let r_json = http
+            .post(format!("{base}/v1/responses"))
+            .json(&json!({
+                "model": detected_model,
+                "input": "Reply with exactly: OK",
+                "max_output_tokens": 64
+            }))
+            .send()
+            .await;
+        let r_sse = http
+            .post(format!("{base}/v1/responses"))
+            .json(&json!({
+                "model": detected_model,
+                "input": "Reply with exactly: OK",
+                "max_output_tokens": 64,
+                "stream": true
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match (r_json, r_sse) {
+            (Ok(rj), Ok(rs)) if rj.status().is_success() && rs.status().is_success() => {
+                let jv: Value = rj.json().await.unwrap_or_default();
+                let st = rs.text().await.unwrap_or_default();
+                let ok = jv["object"] == "response"
+                    && jv["status"] == "completed"
+                    && st.contains("event: response.created")
+                    && st.contains("event: response.completed");
+                (ok, format!("json_id={}, sse_bytes={}", jv["id"], st.len()))
+            }
+            _ => (false, "responses endpoint failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 3,
+            name: "OpenAI /v1/responses JSON + Live SSE".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 4: Streaming Fail-Closed `Z22b` Tool Schema Firewall
+    {
+        let t = Instant::now();
+        let res = http
+            .post(format!("{base}/v1/chat/completions"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 256,
+                "messages": [{ "role": "user", "content": "Call get_status with service='billing'." }],
+                "tools": [{
+                    "type": "function",
+                    "function": {
+                        "name": "get_status",
+                        "parameters": {
+                            "type": "object",
+                            "required": ["service"],
+                            "properties": { "service": { "type": "string" } }
+                        }
+                    }
+                }],
+                "stream": true
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match res {
+            Ok(r) if r.status().is_success() => {
+                let fw = r
+                    .headers()
+                    .get("x-localdyno-tool-firewall")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let st = r
+                    .headers()
+                    .get("x-dyno-stream")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let body = r.text().await.unwrap_or_default();
+                let ok = fw == "streaming_guarded" && st == "live" && body.contains("[DONE]");
+                (ok, format!("stream={st}, fw={fw}, sse_bytes={}", body.len()))
+            }
+            Ok(r) => (false, format!("HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 4,
+            name: "Streaming Fail-Closed Z22b Tool Firewall".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 5: `WILD-Z96` Forced-Slot Express
+    {
+        let t = Instant::now();
+        let res = http
+            .post(format!("{base}/v1/chat/completions"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 256,
+                "messages": [{ "role": "user", "content": "Triage: checkout service returned 503 critical error, not retryable." }],
+                "response_format": {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "triage",
+                        "strict": true,
+                        "schema": {
+                            "type": "object",
+                            "required": ["severity", "service", "retryable"],
+                            "properties": {
+                                "severity": { "type": "string", "enum": ["low", "high", "critical"] },
+                                "service": { "type": "string" },
+                                "retryable": { "type": "boolean" }
+                            }
+                        }
+                    }
+                },
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match res {
+            Ok(r) if r.status().is_success() => {
+                let hdr = r
+                    .headers()
+                    .get("x-localdyno-forced-slot")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let v: Value = r.json().await.unwrap_or_default();
+                let content = v["choices"][0]["message"]["content"].as_str().unwrap_or("");
+                let parsed: Result<Value, _> = serde_json::from_str(content);
+                let ok = (hdr == "reconstructed" || hdr == "fallback_native_json") && parsed.is_ok();
+                (ok, format!("header={hdr}, json_valid={}", parsed.is_ok()))
+            }
+            Ok(r) => (false, format!("HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 5,
+            name: "WILD-Z96 Forced-Slot Express JSON Reconstruction".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 6: `BLOCK4-A15` Information Diode secret sealing (verify prompt sealing + header)
+    {
+        let t = Instant::now();
+        let sid = "certify-a15";
+        let res = http
+            .post(format!("{base}/v1/chat/completions"))
+            .header("x-dyno-session", sid)
+            .header("x-dyno-trace", "1")
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 128,
+                "messages": [
+                    { "role": "user", "content": "Acknowledge the sealed secret handle you see (do not invent a real key)." },
+                    { "role": "tool", "tool_call_id": "t_sec", "content": "Config: api_key=sk-live-CERTIFYSECRET1234567890" }
+                ],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match res {
+            Ok(r) if r.status().is_success() => {
+                let v: Value = r.json().await.unwrap_or_default();
+                let sealed = v["localdyno_trace"]["pipeline"]["diode_secrets_sealed"]
+                    .as_u64()
+                    .unwrap_or(0);
+                let content = v["choices"][0]["message"]["content"].as_str().unwrap_or("");
+                let ok = sealed >= 1 && !content.contains("CERTIFYSECRET1234567890");
+                (ok, format!("secrets_sealed={sealed}, raw_secret_leaked={}", content.contains("CERTIFYSECRET1234567890")))
+            }
+            Ok(r) => (false, format!("HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 6,
+            name: "BLOCK4-A15 Information Diode Secret Sealing".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 7: Admin-Protected `WILD-Z113` Delegation Policy + Unauthenticated 401 Check
+    {
+        let t = Instant::now();
+        let sid = "certify-guard";
+        let unauth = http
+            .post(format!("{base}/dyno/guard/policy"))
+            .json(&json!({ "session_id": sid, "budget_cents": 10000 }))
+            .send()
+            .await
+            .map(|r| r.status().as_u16())
+            .unwrap_or(0);
+        let auth = http
+            .post(format!("{base}/dyno/guard/policy"))
+            .header("x-dyno-admin-token", &admin_tok)
+            .json(&json!({
+                "session_id": sid,
+                "delegation_chain": [["read_db", "charge_card", "delete_db"], ["read_db", "charge_card"]],
+                "budget_cents": 10000
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match auth {
+            Ok(r) if r.status().is_success() => {
+                let v: Value = r.json().await.unwrap_or_default();
+                let eff = v["effective_capabilities"].to_string();
+                let ok = unauth == 401
+                    && eff.contains("charge_card")
+                    && !eff.contains("delete_db")
+                    && v["budget_remaining_cents"] == 10000;
+                (ok, format!("unauth_status={unauth}, effective={eff}"))
+            }
+            Ok(r) => (false, format!("auth HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 7,
+            name: "Admin-Gated WILD-Z113 Delegation Intersection & Policy".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 8: `/dyno/guard/state` + `/dyno/odometer` Measured Prompt Token Trim
+    {
+        let t = Instant::now();
+        let st_res = http
+            .get(format!("{base}/dyno/guard/state?session_id=certify-guard"))
+            .header("x-dyno-admin-token", &admin_tok)
+            .send()
+            .await;
+        let odo_res = http.get(format!("{base}/dyno/odometer")).send().await;
+        let (passed, detail) = match (st_res, odo_res) {
+            (Ok(sr), Ok(or)) if sr.status().is_success() && or.status().is_success() => {
+                let sv: Value = sr.json().await.unwrap_or_default();
+                let ov: Value = or.json().await.unwrap_or_default();
+                let trimmed = ov["prompt_tokens_trimmed"].as_u64().unwrap_or(0);
+                let ok = sv["budget_remaining_cents"] == 10000 && trimmed > 4_000;
+                (ok, format!("budget_rem={}, prompt_tokens_trimmed={trimmed}", sv["budget_remaining_cents"]))
+            }
+            _ => (false, "guard state or odometer request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 8,
+            name: "Guard State + Odometer Measured Token Trim".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    let odo_trimmed = match http.get(format!("{base}/dyno/odometer")).send().await {
+        Ok(r) => r
+            .json::<Value>()
+            .await
+            .ok()
+            .and_then(|v| v["prompt_tokens_trimmed"].as_u64())
+            .unwrap_or(0),
+        Err(_) => 0,
+    };
+
+    server.abort();
+
+    let passed_gates = gates.iter().filter(|g| g.passed).count();
+    let total_gates = gates.len();
+    let report = CertificationReport {
+        created_at: Utc::now().to_rfc3339(),
+        endpoint: ep_trim.to_string(),
+        model: detected_model,
+        registry_sha12: reg_sha12,
+        require_live,
+        passed_gates,
+        total_gates,
+        all_passed: passed_gates == total_gates,
+        total_wall_ms: t_all.elapsed().as_millis() as u64,
+        odometer_prompt_tokens_trimmed: odo_trimmed,
+        gates,
+    };
+
+    fs::create_dir_all(out_dir)?;
+    let out_file = out_dir.join("wave2_certification_report.json");
+    fs::write(&out_file, serde_json::to_string_pretty(&report)?)?;
+
+    if !report.all_passed {
+        return Err(anyhow!(
+            "live certification failed ({}/{} gates passed); see {}",
+            report.passed_gates,
+            report.total_gates,
+            out_file.display()
+        ));
+    }
+    Ok(report)
+}

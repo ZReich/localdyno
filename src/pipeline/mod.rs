@@ -24,6 +24,7 @@ pub mod block_index;
 pub mod forced_slot;
 pub mod lazy_handle;
 pub mod memory_ledger;
+pub mod model_rescue;
 pub mod prefix_layout;
 pub mod stage3_decode;
 pub mod stage4_compilers;
@@ -112,6 +113,8 @@ pub struct PipelineTelemetry {
     pub forced_slot_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_guard_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_rescue_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
     pub summary_header: String,
@@ -154,6 +157,9 @@ impl PipelineTelemetry {
         }
         if let Some(ref ag) = self.agent_guard_status {
             flags.push(format!("guard={ag}"));
+        }
+        if let Some(ref mr) = self.model_rescue_status {
+            flags.push(format!("rescue={mr}"));
         }
         if self.diode_secrets_sealed > 0 {
             flags.push(format!("a15_sealed={}", self.diode_secrets_sealed));
@@ -686,6 +692,7 @@ pub async fn run_pre_stages(
         lazy_handles,
         forced_slot_status: forced_slot_plan.as_ref().map(|_| "compiled".to_string()),
         agent_guard_status: None,
+        model_rescue_status: None,
         diode_secrets_sealed,
         summary_header: String::new(),
     };

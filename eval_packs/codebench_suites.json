@@ -1,0 +1,78 @@
+{
+  "schema_version": "localdyno-codebench-v1",
+  "description": "Pinned real-world codebase paired A-vs-B benchmark packs (Stock X-Dyno-Bypass:1 vs LocalDyno X-Dyno-Chain:1) using identical mini-SWE-agent scaffolding and deterministic Docker/pytest/cargo pass-fail grading.",
+  "suites": [
+    {
+      "id": "smoke20",
+      "title": "Daily Real-Codebase Smoke Pack (20 tasks, 20-40 min local)",
+      "tasks": 20,
+      "composition": "10 pinned SWE-bench Verified-mini GitHub issues + 10 Aider Polyglot (Python + Rust) tasks",
+      "harness": "mini-swe-agent",
+      "grader": "official swebench.harness.run_evaluation + pytest/cargo test (zero LLM judge)",
+      "caps": {
+        "max_steps": 40,
+        "max_wall_minutes_per_task": 8,
+        "max_reasoning_tokens": 1536,
+        "loop_breaker": true
+      },
+      "paired_arms": {
+        "arm_a_stock": { "header": "X-Dyno-Bypass: 1" },
+        "arm_b_localdyno": { "header": "X-Dyno-Chain: 1" }
+      }
+    },
+    {
+      "id": "swe-mini50",
+      "title": "Overnight Gold: SWE-bench Verified Mini (50 real GitHub issues)",
+      "tasks": 50,
+      "composition": "50 human-verified Python repository issues with FAIL_TO_PASS + PASS_TO_PASS Docker images",
+      "harness": "mini-swe-agent",
+      "grader": "official swebench eval (binary resolved)",
+      "caps": {
+        "max_steps": 60,
+        "max_wall_minutes_per_task": 15,
+        "max_reasoning_tokens": 2048,
+        "loop_breaker": true
+      },
+      "paired_arms": {
+        "arm_a_stock": { "header": "X-Dyno-Bypass: 1" },
+        "arm_b_localdyno": { "header": "X-Dyno-Chain: 1" }
+      }
+    },
+    {
+      "id": "rebench-m",
+      "title": "Zero-Contamination Gold: Latest-Month SWE-rebench (24 freshly mined issues)",
+      "tasks": 24,
+      "composition": "24 GitHub issues mined strictly after model training cutoffs (Docker Hub swerebench images)",
+      "harness": "mini-swe-agent",
+      "grader": "SWE-rebench official Docker pytest/cargo harness",
+      "caps": {
+        "max_steps": 60,
+        "max_wall_minutes_per_task": 15,
+        "max_reasoning_tokens": 2048,
+        "loop_breaker": true
+      },
+      "paired_arms": {
+        "arm_a_stock": { "header": "X-Dyno-Bypass: 1" },
+        "arm_b_localdyno": { "header": "X-Dyno-Chain: 1" }
+      }
+    },
+    {
+      "id": "tb10",
+      "title": "Monthly Terminal-Bench 2.0 10-Task Loop & Shell-Recovery Subset",
+      "tasks": 10,
+      "composition": "10 real container terminal tasks targeting DeepSeek/Inkling shell & thinking-loop failure modes",
+      "harness": "mini-swe-agent",
+      "grader": "official Terminal-Bench container assertions",
+      "caps": {
+        "max_steps": 50,
+        "max_wall_minutes_per_task": 12,
+        "max_reasoning_tokens": 1536,
+        "loop_breaker": true
+      },
+      "paired_arms": {
+        "arm_a_stock": { "header": "X-Dyno-Bypass: 1" },
+        "arm_b_localdyno": { "header": "X-Dyno-Chain: 1" }
+      }
+    }
+  ]
+}

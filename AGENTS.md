@@ -30,7 +30,7 @@ This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh
 - `registry/strategies/*.yaml` — Declarative `localdyno-strategy-v1` manifests (no untrusted code).
 - `registry/receipts/*.json` — Paired A-vs-B `localdyno-receipt-v1` evidence files (Wins AND Honest Kills).
 - `registry/scout_watchlist.yaml` & `registry/scout_intake.json` — Automated community repo watchlist & quarantined scout leads (unverified external wins/kills until paired LocalDyno eval passes).
-- `docs/data/hub.json` — **Generated file**; never hand-edit. Always rebuild via `localdyno build-index` and verify via `localdyno build-index --check`.
+- `docs/data/hub.json`, `docs/assets/readme/auto-*.svg`, & `README.md` (`<!-- LOCALDYNO:AUTO-STATS:START -->`) — **Generated artifacts**; never hand-edit. Always rebuild via `localdyno build-index` and verify via `localdyno build-index --check`.
 - `skills/localdyno/SKILL.md` — Portable Agent Skill ready to copy into `.agents/skills/` or `.claude/skills/`.
 - `docs/testing-and-promotion.md` — Full testing battery, exact Rust verdict/ranking formulas, and always-on synergy stacking lifecycle.
 

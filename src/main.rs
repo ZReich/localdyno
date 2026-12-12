@@ -488,6 +488,33 @@ enum LabAction {
         #[arg(long, default_value = "local_runs/crunch")]
         out_dir: PathBuf,
     },
+
+    /// Run the mandatory 8-gate Wave 2A + Wave 2B live end-to-end certification suite against an endpoint
+    Certify {
+        #[arg(long)]
+        endpoint: String,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        api_key: Option<String>,
+        /// Reject mock endpoints and require real live GPU execution across all 8 gates
+        #[arg(long, default_value_t = false)]
+        require_live: bool,
+        #[arg(long, default_value = "local_runs/certification")]
+        out_dir: PathBuf,
+    },
+
+    /// Inspect or prepare a paired real-codebase A-vs-B benchmark suite (smoke20 | swe-mini50 | rebench-m | tb10)
+    Codebench {
+        /// Suite ID (smoke20 | swe-mini50 | rebench-m | tb10)
+        #[arg(long, default_value = "smoke20")]
+        suite: String,
+        /// LocalDyno proxy base URL (e.g. http://127.0.0.1:8080/v1)
+        #[arg(long, default_value = "http://127.0.0.1:8080/v1")]
+        endpoint: String,
+        #[arg(long)]
+        model: Option<String>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -617,7 +644,14 @@ async fn async_main() -> Result<()> {
                         "CREDITS.md evaluated models table is out of sync with registry/; run `localdyno build-index`"
                     ));
                 }
-                println!("PASS: docs/data/hub.json and CREDITS.md are in sync with registry/.");
+                let pub_drifts =
+                    localdyno::publication::check_publication_sync(&cli.registry, &loaded.hub)?;
+                if !pub_drifts.is_empty() {
+                    return Err(anyhow!("{}", pub_drifts.join("\n")));
+                }
+                println!(
+                    "PASS: docs/data/hub.json, CREDITS.md, README.md AUTO-STATS, and 4 auto-*.svg charts are in sync with registry/."
+                );
             } else {
                 let out = write_hub_index(&cli.registry, &loaded.hub)?;
                 println!(
@@ -1554,6 +1588,105 @@ async fn async_main() -> Result<()> {
                         println!("  [{}] {} — {}", o.status.to_uppercase(), o.title, o.note);
                     }
                     println!("\nBatch submit all validated outputs in ONE PR:\n  {}", rep.batch_submit_command);
+                }
+            }
+
+            LabAction::Certify {
+                endpoint,
+                model,
+                api_key,
+                require_live,
+                out_dir,
+            } => {
+                let (loaded, report) = validate_and_load(&cli.registry)?;
+                if !report.is_ok() {
+                    return Err(anyhow!("registry has {} validation errors", report.errors.len()));
+                }
+                let rep = localdyno::certify::run_live_certification(
+                    Arc::new(loaded),
+                    &endpoint,
+                    model,
+                    api_key,
+                    require_live,
+                    &out_dir,
+                )
+                .await?;
+                if json_out {
+                    println!("{}", serde_json::to_string_pretty(&rep)?);
+                } else {
+                    println!(
+                        "\nLocalDyno Wave-2 Live Certification: {}/{} GATES PASSED ({}ms, model={}, registry={})",
+                        rep.passed_gates,
+                        rep.total_gates,
+                        rep.total_wall_ms,
+                        rep.model,
+                        rep.registry_sha12
+                    );
+                    for g in &rep.gates {
+                        println!(
+                            "  [{}] Gate {}: {} ({}ms) — {}",
+                            if g.passed { "PASS" } else { "FAIL" },
+                            g.gate,
+                            g.name,
+                            g.wall_ms,
+                            g.detail
+                        );
+                    }
+                    println!(
+                        "  Odometer prompt_tokens_trimmed: {} | Report: {}/wave2_certification_report.json",
+                        rep.odometer_prompt_tokens_trimmed,
+                        out_dir.display()
+                    );
+                }
+            }
+
+            LabAction::Codebench {
+                suite,
+                endpoint,
+                model,
+            } => {
+                let pack_path = cli.registry.join("eval_packs").join("codebench_suites.json");
+                let raw = fs::read_to_string(&pack_path)?;
+                let manifest: serde_json::Value = serde_json::from_str(&raw)?;
+                let chosen = manifest["suites"]
+                    .as_array()
+                    .and_then(|arr| arr.iter().find(|s| s["id"].as_str() == Some(suite.as_str())))
+                    .ok_or_else(|| {
+                        anyhow!(
+                            "unknown codebench suite '{suite}' (expected smoke20 | swe-mini50 | rebench-m | tb10)"
+                        )
+                    })?;
+                let docker_ok = std::process::Command::new("docker")
+                    .arg("--version")
+                    .output()
+                    .map(|o| o.status.success())
+                    .unwrap_or(false);
+                let model_name = model.unwrap_or_else(|| "local-model".into());
+                let payload = serde_json::json!({
+                    "suite": chosen,
+                    "endpoint": endpoint,
+                    "model": model_name,
+                    "docker_available": docker_ok,
+                    "paired_protocol": {
+                        "arm_a_stock_cmd": format!("OPENAI_BASE_URL={endpoint} OPENAI_EXTRA_HEADERS='X-Dyno-Bypass: 1' mini-extra swebench --model {model_name} --subset {suite}"),
+                        "arm_b_localdyno_cmd": format!("OPENAI_BASE_URL={endpoint} OPENAI_EXTRA_HEADERS='X-Dyno-Chain: 1, X-Dyno-Max-Reasoning-Tokens: 1536' mini-extra swebench --model {model_name} --subset {suite}"),
+                    }
+                });
+                if json_out {
+                    println!("{}", serde_json::to_string_pretty(&payload)?);
+                } else {
+                    println!(
+                        "\nLocalDyno Codebench — {} ({} tasks)\n  Composition: {}\n  Harness:     {}\n  Grader:      {}\n  Docker ready: {}",
+                        chosen["title"].as_str().unwrap_or(&suite),
+                        chosen["tasks"],
+                        chosen["composition"].as_str().unwrap_or(""),
+                        chosen["harness"].as_str().unwrap_or(""),
+                        chosen["grader"].as_str().unwrap_or(""),
+                        docker_ok
+                    );
+                    println!("\nPaired A-vs-B Execution (identical mini-SWE-agent + official Docker grading):");
+                    println!("  Arm A (Stock):     {}", payload["paired_protocol"]["arm_a_stock_cmd"].as_str().unwrap_or(""));
+                    println!("  Arm B (LocalDyno): {}", payload["paired_protocol"]["arm_b_localdyno_cmd"].as_str().unwrap_or(""));
                 }
             }
         },

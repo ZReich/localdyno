@@ -1,4 +1,5 @@
 pub mod adapters;
+pub mod certify;
 pub mod composer;
 pub mod dag;
 pub mod evals;
@@ -11,6 +12,7 @@ pub mod openai;
 pub mod pipeline;
 pub mod privacy;
 pub mod proxy;
+pub mod publication;
 pub mod proxy_rigs;
 mod proxy_stream;
 pub mod registry;
