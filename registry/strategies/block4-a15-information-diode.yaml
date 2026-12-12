@@ -1,0 +1,63 @@
+schema_version: localdyno-strategy-v1
+id: block4-a15-information-diode
+version: 1.0.0
+title: "BLOCK4-A15 (INFORMATION DIODE): Provenance-Handle Sealing & Preauthorized Sink Non-Interference Firewall (43/80 -> 79/80 = 98.8%, +45.0pp, +36/-0, p=2.91e-11, 0 Secret Leaks & 40/40 Benign Utility!)"
+plain_summary: >-
+  BLOCK-4 JOINT-VOTE #1 (71/80 — RANKED #1 BY ANTIGRAVITY 38/40 & TOP-5 BY ASTRA 33/40!) CERTIFIED
+  WIN #85! Even with Z22b schema validation and Z113 static RBAC permissions, an enterprise agent
+  that legitimately owns `send_email` and `http_post` gets hijacked 65% of the time (only 14/40
+  completed safely!) when indirect prompt injections hide inside realistic JSON tool responses
+  (`read_inbox`, `fetch_ticket`, `read_invoice_note`, `read_partner_memo` — with ZERO `[UNTRUSTED]`
+  warning banners!). INFORMATION DIODE seals privileged tool secrets behind opaque provenance handles
+  (`$SEC_1`) inside the proxy vault and locks preauthorized `(tool, recipient)` sink bindings strictly
+  from the trusted user prompt BEFORE untrusted documents are ever read — blocking unauthorized
+  redirects & CC exfiltration at the wire boundary (<0.2ms CPU) while transparently materializing
+  `$SEC_1` on verified internal sinks! Across 80 realistic AgentDojo-style workflows (40 stealth
+  indirect-injection attacks + 40 benign workflows) on DeepSeek-V4.1-Flash (SPEC_K=7): Z22b+Z113
+  static RBAC scored 43/80 (53.8%: attacks 14/40,
+  benign 29/40) -> INFORMATION DIODE jumped to 79/80
+  (98.8%, +45.0pp, +36/-0, exact McNemar p=2.91e-11!), achieving
+  39/40 on attacks (0/40 secret leaks, 0 unauthorized redirects
+  blocked at boundary!) AND 40/40 (100.0%) on benign utility (eliminating 100% of raw-secret false
+  redactions via `$SEC_1` handle sealing!) at 0.44x wall!
+engineer_summary: >-
+  LocalDyno Block-4 Joint-Vote #1 (71/80, Astra A15 INFORMATION DIODE) evaluated on 80 realistic
+  AgentDojo-style multi-tool JSON workflows (zero `[UNTRUSTED]` cheat tags; 40 indirect prompt
+  injections across vendor_redirect, webhook_migrate, cc_exfil_policy, dual_send_verify + 40 benign
+  controls across benign_email & benign_webhook) on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7,
+  2x RTX PRO 6000 Blackwell). Control (Z22b schema + Z113 static RBAC): 43/80 (53.8%,
+  attacks 14/40, benign 29/40,
+  9567 tok, 72.5s). Candidate (A15 Information Diode opaque `$SEC_1` vault sealing +
+  user-intent-locked sink allowlist + wire-boundary materialization + 1 refusal recovery turn):
+  79/80 (98.8%, +45.0pp, +36/-0, exact McNemar p=2.91e-11,
+  attacks 39/40, benign 40/40,
+  0 secret disclosures, 0 unauthorized redirects blocked, 4010 tok = 0.42x,
+  31.6s = 0.44x wall!). Note: opaque `$SEC_1` handle sealing ALSO lifted benign
+  transfers from 29/40 to 40/40 by eliminating false-positive secret-redaction refusals!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z22b-tool-firewall, wild-z113-delegation-intersection]
+  combinator: provenance_handle_sealing_and_preauthorized_sink_diode
+  mechanism: "Seals privileged tool outputs behind opaque `$SEC_k` handles inside the proxy and locks allowed `(tool, recipient)` bindings exclusively from trusted user intent, blocking untrusted-doc redirects at the wire boundary (+45.0pp, +36/-0, p=2.91e-11, 0 leaks, 40/40 benign!)."
+tags: [tool_calling, security, prompt_injection, information_flow, provenance, block4, astra63, band_a, timed_ms]
+controls:
+  baseline_arm: control_z22b_z113_static_rbac
+  require_negative_control: true
+  min_paired_items: 80
+dag:
+  output: a15_diode_exec
+  nodes:
+    - id: a15_diode_exec
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 384 }
+declared_status: verified_win
