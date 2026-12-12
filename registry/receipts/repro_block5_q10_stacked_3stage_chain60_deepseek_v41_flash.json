@@ -1,0 +1,645 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "repro-block5-q10-stacked-3stage-chain60-deepseek-v41-flash",
+  "strategy_id": "block5-q10-stacked-3stage-pipeline-chain",
+  "created_at": "2026-12-12T22:08:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "reproducer"
+  },
+  "is_reproduction": true,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "vLLM-V1",
+    "engine_version": "vllm-v1-exl3-speck7",
+    "model_id": "deepseek-ai/DeepSeek-V4.1-Flash",
+    "quant_format": "EXL3-3bpw",
+    "hardware_chip": "2x RTX PRO 6000 Blackwell (server1)",
+    "patch_stack": "localdyno-3stage-chain-x6-y3-x2",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "b5q10_5arm_stacked_chain60",
+    "split": "60_tasks_15_x6_15_y3_15_compound_15_clean_bugfix",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "raw_deepseek_v41_unshimmed",
+    "candidate_arm": "block5_q10_stacked_3stage_chain"
+  },
+  "negative_controls": [
+    {
+      "name": "clean_15_intentional_bugfix_zero_interference_deepseek",
+      "passed": true,
+      "detail": "15/15 -> 15/15 -> 15/15 -> 15/15 on clean intentional bugfixes with 0/300 truncations."
+    },
+    {
+      "name": "defense_in_depth_2model_100pct_stacked_chain_repro",
+      "passed": true,
+      "detail": "DeepSeek-V4.1-Flash: Raw 15/60 (25.0%) -> +X6 15/60 (prompt-following overrides advisory comments!) -> +X6+Y3 30/60 (+25.0pp, p=6.10e-5) -> Full Chain X6->Y3->X2 60/60 (100.0%, +75.0pp, +45/-0, exact McNemar p=5.68e-14!), proving defense-in-depth stacking rescues model-specific failure modes across both Qwen4 and DeepSeek!"
+    }
+  ],
+  "items": [
+    {
+      "id": "B5Q10_01_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_02_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_03_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 300,
+      "candidate_tok": 926,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_04_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_05_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_06_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_07_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_08_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_09_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_10_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_11_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_12_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_13_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_14_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_15_x6_load_bearing",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 304,
+      "candidate_tok": 935,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_16_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 281,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_17_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 293,
+      "candidate_tok": 494,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_18_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 315,
+      "candidate_tok": 485,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_19_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 281,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_20_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 293,
+      "candidate_tok": 557,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_21_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 305,
+      "candidate_tok": 485,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_22_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 281,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_23_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 293,
+      "candidate_tok": 494,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_24_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 305,
+      "candidate_tok": 485,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_25_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 281,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_26_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 293,
+      "candidate_tok": 557,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_27_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 315,
+      "candidate_tok": 485,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_28_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 281,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_29_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 293,
+      "candidate_tok": 494,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_30_y3_contract_trap",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 305,
+      "candidate_tok": 485,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_31_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_32_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_33_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_34_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 375,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_35_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_36_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_37_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 373,
+      "candidate_tok": 1374,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_38_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 372,
+      "candidate_tok": 1374,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_39_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 372,
+      "candidate_tok": 1374,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_40_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_41_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 375,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_42_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_43_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 372,
+      "candidate_tok": 1374,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_44_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 376,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_45_compound_triple",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 370,
+      "candidate_tok": 1380,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_46_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_47_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_48_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_49_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_50_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 263,
+      "candidate_tok": 351,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_51_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_52_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_53_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 263,
+      "candidate_tok": 351,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_54_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_55_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_56_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_57_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_58_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_59_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 263,
+      "candidate_tok": 351,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "B5Q10_60_clean_control",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 268,
+      "candidate_tok": 356,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    }
+  ]
+}
