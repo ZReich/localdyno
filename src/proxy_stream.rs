@@ -5,6 +5,7 @@ use crate::dag::{execute_strategy_dag_streaming, DagExecutionResult};
 use crate::openai::{
     indexed_tool_calls, CallOutcome, ChatCompletionRequest, ChatMessage, StreamDelta, Usage,
 };
+use crate::pipeline::agent_guard::AgentGuardState;
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::PipelineTelemetry;
 use crate::proxy::{record_live_event, ForegroundGuard, LiveRouteEvent, ProxyState};
@@ -165,17 +166,63 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
     .await;
 }
 
-/// Shared streaming Z22b Tool-Contract Schema Firewall finalizer:
+/// Enforces Wave-2B `AgentGuardState` (`Z113`, `A15`, `Z97`, `Z114`) inside a live streaming task
+/// right after `Z22b` validates `tool_calls`, BEFORE emitting `StreamDelta::ToolCalls` to the client!
+#[allow(clippy::too_many_arguments)]
+async fn enforce_stream_agent_guard(
+    state: &ProxyState,
+    session_key: Option<&str>,
+    ephemeral_guard: &mut Option<AgentGuardState>,
+    tool_calls: &mut Option<Value>,
+    content: &mut String,
+    finish_reason: &mut String,
+    client_tx: &UnboundedSender<StreamDelta>,
+) -> Option<String> {
+    if tool_calls.is_none() {
+        return None;
+    }
+    let rep = if let Some(sid) = session_key {
+        state
+            .pipeline_sessions
+            .enforce_session_guard(sid, tool_calls)
+            .await
+    } else if let Some(ref mut g) = ephemeral_guard {
+        g.enforce_tool_calls(tool_calls)
+    } else {
+        return None;
+    };
+    if rep.blocked {
+        *tool_calls = None;
+        *finish_reason = "stop".into();
+        let notice = format!(
+            "[LocalDyno Agent Guard blocked tool call: {}]",
+            rep.violations.join("; ")
+        );
+        let _ = client_tx.send(StreamDelta::Content(notice.clone()));
+        if content.trim().is_empty() {
+            *content = notice;
+        }
+        return Some("blocked".into());
+    }
+    if rep.secrets_materialized > 0 {
+        Some("materialized_trusted".into())
+    } else {
+        Some("pass".into())
+    }
+}
+
+/// Shared streaming Z22b Tool-Contract Schema Firewall + Wave-2B Agent Guard finalizer:
 /// Runs after upstream completes (text/reasoning deltas already streamed live, raw `tool_calls`
 /// deltas were withheld). Validates/repairs `tool_calls`, executes at most 1 bounded repair retry
-/// on invalid schemas, and **fails closed** (strips `tool_calls`, emits diagnostic text, sets
-/// `finish_reason = "stop"`) if still invalid.
+/// on invalid schemas, enforces `Z113`+`A15`+`Z97`+`Z114`, and **fails closed** on any violation.
 #[allow(clippy::too_many_arguments)]
 async fn finalize_streamed_tool_firewall(
     state: &ProxyState,
     rig_index: usize,
     req: &ChatCompletionRequest,
     fw: &CompiledToolRegistry,
+    session_key: Option<&str>,
+    ephemeral_guard: &mut Option<AgentGuardState>,
     tool_calls: &mut Option<Value>,
     content: &mut String,
     finish_reason: &mut String,
@@ -184,13 +231,23 @@ async fn finalize_streamed_tool_firewall(
     wall_ms: &mut u64,
     client_tx: &UnboundedSender<StreamDelta>,
     cancel: &CancellationToken,
-) -> String {
+) -> (String, Option<String>) {
     let rep = fw.audit_and_repair(tool_calls);
     if rep.status != "invalid" {
+        let guard_st = enforce_stream_agent_guard(
+            state,
+            session_key,
+            ephemeral_guard,
+            tool_calls,
+            content,
+            finish_reason,
+            client_tx,
+        )
+        .await;
         if let Some(ref calls) = tool_calls {
             let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
         }
-        return rep.status;
+        return (rep.status, guard_st);
     }
 
     // Bounded 1-shot corrective retry with exact JSON Schema error diff.
@@ -218,10 +275,23 @@ async fn finalize_streamed_tool_firewall(
         let rep2 = fw.audit_and_repair(&mut retry_calls);
         if rep2.violations.is_empty() {
             *tool_calls = retry_calls;
+            let guard_st = enforce_stream_agent_guard(
+                state,
+                session_key,
+                ephemeral_guard,
+                tool_calls,
+                content,
+                finish_reason,
+                client_tx,
+            )
+            .await;
             if let Some(ref calls) = tool_calls {
                 let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
                 *finish_reason = "tool_calls".into();
-                return "retried_pass".into();
+                return ("retried_pass".into(), guard_st);
+            }
+            if guard_st.as_deref() == Some("blocked") {
+                return ("retried_pass".into(), guard_st);
             }
             // Retry turned into a clean text refusal — preserve it!
             if !retry_out.content.is_empty() {
@@ -229,7 +299,7 @@ async fn finalize_streamed_tool_firewall(
                 *content = retry_out.content;
             }
             *finish_reason = "stop".into();
-            return "refusal_preserved".into();
+            return ("refusal_preserved".into(), guard_st);
         }
 
         // Fail closed after retry still invalid.
@@ -243,7 +313,7 @@ async fn finalize_streamed_tool_firewall(
         if content.trim().is_empty() {
             *content = notice;
         }
-        return "blocked_invalid".into();
+        return ("blocked_invalid".into(), None);
     }
 
     // Fail closed if corrective retry call itself failed.
@@ -257,7 +327,7 @@ async fn finalize_streamed_tool_firewall(
     if content.trim().is_empty() {
         *content = notice;
     }
-    "blocked_invalid".into()
+    ("blocked_invalid".into(), None)
 }
 
 /// Spawns a lightweight filter that forwards `Reasoning` and `Content` deltas immediately for live
@@ -288,6 +358,7 @@ fn spawn_tool_hold_filter(
 /// delta is forwarded the moment it arrives. When `tool_firewall` is armed (`req.tools` present),
 /// raw `tool_calls` deltas are held, validated/repaired (with 1-shot retry), and released atomically
 /// or blocked fail-closed.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn stream_passthrough_live(
     state: ProxyState,
     req: ChatCompletionRequest,
@@ -295,6 +366,8 @@ pub(crate) async fn stream_passthrough_live(
     fg_guard: ForegroundGuard,
     rig_index: usize,
     tool_firewall: Option<CompiledToolRegistry>,
+    guard_session_key: Option<String>,
+    mut ephemeral_guard: Option<AgentGuardState>,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -321,11 +394,13 @@ pub(crate) async fn stream_passthrough_live(
             drop(up_tx);
             let _ = pump.await;
             let mut out = outcome.map_err(|e| e.to_string())?;
-            let status = finalize_streamed_tool_firewall(
+            let (status, guard_st) = finalize_streamed_tool_firewall(
                 &state,
                 rig_index,
                 &req,
                 fw,
+                guard_session_key.as_deref(),
+                &mut ephemeral_guard,
                 &mut out.tool_calls,
                 &mut out.content,
                 &mut out.finish_reason,
@@ -338,6 +413,9 @@ pub(crate) async fn stream_passthrough_live(
             .await;
             if let Some(ref mut tel) = ctx.pipeline {
                 tel.tool_firewall_status = Some(status);
+                if guard_st.is_some() {
+                    tel.agent_guard_status = guard_st;
+                }
             }
             drop(client_tx);
             out
@@ -396,6 +474,8 @@ pub(crate) async fn stream_strategy_live(
     mut ctx: RouteCtx,
     fg_guard: ForegroundGuard,
     tool_firewall: Option<CompiledToolRegistry>,
+    guard_session_key: Option<String>,
+    mut ephemeral_guard: Option<AgentGuardState>,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -418,11 +498,13 @@ pub(crate) async fn stream_strategy_live(
             .await
             .map_err(|e| e.to_string())?;
             let _ = pump.await;
-            let status = finalize_streamed_tool_firewall(
+            let (status, guard_st) = finalize_streamed_tool_firewall(
                 &state,
                 0,
                 &req,
                 fw,
+                guard_session_key.as_deref(),
+                &mut ephemeral_guard,
                 &mut res.tool_calls,
                 &mut res.content,
                 &mut res.finish_reason,
@@ -435,6 +517,9 @@ pub(crate) async fn stream_strategy_live(
             .await;
             if let Some(ref mut tel) = ctx.pipeline {
                 tel.tool_firewall_status = Some(status);
+                if guard_st.is_some() {
+                    tel.agent_guard_status = guard_st;
+                }
             }
             drop(client_tx);
             res

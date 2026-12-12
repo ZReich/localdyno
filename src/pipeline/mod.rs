@@ -19,7 +19,9 @@
 //! - **Zero TTFT regression on ordinary coding streams:** Only buffers SSE when a post-GPU transform
 //!   was explicitly negotiated (`carbon_paper_source`, `grain_profile`, or opt-in Z89 compiler).
 
+pub mod agent_guard;
 pub mod block_index;
+pub mod forced_slot;
 pub mod lazy_handle;
 pub mod memory_ledger;
 pub mod prefix_layout;
@@ -30,9 +32,11 @@ pub mod tool_firewall;
 use crate::openai::ChatCompletionRequest;
 use crate::router::Workload;
 use crate::schema::TaskDomain;
+use agent_guard::{AgentGuardState, GuardEnforcementReport};
 use block_index::{
     auto_profile_embedded_table, auto_profile_sql_ddl, slice_long_prompt_verbatim,
 };
+use forced_slot::{compile_forced_slot_plan, reconstruct_forced_slot_json, ForcedSlotPlan};
 use lazy_handle::{dyno_slice_handle_tool_def, HandleQuery, HandleQueryResult, LazyHandleStore};
 use memory_ledger::{run_stage2_memory, Stage2MemoryEngine};
 use prefix_layout::{optimize_prefix_layout, PrefixThermodynamicsState};
@@ -104,6 +108,12 @@ pub struct PipelineTelemetry {
     pub tool_firewall_status: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lazy_handles: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forced_slot_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent_guard_status: Option<String>,
+    #[serde(default)]
+    pub diode_secrets_sealed: usize,
     pub summary_header: String,
 }
 
@@ -139,6 +149,15 @@ impl PipelineTelemetry {
         if !self.lazy_handles.is_empty() {
             flags.push(format!("z100_handles={}", self.lazy_handles.len()));
         }
+        if let Some(ref fs) = self.forced_slot_status {
+            flags.push(format!("z96={fs}"));
+        }
+        if let Some(ref ag) = self.agent_guard_status {
+            flags.push(format!("guard={ag}"));
+        }
+        if self.diode_secrets_sealed > 0 {
+            flags.push(format!("a15_sealed={}", self.diode_secrets_sealed));
+        }
         if self.prompt_tokens_trimmed > 0 {
             flags.push(format!("prompt_trimmed={}tok", self.prompt_tokens_trimmed));
         }
@@ -158,6 +177,7 @@ pub struct PipelineSession {
     pub prefix: PrefixThermodynamicsState,
     pub memory: Stage2MemoryEngine,
     pub handles: LazyHandleStore,
+    pub guard: AgentGuardState,
     pub requests_seen: u64,
 }
 
@@ -250,6 +270,15 @@ impl SessionStore {
             },
         }
     }
+
+    pub async fn enforce_session_guard(
+        &self,
+        session_id: &str,
+        tool_calls: &mut Option<serde_json::Value>,
+    ) -> GuardEnforcementReport {
+        self.with_session_mut(session_id, |sess| sess.guard.enforce_tool_calls(tool_calls))
+            .await
+    }
 }
 
 /// Collision-free canonical session key: short safe ASCII IDs pass through verbatim;
@@ -291,6 +320,10 @@ pub struct PreStageOutput {
     pub native_handled_single_call: bool,
     /// True ONLY when Stage 3b/4 has an active post-GPU transform (never forces buffering on ordinary chat/coding!).
     pub requires_post_processing: bool,
+    /// Active Stage-3/4 `WILD-Z96` Forced-Slot Express plan when `response_format` was compiled.
+    pub forced_slot_plan: Option<ForcedSlotPlan>,
+    /// Ephemeral `AgentGuardState` snapshot for stateless requests (stateful sessions live in `SessionStore`).
+    pub ephemeral_guard: Option<AgentGuardState>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -323,6 +356,7 @@ pub async fn run_pre_stages(
     engine_guess: &str,
     explicit_spec_k: Option<u32>,
     explicit_compiler: Option<&str>,
+    forced_slot_override: Option<bool>,
 ) -> PreStageOutput {
     let t_total = std::time::Instant::now();
     let stateful_session = session_id.map(|s| !s.trim().is_empty()).unwrap_or(false);
@@ -336,6 +370,19 @@ pub async fn run_pre_stages(
     let mut cache_hit = false;
     let mut short_circuit_content = None;
     let mut memory_context_to_inject = None;
+
+    // ── Stage 1a: BLOCK4-A15 INFORMATION DIODE (preauthorized sink lock + $SEC_N secret sealing) ──
+    let (diode_rep, ephemeral_guard) = if stateful_session {
+        let rep = store
+            .with_session_mut(&sess_key, |sess| sess.guard.diode.seal_messages(&mut req.messages))
+            .await;
+        (rep, None)
+    } else {
+        let mut g = AgentGuardState::default();
+        let rep = g.diode.seal_messages(&mut req.messages);
+        (rep, Some(g))
+    };
+    let diode_secrets_sealed = diode_rep.secrets_sealed;
 
     // ── Stage 1b: WILD-Z100 LAZY MATERIALIZATION (intercept giant `role: "tool"` payloads) ──
     let mat_rep = if stateful_session {
@@ -459,6 +506,18 @@ pub async fn run_pre_stages(
     let mut table_xray_note = None;
     let mut user_context_notes: Vec<String> = Vec::new();
     let tool_firewall = CompiledToolRegistry::from_openai_tools(req.tools.as_ref());
+
+    // ── Stage 3a: WILD-Z96 FORCED-SLOT EXPRESS (compile flat `response_format.json_schema`) ──
+    let mut forced_slot_plan: Option<ForcedSlotPlan> = None;
+    if forced_slot_override != Some(false) {
+        if let Some(rf) = req.extra.get("response_format") {
+            if let Some(plan) = compile_forced_slot_plan(rf) {
+                user_context_notes.push(plan.prompt_directive.clone());
+                req.extra.remove("response_format");
+                forced_slot_plan = Some(plan);
+            }
+        }
+    }
 
     if let Some(mem_block) = memory_context_to_inject {
         user_context_notes.push(mem_block);
@@ -588,13 +647,16 @@ pub async fn run_pre_stages(
 
     // ONLY force buffered post-processing when an actual post-GPU transform is armed!
     // Ordinary `hard_coding` streaming requests now get instant live SSE TTFT!
-    let requires_post_processing =
-        carbon_paper_source.is_some() || grain_profile.is_some() || compiler_z89_requested;
+    let requires_post_processing = carbon_paper_source.is_some()
+        || grain_profile.is_some()
+        || compiler_z89_requested
+        || forced_slot_plan.is_some();
     let native_handled_single_call = compiler_z89_requested
         || verbatim_slice_note.is_some()
         || table_xray_note.is_some()
         || grain_profile.is_some()
-        || carbon_paper_source.is_some();
+        || carbon_paper_source.is_some()
+        || forced_slot_plan.is_some();
 
     let total_us = t_total.elapsed().as_micros() as u64;
     let mut telemetry = PipelineTelemetry {
@@ -621,6 +683,9 @@ pub async fn run_pre_stages(
         table_xray_note,
         tool_firewall_status: None,
         lazy_handles,
+        forced_slot_status: forced_slot_plan.as_ref().map(|_| "compiled".to_string()),
+        agent_guard_status: None,
+        diode_secrets_sealed,
         summary_header: String::new(),
     };
     telemetry.build_header();
@@ -634,6 +699,8 @@ pub async fn run_pre_stages(
         compiler_z89_requested,
         native_handled_single_call,
         requires_post_processing,
+        forced_slot_plan,
+        ephemeral_guard,
     }
 }
 
@@ -750,6 +817,30 @@ pub fn run_post_stages(
         }
     }
 
+    // Stage 4c: WILD-Z96 FORCED-SLOT EXPRESS deterministic RFC-8259 JSON reconstruction
+    if let Some(ref plan) = pre.forced_slot_plan {
+        s4_active = true;
+        let res = reconstruct_forced_slot_json(plan, &out);
+        if res.ok {
+            if let Some(json_str) = res.reconstructed_json {
+                pre.telemetry.expanded_output_bytes = pre
+                    .telemetry
+                    .expanded_output_bytes
+                    .saturating_add(res.bytes_expanded);
+                pre.telemetry.tokens_saved = pre
+                    .telemetry
+                    .tokens_saved
+                    .saturating_add(res.bytes_expanded / 4);
+                pre.telemetry.forced_slot_status = Some("reconstructed".into());
+                s4_notes.push(format!("z96_json=ok(+{}B)", res.bytes_expanded));
+                out = json_str;
+            }
+        } else {
+            pre.telemetry.forced_slot_status = Some("needs_fallback".into());
+            s4_notes.push(format!("z96_fallback({})", res.errors.join("; ")));
+        }
+    }
+
     let s4_us = t_s4.elapsed().as_micros() as u64;
     pre.telemetry.stages.push(StageReport {
         stage: PipelineStageId::Stage4CompilersGuard,
@@ -774,6 +865,35 @@ pub fn run_post_stages(
     pre.telemetry.total_overhead_ms = pre.telemetry.total_overhead_us / 1000;
     pre.telemetry.build_header();
     out
+}
+
+/// Runs the Wave-2B Agent Guard (`Z113` Delegation + `A15` Information Diode + `Z97` Commit
+/// Receipt + `Z114` Budget Conservation) against emitted `tool_calls` using either the stateful
+/// `SessionStore` or the stateless `ephemeral_guard`.
+pub async fn enforce_agent_guard(
+    store: &SessionStore,
+    pre: &mut PreStageOutput,
+    tool_calls: &mut Option<serde_json::Value>,
+) -> GuardEnforcementReport {
+    let rep = if pre.telemetry.stateful_session {
+        store
+            .enforce_session_guard(&pre.telemetry.session_id, tool_calls)
+            .await
+    } else if let Some(ref mut g) = pre.ephemeral_guard {
+        g.enforce_tool_calls(tool_calls)
+    } else {
+        GuardEnforcementReport::default()
+    };
+
+    if rep.blocked {
+        pre.telemetry.agent_guard_status = Some("blocked".into());
+    } else if rep.secrets_materialized > 0 {
+        pre.telemetry.agent_guard_status = Some("materialized_trusted".into());
+    } else if tool_calls.is_some() {
+        pre.telemetry.agent_guard_status = Some("pass".into());
+    }
+    pre.telemetry.build_header();
+    rep
 }
 
 fn apply_stage1_and_stage2(
@@ -909,6 +1029,7 @@ mod tests {
             "TensorFold DSpark",
             Some(7),
             Some("z89"),
+            None,
         )
         .await;
 
@@ -946,12 +1067,12 @@ mod tests {
         let mut req1 = sample_req(
             "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"secret\",\"value\":\"userA\"}]}</dyno_memory>Hi",
         );
-        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None).await;
+        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None).await;
         assert!(!pre1.telemetry.stateful_session);
         assert_eq!(store.session_count().await, 0);
 
         let mut req2 = sample_req("Hello from anonymous user B");
-        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None).await;
+        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None).await;
         assert!(!req2.messages[0].content_as_str().contains("userA"));
     }
 
@@ -966,6 +1087,7 @@ mod tests {
             Some(&TaskDomain::HardCoding),
             Workload::PlainChat,
             "OpenAI",
+            None,
             None,
             None,
         )
@@ -1006,6 +1128,7 @@ mod tests {
             Some(&TaskDomain::LongContext),
             Workload::TargetedDocument,
             "TensorFold",
+            None,
             None,
             None,
         )

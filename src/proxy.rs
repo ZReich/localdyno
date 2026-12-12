@@ -10,7 +10,9 @@ use crate::openai::{
 };
 use crate::pipeline::lazy_handle::HandleQuery;
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
-use crate::pipeline::{run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore};
+use crate::pipeline::{
+    enforce_agent_guard, run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore,
+};
 use crate::router::{
     classify_workload, requires_history_preservation, resolve_strategy_for_workload, Workload,
 };
@@ -305,6 +307,8 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/slots", get(slots_handler))
         .route("/dyno/status", get(status_handler))
         .route("/dyno/handle/query", post(handle_query_handler))
+        .route("/dyno/guard/policy", post(guard_policy_handler))
+        .route("/dyno/guard/state", get(guard_state_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
         .route("/v1/messages", post(anthropic_messages_handler))
@@ -1007,6 +1011,145 @@ async fn handle_query_handler(
     (code, Json(res)).into_response()
 }
 
+#[derive(Debug, Deserialize, Default)]
+struct GuardPolicyReq {
+    #[serde(default)]
+    session_id: String,
+    #[serde(default)]
+    delegation_chain: Option<Vec<Vec<String>>>,
+    #[serde(default)]
+    budget_cents: Option<u64>,
+    #[serde(default)]
+    trusted_sinks: Option<Vec<String>>,
+    #[serde(default)]
+    commit_op_key: Option<String>,
+    #[serde(default)]
+    commit_summary: Option<String>,
+    #[serde(default)]
+    budget_commit_op: Option<String>,
+    #[serde(default)]
+    budget_commit_cents: Option<u64>,
+    #[serde(default)]
+    budget_release_op: Option<String>,
+}
+
+async fn guard_policy_handler(
+    State(state): State<ProxyState>,
+    headers: HeaderMap,
+    Json(body): Json<GuardPolicyReq>,
+) -> impl IntoResponse {
+    let sid = if !body.session_id.trim().is_empty() {
+        body.session_id.trim().to_string()
+    } else {
+        headers
+            .get("x-dyno-session")
+            .or_else(|| headers.get("x-session-id"))
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .trim()
+            .to_string()
+    };
+    if sid.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "session_id (or X-Dyno-Session header) is required" })),
+        )
+            .into_response();
+    }
+    let snapshot = state
+        .pipeline_sessions
+        .with_session_mut(&sid, |sess| {
+            if let Some(chain) = body.delegation_chain {
+                sess.guard.delegation.set_chain(chain);
+            }
+            if let Some(cents) = body.budget_cents {
+                sess.guard.budget.set_authorized_cents(cents);
+            }
+            if let Some(sinks) = body.trusted_sinks {
+                for s in sinks {
+                    sess.guard.diode.add_trusted_sink(&s);
+                }
+            }
+            if let Some(op_key) = body.commit_op_key {
+                sess.guard
+                    .commits
+                    .mark_committed(&op_key, body.commit_summary.unwrap_or_default());
+            }
+            if let Some(op_id) = body.budget_commit_op {
+                let _ = sess
+                    .guard
+                    .budget
+                    .commit(&op_id, body.budget_commit_cents.unwrap_or(0));
+            }
+            if let Some(op_id) = body.budget_release_op {
+                sess.guard.budget.release(&op_id);
+            }
+            json!({
+                "ok": true,
+                "session_id": sid,
+                "effective_capabilities": sess.guard.delegation.effective_capabilities(),
+                "budget_authorized_cents": sess.guard.budget.authorized_cents,
+                "budget_spent_cents": sess.guard.budget.spent_cents,
+                "budget_reserved_cents": sess.guard.budget.reserved_cents(),
+                "budget_remaining_cents": sess.guard.budget.remaining_cents(),
+                "trusted_sinks": sess.guard.diode.trusted_sinks,
+                "commit_records": sess.guard.commits.len(),
+            })
+        })
+        .await;
+    Json(snapshot).into_response()
+}
+
+#[derive(Debug, Deserialize, Default)]
+struct GuardStateQuery {
+    session_id: Option<String>,
+}
+
+async fn guard_state_handler(
+    State(state): State<ProxyState>,
+    headers: HeaderMap,
+    Query(q): Query<GuardStateQuery>,
+) -> impl IntoResponse {
+    let sid = q
+        .session_id
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| {
+            headers
+                .get("x-dyno-session")
+                .or_else(|| headers.get("x-session-id"))
+                .and_then(|v| v.to_str().ok())
+                .map(String::from)
+        })
+        .unwrap_or_default();
+    if sid.trim().is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "session_id query param or X-Dyno-Session header required" })),
+        )
+            .into_response();
+    }
+    match state.pipeline_sessions.snapshot(sid.trim()).await {
+        Some(sess) => Json(json!({
+            "ok": true,
+            "session_id": sid,
+            "effective_capabilities": sess.guard.delegation.effective_capabilities(),
+            "budget_authorized_cents": sess.guard.budget.authorized_cents,
+            "budget_spent_cents": sess.guard.budget.spent_cents,
+            "budget_reserved_cents": sess.guard.budget.reserved_cents(),
+            "budget_remaining_cents": sess.guard.budget.remaining_cents(),
+            "trusted_sinks": sess.guard.diode.trusted_sinks,
+            "commit_records": sess.guard.commits.len(),
+            "lazy_handles": sess.handles.len(),
+        }))
+        .into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "ok": false, "error": format!("no active session '{sid}'") })),
+        )
+            .into_response(),
+    }
+}
+
 async fn models_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     let upstream_models = list_all_rig_models(&state).await;
 
@@ -1144,6 +1287,15 @@ pub(crate) async fn chat_completions_handler(
             .and_then(|v| v.to_str().ok())
             .map(str::trim)
             .filter(|s| !s.is_empty());
+        let forced_slot_override = headers
+            .get("x-dyno-forced-slot")
+            .and_then(|v| v.to_str().ok())
+            .map(|s| s.trim())
+            .and_then(|s| match s.to_ascii_lowercase().as_str() {
+                "1" | "true" | "on" => Some(true),
+                "0" | "false" | "off" => Some(false),
+                _ => None,
+            });
         Some(
             run_pre_stages(
                 &state.pipeline_sessions,
@@ -1154,6 +1306,7 @@ pub(crate) async fn chat_completions_handler(
                 engine_hint,
                 explicit_spec_k,
                 explicit_compiler,
+                forced_slot_override,
             )
             .await,
         )
@@ -1411,6 +1564,11 @@ pub(crate) async fn chat_completions_handler(
             // so its deltas go to the client as they arrive (unless Stage 3b/4 needs post-processing).
             if want_stream && !post_proc_needed && streamable_terminal_node(&manifest).is_some() {
                 let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
+                let guard_sid = pre_stage
+                    .as_ref()
+                    .filter(|p| p.telemetry.stateful_session)
+                    .map(|p| p.telemetry.session_id.clone());
+                let ephem_guard = pre_stage.as_mut().and_then(|p| p.ephemeral_guard.take());
                 let mut resp = stream_strategy_live(
                     state,
                     manifest,
@@ -1420,6 +1578,8 @@ pub(crate) async fn chat_completions_handler(
                     ctx,
                     fg_guard,
                     tool_firewall,
+                    guard_sid,
+                    ephem_guard,
                 )
                 .await;
                 if let Some(ref tel) = pipe_tel {
@@ -1508,6 +1668,23 @@ pub(crate) async fn chat_completions_handler(
                     let dag_early_stop = res.branches_cancelled > 0
                         || res.nodes.iter().any(|n| n.aborted_early);
                     if let Some(ref mut pre) = pre_stage {
+                        if res.tool_calls.is_some() {
+                            let grep = enforce_agent_guard(
+                                &state.pipeline_sessions,
+                                pre,
+                                &mut res.tool_calls,
+                            )
+                            .await;
+                            if grep.blocked {
+                                res.finish_reason = "stop".into();
+                                if res.content.trim().is_empty() {
+                                    res.content = format!(
+                                        "[LocalDyno Agent Guard blocked tool call: {}]",
+                                        grep.violations.join("; ")
+                                    );
+                                }
+                            }
+                        }
                         pre.telemetry.tool_firewall_status = tool_fw_status.clone();
                         res.content = run_post_stages(
                             pre,
@@ -1599,9 +1776,22 @@ pub(crate) async fn chat_completions_handler(
                 .fetch_add(1, Ordering::Relaxed);
             if want_stream && !post_proc_needed {
                 let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
-                let mut resp =
-                    stream_passthrough_live(state, req, ctx, fg_guard, rig_index, tool_firewall)
-                        .await;
+                let guard_sid = pre_stage
+                    .as_ref()
+                    .filter(|p| p.telemetry.stateful_session)
+                    .map(|p| p.telemetry.session_id.clone());
+                let ephem_guard = pre_stage.as_mut().and_then(|p| p.ephemeral_guard.take());
+                let mut resp = stream_passthrough_live(
+                    state,
+                    req,
+                    ctx,
+                    fg_guard,
+                    rig_index,
+                    tool_firewall,
+                    guard_sid,
+                    ephem_guard,
+                )
+                .await;
                 if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
                     resp.headers_mut().insert("x-dyno-rig", v);
                 }
@@ -1693,8 +1883,60 @@ pub(crate) async fn chat_completions_handler(
                         }
                     }
                     if let Some(ref mut pre) = pre_stage {
+                        if out.tool_calls.is_some() {
+                            let grep = enforce_agent_guard(
+                                &state.pipeline_sessions,
+                                pre,
+                                &mut out.tool_calls,
+                            )
+                            .await;
+                            if grep.blocked {
+                                out.finish_reason = "stop".into();
+                                if out.content.trim().is_empty() {
+                                    out.content = format!(
+                                        "[LocalDyno Agent Guard blocked tool call: {}]",
+                                        grep.violations.join("; ")
+                                    );
+                                }
+                            }
+                        }
                         pre.telemetry.tool_firewall_status = tool_fw_status.clone();
                         out.content = run_post_stages(pre, out.content, false, None);
+                        // Z96 Forced-Slot lossless fallback: if compact slot parsing failed any
+                        // required/enum constraint, replay once with original `response_format`!
+                        if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
+                            if let Some(ref plan) = pre.forced_slot_plan {
+                                let mut fb_params = passthrough_params(&req);
+                                fb_params
+                                    .extra
+                                    .insert("response_format".into(), plan.original_response_format.clone());
+                                if let Ok(fb_out) = state
+                                    .upstream
+                                    .call_chat_streaming_on(
+                                        state.upstream.endpoint_at(rig_index),
+                                        Some(&req.model),
+                                        req.messages.clone(),
+                                        &fb_params,
+                                        req.tools.as_ref(),
+                                        req.tool_choice.as_ref(),
+                                        None,
+                                        CancellationToken::new(),
+                                        None,
+                                    )
+                                    .await
+                                {
+                                    out.prompt_tokens =
+                                        out.prompt_tokens.saturating_add(fb_out.prompt_tokens);
+                                    out.completion_tokens =
+                                        out.completion_tokens.saturating_add(fb_out.completion_tokens);
+                                    out.wall_ms = out.wall_ms.saturating_add(fb_out.wall_ms);
+                                    out.content = fb_out.content;
+                                    pre.telemetry.forced_slot_status =
+                                        Some("fallback_native_json".into());
+                                    pre.telemetry.build_header();
+                                }
+                            }
+                        }
                         ctx.pipeline = Some(pre.telemetry.clone());
                     }
                     record_passthrough_run(&state, &ctx, &out).await;
@@ -1834,6 +2076,16 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     if !tel.lazy_handles.is_empty() {
         if let Ok(v) = HeaderValue::from_str(&tel.lazy_handles.join(",")) {
             headers.insert("x-localdyno-lazy-handles", v);
+        }
+    }
+    if let Some(ref fs) = tel.forced_slot_status {
+        if let Ok(v) = HeaderValue::from_str(fs) {
+            headers.insert("x-localdyno-forced-slot", v);
+        }
+    }
+    if let Some(ref ag) = tel.agent_guard_status {
+        if let Ok(v) = HeaderValue::from_str(ag) {
+            headers.insert("x-localdyno-agent-guard", v);
         }
     }
     if let Some(ref reason) = tel.z89_fallback_reason {

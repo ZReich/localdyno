@@ -1386,6 +1386,89 @@ async fn dispatch_pipeline_session_tool(args: &Value) -> Result<Value> {
             let res = mcp_sessions().query_lazy_handle(session_id, &q).await;
             Ok(serde_json::to_value(res)?)
         }
+        "forced_slot_compile" => {
+            let rf = payload
+                .get("response_format")
+                .ok_or_else(|| invalid_params("payload.response_format is required"))?;
+            let plan = crate::pipeline::forced_slot::compile_forced_slot_plan(rf);
+            Ok(json!({ "eligible": plan.is_some(), "plan": plan }))
+        }
+        "forced_slot_reconstruct" => {
+            let plan: crate::pipeline::forced_slot::ForcedSlotPlan = serde_json::from_value(
+                payload
+                    .get("plan")
+                    .cloned()
+                    .ok_or_else(|| invalid_params("payload.plan is required"))?,
+            )
+            .map_err(|e| invalid_params(format!("invalid ForcedSlotPlan: {e}")))?;
+            let raw = payload
+                .get("raw")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.raw is required"))?;
+            Ok(serde_json::to_value(
+                crate::pipeline::forced_slot::reconstruct_forced_slot_json(&plan, raw),
+            )?)
+        }
+        "diode_seal" => {
+            let text = payload
+                .get("text")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.text is required"))?;
+            let (sealed, count) = mcp_sessions()
+                .with_session_mut(session_id, |s| s.guard.diode.seal_text(text))
+                .await;
+            Ok(json!({ "session_id": session_id, "sealed_text": sealed, "secrets_sealed": count }))
+        }
+        "delegation_intersect" => {
+            let chain: Vec<Vec<String>> = serde_json::from_value(
+                payload
+                    .get("chain")
+                    .cloned()
+                    .ok_or_else(|| invalid_params("payload.chain (array of string arrays) is required"))?,
+            )
+            .map_err(|e| invalid_params(format!("invalid payload.chain: {e}")))?;
+            let eff = mcp_sessions()
+                .with_session_mut(session_id, |s| {
+                    s.guard.delegation.set_chain(chain);
+                    s.guard.delegation.effective_capabilities()
+                })
+                .await;
+            Ok(json!({ "session_id": session_id, "effective_capabilities": eff }))
+        }
+        "budget_reserve" => {
+            let auth = payload.get("authorized_cents").and_then(|v| v.as_u64());
+            let op_id = payload
+                .get("op_id")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.op_id is required"))?;
+            let cents = payload
+                .get("cents")
+                .and_then(|v| v.as_u64())
+                .ok_or_else(|| invalid_params("payload.cents is required"))?;
+            let res = mcp_sessions()
+                .with_session_mut(session_id, |s| {
+                    if let Some(a) = auth {
+                        s.guard.budget.set_authorized_cents(a);
+                    }
+                    s.guard.budget.reserve(op_id, cents)
+                })
+                .await;
+            match res {
+                Ok(rem) => Ok(json!({ "ok": true, "session_id": session_id, "remaining_cents": rem })),
+                Err(e) => Ok(json!({ "ok": false, "session_id": session_id, "error": e })),
+            }
+        }
+        "commit_check" => {
+            let tool_name = payload
+                .get("tool_name")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.tool_name is required"))?;
+            let tool_args = payload.get("args").cloned().unwrap_or_else(|| json!({}));
+            let outcome = mcp_sessions()
+                .with_session_mut(session_id, |s| s.guard.commits.check_or_record(tool_name, &tool_args))
+                .await;
+            Ok(json!({ "session_id": session_id, "outcome": outcome }))
+        }
         _ => Err(invalid_params(format!("unknown pipeline action '{action}'"))),
     }
 }
