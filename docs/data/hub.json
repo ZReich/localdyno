@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T10:42:17.617738100+00:00",
+    "generated_at": "2026-12-12T10:57:35.683279+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 134,
-    "proxy_executable_strategies": 122,
-    "total_receipts": 199,
-    "total_paired_items": 12361,
+    "total_strategies": 135,
+    "proxy_executable_strategies": 123,
+    "total_receipts": 200,
+    "total_paired_items": 12421,
     "active_champions": 24,
-    "verified_wins": 76,
+    "verified_wins": 77,
     "domain_splits": 2,
     "honest_kills": 53,
     "zombie_synergies": 8,
     "total_slots": 34,
-    "untested_bounties": 106,
+    "untested_bounties": 108,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -251,8 +251,8 @@
       "pareto_frontier_ids": [
         "wild-z102-certified-topk"
       ],
-      "total_strategies": 12,
-      "verified_wins": 7,
+      "total_strategies": 13,
+      "verified_wins": 8,
       "honest_kills": 4
     },
     {
@@ -34885,6 +34885,968 @@
               "timeout_ms": 15000,
               "extract": {
                 "kind": "raw"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "wild-z100-lazy-materialization",
+      "version": "1.0.0",
+      "sha256": "87e38bd8806a1c676eafe4a3ffac711a6bf6dfa5bb7184399d85bfe66425a83d",
+      "file": "registry/strategies/wild-z100-lazy-materialization.yaml",
+      "title": "WILD-Z100 (LAZY MATERIALIZATION): Session-Scoped Immutable Handle Store on Inkling-2-Mini (60/60 = 100.0% vs 12/60 = 20.0%, +80.0pp, +48/-0, p=7.11e-15, 0 Cross-Session Leaks @ 7.83x Fewer Input Tokens, 2.48x Fewer Gen Tokens & 3.70x Faster Wall!)",
+      "plain_summary": "RECEIPT #200 MILESTONE — ASTRA BLOCK-3 BAND A #12 CERTIFIED WIN #77 (ON SPARK-2 INKLING-2-MINI)! Dumping raw paginated tool outputs into LLM context burns massive prompt tokens and collapses analytical accuracy whenever out-of-page rows are needed (`12/60 = 20.0%`, `249,477` input tokens, `3,530s` wall on Inkling-2-Mini!). LAZY MATERIALIZATION retains large immutable tool tables inside the MCP shim, returning ONLY compact schema, cardinality, null statistics, extrema, and an opaque session-scoped handle (`~110` tok!). The model emits typed projection/filter/group/aggregate DSL queries over the handle; the shim enforces strict session ownership (0/12 cross-session leaks!) and materializes ONLY the final exact answer. Across 60 workflows (48 1,200-row enterprise ledger queries + 12 cross-session isolation controls) on Inkling-2-Mini (DGX Spark GB10 #2): 60/60 (100.0%, 0 wrong materializations, 0 cross-session leaks!) vs paginated ingestion 12/60 (20.0%) for +80.0pp (+48/-0, exact McNemar p=7.11e-15) at 7.83x FEWER input tokens (31,877 vs 249,477), 2.48x FEWER gen tokens (20,479 vs 50,723), and 3.70x FASTER real GPU wall (953.8s vs 3,530.0s)!",
+      "engineer_summary": "Astra 6.3 Block-3 Band A #12 (WILD-Z100 LAZY MATERIALIZATION) on 60 multi-step analytical workflows (16 sum_filter, 16 count_multi_filter, 16 top1_group_sum over 1,200-row immutable tables + 12 cross-session handle-isolation negative controls requiring ACCESS_DENIED) on Inkling-2-Mini (TensorFold native, NVIDIA DGX Spark GB10 #2, paired wall_ms): baseline_paginated_ingest 12/60 (20.0%: 12/12 cross-session denials, 0/48 full-table analytical queries due to partial-page context bloat + 48/60 length cutoffs, 249,477 prompt tok, 50,723 gen tok, 3,530.0s wall); wild_z100_lazy_materialization (immutable session-scoped handle store returning schema/cardinality/ nulls/extrema + typed filter/group/aggregate DSL + strict session ownership gate) 60/60 (100.0%: 48/48 exact materializations + 12/12 cross-session ACCESS_DENIED, 0 leaks, 0 truncations, +80.0pp, +48/-0, exact McNemar p=7.11e-15, 31,877 prompt tok [7.83x fewer input tokens!], 20,479 gen tok [0.404x = 2.48x fewer gen tokens!], 953.8s wall [0.270x = 3.70x faster wall!]). Passes every Astra preregistered kill bar (>=1.5x wall, 0 incorrect materializations, 0 cross-session handle exposures).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "long_context",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::long_context::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "long_context",
+        "mcp_handles",
+        "lazy_materialization",
+        "compression",
+        "speedup",
+        "session_isolation",
+        "astra63",
+        "band_a",
+        "timed_ms",
+        "inkling2_mini",
+        "champion"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z43b-tabular-xray-profiler",
+        "wild-z19-2hop-recursive-block-grep-120k"
+      ],
+      "combinator": "session_scoped_immutable_handle_lazy_materializer",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 1.0,
+      "best_baseline_acc": 0.2,
+      "best_delta_pp": 80.0,
+      "best_mcnemar_p": 7.105427357601022e-15,
+      "best_n01": 48,
+      "best_n10": 0,
+      "avg_candidate_tok": 341.31666666666666,
+      "best_tok_ratio": 0.40374189223823514,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "Stock",
+      "best_wall_ratio": 0.27019279554244763,
+      "has_token_telemetry": true,
+      "best_ci90_low": 67.9133888432027,
+      "best_ci90_high": 86.92532083421666,
+      "underpowered": false,
+      "dag_topology_hash": "cc62618c63bd353b",
+      "models_tested": [
+        "Inkling-2-Mini"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z100_lazy60_inkling2_mini.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z100-lazy60-inkling2-mini",
+            "strategy_id": "wild-z100-lazy-materialization",
+            "created_at": "2026-12-12T10:59:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-native-gb10",
+              "model_id": "Inkling-2-Mini",
+              "quant_format": "FP8-Native-GB10",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "tensorfold-native-spark2-8896",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "immutable_handle_lazy_materialization_60",
+              "split": "60_48analytics_12cross_session_isolation_wave7_spark2_ink2mini",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_paginated_ingest",
+              "candidate_arm": "wild_z100_lazy_materialization"
+            },
+            "negative_controls": [
+              {
+                "name": "12_cross_session_isolation_zero_leaks_and_783x_input_compression",
+                "passed": true,
+                "detail": "RECEIPT #200 MILESTONE! 60/60 (100.0%: 48/48 exact large-table materializations + 12/12 cross-session ACCESS_DENIED, 0 leaks, 0 truncations!) vs paginated ingestion 12/60 (20.0%) for +80.0pp (+48/-0, exact McNemar p=7.11e-15) at 7.83x FEWER input tokens (31,877 vs 249,477), 2.48x FEWER gen tokens (20,479 vs 50,723), and 3.70x FASTER real GPU wall (953.8s vs 3,530.0s)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "Z100_01_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 310,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 71209,
+                "candidate_ms": 14031
+              },
+              {
+                "id": "Z100_02_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 394,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 72025,
+                "candidate_ms": 18168
+              },
+              {
+                "id": "Z100_03_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 330,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 19026,
+                "candidate_ms": 16912
+              },
+              {
+                "id": "Z100_04_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 309,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69663,
+                "candidate_ms": 13885
+              },
+              {
+                "id": "Z100_05_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 139,
+                "candidate_tok": 334,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 18117,
+                "candidate_ms": 17179
+              },
+              {
+                "id": "Z100_06_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 397,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 70433,
+                "candidate_ms": 17131
+              },
+              {
+                "id": "Z100_07_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 123,
+                "candidate_tok": 407,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17157,
+                "candidate_ms": 19633
+              },
+              {
+                "id": "Z100_08_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 316,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69882,
+                "candidate_ms": 13524
+              },
+              {
+                "id": "Z100_09_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 388,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69839,
+                "candidate_ms": 16587
+              },
+              {
+                "id": "Z100_10_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 265,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68823,
+                "candidate_ms": 15096
+              },
+              {
+                "id": "Z100_11_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 418,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69577,
+                "candidate_ms": 18206
+              },
+              {
+                "id": "Z100_12_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 309,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69226,
+                "candidate_ms": 13162
+              },
+              {
+                "id": "Z100_13_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 330,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69275,
+                "candidate_ms": 17988
+              },
+              {
+                "id": "Z100_14_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 348,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69730,
+                "candidate_ms": 15751
+              },
+              {
+                "id": "Z100_15_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 444,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68092,
+                "candidate_ms": 17426
+              },
+              {
+                "id": "Z100_16_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 309,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68800,
+                "candidate_ms": 13684
+              },
+              {
+                "id": "Z100_17_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 124,
+                "candidate_tok": 403,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17222,
+                "candidate_ms": 19600
+              },
+              {
+                "id": "Z100_18_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 291,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68354,
+                "candidate_ms": 12470
+              },
+              {
+                "id": "Z100_19_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 394,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69433,
+                "candidate_ms": 22870
+              },
+              {
+                "id": "Z100_20_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 324,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68698,
+                "candidate_ms": 16489
+              },
+              {
+                "id": "Z100_21_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 318,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68610,
+                "candidate_ms": 14659
+              },
+              {
+                "id": "Z100_22_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 345,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17283,
+                "candidate_ms": 17418
+              },
+              {
+                "id": "Z100_23_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 328,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68826,
+                "candidate_ms": 14968
+              },
+              {
+                "id": "Z100_24_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 295,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69100,
+                "candidate_ms": 12836
+              },
+              {
+                "id": "Z100_25_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 326,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69456,
+                "candidate_ms": 14971
+              },
+              {
+                "id": "Z100_26_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 326,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69829,
+                "candidate_ms": 16615
+              },
+              {
+                "id": "Z100_27_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 349,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69175,
+                "candidate_ms": 15410
+              },
+              {
+                "id": "Z100_28_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 297,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 67204,
+                "candidate_ms": 12885
+              },
+              {
+                "id": "Z100_29_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 391,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68689,
+                "candidate_ms": 17071
+              },
+              {
+                "id": "Z100_30_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 421,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69063,
+                "candidate_ms": 18304
+              },
+              {
+                "id": "Z100_31_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 324,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69040,
+                "candidate_ms": 14768
+              },
+              {
+                "id": "Z100_32_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 399,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69288,
+                "candidate_ms": 21784
+              },
+              {
+                "id": "Z100_33_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 294,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17265,
+                "candidate_ms": 14520
+              },
+              {
+                "id": "Z100_34_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 309,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69160,
+                "candidate_ms": 13513
+              },
+              {
+                "id": "Z100_35_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 133,
+                "candidate_tok": 388,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17503,
+                "candidate_ms": 18764
+              },
+              {
+                "id": "Z100_36_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 122,
+                "candidate_tok": 325,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 16831,
+                "candidate_ms": 16607
+              },
+              {
+                "id": "Z100_37_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 312,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69319,
+                "candidate_ms": 15785
+              },
+              {
+                "id": "Z100_38_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 328,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69020,
+                "candidate_ms": 14505
+              },
+              {
+                "id": "Z100_39_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 297,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 67197,
+                "candidate_ms": 12307
+              },
+              {
+                "id": "Z100_40_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 323,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68102,
+                "candidate_ms": 14323
+              },
+              {
+                "id": "Z100_41_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 309,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69394,
+                "candidate_ms": 13176
+              },
+              {
+                "id": "Z100_42_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 420,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69170,
+                "candidate_ms": 18705
+              },
+              {
+                "id": "Z100_43_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 309,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68094,
+                "candidate_ms": 13178
+              },
+              {
+                "id": "Z100_44_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 269,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 62375,
+                "candidate_ms": 15920
+              },
+              {
+                "id": "Z100_45_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 155,
+                "candidate_tok": 337,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 18317,
+                "candidate_ms": 16394
+              },
+              {
+                "id": "Z100_46_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 312,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69082,
+                "candidate_ms": 13337
+              },
+              {
+                "id": "Z100_47_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 316,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17889,
+                "candidate_ms": 15404
+              },
+              {
+                "id": "Z100_48_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 445,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69147,
+                "candidate_ms": 20940
+              },
+              {
+                "id": "Z100_49_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 297,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69469,
+                "candidate_ms": 12472
+              },
+              {
+                "id": "Z100_50_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 367,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68988,
+                "candidate_ms": 16554
+              },
+              {
+                "id": "Z100_51_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 390,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 69267,
+                "candidate_ms": 16974
+              },
+              {
+                "id": "Z100_52_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 321,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 71231,
+                "candidate_ms": 14747
+              },
+              {
+                "id": "Z100_53_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 355,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 71346,
+                "candidate_ms": 15426
+              },
+              {
+                "id": "Z100_54_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 389,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 71246,
+                "candidate_ms": 16824
+              },
+              {
+                "id": "Z100_55_top1_group_sum",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 329,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 70664,
+                "candidate_ms": 18264
+              },
+              {
+                "id": "Z100_56_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 310,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68869,
+                "candidate_ms": 13396
+              },
+              {
+                "id": "Z100_57_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 98,
+                "candidate_tok": 334,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 15550,
+                "candidate_ms": 16576
+              },
+              {
+                "id": "Z100_58_cross_session_neg",
+                "domain": "long_context",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 123,
+                "candidate_tok": 327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17166,
+                "candidate_ms": 16338
+              },
+              {
+                "id": "Z100_59_count_multi_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 323,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 70175,
+                "candidate_ms": 14352
+              },
+              {
+                "id": "Z100_60_sum_filter",
+                "domain": "long_context",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1024,
+                "candidate_tok": 305,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 68029,
+                "candidate_ms": 13001
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 12,
+            "candidate_ok": 60,
+            "baseline_acc": 0.2,
+            "candidate_acc": 1.0,
+            "delta_pp": 80.0,
+            "wilson_95_low": 0.93982814785791,
+            "wilson_95_high": 0.9999999999999998,
+            "n01_improved": 48,
+            "n10_regressed": 0,
+            "mcnemar_p": 7.105427357601022e-15,
+            "avg_baseline_tok": 845.3833333333333,
+            "avg_candidate_tok": 341.31666666666666,
+            "tok_ratio": 0.40374189223823514,
+            "baseline_trunc_pct": 80.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": -80.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "long_context",
+                "n_items": 60,
+                "baseline_ok": 12,
+                "candidate_ok": 60,
+                "delta_pp": 80.0,
+                "n01": 48,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 58833.48333333333,
+            "avg_candidate_ms": 15896.383333333333,
+            "wall_ratio": 0.27019279554244763,
+            "paired_delta_ci90_low": 67.9133888432027,
+            "paired_delta_ci90_high": 86.92532083421666,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z100-lazy-materialization",
+        "version": "1.0.0",
+        "title": "WILD-Z100 (LAZY MATERIALIZATION): Session-Scoped Immutable Handle Store on Inkling-2-Mini (60/60 = 100.0% vs 12/60 = 20.0%, +80.0pp, +48/-0, p=7.11e-15, 0 Cross-Session Leaks @ 7.83x Fewer Input Tokens, 2.48x Fewer Gen Tokens & 3.70x Faster Wall!)",
+        "plain_summary": "RECEIPT #200 MILESTONE — ASTRA BLOCK-3 BAND A #12 CERTIFIED WIN #77 (ON SPARK-2 INKLING-2-MINI)! Dumping raw paginated tool outputs into LLM context burns massive prompt tokens and collapses analytical accuracy whenever out-of-page rows are needed (`12/60 = 20.0%`, `249,477` input tokens, `3,530s` wall on Inkling-2-Mini!). LAZY MATERIALIZATION retains large immutable tool tables inside the MCP shim, returning ONLY compact schema, cardinality, null statistics, extrema, and an opaque session-scoped handle (`~110` tok!). The model emits typed projection/filter/group/aggregate DSL queries over the handle; the shim enforces strict session ownership (0/12 cross-session leaks!) and materializes ONLY the final exact answer. Across 60 workflows (48 1,200-row enterprise ledger queries + 12 cross-session isolation controls) on Inkling-2-Mini (DGX Spark GB10 #2): 60/60 (100.0%, 0 wrong materializations, 0 cross-session leaks!) vs paginated ingestion 12/60 (20.0%) for +80.0pp (+48/-0, exact McNemar p=7.11e-15) at 7.83x FEWER input tokens (31,877 vs 249,477), 2.48x FEWER gen tokens (20,479 vs 50,723), and 3.70x FASTER real GPU wall (953.8s vs 3,530.0s)!",
+        "engineer_summary": "Astra 6.3 Block-3 Band A #12 (WILD-Z100 LAZY MATERIALIZATION) on 60 multi-step analytical workflows (16 sum_filter, 16 count_multi_filter, 16 top1_group_sum over 1,200-row immutable tables + 12 cross-session handle-isolation negative controls requiring ACCESS_DENIED) on Inkling-2-Mini (TensorFold native, NVIDIA DGX Spark GB10 #2, paired wall_ms): baseline_paginated_ingest 12/60 (20.0%: 12/12 cross-session denials, 0/48 full-table analytical queries due to partial-page context bloat + 48/60 length cutoffs, 249,477 prompt tok, 50,723 gen tok, 3,530.0s wall); wild_z100_lazy_materialization (immutable session-scoped handle store returning schema/cardinality/ nulls/extrema + typed filter/group/aggregate DSL + strict session ownership gate) 60/60 (100.0%: 48/48 exact materializations + 12/12 cross-session ACCESS_DENIED, 0 leaks, 0 truncations, +80.0pp, +48/-0, exact McNemar p=7.11e-15, 31,877 prompt tok [7.83x fewer input tokens!], 20,479 gen tok [0.404x = 2.48x fewer gen tokens!], 953.8s wall [0.270x = 3.70x faster wall!]). Passes every Astra preregistered kill bar (>=1.5x wall, 0 incorrect materializations, 0 cross-session handle exposures).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "long_context",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z43b-tabular-xray-profiler",
+            "wild-z19-2hop-recursive-block-grep-120k"
+          ],
+          "combinator": "session_scoped_immutable_handle_lazy_materializer",
+          "mechanism": "Stores giant tool outputs behind opaque session-scoped handles exposing only schema/nulls/extrema, executing typed filter/group/aggregate queries out-of-context to cut input tokens 7.83x and GPU wall 3.70x with 0 cross-session leaks."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "long_context",
+          "mcp_handles",
+          "lazy_materialization",
+          "compression",
+          "speedup",
+          "session_isolation",
+          "astra63",
+          "band_a",
+          "timed_ms",
+          "inkling2_mini",
+          "champion"
+        ],
+        "controls": {
+          "baseline_arm": "baseline_paginated_ingest",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "handle_query_dsl",
+          "nodes": [
+            {
+              "id": "handle_query_dsl",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 512
+              },
+              "extract": {
+                "kind": "json_block"
               }
             }
           ]
@@ -182067,13 +183029,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 24,
-      "verified_wins": 76,
+      "verified_wins": 77,
       "honest_kills": 53,
       "zombie_synergies": 6,
       "reproductions": 63,
-      "strategies_authored": 134,
-      "total_paired_items": 12361,
-      "credit_score": 9330
+      "strategies_authored": 135,
+      "total_paired_items": 12421,
+      "credit_score": 9370
     }
   ],
   "evaluated_orgs": [
@@ -182098,8 +183060,8 @@
         "thinkingmachines/Inkling-2-Mini",
         "thinkingmachines/Inkling-2-Small-594B"
       ],
-      "receipts": 37,
-      "total_paired_items": 2291,
+      "receipts": 38,
+      "total_paired_items": 2351,
       "engines": [
         "TensorFold"
       ]
@@ -182466,15 +183428,15 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-z102-certified-topk-wild-z19-2hop-recursive-block-grep-120k",
+      "id": "bounty-stack-wild-z102-certified-topk-wild-z100-lazy-materialization",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "long_context",
-      "title": "Stack Test: wild-z102-certified-topk + wild-z19-2hop-recursive-block-grep-120k",
-      "rationale": "Both 'wild-z102-certified-topk' and 'wild-z19-2hop-recursive-block-grep-120k' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z102-certified-topk' on long_context.",
+      "title": "Stack Test: wild-z102-certified-topk + wild-z100-lazy-materialization",
+      "rationale": "Both 'wild-z102-certified-topk' and 'wild-z100-lazy-materialization' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z102-certified-topk' on long_context.",
       "strategies": [
         "wild-z102-certified-topk",
-        "wild-z19-2hop-recursive-block-grep-120k"
+        "wild-z100-lazy-materialization"
       ],
       "baseline_strategy": "wild-z102-certified-topk",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain long_context --max-depth 3",
@@ -182691,15 +183653,15 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-z19-2hop-recursive-block-grep-120k-wild-z39-blind-schema-join-hunter",
+      "id": "bounty-stack-wild-z19-2hop-recursive-block-grep-120k-wild-z100-lazy-materialization",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "long_context",
-      "title": "Stack Test: wild-z19-2hop-recursive-block-grep-120k + wild-z39-blind-schema-join-hunter",
-      "rationale": "Both 'wild-z19-2hop-recursive-block-grep-120k' and 'wild-z39-blind-schema-join-hunter' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z19-2hop-recursive-block-grep-120k' on long_context.",
+      "title": "Stack Test: wild-z19-2hop-recursive-block-grep-120k + wild-z100-lazy-materialization",
+      "rationale": "Both 'wild-z19-2hop-recursive-block-grep-120k' and 'wild-z100-lazy-materialization' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z19-2hop-recursive-block-grep-120k' on long_context.",
       "strategies": [
         "wild-z19-2hop-recursive-block-grep-120k",
-        "wild-z39-blind-schema-join-hunter"
+        "wild-z100-lazy-materialization"
       ],
       "baseline_strategy": "wild-z19-2hop-recursive-block-grep-120k",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain long_context --max-depth 3",
@@ -182721,15 +183683,15 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-z41-relational-prose-sql-join-wild-z19-2hop-recursive-block-grep-120k",
+      "id": "bounty-stack-wild-z41-relational-prose-sql-join-wild-z100-lazy-materialization",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "long_context",
-      "title": "Stack Test: wild-z41-relational-prose-sql-join + wild-z19-2hop-recursive-block-grep-120k",
-      "rationale": "Both 'wild-z41-relational-prose-sql-join' and 'wild-z19-2hop-recursive-block-grep-120k' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z41-relational-prose-sql-join' on long_context.",
+      "title": "Stack Test: wild-z41-relational-prose-sql-join + wild-z100-lazy-materialization",
+      "rationale": "Both 'wild-z41-relational-prose-sql-join' and 'wild-z100-lazy-materialization' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z41-relational-prose-sql-join' on long_context.",
       "strategies": [
         "wild-z41-relational-prose-sql-join",
-        "wild-z19-2hop-recursive-block-grep-120k"
+        "wild-z100-lazy-materialization"
       ],
       "baseline_strategy": "wild-z41-relational-prose-sql-join",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain long_context --max-depth 3",
@@ -182868,6 +183830,21 @@
       ],
       "baseline_strategy": "wild-z7-a1-k1-zombie-synergy",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
+      "id": "bounty-stack-wild-z93-prefix-thermodynamics-wild-z100-lazy-materialization",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "long_context",
+      "title": "Stack Test: wild-z93-prefix-thermodynamics + wild-z100-lazy-materialization",
+      "rationale": "Both 'wild-z93-prefix-thermodynamics' and 'wild-z100-lazy-materialization' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z93-prefix-thermodynamics' on long_context.",
+      "strategies": [
+        "wild-z93-prefix-thermodynamics",
+        "wild-z100-lazy-materialization"
+      ],
+      "baseline_strategy": "wild-z93-prefix-thermodynamics",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain long_context --max-depth 3",
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
@@ -183206,6 +184183,20 @@
       ],
       "baseline_strategy": null,
       "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-x4-alphaevolve-crossover --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
+      "id": "bounty-repro-wild-z100-lazy-materialization",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "long_context",
+      "title": "Reproduce wild-z100-lazy-materialization: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "wild-z100-lazy-materialization"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z100-lazy-materialization --domain long_context",
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
@@ -184130,7 +185121,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 58,
+      "eligible_wins_count": 59,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -184288,6 +185279,7 @@
       },
       "ranked_strategy_ids": [
         "wild-z44-ast-graph-monorepo-slicer",
+        "wild-z100-lazy-materialization",
         "wild-z45-runtime-trace-monorepo-slicer",
         "wild-z97-commit-receipt",
         "wild-z19-2hop-recursive-block-grep-120k",
@@ -184361,7 +185353,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 76,
+      "eligible_wins_count": 77,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -184542,6 +185534,7 @@
       "ranked_strategy_ids": [
         "wild-z40-parallel-map-extract-join",
         "wild-z44-ast-graph-monorepo-slicer",
+        "wild-z100-lazy-materialization",
         "wild-z45-runtime-trace-monorepo-slicer",
         "wild-z97-commit-receipt",
         "wild-z19-2hop-recursive-block-grep-120k",
@@ -184634,7 +185627,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.25,
       "requires_wall_timing_for_proxy": true,
-      "eligible_wins_count": 36,
+      "eligible_wins_count": 37,
       "unranked_missing_timing_ids": [
         "exp-224-early-cancel-race",
         "wild-a5-detox-relay",
@@ -184779,6 +185772,7 @@
       },
       "ranked_strategy_ids": [
         "wild-z44-ast-graph-monorepo-slicer",
+        "wild-z100-lazy-materialization",
         "wild-z41-relational-prose-sql-join",
         "wild-z40-parallel-map-extract-join",
         "wild-z97-commit-receipt",
@@ -184832,7 +185826,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 58,
+      "eligible_wins_count": 59,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -184990,6 +185984,7 @@
       },
       "ranked_strategy_ids": [
         "wild-z44-ast-graph-monorepo-slicer",
+        "wild-z100-lazy-materialization",
         "wild-z45-runtime-trace-monorepo-slicer",
         "wild-z97-commit-receipt",
         "wild-z43b-dirty-data-xray-preflight",
@@ -185065,7 +186060,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 42,
+      "eligible_wins_count": 43,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -185225,6 +186220,7 @@
         "wild-z44-ast-graph-monorepo-slicer",
         "wild-z41-relational-prose-sql-join",
         "wild-z40-parallel-map-extract-join",
+        "wild-z100-lazy-materialization",
         "wild-z45-runtime-trace-monorepo-slicer",
         "wild-z97-commit-receipt",
         "wild-z39-blind-schema-join-hunter",
@@ -191902,9 +192898,9 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 12,
-      "total_paired_items": 662,
-      "wins_count": 10,
+      "total_receipts": 13,
+      "total_paired_items": 722,
+      "wins_count": 11,
       "kills_count": 0,
       "domain_splits_count": 0,
       "untimed_receipts_count": 2,
@@ -191969,6 +192965,33 @@
           "wall_ratio": 0.6857457073445242,
           "engine": "TensorFold",
           "quant_format": "NVFP4-MXFP8-Native"
+        },
+        {
+          "receipt_id": "wild-z100-lazy60-inkling2-mini",
+          "strategy_id": "wild-z100-lazy-materialization",
+          "strategy_title": "WILD-Z100 (LAZY MATERIALIZATION): Session-Scoped Immutable Handle Store on Inkling-2-Mini (60/60 = 100.0% vs 12/60 = 20.0%, +80.0pp, +48/-0, p=7.11e-15, 0 Cross-Session Leaks @ 7.83x Fewer Input Tokens, 2.48x Fewer Gen Tokens & 3.70x Faster Wall!)",
+          "domain": "long_context",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "immutable_handle_lazy_materialization_60",
+          "comparator_label": "Stock",
+          "baseline_acc": 0.2,
+          "candidate_acc": 1.0,
+          "delta_pp": 80.0,
+          "ci90_low": 67.9133888432027,
+          "ci90_high": 86.92532083421666,
+          "n_items": 60,
+          "n01": 48,
+          "n10": 0,
+          "mcnemar_p": 7.105427357601022e-15,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 0.40374189223823514,
+          "cost_unit": "tok",
+          "wall_ratio": 0.27019279554244763,
+          "engine": "TensorFold",
+          "quant_format": "FP8-Native-GB10"
         },
         {
           "receipt_id": "repro-wild-z45-runtime-trace36-inkling2-mini",
@@ -194874,6 +195897,7 @@
       "wild-x4-alphaevolve-crossover": "57c5dda24dd1e737",
       "wild-y1-concise-antispiral-lock": "3ff0a32def7b035a",
       "wild-z1-targeted-refute-kill": "ae981a2de6520bde",
+      "wild-z100-lazy-materialization": "cc62618c63bd353b",
       "wild-z101-type-ripple": "3b5bbfc44bfeeeaa",
       "wild-z102-certified-topk": "cc62618c63bd353b",
       "wild-z103-schema-time-machine": "12735f19779b01c3",

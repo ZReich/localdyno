@@ -1,0 +1,58 @@
+schema_version: localdyno-strategy-v1
+id: wild-z100-lazy-materialization
+version: 1.0.0
+title: "WILD-Z100 (LAZY MATERIALIZATION): Session-Scoped Immutable Handle Store on Inkling-2-Mini (60/60 = 100.0% vs 12/60 = 20.0%, +80.0pp, +48/-0, p=7.11e-15, 0 Cross-Session Leaks @ 7.83x Fewer Input Tokens, 2.48x Fewer Gen Tokens & 3.70x Faster Wall!)"
+plain_summary: >-
+  RECEIPT #200 MILESTONE — ASTRA BLOCK-3 BAND A #12 CERTIFIED WIN #77 (ON SPARK-2 INKLING-2-MINI)!
+  Dumping raw paginated tool outputs into LLM context burns massive prompt tokens and collapses
+  analytical accuracy whenever out-of-page rows are needed (`12/60 = 20.0%`, `249,477` input tokens,
+  `3,530s` wall on Inkling-2-Mini!). LAZY MATERIALIZATION retains large immutable tool tables inside
+  the MCP shim, returning ONLY compact schema, cardinality, null statistics, extrema, and an opaque
+  session-scoped handle (`~110` tok!). The model emits typed projection/filter/group/aggregate DSL
+  queries over the handle; the shim enforces strict session ownership (0/12 cross-session leaks!) and
+  materializes ONLY the final exact answer. Across 60 workflows (48 1,200-row enterprise ledger
+  queries + 12 cross-session isolation controls) on Inkling-2-Mini (DGX Spark GB10 #2): 60/60 (100.0%,
+  0 wrong materializations, 0 cross-session leaks!) vs paginated ingestion 12/60 (20.0%) for +80.0pp
+  (+48/-0, exact McNemar p=7.11e-15) at 7.83x FEWER input tokens (31,877 vs 249,477), 2.48x FEWER
+  gen tokens (20,479 vs 50,723), and 3.70x FASTER real GPU wall (953.8s vs 3,530.0s)!
+engineer_summary: >-
+  Astra 6.3 Block-3 Band A #12 (WILD-Z100 LAZY MATERIALIZATION) on 60 multi-step analytical workflows
+  (16 sum_filter, 16 count_multi_filter, 16 top1_group_sum over 1,200-row immutable tables + 12
+  cross-session handle-isolation negative controls requiring ACCESS_DENIED) on Inkling-2-Mini
+  (TensorFold native, NVIDIA DGX Spark GB10 #2, paired wall_ms): baseline_paginated_ingest 12/60
+  (20.0%: 12/12 cross-session denials, 0/48 full-table analytical queries due to partial-page context
+  bloat + 48/60 length cutoffs, 249,477 prompt tok, 50,723 gen tok, 3,530.0s wall);
+  wild_z100_lazy_materialization (immutable session-scoped handle store returning schema/cardinality/
+  nulls/extrema + typed filter/group/aggregate DSL + strict session ownership gate) 60/60 (100.0%:
+  48/48 exact materializations + 12/12 cross-session ACCESS_DENIED, 0 leaks, 0 truncations, +80.0pp,
+  +48/-0, exact McNemar p=7.11e-15, 31,877 prompt tok [7.83x fewer input tokens!], 20,479 gen tok
+  [0.404x = 2.48x fewer gen tokens!], 953.8s wall [0.270x = 3.70x faster wall!]). Passes every Astra
+  preregistered kill bar (>=1.5x wall, 0 incorrect materializations, 0 cross-session handle exposures).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z43b-tabular-xray-profiler, wild-z19-2hop-recursive-block-grep-120k]
+  combinator: session_scoped_immutable_handle_lazy_materializer
+  mechanism: "Stores giant tool outputs behind opaque session-scoped handles exposing only schema/nulls/extrema, executing typed filter/group/aggregate queries out-of-context to cut input tokens 7.83x and GPU wall 3.70x with 0 cross-session leaks."
+tags: [long_context, mcp_handles, lazy_materialization, compression, speedup, session_isolation, astra63, band_a, timed_ms, inkling2_mini, champion]
+controls:
+  baseline_arm: baseline_paginated_ingest
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: handle_query_dsl
+  nodes:
+    - id: handle_query_dsl
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 512 }
+      extract: { kind: json_block }
+declared_status: verified_win
