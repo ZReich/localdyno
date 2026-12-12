@@ -439,6 +439,10 @@ impl CommitReceiptLedger {
         self.records.get(op_key)
     }
 
+    pub fn remove(&mut self, op_key: &str) -> Option<CommitRecord> {
+        self.records.remove(op_key)
+    }
+
     pub fn len(&self) -> usize {
         self.records.len()
     }
@@ -644,6 +648,7 @@ impl AgentGuardState {
         };
 
         let mut reserved_ops: Vec<String> = Vec::new();
+        let mut staged_commits: Vec<String> = Vec::new();
 
         for (idx, call) in calls.iter_mut().enumerate() {
             let name = call
@@ -692,7 +697,9 @@ impl AgentGuardState {
                 || parsed_args.get("operation_id").is_some();
             if is_mutating_tool(&name) || has_explicit_idem {
                 match self.commits.check_or_record(&name, &parsed_args) {
-                    CommitCheckOutcome::Fresh { .. } => {}
+                    CommitCheckOutcome::Fresh { op_key, .. } => {
+                        staged_commits.push(op_key);
+                    }
                     CommitCheckOutcome::Duplicate { existing } => {
                         rep.duplicate_receipts.push(existing.receipt_id.clone());
                         rep.violations.push(format!(
@@ -727,9 +734,12 @@ impl AgentGuardState {
         }
 
         if !rep.violations.is_empty() {
-            // Atomic rollback of any budget reservations from this blocked batch!
+            // Atomic rollback of BOTH budget reservations AND staged Z97 commits from this blocked batch!
             for op_id in reserved_ops {
                 self.budget.release(&op_id);
+            }
+            for op_key in staged_commits {
+                self.commits.remove(&op_key);
             }
             rep.budget_reserved_cents = 0;
             rep.blocked = true;

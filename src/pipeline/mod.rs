@@ -385,6 +385,8 @@ pub async fn run_pre_stages(
     let diode_secrets_sealed = diode_rep.secrets_sealed;
 
     // ── Stage 1b: WILD-Z100 LAZY MATERIALIZATION (intercept giant `role: "tool"` payloads) ──
+    // Strictly requires a stateful session (`X-Dyno-Session`) so every materialized `$LD_H` handle
+    // remains retrievable via `/dyno/handle/query` or MCP on follow-up turns (zero dead handles!).
     let mat_rep = if stateful_session {
         store
             .with_session_mut(&sess_key, |sess| {
@@ -393,8 +395,7 @@ pub async fn run_pre_stages(
             })
             .await
     } else {
-        let mut ephemeral_handles = LazyHandleStore::default();
-        ephemeral_handles.materialize_oversized_tool_messages(&mut req.messages)
+        lazy_handle::MaterializationReport::default()
     };
     let lazy_handles = mat_rep.handles_created;
     let z100_trimmed_tokens = mat_rep.prompt_tokens_trimmed;

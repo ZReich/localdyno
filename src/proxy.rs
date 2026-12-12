@@ -282,6 +282,8 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/events", get(events_handler))
         .route("/dyno/override", post(override_handler))
         .route("/dyno/test", post(live_test_handler))
+        .route("/dyno/guard/policy", post(guard_policy_handler))
+        .route("/dyno/guard/state", get(guard_state_handler))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_admin));
     let router = Router::new()
         .route("/", get(hub_ui_handler))
@@ -307,8 +309,6 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/slots", get(slots_handler))
         .route("/dyno/status", get(status_handler))
         .route("/dyno/handle/query", post(handle_query_handler))
-        .route("/dyno/guard/policy", post(guard_policy_handler))
-        .route("/dyno/guard/state", get(guard_state_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
         .route("/v1/messages", post(anthropic_messages_handler))
@@ -1075,29 +1075,43 @@ async fn guard_policy_handler(
                     .commits
                     .mark_committed(&op_key, body.commit_summary.unwrap_or_default());
             }
+            let mut budget_commit_err: Option<String> = None;
             if let Some(op_id) = body.budget_commit_op {
-                let _ = sess
+                if let Err(e) = sess
                     .guard
                     .budget
-                    .commit(&op_id, body.budget_commit_cents.unwrap_or(0));
+                    .commit(&op_id, body.budget_commit_cents.unwrap_or(0))
+                {
+                    budget_commit_err = Some(e);
+                }
             }
             if let Some(op_id) = body.budget_release_op {
                 sess.guard.budget.release(&op_id);
             }
-            json!({
-                "ok": true,
-                "session_id": sid,
-                "effective_capabilities": sess.guard.delegation.effective_capabilities(),
-                "budget_authorized_cents": sess.guard.budget.authorized_cents,
-                "budget_spent_cents": sess.guard.budget.spent_cents,
-                "budget_reserved_cents": sess.guard.budget.reserved_cents(),
-                "budget_remaining_cents": sess.guard.budget.remaining_cents(),
-                "trusted_sinks": sess.guard.diode.trusted_sinks,
-                "commit_records": sess.guard.commits.len(),
-            })
+            (
+                budget_commit_err,
+                json!({
+                    "ok": true,
+                    "session_id": sid,
+                    "effective_capabilities": sess.guard.delegation.effective_capabilities(),
+                    "budget_authorized_cents": sess.guard.budget.authorized_cents,
+                    "budget_spent_cents": sess.guard.budget.spent_cents,
+                    "budget_reserved_cents": sess.guard.budget.reserved_cents(),
+                    "budget_remaining_cents": sess.guard.budget.remaining_cents(),
+                    "trusted_sinks": sess.guard.diode.trusted_sinks,
+                    "commit_records": sess.guard.commits.len(),
+                }),
+            )
         })
         .await;
-    Json(snapshot).into_response()
+    if let Some(err) = snapshot.0 {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": err })),
+        )
+            .into_response();
+    }
+    Json(snapshot.1).into_response()
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -1692,6 +1706,54 @@ pub(crate) async fn chat_completions_handler(
                             dag_early_stop,
                             Some(&res.strategy_id),
                         );
+                        // Z96 Forced-Slot lossless fallback in DAG path as well (matches passthrough)!
+                        if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
+                            if let Some(ref plan) = pre.forced_slot_plan {
+                                let mut fb_params = passthrough_params(&req);
+                                fb_params
+                                    .extra
+                                    .insert("response_format".into(), plan.original_response_format.clone());
+                                if let Ok(fb_out) = state
+                                    .upstream
+                                    .call_chat_streaming_on(
+                                        state.upstream.endpoint_at(rig_index),
+                                        Some(&req.model),
+                                        req.messages.clone(),
+                                        &fb_params,
+                                        req.tools.as_ref(),
+                                        req.tool_choice.as_ref(),
+                                        None,
+                                        CancellationToken::new(),
+                                        None,
+                                    )
+                                    .await
+                                {
+                                    res.total_prompt_tokens =
+                                        res.total_prompt_tokens.saturating_add(fb_out.prompt_tokens);
+                                    res.total_completion_tokens = res
+                                        .total_completion_tokens
+                                        .saturating_add(fb_out.completion_tokens);
+                                    res.wall_ms = res.wall_ms.saturating_add(fb_out.wall_ms);
+                                    let fb_check =
+                                        crate::pipeline::forced_slot::reconstruct_forced_slot_json(
+                                            plan,
+                                            &fb_out.content,
+                                        );
+                                    if fb_check.ok {
+                                        res.content = fb_check
+                                            .reconstructed_json
+                                            .unwrap_or(fb_out.content);
+                                        pre.telemetry.forced_slot_status =
+                                            Some("fallback_native_json".into());
+                                    } else {
+                                        res.content = fb_out.content;
+                                        pre.telemetry.forced_slot_status =
+                                            Some("fallback_unvalidated".into());
+                                    }
+                                    pre.telemetry.build_header();
+                                }
+                            }
+                        }
                         ctx.pipeline = Some(pre.telemetry.clone());
                     }
                     record_strategy_run(&state, &ctx, &res).await;
@@ -1930,9 +1992,22 @@ pub(crate) async fn chat_completions_handler(
                                     out.completion_tokens =
                                         out.completion_tokens.saturating_add(fb_out.completion_tokens);
                                     out.wall_ms = out.wall_ms.saturating_add(fb_out.wall_ms);
-                                    out.content = fb_out.content;
-                                    pre.telemetry.forced_slot_status =
-                                        Some("fallback_native_json".into());
+                                    let fb_check =
+                                        crate::pipeline::forced_slot::reconstruct_forced_slot_json(
+                                            plan,
+                                            &fb_out.content,
+                                        );
+                                    if fb_check.ok {
+                                        out.content = fb_check
+                                            .reconstructed_json
+                                            .unwrap_or(fb_out.content);
+                                        pre.telemetry.forced_slot_status =
+                                            Some("fallback_native_json".into());
+                                    } else {
+                                        out.content = fb_out.content;
+                                        pre.telemetry.forced_slot_status =
+                                            Some("fallback_unvalidated".into());
+                                    }
                                     pre.telemetry.build_header();
                                 }
                             }

@@ -502,7 +502,7 @@ async fn wave2b_agent_guard_a15_diode_z97_commit_z113_delegation_z114_budget_end
         Some("blocked")
     );
 
-    // Inspect `/dyno/guard/state` -> confirms exact $40.00 (4,000c) remaining!
+    // Inspect `/dyno/guard/state` -> confirms exact $40.00 (4,000c) remaining AND zero phantom Z97 commit for blocked ord-200!
     let st: Value = http
         .get(format!("http://{proxy_addr}/dyno/guard/state?session_id={sid}"))
         .send()
@@ -512,4 +512,6 @@ async fn wave2b_agent_guard_a15_diode_z97_commit_z113_delegation_z114_budget_end
         .await
         .unwrap();
     assert_eq!(st["budget_remaining_cents"], 4000);
+    // Only `send_email` (trusted) + `ord-100` (first charge) should be recorded — blocked `ord-200` rolled back cleanly!
+    assert_eq!(st["commit_records"], 2, "blocked budget call must roll back staged Z97 commit: {st}");
 }
