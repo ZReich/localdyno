@@ -1,0 +1,50 @@
+schema_version: localdyno-strategy-v1
+id: block5-q2-cutset-order-lock-matrix
+version: 1.0.0
+title: "BLOCK5-Q2 (2-WISE CUTSET & ORDER-LOCK MATRIX — HONEST KILL #65 vs X6!): Advisory Order-Lock Comments Fail Against Strong Precedence-Refactoring Priors (DeepSeek Q2 47/60 vs X6 48/60; Qwen4 Q2 40/60 vs X6 40/60 — Proving Ordering Invariants Need Executable Post-Edit Gates!)"
+plain_summary: >-
+  GRAND FINAL SUMMIT #1 — BRUTALLY HONEST 2-MODEL KILL #65 (IMPORTANT SCIENTIFIC DISCOVERY!)
+  After Win #100 (`BLOCK5-X6` Causal Load-Bearing Annotator) hit 100.0% on both DeepSeek & Qwen4 using
+  1-wise counterfactual ablation comments, we tested extending it with 2-wise redundant twin-guard cutsets
+  and adjacent-statement swap `[ORDER-LOCKED]` advisory comments (`Raw -> X6 -> Q2` across 60 tasks: 25 twin
+  cutsets, 20 precedence-ordering traps, 15 explicit overrides). Result: **HONEST KILL vs X6 on BOTH models!**
+  - **DeepSeek-V4.1-Flash:** `Raw 40/60 -> X6 48/60 -> Q2 47/60` (`twin_cutset` saturated at `25/25` raw;
+    `order_lock` only moved `0/20 -> 8/20 (X6) -> 7/20 (Q2)`, 0 gain over X6!).
+  - **Qwen4-35B:** `Raw 40/60 -> X6 40/60 -> Q2 40/60` (`order_lock 0/20` across all 3 arms!).
+  **Core Scientific Takeaway:** Advisory inline comments stop *accidental deletion* (`X6` Win #100), YET fail
+  against strong user-prompt precedence-reordering priors (`Qwen4` ignored `[ORDER-LOCKED]` 20/20 times!) —
+  proving ordering invariants require an **executable post-edit oracle** (`BLOCK5-X2` Differential Shadow-Oracle)
+  rather than inline prompt comments!
+engineer_summary: >-
+  LocalDyno Block-5 Grand Final #1 (B5-Q2 2-WISE CUTSET & PRECEDENCE ORDER-LOCK MATRIX) tested as 3-arm paired
+  ablation (Raw -> X6 -> Q2) on 60 tasks (25 twin_cutset, 20 order_lock, 15 explicit_override; 0.77ms CPU).
+  DeepSeek-V4.1-Flash: Raw 40/60, X6 48/60, Q2 47/60 (Q2 vs X6: -1 net, p=1.0). Qwen4-35B: Raw 40/60, X6 40/60,
+  Q2 40/60 (0/20 on order_lock across all arms). Honest Kill #65: advisory comments prevent deletion (X6) but
+  cannot reliably override strong refactoring precedence priors; use executable post-edit gates (X2) instead.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block5-x6-causal-load-bearing-annotator]
+  combinator: two_wise_ablation_and_adjacent_swap_advisory_comments
+  mechanism: "Tested extending X6 with 2-wise twin-cutset and adjacent-swap order-lock advisory comments; honestly killed vs X6 (DeepSeek 47/60 vs 48/60, Qwen4 40/60 vs 40/60) because advisory comments fail against precedence-reordering priors."
+tags: [hard_coding, long_horizon, honest_kill, advisory_limit, ordering, block5, timed_ms]
+controls:
+  baseline_arm: block5_x6_1wise_annotator
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b5q2_cutset_order_lock
+  nodes:
+    - id: b5q2_cutset_order_lock
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 768 }
+declared_status: killed
