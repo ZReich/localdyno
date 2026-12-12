@@ -1501,6 +1501,10 @@ fn resolve_prompt(
 }
 
 fn merge_params(req: &ChatCompletionRequest, over: &CallParams) -> CallParams {
+    let mut extra = req.extra.clone();
+    for (k, v) in &over.extra {
+        extra.insert(k.clone(), v.clone());
+    }
     CallParams {
         reasoning_effort: over
             .reasoning_effort
@@ -1514,6 +1518,7 @@ fn merge_params(req: &ChatCompletionRequest, over: &CallParams) -> CallParams {
             (node, caller) => node.or(caller),
         },
         seed: over.seed.or(req.seed),
+        extra,
     }
 }
 

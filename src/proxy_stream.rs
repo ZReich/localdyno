@@ -45,6 +45,7 @@ pub(crate) fn passthrough_params(req: &ChatCompletionRequest) -> CallParams {
         top_p: req.top_p,
         max_tokens: req.max_tokens,
         seed: req.seed,
+        extra: req.extra.clone(),
     }
 }
 

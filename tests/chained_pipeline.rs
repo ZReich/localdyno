@@ -352,3 +352,82 @@ async fn z79_checkmate_hamming6_vote_cancels_slow_6th_probe_early() {
         "Checkmate early stop should finish well before 5s slow probe; took {elapsed_ms}ms"
     );
 }
+
+#[tokio::test]
+async fn forwards_vendor_extra_fields_like_chat_template_kwargs_and_response_format() {
+    let seen_bodies = Arc::new(tokio::sync::Mutex::new(Vec::<Value>::new()));
+    let seen_c = seen_bodies.clone();
+
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen = seen_c.clone();
+            async move {
+                seen.lock().await.push(body);
+                Json(json!({
+                    "id": "chatcmpl-extra",
+                    "object": "chat.completion",
+                    "created": 1_700_000_000,
+                    "model": "DeepSeek-V4.1-Flash-EXL3",
+                    "choices": [{
+                        "index": 0,
+                        "message": { "role": "assistant", "content": "OK" },
+                        "finish_reason": "stop"
+                    }],
+                    "usage": { "prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15 }
+                }))
+            }
+        }),
+    );
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("DeepSeek-V4.1-Flash-EXL3".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+
+    let http = reqwest::Client::new();
+    let resp = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "passthrough")
+        .json(&json!({
+            "model": "DeepSeek-V4.1-Flash-EXL3",
+            "messages": [{ "role": "user", "content": "ping" }],
+            "chat_template_kwargs": { "thinking": false },
+            "response_format": { "type": "json_object" },
+            "stop": ["END"],
+            "top_k": 20,
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(resp.status().is_success());
+
+    let captured = seen_bodies.lock().await;
+    assert_eq!(captured.len(), 1);
+    assert_eq!(captured[0]["chat_template_kwargs"]["thinking"], false);
+    assert_eq!(captured[0]["response_format"]["type"], "json_object");
+    assert_eq!(captured[0]["stop"], json!(["END"]));
+    assert_eq!(captured[0]["top_k"], 20);
+}

@@ -511,6 +511,17 @@ impl UpstreamClient {
         });
 
         if let Some(obj) = payload.as_object_mut() {
+            // Forward caller/vendor extension fields (e.g. `chat_template_kwargs`, `response_format`,
+            // `stop`, `parallel_tool_calls`, `max_completion_tokens`, `top_k`, `min_p`) faithfully
+            // without letting `extra` clobber transport-managed fields.
+            for (k, v) in &params.extra {
+                if !matches!(
+                    k.as_str(),
+                    "model" | "messages" | "stream" | "stream_options" | "tools" | "tool_choice"
+                ) {
+                    obj.insert(k.clone(), v.clone());
+                }
+            }
             if let Some(t) = params.temperature {
                 obj.insert("temperature".into(), json!(t));
             }

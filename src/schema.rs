@@ -330,6 +330,10 @@ pub struct CallParams {
     pub max_tokens: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    /// Runtime-only caller extension fields forwarded faithfully to upstream engines
+    /// (e.g. `chat_template_kwargs`, `response_format`, `stop`, `parallel_tool_calls`, `top_k`).
+    #[serde(skip)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

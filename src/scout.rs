@@ -1519,6 +1519,7 @@ pub fn emit_draft_strategy(root: &Path, lead_id: &str, out_dir: &Path) -> Result
                         top_p: None,
                         max_tokens: Some(8192),
                         seed: Some(42),
+                        extra: BTreeMap::new(),
                     },
                     extract: None,
                 },
