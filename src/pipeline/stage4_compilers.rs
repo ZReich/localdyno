@@ -666,23 +666,27 @@ fn validate_ir_bounds(ir: &RecurrenceIr, family: RecurrenceFamily) -> Result<(),
             "distinct_color=true is not supported for family {family:?}"
         ));
     }
-    if let Some(m) = ir.stride {
-        if m == 0 || m > MAX_SAFE_STRIDE {
-            return Err(format!(
-                "stride={m} out of safe bounds (1..={MAX_SAFE_STRIDE})"
-            ));
+    if matches!(family, RecurrenceFamily::WindowStride) {
+        if let Some(m) = ir.stride {
+            if m == 0 || m > MAX_SAFE_STRIDE {
+                return Err(format!(
+                    "stride={m} out of safe bounds (1..={MAX_SAFE_STRIDE})"
+                ));
+            }
+        }
+        if let Some(w) = ir.window_steps {
+            if w == 0 || w > MAX_SAFE_WINDOW_STEPS {
+                return Err(format!(
+                    "window_steps={w} out of safe bounds (1..={MAX_SAFE_WINDOW_STEPS})"
+                ));
+            }
         }
     }
-    if let Some(w) = ir.window_steps {
-        if w == 0 || w > MAX_SAFE_WINDOW_STEPS {
-            return Err(format!(
-                "window_steps={w} out of safe bounds (1..={MAX_SAFE_WINDOW_STEPS})"
-            ));
-        }
-    }
-    if let Some(lag) = ir.lag {
-        if lag == 0 || lag > MAX_SAFE_LAG {
-            return Err(format!("lag={lag} out of safe bounds (1..={MAX_SAFE_LAG})"));
+    if matches!(family, RecurrenceFamily::LichaoHull) {
+        if let Some(lag) = ir.lag {
+            if lag == 0 || lag > MAX_SAFE_LAG {
+                return Err(format!("lag={lag} out of safe bounds (1..={MAX_SAFE_LAG})"));
+            }
         }
     }
     Ok(())
@@ -1447,6 +1451,33 @@ mod tests {
             reason: None,
         };
         assert!(!compile_recurrence_ir(&bad_dc).lowered);
+
+        // Unused family fields set to 0 by LLMs (e.g. window_steps=0 on Range1d, lag=0 on WindowStride) must lower cleanly!
+        let range_zero_unused = RecurrenceIr {
+            ir_version: None,
+            eligible: true,
+            family: Some(RecurrenceFamily::Range1d),
+            objective: OptObjective::Max,
+            distinct_color: true,
+            stride: Some(0),
+            window_steps: Some(0),
+            lag: Some(0),
+            reason: None,
+        };
+        assert!(compile_recurrence_ir(&range_zero_unused).lowered);
+
+        let stride_zero_lag = RecurrenceIr {
+            ir_version: None,
+            eligible: true,
+            family: Some(RecurrenceFamily::WindowStride),
+            objective: OptObjective::Max,
+            distinct_color: false,
+            stride: Some(2),
+            window_steps: Some(3),
+            lag: Some(0),
+            reason: None,
+        };
+        assert!(compile_recurrence_ir(&stride_zero_lag).lowered);
 
         // Strict deserialization rejects arbitrary app JSON with unknown keys!
         assert!(extract_recurrence_ir(r#"{"eligible":true,"family":"range_1d","user_id":42}"#).is_none());
