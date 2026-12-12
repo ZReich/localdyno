@@ -21,11 +21,12 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 | Open-Weight Lab / Org | Models Evaluated | Receipts | Paired Items | Engines |
 | :--- | :--- | :---: | :---: | :--- |
 | **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `zai-org/GLM-5.3-Flash` | 92 | 5,500 | TensorFold |
-| **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 39 | 2,411 | TensorFold |
+| **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 40 | 2,471 | TensorFold |
 | **DeepSeek** ([`deepseek-ai`](https://huggingface.co/deepseek-ai)) | `deepseek-ai/DeepSeek-V4.1-Flash-1017` | 37 | 2,546 | vLLM, vLLM+LocalDyno-Chain-6e502be |
 | [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8` | 35 | 2,184 | PyTorch, TensorFold |
+| **Other / Unscoped Local Models** | `DeepSeek-V4.1-Flash+Qwen4-35B+Inkling-2-Mini` | 1 | 240 | LocalDyno-3Rig-Replay |
 
-<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (4 orgs · 6 models · 203 receipts · 12,641 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (5 orgs · 7 models · 205 receipts · 12,941 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy
