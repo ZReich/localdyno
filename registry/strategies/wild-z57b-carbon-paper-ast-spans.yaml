@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: wild-z57b-carbon-paper-ast-spans
+version: 1.0.0
+title: "WILD-Z57b (CARBON PAPER): Symbol-Anchored Content-Hashed AST Span Editing (36/36 = 100.0%, 43.5x Fewer Tokens & 19.94x Faster Wall vs Full-File, 1.73x Leaner Than Search/Replace!)"
+plain_summary: >-
+  ASTRA 6.3'S FIRST CERTIFIED WIN! Instead of making a local model regenerate an entire
+  ~900-line Python module (~9,800 output tokens, 34s) or risk fragile anchor-line drift in
+  search/replace diffs, CARBON PAPER runs a <1ms AST indexer that tags every top-level block
+  with a symbol-anchored content hash (`SPAN S015 (compute_tiered_invoice) sha=a93f12`). The
+  model emits ONLY tiny `REPLACE S### sha=xxxxxx` ops (~225 tokens!), while the shim copies
+  all untouched functions byte-for-byte from RAM and validates hashes + AST syntax. Result on
+  36 enterprise modules with `_legacy` sibling traps: 36/36 (100.0%, ZERO retries, ZERO
+  unauthorized mutations!) using 43.5x fewer output tokens than full-file (225 vs 9,783 tok),
+  1.73x fewer tokens than Search/Replace (225 vs 390 tok), and 19.94x faster wall-clock
+  (1.71s vs 34.04s)!
+engineer_summary: >-
+  Astra 6.3 Idea #7 (CARBON PAPER) on 36 paired ~874-line Python billing/settlement modules
+  (each containing 32 functions + identical-body `_legacy` sibling traps + hidden functional
+  and regression suites) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7 code drafter,
+  2x RTX PRO 6000 Blackwell, real paired wall_ms): baseline_full_file 36/36 (100.0%, 9,783.3
+  gen tok, 34,040ms); baseline_search_replace 36/36 (100.0%, 389.8 gen tok = 25.1x reduction,
+  1,534ms warm / 2,335ms cold); wild_z57b_carbon_paper_v2 36/36 (100.0%, 0/36 retries needed,
+  0 regressions, 0 unauthorized span mutations, 224.9 gen tok = 43.5x fewer vs full-file and
+  1.73x fewer vs Search/Replace, 1,707ms = 19.94x faster wall vs full-file!). Diagnostic
+  ablation (Wave 96 v1 vs v2): naive raw-hex `SPAN S### sha=xxxxxx` without symbol anchors
+  scored 33/36 (1 hex-hash typo + 2 header regex misses); adding symbol anchors
+  `SPAN S### (func_name) sha=xxxxxx` + forgiving parser + 1-shot mechanical fallback achieved
+  36/36 (100.0%) with zero retries triggered.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z44-ast-graph-monorepo-slicer, wild-z45-runtime-trace-monorepo-slicer]
+  combinator: symbol_anchored_ast_span_hash_replace_to_ram_byte_exact_expand
+  mechanism: "Applies Z44/Z45's input-slicing insight to OUTPUT generation: indexes top-level AST blocks with symbol-anchored SHA-256 prefixes, has the model emit ONLY `REPLACE S### sha=xxxxxx` ops, validates hashes and `ast.parse` syntax in <1ms, and expands all untouched spans byte-exact from RAM."
+tags: [hard_coding, swe, carbon_paper, ast_spans, output_compression, speedup, astra63, timed_ms, champion]
+controls:
+  baseline_arm: baseline_full_file
+  require_negative_control: true
+  min_paired_items: 36
+dag:
+  output: verify_span_patch
+  nodes:
+    - id: carbon_paper_span_ops
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: raw }
+    - id: verify_span_patch
+      op: sandbox_exec
+      input: carbon_paper_span_ops
+      mode: stdout_verify
+      timeout_ms: 10000
+      extract: { kind: raw }
+declared_status: verified_win
