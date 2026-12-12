@@ -464,7 +464,17 @@ fn classify_verdict(
         .map(|s| s.eq_ignore_ascii_case("kill") || s.eq_ignore_ascii_case("honest_kill"))
         .unwrap_or(false);
 
-    if baseline_acc >= 0.97 && (candidate_acc - baseline_acc).abs() < 0.015 {
+    // Efficiency win: matches accuracy (delta >= -0.2pp) while cutting tokens >= 15%.
+    // Unmeasured candidate tokens can never claim it.
+    let efficiency_win = delta_pp >= -0.2 && tok_ratio.is_some_and(|r| r <= 0.85);
+
+    // Saturated accuracy ceiling (baseline >= 97% and flat accuracy) still counts as a
+    // VerifiedWin when the candidate delivers a lossless efficiency win (>= 15% token cut)
+    // without failing the truncation cap guard or being an author-declared kill.
+    if baseline_acc >= 0.97
+        && (candidate_acc - baseline_acc).abs() < 0.015
+        && !(efficiency_win && !cap_guard_failed && !declared_kill)
+    {
         return Verdict::Saturated;
     }
 
@@ -486,9 +496,6 @@ fn classify_verdict(
         return Verdict::HonestKill;
     }
 
-    // Efficiency win: matches accuracy (delta >= -0.2pp) while cutting tokens >= 15%.
-    // Unmeasured candidate tokens can never claim it.
-    let efficiency_win = delta_pp >= -0.2 && tok_ratio.is_some_and(|r| r <= 0.85);
     let tok_ratio = tok_ratio.unwrap_or(1.0);
     // Accuracy win: requires meaningful positive net flips (guards against +4/-3 noise flips).
     let accuracy_win = (n01 >= n10 + 2 && delta_pp >= 1.5)
@@ -659,6 +666,77 @@ mod tests {
         assert_eq!(cost_ratio_and_unit(100.0, 250.0, &measured), (Some(2.5), "tok"));
         assert_eq!(cost_ratio_and_unit(0.0, 0.0, &[]), (Some(1.0), "tok"));
         assert_eq!(cost_ratio_and_unit(100.0, 0.0, &[]), (None, "tok"), "missing candidate tokens");
+    }
+
+    #[test]
+    fn lossless_efficiency_win_on_saturated_baseline_is_verified_win() {
+        let make_100pct = |cand_tok: u64, cand_trunc: bool| -> Receipt {
+            let items: Vec<_> = (0..36)
+                .map(|i| {
+                    serde_json::json!({
+                        "id": format!("m{i}"),
+                        "baseline_ok": true,
+                        "candidate_ok": true,
+                        "baseline_tok": 10000,
+                        "candidate_tok": cand_tok,
+                        "candidate_trunc": cand_trunc
+                    })
+                })
+                .collect();
+            let mut r = receipt_with(0, 0, 0);
+            r.items = serde_json::from_value(serde_json::json!(items)).unwrap();
+            r
+        };
+
+        // 36/36 vs 36/36 with 43.5x token reduction -> VerifiedWin (e.g. WILD-Z57b CARBON PAPER).
+        let fast = compute_receipt_stats(&make_100pct(230, false), None);
+        assert_eq!(fast.verdict, Verdict::VerifiedWin);
+
+        // 36/36 vs 36/36 with no meaningful token reduction -> still Saturated.
+        let flat = compute_receipt_stats(&make_100pct(9500, false), None);
+        assert_eq!(flat.verdict, Verdict::Saturated);
+
+        // Unmeasured 0-token candidate on a 100% baseline -> stays Saturated, never fakes a win.
+        let unmeasured = compute_receipt_stats(&make_100pct(0, false), None);
+        assert_eq!(unmeasured.verdict, Verdict::Saturated);
+
+        // Truncation cap guard failure blocks promotion to VerifiedWin.
+        let capped = compute_receipt_stats(&make_100pct(230, true), None);
+        assert_eq!(capped.verdict, Verdict::Saturated);
+
+        // Explicit declared_kill blocks promotion to VerifiedWin.
+        let declared_kill_strategy: StrategyManifest = serde_json::from_value(serde_json::json!({
+            "id": "k",
+            "version": "1.0.0",
+            "title": "k",
+            "plain_summary": "k",
+            "engineer_summary": "k",
+            "slot": {
+                "layer": "proxy_dag",
+                "model_class": "universal",
+                "task_domain": "hard_coding",
+                "compute_tier": "single_low"
+            },
+            "authors": [],
+            "declared_status": "honest_kill"
+        }))
+        .unwrap();
+        assert_eq!(
+            classify_verdict(
+                1.0,
+                1.0,
+                0.0,
+                0,
+                0,
+                1.0,
+                Some(0.023),
+                false,
+                true,
+                &[],
+                Some(&declared_kill_strategy),
+            ),
+            Verdict::Saturated
+        );
     }
 
     #[test]
