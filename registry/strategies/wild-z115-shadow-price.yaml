@@ -1,0 +1,64 @@
+schema_version: localdyno-strategy-v1
+id: wild-z115-shadow-price
+version: 1.0.0
+title: "WILD-Z115 (SHADOW PRICE): Heterogeneous 3-Rig Marginal-Value Scheduler — Honest Kill vs Shortest-Queue 1.25x Bar (2.78x vs Round-Robin, 1.57x vs Fastest-First, +2.3pp & 1.20x p95 vs Shortest-Queue, YET 1.13x Throughput Misses 1.25x Bar!)"
+plain_summary: >-
+  ASTRA BLOCK-3 BAND B #27 HONEST KILL #55 (SPEED-ACCURACY ALIGNMENT BOUNDARY)! SHADOW PRICE
+  calibrates per-(family x rig) accuracy and service-time distributions exclusively on a disjoint
+  50% calibration split of REAL item-verified LocalDyno receipts across Zach's 3-rig cluster
+  (server1 2x RTX PRO 6000 Blackwell + spark-1 Qwen4-35B GB10 + spark-2 Inkling-2-Mini GB10 across
+  hard_coding Z18c, olympiad_math AIME-60, science_mcq GPQA-Diamond, and tool_calling Z22b/Z97/Z113/Z114),
+  then dispatches 240 held-out mixed-load requests by comparative-advantage value per occupied
+  rig-second penalized by queue backlog. Across 20 independent saturated mixed-load seeds (0.08 req/s):
+  Z115 crushes round_robin 2.78x in correct completions/hour (98.8 vs 36.5, +7.1pp, 3.52x faster p95)
+  and fastest_first 1.57x (98.8 vs 63.2, 2.06x faster p95), AND Pareto-dominates shortest_queue on
+  every axis (+2.3pp accuracy 88.9% vs 86.6%, 1.20x faster p95 4338s vs 5112s, zero family regressions;
+  canonical seed-0 220/240 vs 205/240, +19/-4, exact McNemar p=0.0026!). HOWEVER, against the strongest
+  baseline (shortest_queue with empirical E[svc|f,r]), Z115 achieves 1.13x correct completions/hour
+  (98.8 vs 87.6) — cleanly missing Astra's preregistered >=1.25x throughput kill bar because on this
+  real 3-rig cluster speed and accuracy are positively correlated across 3 of 4 families, so simple
+  shortest_queue already captures most of the specialization gain!
+engineer_summary: >-
+  Astra 6.3 Block-3 Band B #27 (WILD-Z115 SHADOW PRICE) evaluated on 100% real item-verified LocalDyno
+  receipts across 3 heterogeneous rigs (server1 2x RTX PRO 6000, spark-1 Qwen4-35B GB10, spark-2
+  Inkling-2-Mini GB10; 4 families x 60 held-out test requests = 240/seed, disjoint 50/50 cal/test
+  receipt item split, 20 independent Poisson seeds @ 0.080 req/s). 20-seed mean results:
+  round_robin 196.4/240 (81.9%, 36.5 corr/hr, p95 15012.8s); fastest_first 217.3/240 (90.5%, 63.2
+  corr/hr, p95 8785.7s); shortest_queue 207.9/240 (86.6%, 87.6 corr/hr, p95 5112.0s); z115_shadow_price
+  213.4/240 (88.9%, 98.8 corr/hr, p95 4338.4s). Ratios for Z115: 2.78x corr/hr & 3.52x p95 vs
+  round_robin; 1.57x corr/hr & 2.06x p95 vs fastest_first; 1.13x corr/hr (+2.3pp acc, 1.20x faster p95)
+  vs shortest_queue. Canonical seed-0 paired items vs shortest_queue: 205/240 -> 220/240 (+6.25pp,
+  +19/-4, p=0.0026, improved all 4 families: tool_calling 55->60, hard_coding 52->54, olympiad_math
+  51->53, science_mcq 47->53; 97.5 vs 90.4 corr/hr; p95 4487.4s vs 5056.0s). Static Lagrangian LP-dual
+  quotas also tested (20-seed 0.91-0.93x vs shortest_queue due to heavy-tailed service-time variance).
+  Honestly killed under Astra's strict `<1.25x correct throughput` kill bar against shortest_queue:
+  when fastest rig ~= smartest rig within most families, zero-tuning shortest_queue already sits within
+  ~13% of comparative-advantage shadow pricing!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z18c-execution-tdd-loop, wild-z68-hamming-mind-gpqa60]
+  combinator: heterogeneous_3rig_comparative_advantage_shadow_price_scheduler
+  mechanism: "Dispatches mixed-load requests across 3 heterogeneous rigs using cal-fitted comparative-advantage marginal value per occupied rig-second penalized by queue backlog; crushes round_robin (2.78x) and fastest_first (1.57x) and Pareto-improves shortest_queue (+2.3pp, 1.20x p95), but 1.13x corr/hr vs shortest_queue misses Astra's 1.25x kill bar."
+tags: [scheduling, multi_rig, shadow_price, queue_theory, honest_kill, astra63, band_b, timed_ms]
+controls:
+  baseline_arm: control_shortest_queue_finish_time
+  require_negative_control: true
+  min_paired_items: 240
+dag:
+  output: shadow_price_route
+  nodes:
+    - id: shadow_price_route
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 64 }
+      extract: { kind: json_block }
+declared_status: honest_kill
