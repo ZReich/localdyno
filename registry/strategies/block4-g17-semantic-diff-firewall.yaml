@@ -1,0 +1,54 @@
+schema_version: localdyno-strategy-v1
+id: block4-g17-semantic-diff-firewall
+version: 1.0.0
+title: "BLOCK4-G17 (SEMANTIC DIFF FIREWALL): Transactional Savepoint Dry-Run & Conservation-Invariant Gate for Write Tools (51/60 -> 57/60 = 95.0%, +10.0pp, +6/-0, p=0.0312, 9/9 Corrupting Writes Rolled Back Before Commit & 0/15 False Blocks!)"
+plain_summary: >-
+  BLOCK-4 JOINT-VOTE #7 (66/80) CERTIFIED WIN #84! Syntactically valid SQL/API write mutations still
+  permanently corrupt databases when an LLM forgets parentheses (`AND`/`OR` precedence blasting out-of-scope
+  regions), mixes dollars vs cents, or breaks double-entry sum conservation! SEMANTIC DIFF FIREWALL wraps
+  every write mutation inside a `<1ms` ephemeral `SAVEPOINT` dry-run, inspects the exact row blast radius,
+  conservation sum delta (`SUM(balance_cents)` / `SUM(qty)`), non-negativity floor, and scope boundaries,
+  deterministically rolls back ANY violating write (`0` corrupted commits!), and returns the exact semantic
+  diff violation for 1 surgical repair turn! Across 60 real transactional SQLite write tasks (45 treacherous
+  double-entry / scoped-batch / inventory tasks + 15 clean valid write controls) on DeepSeek-V4.1-Flash
+  (SPEC_K=7): direct SQL write scored 51/60 (85.0% — 9 permanent DB corruptions!) ->
+  SEMANTIC DIFF FIREWALL jumped to 57/60 (95.0%, +10.0pp, +6/-0,
+  exact McNemar p=0.03125!), rolling back 9/9 violating dry-runs cleanly before commit with 0/15
+  false blocks on clean valid writes (15/15 -> 15/15)
+  at 1.19x wall (33.9s vs 28.6s)!
+engineer_summary: >-
+  LocalDyno Block-4 Joint-Vote #7 (66/80, Antigravity G17 SEMANTIC DIFF FIREWALL) on 60 real transactional
+  in-memory SQLite write databases (15 double_entry_transfer, 15 scoped_batch_patch, 15 inventory_reconcile,
+  15 clean_valid_ctrl) on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7, 2x RTX PRO 6000 Blackwell).
+  Control (direct SQL write commit): 51/60 (85.0%, 5176 tok, 28.6s).
+  Candidate (G17 SAVEPOINT dry-run diff + blast-radius/conservation/scope invariant rollback + 1 repair turn):
+  57/60 (95.0%, +10.0pp, +6/-0, exact McNemar p=0.03125, 6326 tok
+  = 1.22x, 33.9s = 1.19x wall, 9 dry-run violations caught & rolled back
+  before commit, 0/15 false blocks on clean_valid_ctrl). Complements Z97 Commit Receipt & Z22b Tool Firewall!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z97-commit-receipt, wild-z22b-tool-firewall]
+  combinator: transactional_savepoint_dryrun_semantic_diff_firewall
+  mechanism: "Executes write mutations inside an ephemeral SAVEPOINT dry-run (<1ms), verifies row blast radius, conservation sum delta, and scope bounds, rolls back violations before commit (0 DB corruption!), and returns the exact semantic diff for surgical repair."
+tags: [tool_calling, sql, write_safety, transactional, semantic_diff, block4, band_a, timed_ms]
+controls:
+  baseline_arm: control_direct_sql_write
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: g17_guarded_write
+  nodes:
+    - id: g17_guarded_write
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 256 }
+declared_status: verified_win

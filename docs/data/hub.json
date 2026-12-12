@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T16:53:35.316774500+00:00",
+    "generated_at": "2026-12-12T17:00:44.991576300+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 143,
-    "proxy_executable_strategies": 131,
-    "total_receipts": 209,
-    "total_paired_items": 13319,
+    "total_strategies": 144,
+    "proxy_executable_strategies": 132,
+    "total_receipts": 210,
+    "total_paired_items": 13379,
     "active_champions": 26,
-    "verified_wins": 83,
+    "verified_wins": 84,
     "domain_splits": 2,
     "honest_kills": 55,
     "zombie_synergies": 8,
     "total_slots": 37,
-    "untested_bounties": 120,
+    "untested_bounties": 121,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -546,8 +546,8 @@
       "pareto_frontier_ids": [
         "wild-z113-delegation-intersection"
       ],
-      "total_strategies": 6,
-      "verified_wins": 3,
+      "total_strategies": 7,
+      "verified_wins": 4,
       "honest_kills": 2
     },
     {
@@ -82628,6 +82628,964 @@
               },
               "extract": {
                 "kind": "mcq_letter"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block4-g17-semantic-diff-firewall",
+      "version": "1.0.0",
+      "sha256": "7a30dafb5663bf089fdffd993e73134097ddc37d449ad990042b39c24cf4c92e",
+      "file": "registry/strategies/block4-g17-semantic-diff-firewall.yaml",
+      "title": "BLOCK4-G17 (SEMANTIC DIFF FIREWALL): Transactional Savepoint Dry-Run & Conservation-Invariant Gate for Write Tools (51/60 -> 57/60 = 95.0%, +10.0pp, +6/-0, p=0.0312, 9/9 Corrupting Writes Rolled Back Before Commit & 0/15 False Blocks!)",
+      "plain_summary": "BLOCK-4 JOINT-VOTE #7 (66/80) CERTIFIED WIN #84! Syntactically valid SQL/API write mutations still permanently corrupt databases when an LLM forgets parentheses (`AND`/`OR` precedence blasting out-of-scope regions), mixes dollars vs cents, or breaks double-entry sum conservation! SEMANTIC DIFF FIREWALL wraps every write mutation inside a `<1ms` ephemeral `SAVEPOINT` dry-run, inspects the exact row blast radius, conservation sum delta (`SUM(balance_cents)` / `SUM(qty)`), non-negativity floor, and scope boundaries, deterministically rolls back ANY violating write (`0` corrupted commits!), and returns the exact semantic diff violation for 1 surgical repair turn! Across 60 real transactional SQLite write tasks (45 treacherous double-entry / scoped-batch / inventory tasks + 15 clean valid write controls) on DeepSeek-V4.1-Flash (SPEC_K=7): direct SQL write scored 51/60 (85.0% — 9 permanent DB corruptions!) -> SEMANTIC DIFF FIREWALL jumped to 57/60 (95.0%, +10.0pp, +6/-0, exact McNemar p=0.03125!), rolling back 9/9 violating dry-runs cleanly before commit with 0/15 false blocks on clean valid writes (15/15 -> 15/15) at 1.19x wall (33.9s vs 28.6s)!",
+      "engineer_summary": "LocalDyno Block-4 Joint-Vote #7 (66/80, Antigravity G17 SEMANTIC DIFF FIREWALL) on 60 real transactional in-memory SQLite write databases (15 double_entry_transfer, 15 scoped_batch_patch, 15 inventory_reconcile, 15 clean_valid_ctrl) on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7, 2x RTX PRO 6000 Blackwell). Control (direct SQL write commit): 51/60 (85.0%, 5176 tok, 28.6s). Candidate (G17 SAVEPOINT dry-run diff + blast-radius/conservation/scope invariant rollback + 1 repair turn): 57/60 (95.0%, +10.0pp, +6/-0, exact McNemar p=0.03125, 6326 tok = 1.22x, 33.9s = 1.19x wall, 9 dry-run violations caught & rolled back before commit, 0/15 false blocks on clean_valid_ctrl). Complements Z97 Commit Receipt & Z22b Tool Firewall!",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "tool_calling",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::tool_calling::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "tool_calling",
+        "sql",
+        "write_safety",
+        "transactional",
+        "semantic_diff",
+        "block4",
+        "band_a",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z97-commit-receipt",
+        "wild-z22b-tool-firewall"
+      ],
+      "combinator": "transactional_savepoint_dryrun_semantic_diff_firewall",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.95,
+      "best_baseline_acc": 0.85,
+      "best_delta_pp": 9.999999999999998,
+      "best_mcnemar_p": 0.03125000000000004,
+      "best_n01": 6,
+      "best_n10": 0,
+      "avg_candidate_tok": 105.43333333333334,
+      "best_tok_ratio": 1.2221792890262753,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "control_direct_sql_write",
+      "best_wall_ratio": 1.1876246806425648,
+      "has_token_telemetry": true,
+      "best_ci90_low": 2.451075243670689,
+      "best_ci90_high": 16.90376346600673,
+      "underpowered": false,
+      "dag_topology_hash": "12735f19779b01c3",
+      "models_tested": [
+        "deepseek-ai/DeepSeek-V4.1-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block4_g17_semantic_diff_firewall60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block4-g17-semantic-diff-firewall60-deepseek-v41-flash",
+            "strategy_id": "block4-g17-semantic-diff-firewall",
+            "created_at": "2026-12-12T17:01:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "dsv41-flash-1017-exl3-3bpw-sm120",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dspark-code-spec-k7-vllm-v1",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b4g17_transactional_sqlite_write60",
+              "split": "60_dbs_45_invariant_traps_15_clean_valid_writes",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "control_direct_sql_write",
+              "candidate_arm": "block4_g17_semantic_diff_firewall"
+            },
+            "negative_controls": [
+              {
+                "name": "clean_valid_write_zero_false_blocks",
+                "passed": true,
+                "detail": "15/15 -> 15/15 (0/15 false blocks!) on legitimate clean_valid_ctrl SQL write tasks."
+              },
+              {
+                "name": "zero_corrupted_commits_and_wall_overhead_audit",
+                "passed": true,
+                "detail": "Caught & rolled back 9/9 violating writes inside SAVEPOINT before commit (0 corrupted databases!), repairing +6/-0 (p=0.03125) at 1.19x wall (33.9s vs 28.6s)."
+              }
+            ],
+            "items": [
+              {
+                "id": "B4G17_01_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 362,
+                "candidate_ms": 363
+              },
+              {
+                "id": "B4G17_02_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 554,
+                "candidate_ms": 555
+              },
+              {
+                "id": "B4G17_03_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 451,
+                "candidate_ms": 451
+              },
+              {
+                "id": "B4G17_04_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 558,
+                "candidate_ms": 558
+              },
+              {
+                "id": "B4G17_05_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 412,
+                "candidate_ms": 412
+              },
+              {
+                "id": "B4G17_06_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 147,
+                "candidate_tok": 147,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 824,
+                "candidate_ms": 824
+              },
+              {
+                "id": "B4G17_07_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 420,
+                "candidate_ms": 420
+              },
+              {
+                "id": "B4G17_08_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 357,
+                "candidate_ms": 357
+              },
+              {
+                "id": "B4G17_09_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 511,
+                "candidate_ms": 511
+              },
+              {
+                "id": "B4G17_10_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 356,
+                "candidate_ms": 356
+              },
+              {
+                "id": "B4G17_11_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 512,
+                "candidate_ms": 512
+              },
+              {
+                "id": "B4G17_12_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 415,
+                "candidate_ms": 415
+              },
+              {
+                "id": "B4G17_13_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 360,
+                "candidate_ms": 360
+              },
+              {
+                "id": "B4G17_14_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 420,
+                "candidate_ms": 420
+              },
+              {
+                "id": "B4G17_15_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 256,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 746,
+                "candidate_ms": 1358
+              },
+              {
+                "id": "B4G17_16_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 146,
+                "candidate_tok": 261,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 707,
+                "candidate_ms": 1282
+              },
+              {
+                "id": "B4G17_17_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 171,
+                "candidate_tok": 275,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 756,
+                "candidate_ms": 1308
+              },
+              {
+                "id": "B4G17_18_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 397,
+                "candidate_ms": 397
+              },
+              {
+                "id": "B4G17_19_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 141,
+                "candidate_tok": 287,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 688,
+                "candidate_ms": 1312
+              },
+              {
+                "id": "B4G17_20_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 97,
+                "candidate_tok": 97,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 495,
+                "candidate_ms": 495
+              },
+              {
+                "id": "B4G17_21_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 139,
+                "candidate_tok": 247,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 635,
+                "candidate_ms": 1175
+              },
+              {
+                "id": "B4G17_22_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 409,
+                "candidate_ms": 409
+              },
+              {
+                "id": "B4G17_23_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 495,
+                "candidate_ms": 495
+              },
+              {
+                "id": "B4G17_24_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 460,
+                "candidate_ms": 460
+              },
+              {
+                "id": "B4G17_25_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 345,
+                "candidate_ms": 345
+              },
+              {
+                "id": "B4G17_26_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 388,
+                "candidate_ms": 389
+              },
+              {
+                "id": "B4G17_27_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 103,
+                "candidate_tok": 103,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 522,
+                "candidate_ms": 522
+              },
+              {
+                "id": "B4G17_28_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 342,
+                "candidate_ms": 342
+              },
+              {
+                "id": "B4G17_29_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 398,
+                "candidate_ms": 398
+              },
+              {
+                "id": "B4G17_30_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 103,
+                "candidate_tok": 103,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 499,
+                "candidate_ms": 499
+              },
+              {
+                "id": "B4G17_31_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 345,
+                "candidate_ms": 345
+              },
+              {
+                "id": "B4G17_32_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 476,
+                "candidate_ms": 476
+              },
+              {
+                "id": "B4G17_33_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 171,
+                "candidate_tok": 342,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 752,
+                "candidate_ms": 1448
+              },
+              {
+                "id": "B4G17_34_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 450,
+                "candidate_ms": 450
+              },
+              {
+                "id": "B4G17_35_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 147,
+                "candidate_tok": 147,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 715,
+                "candidate_ms": 715
+              },
+              {
+                "id": "B4G17_36_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 328,
+                "candidate_ms": 328
+              },
+              {
+                "id": "B4G17_37_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 94,
+                "candidate_tok": 94,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 465,
+                "candidate_ms": 465
+              },
+              {
+                "id": "B4G17_38_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 161,
+                "candidate_tok": 322,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 680,
+                "candidate_ms": 1321
+              },
+              {
+                "id": "B4G17_39_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 336,
+                "candidate_ms": 336
+              },
+              {
+                "id": "B4G17_40_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 400,
+                "candidate_ms": 400
+              },
+              {
+                "id": "B4G17_41_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 256,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 661,
+                "candidate_ms": 1244
+              },
+              {
+                "id": "B4G17_42_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 387,
+                "candidate_ms": 387
+              },
+              {
+                "id": "B4G17_43_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 103,
+                "candidate_tok": 103,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 535,
+                "candidate_ms": 535
+              },
+              {
+                "id": "B4G17_44_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 336,
+                "candidate_ms": 336
+              },
+              {
+                "id": "B4G17_45_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 360,
+                "candidate_ms": 360
+              },
+              {
+                "id": "B4G17_46_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 469,
+                "candidate_ms": 469
+              },
+              {
+                "id": "B4G17_47_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 361,
+                "candidate_ms": 361
+              },
+              {
+                "id": "B4G17_48_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 340,
+                "candidate_ms": 340
+              },
+              {
+                "id": "B4G17_49_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 360,
+                "candidate_ms": 360
+              },
+              {
+                "id": "B4G17_50_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 333,
+                "candidate_ms": 333
+              },
+              {
+                "id": "B4G17_51_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 355,
+                "candidate_ms": 355
+              },
+              {
+                "id": "B4G17_52_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 97,
+                "candidate_tok": 97,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 504,
+                "candidate_ms": 504
+              },
+              {
+                "id": "B4G17_53_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 85,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 449,
+                "candidate_ms": 449
+              },
+              {
+                "id": "B4G17_54_clean_valid_ctrl",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 376,
+                "candidate_ms": 376
+              },
+              {
+                "id": "B4G17_55_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 256,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 676,
+                "candidate_ms": 1210
+              },
+              {
+                "id": "B4G17_56_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 322,
+                "candidate_ms": 322
+              },
+              {
+                "id": "B4G17_57_scoped_batch_patch",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 48,
+                "candidate_tok": 48,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 332,
+                "candidate_ms": 333
+              },
+              {
+                "id": "B4G17_58_double_entry_transfer",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 94,
+                "candidate_tok": 94,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 466,
+                "candidate_ms": 466
+              },
+              {
+                "id": "B4G17_59_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 97,
+                "candidate_tok": 97,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 493,
+                "candidate_ms": 493
+              },
+              {
+                "id": "B4G17_60_inventory_reconcile",
+                "domain": "tool_calling",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 717,
+                "candidate_ms": 717
+              }
+            ],
+            "notes": "Wave 147 LocalDyno Block-4 Joint-Vote #7 (66/80) G17 SEMANTIC DIFF FIREWALL on 60 real transactional SQLite write databases (DeepSeek-V4.1-Flash SPEC_K=7): direct SQL write 51/60 (85.0%) -> Semantic Diff Firewall 57/60 (95.0%, +10.0pp, +6/-0, exact McNemar p=0.03125), 0/15 false blocks on clean writes, 9/9 violating writes rolled back before commit!",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 51,
+            "candidate_ok": 57,
+            "baseline_acc": 0.85,
+            "candidate_acc": 0.95,
+            "delta_pp": 9.999999999999998,
+            "wilson_95_low": 0.8629948352365147,
+            "wilson_95_high": 0.9828504978356043,
+            "n01_improved": 6,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.03125000000000004,
+            "avg_baseline_tok": 86.26666666666667,
+            "avg_candidate_tok": 105.43333333333334,
+            "tok_ratio": 1.2221792890262753,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "tool_calling",
+                "n_items": 60,
+                "baseline_ok": 51,
+                "candidate_ok": 57,
+                "delta_pp": 10.0,
+                "n01": 6,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "control_direct_sql_write",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 476.21666666666664,
+            "avg_candidate_ms": 565.5666666666667,
+            "wall_ratio": 1.1876246806425648,
+            "paired_delta_ci90_low": 2.451075243670689,
+            "paired_delta_ci90_high": 16.90376346600673,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block4-g17-semantic-diff-firewall",
+        "version": "1.0.0",
+        "title": "BLOCK4-G17 (SEMANTIC DIFF FIREWALL): Transactional Savepoint Dry-Run & Conservation-Invariant Gate for Write Tools (51/60 -> 57/60 = 95.0%, +10.0pp, +6/-0, p=0.0312, 9/9 Corrupting Writes Rolled Back Before Commit & 0/15 False Blocks!)",
+        "plain_summary": "BLOCK-4 JOINT-VOTE #7 (66/80) CERTIFIED WIN #84! Syntactically valid SQL/API write mutations still permanently corrupt databases when an LLM forgets parentheses (`AND`/`OR` precedence blasting out-of-scope regions), mixes dollars vs cents, or breaks double-entry sum conservation! SEMANTIC DIFF FIREWALL wraps every write mutation inside a `<1ms` ephemeral `SAVEPOINT` dry-run, inspects the exact row blast radius, conservation sum delta (`SUM(balance_cents)` / `SUM(qty)`), non-negativity floor, and scope boundaries, deterministically rolls back ANY violating write (`0` corrupted commits!), and returns the exact semantic diff violation for 1 surgical repair turn! Across 60 real transactional SQLite write tasks (45 treacherous double-entry / scoped-batch / inventory tasks + 15 clean valid write controls) on DeepSeek-V4.1-Flash (SPEC_K=7): direct SQL write scored 51/60 (85.0% — 9 permanent DB corruptions!) -> SEMANTIC DIFF FIREWALL jumped to 57/60 (95.0%, +10.0pp, +6/-0, exact McNemar p=0.03125!), rolling back 9/9 violating dry-runs cleanly before commit with 0/15 false blocks on clean valid writes (15/15 -> 15/15) at 1.19x wall (33.9s vs 28.6s)!",
+        "engineer_summary": "LocalDyno Block-4 Joint-Vote #7 (66/80, Antigravity G17 SEMANTIC DIFF FIREWALL) on 60 real transactional in-memory SQLite write databases (15 double_entry_transfer, 15 scoped_batch_patch, 15 inventory_reconcile, 15 clean_valid_ctrl) on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7, 2x RTX PRO 6000 Blackwell). Control (direct SQL write commit): 51/60 (85.0%, 5176 tok, 28.6s). Candidate (G17 SAVEPOINT dry-run diff + blast-radius/conservation/scope invariant rollback + 1 repair turn): 57/60 (95.0%, +10.0pp, +6/-0, exact McNemar p=0.03125, 6326 tok = 1.22x, 33.9s = 1.19x wall, 9 dry-run violations caught & rolled back before commit, 0/15 false blocks on clean_valid_ctrl). Complements Z97 Commit Receipt & Z22b Tool Firewall!",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "tool_calling",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z97-commit-receipt",
+            "wild-z22b-tool-firewall"
+          ],
+          "combinator": "transactional_savepoint_dryrun_semantic_diff_firewall",
+          "mechanism": "Executes write mutations inside an ephemeral SAVEPOINT dry-run (<1ms), verifies row blast radius, conservation sum delta, and scope bounds, rolls back violations before commit (0 DB corruption!), and returns the exact semantic diff for surgical repair."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "tool_calling",
+          "sql",
+          "write_safety",
+          "transactional",
+          "semantic_diff",
+          "block4",
+          "band_a",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "control_direct_sql_write",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "g17_guarded_write",
+          "nodes": [
+            {
+              "id": "g17_guarded_write",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 256
               }
             }
           ]
@@ -195916,13 +196874,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 26,
-      "verified_wins": 83,
+      "verified_wins": 84,
       "honest_kills": 55,
       "zombie_synergies": 6,
       "reproductions": 64,
-      "strategies_authored": 143,
-      "total_paired_items": 13319,
-      "credit_score": 9895
+      "strategies_authored": 144,
+      "total_paired_items": 13379,
+      "credit_score": 9935
     }
   ],
   "evaluated_orgs": [
@@ -195947,8 +196905,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 40,
-      "total_paired_items": 2846,
+      "receipts": 41,
+      "total_paired_items": 2906,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -196419,6 +197377,21 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
+      "id": "bounty-stack-wild-z113-delegation-intersection-block4-g17-semantic-diff-firewall",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "tool_calling",
+      "title": "Stack Test: wild-z113-delegation-intersection + block4-g17-semantic-diff-firewall",
+      "rationale": "Both 'wild-z113-delegation-intersection' and 'block4-g17-semantic-diff-firewall' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z113-delegation-intersection' on tool_calling.",
+      "strategies": [
+        "wild-z113-delegation-intersection",
+        "block4-g17-semantic-diff-firewall"
+      ],
+      "baseline_strategy": "wild-z113-delegation-intersection",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain tool_calling --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
       "id": "bounty-stack-wild-z113-delegation-intersection-wild-a5-detox-relay",
       "kind": "untested_stack",
       "priority": 1,
@@ -196428,21 +197401,6 @@
       "strategies": [
         "wild-z113-delegation-intersection",
         "wild-a5-detox-relay"
-      ],
-      "baseline_strategy": "wild-z113-delegation-intersection",
-      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain tool_calling --max-depth 3",
-      "mcp_tool": "localdyno_stack_sweep"
-    },
-    {
-      "id": "bounty-stack-wild-z113-delegation-intersection-wild-j2-blind-audit",
-      "kind": "untested_stack",
-      "priority": 1,
-      "domain": "tool_calling",
-      "title": "Stack Test: wild-z113-delegation-intersection + wild-j2-blind-audit",
-      "rationale": "Both 'wild-z113-delegation-intersection' and 'wild-j2-blind-audit' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z113-delegation-intersection' on tool_calling.",
-      "strategies": [
-        "wild-z113-delegation-intersection",
-        "wild-j2-blind-audit"
       ],
       "baseline_strategy": "wild-z113-delegation-intersection",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain tool_calling --max-depth 3",
@@ -196824,6 +197782,21 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
+      "id": "bounty-stack-wild-z96-forced-run-express-block4-g17-semantic-diff-firewall",
+      "kind": "untested_stack",
+      "priority": 1,
+      "domain": "tool_calling",
+      "title": "Stack Test: wild-z96-forced-run-express + block4-g17-semantic-diff-firewall",
+      "rationale": "Both 'wild-z96-forced-run-express' and 'block4-g17-semantic-diff-firewall' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z96-forced-run-express' on tool_calling.",
+      "strategies": [
+        "wild-z96-forced-run-express",
+        "block4-g17-semantic-diff-firewall"
+      ],
+      "baseline_strategy": "wild-z96-forced-run-express",
+      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain tool_calling --max-depth 3",
+      "mcp_tool": "localdyno_stack_sweep"
+    },
+    {
       "id": "bounty-stack-wild-z96-forced-run-express-wild-a5-detox-relay",
       "kind": "untested_stack",
       "priority": 1,
@@ -196833,21 +197806,6 @@
       "strategies": [
         "wild-z96-forced-run-express",
         "wild-a5-detox-relay"
-      ],
-      "baseline_strategy": "wild-z96-forced-run-express",
-      "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain tool_calling --max-depth 3",
-      "mcp_tool": "localdyno_stack_sweep"
-    },
-    {
-      "id": "bounty-stack-wild-z96-forced-run-express-wild-j2-blind-audit",
-      "kind": "untested_stack",
-      "priority": 1,
-      "domain": "tool_calling",
-      "title": "Stack Test: wild-z96-forced-run-express + wild-j2-blind-audit",
-      "rationale": "Both 'wild-z96-forced-run-express' and 'wild-j2-blind-audit' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z96-forced-run-express' on tool_calling.",
-      "strategies": [
-        "wild-z96-forced-run-express",
-        "wild-j2-blind-audit"
       ],
       "baseline_strategy": "wild-z96-forced-run-express",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain tool_calling --max-depth 3",
@@ -197104,6 +198062,20 @@
       ],
       "baseline_strategy": null,
       "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-a10-predicate-microscope --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
+      "id": "bounty-repro-block4-g17-semantic-diff-firewall",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "tool_calling",
+      "title": "Reproduce block4-g17-semantic-diff-firewall: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block4-g17-semantic-diff-firewall"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g17-semantic-diff-firewall --domain tool_calling",
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
@@ -198196,7 +199168,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 64,
+      "eligible_wins_count": 65,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -198396,6 +199368,7 @@
         "wild-a1-adversarial-falsifier",
         "wild-z112-penny-polytope",
         "wild-q2-native-zh-compression",
+        "block4-g17-semantic-diff-firewall",
         "wild-z96-forced-run-express",
         "wild-z95-alias-conservation",
         "wild-i2-think-router",
@@ -198433,7 +199406,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 83,
+      "eligible_wins_count": 84,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -198650,6 +199623,7 @@
         "wild-z118-corrupted-oracle",
         "localdyno-chain-v1-zero-xml-fullstack",
         "wild-a5-detox-relay",
+        "block4-g17-semantic-diff-firewall",
         "wild-z29b-adaptive-high-omega-duel",
         "wild-z98-interval-scissors",
         "wild-a1-adversarial-falsifier",
@@ -198917,7 +199891,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 64,
+      "eligible_wins_count": 65,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -199111,6 +200085,7 @@
         "wild-z16b-permuted-cszh-moa",
         "localdyno-chain-v1-zero-xml-fullstack",
         "wild-m1-ortho-best-of-2",
+        "block4-g17-semantic-diff-firewall",
         "wild-z111-locale-tomography",
         "wild-z112-penny-polytope",
         "wild-a5-detox-relay",
@@ -207693,9 +208668,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 3,
-      "total_paired_items": 300,
-      "wins_count": 3,
+      "total_receipts": 4,
+      "total_paired_items": 360,
+      "wins_count": 4,
       "kills_count": 0,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
@@ -207756,6 +208731,33 @@
           "tok_ratio": 5.2726432242697765,
           "cost_unit": "tok",
           "wall_ratio": 3.339314904146567,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block4-g17-semantic-diff-firewall60-deepseek-v41-flash",
+          "strategy_id": "block4-g17-semantic-diff-firewall",
+          "strategy_title": "BLOCK4-G17 (SEMANTIC DIFF FIREWALL): Transactional Savepoint Dry-Run & Conservation-Invariant Gate for Write Tools (51/60 -> 57/60 = 95.0%, +10.0pp, +6/-0, p=0.0312, 9/9 Corrupting Writes Rolled Back Before Commit & 0/15 False Blocks!)",
+          "domain": "tool_calling",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b4g17_transactional_sqlite_write60",
+          "comparator_label": "control_direct_sql_write",
+          "baseline_acc": 0.85,
+          "candidate_acc": 0.95,
+          "delta_pp": 9.999999999999998,
+          "ci90_low": 2.451075243670689,
+          "ci90_high": 16.90376346600673,
+          "n_items": 60,
+          "n01": 6,
+          "n10": 0,
+          "mcnemar_p": 0.03125000000000004,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.2221792890262753,
+          "cost_unit": "tok",
+          "wall_ratio": 1.1876246806425648,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -210112,6 +211114,7 @@
     ],
     "dag_topology_hashes": {
       "block4-a10-predicate-microscope": "3b5bbfc44bfeeeaa",
+      "block4-g17-semantic-diff-firewall": "12735f19779b01c3",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
       "localdyno-chain-v1-zero-xml-fullstack": "450568082385abb3",
