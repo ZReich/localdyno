@@ -1,0 +1,57 @@
+schema_version: localdyno-strategy-v1
+id: wild-z104-first-blood
+version: 1.0.0
+title: "WILD-Z104 (FIRST BLOOD): Bayesian Risk-per-ms Test Scheduler — Honest Kill vs Duration-First Total Wall (4.54x Faster Rejected Patches & 49.32x vs Coverage-First, 0 Missed Regressions, YET Amdahl's Law Caps Total Wall at 1.04x vs Duration-First!)"
+plain_summary: >-
+  ASTRA BLOCK-3 BAND A #16 HONEST KILL #52 (AMDAHL'S LAW BOUNDARY)! FIRST BLOOD ranks regression
+  tests by Bayesian marginal rejection probability divided by runtime (`p_fail / runtime_ms`),
+  updating surviving-patch posteriors online and stopping immediately on first failure while still
+  running the complete 100-test suite on every passing patch (`0` missed regressions, `0.00%` clean
+  overhead). Across 120 candidate patches (108 buggy + 12 passing) on DeepSeek-V4.1-Flash (SPEC_K=7):
+  on rejected patches alone, Z104 is 4.54x FASTER than duration-first (3.3s vs 15.1s) and 49.32x
+  FASTER than coverage-first (3.3s vs 164.5s), and beats coverage-first 1.61x on total wall (263.6s
+  vs 424.8s). HOWEVER, against duration-first on total evaluation time, Amdahl's Law caps total
+  speedup at 1.04x (263.6s vs 275.4s) because running the full 100-test suite on just 12 passing
+  patches consumes 260.3s (98.7% of total wall)! Honestly killed under Astra's strict `<1.5x total
+  evaluation improvement` kill bar vs duration-first, while remaining valuable strictly for high-rejection
+  search loops where passing patches are verified asynchronously.
+engineer_summary: >-
+  Astra 6.3 Block-3 Band A #16 (WILD-Z104 FIRST BLOOD) on 120 candidate patches (108 buggy + 12
+  clean passing, 100-test repo suite spanning 5..25ms unit, 40..150ms component, and 300..900ms
+  integration tests) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO
+  6000 Blackwell): 120/120 exact classification, 0/108 missed regressions, 0.00% clean-patch overhead.
+  Rejected-patch latency (n=108): duration-first 15.1s, coverage-first 164.5s, Z104 3.3s (4.54x vs
+  duration-first, 49.32x vs coverage-first!). Total evaluation wall including full-suite verification
+  of the 12 passing patches (260.3s irreducible floor): coverage-first 424.8s (1.61x speedup),
+  duration-first 275.4s (1.04x speedup -> misses Astra's >=1.5x total evaluation kill bar!). Honest
+  Kill logged cleanly: Bayesian risk/ms scheduling crushes rejected-patch latency (4.54x-49.32x)
+  but cannot overcome Amdahl's Law against duration-first unless full-suite clean-patch runs are
+  parallelized or deferred asynchronously.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z18c-execution-tdd-loop]
+  combinator: bayesian_risk_per_ms_online_test_scheduler
+  mechanism: "Ranks regression tests by online-updated Bayesian P(fail | changed_modules) / runtime_ms; cuts rejected-patch latency 4.54x-49.32x with 0 missed regressions, but Amdahl's Law from mandatory full-suite passing-patch runs caps total wall vs duration-first at 1.04x."
+tags: [hard_coding, test_scheduling, bayesian, amdahls_law, honest_kill, astra63, band_a, timed_ms]
+controls:
+  baseline_arm: control_duration_first_schedule
+  require_negative_control: true
+  min_paired_items: 120
+dag:
+  output: patch_mod_extract
+  nodes:
+    - id: patch_mod_extract
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 128 }
+      extract: { kind: json_block }
+declared_status: honest_kill
