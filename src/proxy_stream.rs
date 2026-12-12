@@ -87,6 +87,13 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
         &ctx.rig_label,
         Some(&res.strategy_id),
     );
+    if let Some(ref tel) = ctx.pipeline {
+        state.odometer.record_pipeline_metrics(
+            tel.avoided_upstream_calls,
+            tel.expanded_output_bytes,
+            tel.prefix_tokens_preserved as u64,
+        );
+    }
     record_live_event(
         state,
         LiveRouteEvent {
@@ -125,6 +132,13 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
         &ctx.rig_label,
         Some("passthrough"),
     );
+    if let Some(ref tel) = ctx.pipeline {
+        state.odometer.record_pipeline_metrics(
+            tel.avoided_upstream_calls,
+            tel.expanded_output_bytes,
+            tel.prefix_tokens_preserved as u64,
+        );
+    }
     record_live_event(
         state,
         LiveRouteEvent {

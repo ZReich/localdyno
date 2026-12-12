@@ -3,22 +3,33 @@
 //! Chains four verified, orthogonal stages in deterministic sequence on a single OpenAI-compatible request:
 //!   `Stage 1 (Pre-Prompt KV Layout: WILD-Z93)`
 //!     `-> Stage 2 (Memory / Bitemporal / Phantom Ledger: WILD-Z65 + Z72 + Z92)`
-//!     `-> Stage 3 (Decode Dialect + Checkmate Early-Stop + Carbon Paper / Rosetta: WILD-Z82 + Z79 + Z57b + Z74b)`
-//!     `-> Stage 4 (Deterministic Compilers & SQL Fanout Guard: WILD-Z89 + Z71)`
+//!     `-> Stage 3 (Decode Dialect + Carbon Paper / Rosetta: WILD-Z82 + Z57b + Z74b)`
+//!     `-> Stage 4 (Opt-In Deterministic Compilers & SQL Fanout Guard: WILD-Z89 + Z71)`
 //!
-//! Designed for `<1ms` total CPU overhead, zero interference with plain passthrough/SSE when disabled
-//! or when no stage triggers, and full telemetry via `X-LocalDyno-Pipeline`, `localdyno_trace`, and `TokenOdometer`.
+//! Security & Engineering Invariants (hardened per Astra 6.3 audit):
+//! - **Zero cross-session bleed:** Requests without an explicit `X-Dyno-Session` / `X-Session-Id`
+//!   run strictly stateless (never sharing a global `"default"` mutable session).
+//! - **Per-session locking + LRU:** Each session holds its own async `Mutex`, never stalling sibling
+//!   sessions during hashing or ledger reduction; distinct session IDs never collide on truncation.
+//! - **No untrusted privilege promotion:** User-supplied directives (`<dyno_memory>`, `<grain_schema>`)
+//!   are stripped before forwarding and injected ONLY as attributed user-level context (never promoted
+//!   into the `system` role), so rejected/future-dated facts never leak and `fresh_kv` never wipes them.
+//! - **Honest accounting:** Separates measured counters (`avoided_upstream_calls`, `expanded_output_bytes`,
+//!   `estimated_prefix_tokens_reused`) and never adds fabricated token constants.
+//! - **Zero TTFT regression on ordinary coding streams:** Only buffers SSE when a post-GPU transform
+//!   was explicitly negotiated (`carbon_paper_source`, `grain_profile`, or opt-in Z89 compiler).
 
 pub mod memory_ledger;
 pub mod prefix_layout;
 pub mod stage3_decode;
 pub mod stage4_compilers;
 
-use crate::openai::{ChatCompletionRequest, ChatMessage};
+use crate::openai::ChatCompletionRequest;
 use crate::schema::TaskDomain;
 use memory_ledger::{run_stage2_memory, Stage2MemoryEngine};
-use prefix_layout::{estimate_tokens, optimize_prefix_layout, PrefixThermodynamicsState};
+use prefix_layout::{optimize_prefix_layout, PrefixThermodynamicsState};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use stage3_decode::{
     apply_carbon_paper_patch, index_code_spans, select_drafter_dialect, DrafterDialectDecision,
 };
@@ -27,7 +38,8 @@ use stage4_compilers::{
     GrainProfile,
 };
 use std::collections::{HashMap, VecDeque};
-use tokio::sync::RwLock;
+use std::sync::Arc;
+use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
 const MAX_SESSIONS: usize = 256;
 
@@ -54,15 +66,24 @@ pub struct StageReport {
 pub struct PipelineTelemetry {
     pub chained: bool,
     pub session_id: String,
+    pub stateful_session: bool,
     pub stages: Vec<StageReport>,
     pub total_overhead_ms: u64,
+    pub total_overhead_us: u64,
     pub cache_hit: bool,
     pub early_stop: bool,
     pub compiler_lowered: bool,
     pub fanout_guard_triggered: bool,
     pub dialect_applied: Option<String>,
     pub prefix_tokens_preserved: usize,
+    pub avoided_upstream_calls: u64,
+    pub expanded_output_bytes: u64,
+    /// Measured/honest saved token estimate (prefix reuse + expanded span bytes/4; ZERO constants!).
     pub tokens_saved: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carbon_paper_note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fanout_warning: Option<String>,
     pub summary_header: String,
 }
 
@@ -77,7 +98,7 @@ impl PipelineTelemetry {
                 PipelineStageId::Stage4CompilersGuard => "s4:z89+z71",
             };
             let state = if s.active { "on" } else { "pass" };
-            parts.push(format!("{tag}={state}({}ms)", s.wall_ms));
+            parts.push(format!("{tag}={state}({}us)", s.wall_us));
         }
         let mut flags = Vec::new();
         if self.cache_hit {
@@ -92,8 +113,11 @@ impl PipelineTelemetry {
         if self.fanout_guard_triggered {
             flags.push("fanout_guard=1".to_string());
         }
-        if self.tokens_saved > 0 {
-            flags.push(format!("saved_tok={}", self.tokens_saved));
+        if self.expanded_output_bytes > 0 {
+            flags.push(format!("expanded_bytes={}", self.expanded_output_bytes));
+        }
+        if self.prefix_tokens_preserved > 0 {
+            flags.push(format!("prefix_reused={}tok", self.prefix_tokens_preserved));
         }
         self.summary_header = if flags.is_empty() {
             parts.join(" -> ")
@@ -110,7 +134,9 @@ pub struct PipelineSession {
     pub requests_seen: u64,
 }
 
-/// Bounded in-memory session store shared across `proxy.rs` and `mcp.rs`.
+/// Sharded-lock LRU in-memory session store shared across `proxy.rs` and `mcp.rs`.
+/// Holding the outer map lock ONLY for handle lookup/LRU touch means slow parsing or ledger work
+/// in one session NEVER blocks concurrent requests in any other session.
 #[derive(Default)]
 pub struct SessionStore {
     inner: RwLock<SessionStoreInner>,
@@ -118,8 +144,8 @@ pub struct SessionStore {
 
 #[derive(Default)]
 struct SessionStoreInner {
-    sessions: HashMap<String, PipelineSession>,
-    order: VecDeque<String>,
+    sessions: HashMap<String, Arc<AsyncMutex<PipelineSession>>>,
+    lru_order: VecDeque<String>,
 }
 
 impl SessionStore {
@@ -127,29 +153,51 @@ impl SessionStore {
         Self::default()
     }
 
+    async fn get_or_insert_handle(&self, session_key: &str) -> Arc<AsyncMutex<PipelineSession>> {
+        // Fast path: read lock check
+        {
+            let guard = self.inner.read().await;
+            if let Some(h) = guard.sessions.get(session_key) {
+                return h.clone();
+            }
+        }
+        // Slow path: insert + LRU eviction under write lock
+        let mut guard = self.inner.write().await;
+        if let Some(h) = guard.sessions.get(session_key).cloned() {
+            // Touch LRU position
+            if let Some(pos) = guard.lru_order.iter().position(|k| k == session_key) {
+                guard.lru_order.remove(pos);
+            }
+            guard.lru_order.push_back(session_key.to_string());
+            return h;
+        }
+        if guard.sessions.len() >= MAX_SESSIONS {
+            if let Some(oldest) = guard.lru_order.pop_front() {
+                guard.sessions.remove(&oldest);
+            }
+        }
+        let handle = Arc::new(AsyncMutex::new(PipelineSession::default()));
+        guard.lru_order.push_back(session_key.to_string());
+        guard.sessions.insert(session_key.to_string(), handle.clone());
+        handle
+    }
+
     pub async fn with_session_mut<F, R>(&self, session_id: &str, f: F) -> R
     where
         F: FnOnce(&mut PipelineSession) -> R,
     {
-        let key = sanitize_session_id(session_id);
-        let mut guard = self.inner.write().await;
-        if !guard.sessions.contains_key(&key) {
-            if guard.sessions.len() >= MAX_SESSIONS {
-                if let Some(oldest) = guard.order.pop_front() {
-                    guard.sessions.remove(&oldest);
-                }
-            }
-            guard.order.push_back(key.clone());
-            guard.sessions.insert(key.clone(), PipelineSession::default());
-        }
-        let sess = guard.sessions.get_mut(&key).unwrap();
+        let key = canonical_session_key(session_id);
+        let handle = self.get_or_insert_handle(&key).await;
+        let mut sess = handle.lock().await;
         sess.requests_seen = sess.requests_seen.saturating_add(1);
-        f(sess)
+        f(&mut sess)
     }
 
     pub async fn snapshot(&self, session_id: &str) -> Option<PipelineSession> {
-        let key = sanitize_session_id(session_id);
-        self.inner.read().await.sessions.get(&key).cloned()
+        let key = canonical_session_key(session_id);
+        let handle = { self.inner.read().await.sessions.get(&key).cloned() }?;
+        let sess = handle.lock().await;
+        Some(sess.clone())
     }
 
     pub async fn session_count(&self) -> usize {
@@ -157,29 +205,23 @@ impl SessionStore {
     }
 }
 
-fn sanitize_session_id(raw: &str) -> String {
+/// Collision-free canonical session key: short safe ASCII IDs pass through verbatim;
+/// any longer or special-character ID is hashed via SHA-256 so distinct IDs NEVER collide on truncation!
+pub fn canonical_session_key(raw: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return "default".to_string();
+        return "ephemeral".to_string();
     }
-    trimmed
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-        .take(64)
-        .collect::<String>()
-        .if_empty_default()
-}
-
-trait StrExt {
-    fn if_empty_default(self) -> String;
-}
-impl StrExt for String {
-    fn if_empty_default(self) -> String {
-        if self.is_empty() {
-            "default".into()
-        } else {
-            self
-        }
+    let clean_ascii = trimmed.len() <= 48
+        && trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'));
+    if clean_ascii {
+        trimmed.to_string()
+    } else {
+        let mut h = Sha256::new();
+        h.update(trimmed.as_bytes());
+        format!("sha256:{}", &hex::encode(h.finalize())[..24])
     }
 }
 
@@ -192,7 +234,9 @@ pub struct PreStageOutput {
     pub carbon_paper_source: Option<String>,
     /// Table grain profile computed by Stage 3/4 `Z71 GRAIN LASER`.
     pub grain_profile: Option<GrainProfile>,
-    /// True if Stage 3b/4 needs to inspect/transform the final response (disables raw live SSE forwarding).
+    /// True ONLY when the caller explicitly requested Z89 Recurrence-IR compiler lowering.
+    pub compiler_z89_requested: bool,
+    /// True ONLY when Stage 3b/4 has an active post-GPU transform (never forces buffering on ordinary chat/coding!).
     pub requires_post_processing: bool,
 }
 
@@ -211,30 +255,35 @@ struct GrainTableInput {
 
 /// Executes **Stage 1 (Prefix Layout) -> Stage 2 (Memory/Bitemporal/Phantom Ledger) -> Stage 3 Pre-Decode**
 /// in deterministic order on a mutable `ChatCompletionRequest`.
+///
+/// - When `session_id` is `None`, runs strictly **stateless** (zero cross-user contamination!).
+/// - Consumed `<dyno_memory>`, `<grain_schema>`, and `<dyno_compiler>` directives are **stripped**
+///   from the forwarded prompt so rejected drafts and future disclosures never leak to the model.
+/// - Deterministic RAM state summaries are attached as an attributed `[LOCALDYNO RUNTIME CONTEXT]`
+///   user-level block (NEVER promoted to `system` role, and automatically preserved across `fresh_kv` calls).
 pub async fn run_pre_stages(
     store: &SessionStore,
-    session_id: &str,
+    session_id: Option<&str>,
     req: &mut ChatCompletionRequest,
     domain: Option<&TaskDomain>,
     engine_guess: &str,
     explicit_spec_k: Option<u32>,
+    explicit_compiler: Option<&str>,
 ) -> PreStageOutput {
     let t_total = std::time::Instant::now();
-    let sess_key = sanitize_session_id(session_id);
+    let stateful_session = session_id.map(|s| !s.trim().is_empty()).unwrap_or(false);
+    let sess_key = session_id
+        .filter(|s| !s.trim().is_empty())
+        .map(canonical_session_key)
+        .unwrap_or_else(|| "stateless".to_string());
+
     let mut stages = Vec::with_capacity(4);
-    let mut prefix_tokens_preserved = 0usize;
-    let mut tokens_saved = 0u64;
+    let mut avoided_upstream_calls = 0u64;
     let mut cache_hit = false;
     let mut short_circuit_content = None;
     let mut memory_context_to_inject = None;
 
-    // ── Stage 1: WILD-Z93 PREFIX THERMODYNAMICS ──
-    let mut s1_applied = false;
-    let mut s1_reordered = 0usize;
-    let mut s1_blocks = 0usize;
-    let mut s1_us = 0u64;
-
-    // ── Stage 2: WILD-Z65 + Z72 + Z92 ──
+    // ── Stage 1: WILD-Z93 PREFIX THERMODYNAMICS + Stage 2: WILD-Z65/Z72/Z92 ──
     let last_user_text = req
         .messages
         .iter()
@@ -243,33 +292,17 @@ pub async fn run_pre_stages(
         .map(|m| m.content_as_str())
         .unwrap_or_default();
 
-    let (s2_report, s2_short) = store
-        .with_session_mut(&sess_key, |sess| {
-            // Apply Z93 prefix layout to the first message that contains delimited context blocks
-            // (system prompt or user workspace prompt).
-            for msg in &mut req.messages {
-                if let Some(text) = msg.content.as_str() {
-                    let (rebuilt, rep) = optimize_prefix_layout(text, &mut sess.prefix);
-                    s1_us += rep.wall_us;
-                    if rep.applied {
-                        msg.content = serde_json::Value::String(rebuilt);
-                        s1_applied = true;
-                        s1_reordered += rep.blocks_reordered;
-                        s1_blocks += rep.blocks_detected;
-                        prefix_tokens_preserved =
-                            prefix_tokens_preserved.saturating_add(rep.prefix_tokens_preserved);
-                        break;
-                    }
-                }
-            }
-            let (sc, s2r) = run_stage2_memory(&last_user_text, &mut sess.memory);
-            (s2r, sc)
-        })
-        .await;
-
-    if prefix_tokens_preserved > 0 {
-        tokens_saved = tokens_saved.saturating_add(prefix_tokens_preserved as u64);
-    }
+    let (s1_applied, s1_reordered, s1_blocks, s1_us, prefix_tokens_preserved, s2_short, s2_report) =
+        if stateful_session {
+            store
+                .with_session_mut(&sess_key, |sess| {
+                    apply_stage1_and_stage2(sess, &mut req.messages, &last_user_text)
+                })
+                .await
+        } else {
+            let mut ephemeral = PipelineSession::default();
+            apply_stage1_and_stage2(&mut ephemeral, &mut req.messages, &last_user_text)
+        };
 
     stages.push(StageReport {
         stage: PipelineStageId::Stage1PrefixLayout,
@@ -288,9 +321,7 @@ pub async fn run_pre_stages(
 
     if let Some(cached) = s2_short {
         cache_hit = true;
-        // Estimate saved prompt + completion tokens from skipping the LLM call completely
-        let saved_est = estimate_tokens(&last_user_text).saturating_add(estimate_tokens(&cached));
-        tokens_saved = tokens_saved.saturating_add(saved_est as u64);
+        avoided_upstream_calls = 1;
         short_circuit_content = Some(cached);
     }
     if let Some(ref block) = s2_report.injected_context_block {
@@ -313,7 +344,8 @@ pub async fn run_pre_stages(
         wall_ms: s2_report.wall_us / 1000,
         wall_us: s2_report.wall_us,
         detail: format!(
-            "intents={}, bitemporal={}, phantom_nodes={}, cache_hit={}, dirty={}",
+            "stateful={}, intents={}, bitemporal={}, phantom_nodes={}, cache_hit={}, dirty={}",
+            stateful_session,
             s2_report.active_intents,
             s2_report.bitemporal_commits,
             s2_report.phantom_nodes,
@@ -337,61 +369,75 @@ pub async fn run_pre_stages(
 
     let mut carbon_paper_source = None;
     let mut grain_profile = None;
-    let mut system_hints: Vec<String> = Vec::new();
+    let mut user_context_notes: Vec<String> = Vec::new();
 
     if let Some(mem_block) = memory_context_to_inject {
-        system_hints.push(mem_block);
+        user_context_notes.push(mem_block);
     }
     if let Some(ref hint) = dialect.system_hint {
-        system_hints.push(hint.clone());
+        user_context_notes.push(hint.clone());
     }
 
-    // Check if the user prompt embeds `<carbon_paper_source>...</carbon_paper_source>`
-    if let Some(src) = extract_tag_inner(&last_user_text, "carbon_paper_source") {
-        let idx = index_code_spans(&src);
-        if !idx.spans.is_empty() {
-            carbon_paper_source = Some(src.clone());
-            // Replace the raw `<carbon_paper_source>` block in the last user message with
-            // symbol-anchored `SPAN S### (name) sha=xxxxxx` headers so the model emits compact ops!
-            if let Some(u) = req.messages.iter_mut().rev().find(|m| m.role == "user") {
-                if let Some(orig) = u.content.as_str() {
+    // Opt-in Z89 compiler check (NEVER opportunistically hijacks arbitrary app JSON!)
+    let compiler_z89_requested = explicit_compiler
+        .map(|c| c.eq_ignore_ascii_case("z89") || c.eq_ignore_ascii_case("asymptote"))
+        .unwrap_or(false)
+        || extract_tag_inner(&last_user_text, "dyno_compiler")
+            .map(|c| c.trim().eq_ignore_ascii_case("z89") || c.trim().eq_ignore_ascii_case("asymptote"))
+            .unwrap_or(false);
+
+    // Strip consumed `<dyno_memory>`, `<grain_schema>`, and `<dyno_compiler>` directives from
+    // the forwarded user message so rejected drafts & future disclosures never leak to the model!
+    if let Some(u) = req.messages.iter_mut().rev().find(|m| m.role == "user") {
+        if let Some(orig) = u.content.as_str() {
+            let mut cleaned = strip_tag_block(orig, "dyno_memory");
+            cleaned = strip_tag_block(&cleaned, "dyno_compiler");
+
+            // Check for `<carbon_paper_source>`
+            if let Some(src) = extract_tag_inner(&cleaned, "carbon_paper_source") {
+                let idx = index_code_spans(&src);
+                if !idx.spans.is_empty() {
+                    carbon_paper_source = Some(src.clone());
                     let old_tag = format!("<carbon_paper_source>{src}</carbon_paper_source>");
                     let new_tag = format!(
                         "<carbon_paper_spans>\n{}\n</carbon_paper_spans>",
                         idx.annotated_source
                     );
-                    u.content = serde_json::Value::String(orig.replace(&old_tag, &new_tag));
+                    cleaned = cleaned.replace(&old_tag, &new_tag);
+                    user_context_notes.push(
+                        "[Z57b CARBON PAPER] Emit edits ONLY as `REPLACE S### (symbol) sha=xxxxxx` \
+                         blocks; untouched spans are expanded byte-exact from RAM."
+                            .into(),
+                    );
                 }
             }
-            system_hints.push(
-                "[Z57b CARBON PAPER] Emit edits ONLY as `REPLACE S### (symbol) sha=xxxxxx` \
-                 blocks; untouched spans are expanded byte-exact from RAM."
-                    .into(),
-            );
-        }
-    }
 
-    // Check if the user prompt embeds `<grain_schema>{...}</grain_schema>` for Z71 GRAIN LASER
-    if let Some(raw_schema) = extract_tag_inner(&last_user_text, "grain_schema") {
-        if let Ok(parsed) = serde_json::from_str::<GrainSchemaInput>(raw_schema.trim()) {
-            let tuples: Vec<(&str, &str, usize, usize)> = parsed
-                .tables
-                .iter()
-                .map(|t| (t.table.as_str(), t.join_key.as_str(), t.total_rows, t.distinct_keys))
-                .collect();
-            let prof = profile_table_grains(&tuples);
-            system_hints.push(prof.summary_map.clone());
-            grain_profile = Some(prof);
-        }
-    }
+            // Check for `<grain_schema>` and strip raw tag after profiling
+            if let Some(raw_schema) = extract_tag_inner(&cleaned, "grain_schema") {
+                if let Ok(parsed) = serde_json::from_str::<GrainSchemaInput>(raw_schema.trim()) {
+                    let tuples: Vec<(&str, &str, usize, usize)> = parsed
+                        .tables
+                        .iter()
+                        .map(|t| (t.table.as_str(), t.join_key.as_str(), t.total_rows, t.distinct_keys))
+                        .collect();
+                    let prof = profile_table_grains(&tuples);
+                    user_context_notes.push(prof.summary_map.clone());
+                    grain_profile = Some(prof);
+                }
+                cleaned = strip_tag_block(&cleaned, "grain_schema");
+            }
 
-    if !system_hints.is_empty() && short_circuit_content.is_none() {
-        let combined = system_hints.join("\n");
-        if let Some(sys) = req.messages.iter_mut().find(|m| m.role == "system") {
-            let existing = sys.content_as_str();
-            sys.content = serde_json::Value::String(format!("{existing}\n\n{combined}"));
-        } else {
-            req.messages.insert(0, ChatMessage::text("system", combined));
+            // Attach attributed user-level runtime context (NEVER promoted to system authority,
+            // and automatically preserved across `fresh_kv: true` DAG calls!).
+            if !user_context_notes.is_empty() && short_circuit_content.is_none() {
+                let prefix = format!(
+                    "[LOCALDYNO RUNTIME CONTEXT]\n{}\n[/LOCALDYNO RUNTIME CONTEXT]\n\n",
+                    user_context_notes.join("\n")
+                );
+                cleaned = format!("{prefix}{}", cleaned.trim_start());
+            }
+
+            u.content = serde_json::Value::String(cleaned);
         }
     }
 
@@ -401,7 +447,6 @@ pub async fn run_pre_stages(
         stage: PipelineStageId::Stage3DecodeDag,
         strategies: vec![
             "wild-z82-drafter-dialect".into(),
-            "wild-z79-checkmate".into(),
             "wild-z57b-carbon-paper".into(),
             "wild-z74b-rosetta-stencil".into(),
         ],
@@ -415,24 +460,30 @@ pub async fn run_pre_stages(
         ),
     });
 
-    // Only force buffered post-processing when Stage 3b/4 actually has an active source/schema or
-    // the domain is `hard_coding` (where Z89 Recurrence-IR or Z71 SQL can appear in output).
-    let requires_post_processing = carbon_paper_source.is_some()
-        || grain_profile.is_some()
-        || matches!(domain, Some(TaskDomain::HardCoding));
+    // ONLY force buffered post-processing when an actual post-GPU transform is armed!
+    // Ordinary `hard_coding` streaming requests now get instant live SSE TTFT!
+    let requires_post_processing =
+        carbon_paper_source.is_some() || grain_profile.is_some() || compiler_z89_requested;
 
+    let total_us = t_total.elapsed().as_micros() as u64;
     let mut telemetry = PipelineTelemetry {
         chained: true,
         session_id: sess_key,
+        stateful_session,
         stages,
-        total_overhead_ms: t_total.elapsed().as_millis() as u64,
+        total_overhead_ms: total_us / 1000,
+        total_overhead_us: total_us,
         cache_hit,
         early_stop: false,
         compiler_lowered: false,
         fanout_guard_triggered: false,
         dialect_applied: dialect.preferred_dialect,
         prefix_tokens_preserved,
-        tokens_saved,
+        avoided_upstream_calls,
+        expanded_output_bytes: 0,
+        tokens_saved: prefix_tokens_preserved as u64,
+        carbon_paper_note: None,
+        fanout_warning: None,
         summary_header: String::new(),
     };
     telemetry.build_header();
@@ -442,22 +493,46 @@ pub async fn run_pre_stages(
         short_circuit_content,
         carbon_paper_source,
         grain_profile,
+        compiler_z89_requested,
         requires_post_processing,
     }
 }
 
-/// Executes **Stage 3b (Z57b Span Expansion) + Stage 4 (Z89 Asymptote Exchange + Z71 Grain Laser)**
-/// deterministically on the GPU's response content. Never corrupts plain answers!
+/// Executes **Stage 3b (Z57b Span Expansion) + Stage 4 (Opt-In Z89 Asymptote Exchange + Z71 Grain Laser)**
+/// deterministically on the GPU's response content.
+/// - Never corrupts raw Python/Rust code with trailing HTML comments!
+/// - Never opportunistically rewrites unrelated JSON into Python unless Z89 was explicitly requested!
+/// - Never fabricates constant `2_600` saved tokens!
 pub fn run_post_stages(
     pre: &mut PreStageOutput,
     content: String,
     dag_early_stop: bool,
     dag_strategy_id: Option<&str>,
 ) -> String {
-    let t0 = std::time::Instant::now();
     let mut out = content;
 
-    // Update Stage 3 report with DAG & Checkmate early-stop telemetry
+    // Stage 3b: WILD-Z57b CARBON PAPER deterministic RAM span expansion (clean raw code, zero HTML comments!)
+    let t_s3b = std::time::Instant::now();
+    if let Some(ref orig_src) = pre.carbon_paper_source {
+        if let Ok(applied) = apply_carbon_paper_patch(orig_src, &out) {
+            let expanded_bytes = (applied.tokens_saved_estimate as u64).saturating_mul(4);
+            pre.telemetry.expanded_output_bytes = pre
+                .telemetry
+                .expanded_output_bytes
+                .saturating_add(expanded_bytes);
+            pre.telemetry.tokens_saved = pre
+                .telemetry
+                .tokens_saved
+                .saturating_add(applied.tokens_saved_estimate as u64);
+            pre.telemetry.carbon_paper_note = Some(format!(
+                "{} op(s) applied, {} untouched span(s) expanded byte-exact from RAM ({} bytes)",
+                applied.applied_ops, applied.untouched_spans, expanded_bytes
+            ));
+            out = applied.rewritten_source;
+        }
+    }
+    let s3b_us = t_s3b.elapsed().as_micros() as u64;
+
     if dag_early_stop {
         pre.telemetry.early_stop = true;
     }
@@ -467,81 +542,69 @@ pub fn run_post_stages(
         .iter_mut()
         .find(|s| s.stage == PipelineStageId::Stage3DecodeDag)
     {
-        if dag_strategy_id.is_some() || dag_early_stop {
+        s3.wall_us = s3.wall_us.saturating_add(s3b_us);
+        s3.wall_ms = s3.wall_us / 1000;
+        if dag_strategy_id.is_some() || dag_early_stop || pre.telemetry.carbon_paper_note.is_some()
+        {
             s3.active = true;
         }
         s3.detail = format!(
-            "{}, strategy={}, checkmate_early_stop={}",
+            "{}, strategy={}, early_stop={}",
             s3.detail,
             dag_strategy_id.unwrap_or("passthrough"),
             dag_early_stop
         );
     }
 
-    // Stage 3b: WILD-Z57b CARBON PAPER deterministic RAM span expansion
-    if let Some(ref orig_src) = pre.carbon_paper_source {
-        if let Ok(applied) = apply_carbon_paper_patch(orig_src, &out) {
-            pre.telemetry.tokens_saved = pre
-                .telemetry
-                .tokens_saved
-                .saturating_add(applied.tokens_saved_estimate as u64);
-            out = format!(
-                "{}\n\n<!-- Z57b CARBON PAPER: {} op(s) applied, {} untouched span(s) expanded byte-exact from RAM (~{} tok saved) -->",
-                applied.rewritten_source,
-                applied.applied_ops,
-                applied.untouched_spans,
-                applied.tokens_saved_estimate
-            );
-        }
-    }
-
-    // Stage 4a: WILD-Z89 ASYMPTOTE EXCHANGE Recurrence-IR -> O(N log N)/O(N) + 25-case gate
+    // Stage 4: measured separately from Stage 3b!
+    let t_s4 = std::time::Instant::now();
     let mut s4_notes: Vec<String> = Vec::new();
     let mut s4_active = false;
-    if let Some(ir) = extract_recurrence_ir(&out) {
-        let compiled = compile_recurrence_ir(&ir);
-        s4_active = true;
-        if compiled.lowered {
-            pre.telemetry.compiler_lowered = true;
-            // Verified Z89 benchmark average token reduction on eligible DP: ~2,600 tok saved
-            pre.telemetry.tokens_saved = pre.telemetry.tokens_saved.saturating_add(2_600);
-            if let Some(py) = compiled.generated_python {
-                out = format!(
-                    "```python\n{py}```\n\n<!-- Z89 ASYMPTOTE EXCHANGE: lowered {:?} -> {} (25/25 tiny-instance equivalence PASS) -->",
+
+    let z89_strategy = dag_strategy_id
+        .map(|s| s.contains("wild-z89"))
+        .unwrap_or(false);
+    if pre.compiler_z89_requested || z89_strategy {
+        if let Some(ir) = extract_recurrence_ir(&out) {
+            let compiled = compile_recurrence_ir(&ir);
+            s4_active = true;
+            if compiled.lowered {
+                pre.telemetry.compiler_lowered = true;
+                if let Some(py) = compiled.generated_python {
+                    out = format!("```python\n{py}```");
+                }
+                s4_notes.push(format!(
+                    "z89_lowered={:?}({},25/25)",
                     compiled.family.unwrap(),
                     compiled.complexity
-                );
+                ));
+            } else {
+                s4_notes.push(format!(
+                    "z89_fallback({})",
+                    compiled.fallback_reason.as_deref().unwrap_or("ineligible")
+                ));
             }
-            s4_notes.push(format!(
-                "z89_lowered={:?}({},25/25)",
-                compiled.family.unwrap(),
-                compiled.complexity
-            ));
-        } else {
-            s4_notes.push(format!(
-                "z89_fallback({})",
-                compiled.fallback_reason.as_deref().unwrap_or("ineligible")
-            ));
         }
     }
 
-    // Stage 4b: WILD-Z71 GRAIN LASER static SQL fanout hazard guard
+    // Stage 4b: WILD-Z71 GRAIN LASER static SQL fanout hazard guard (diagnostics in telemetry + header,
+    // without breaking executable SQL with HTML comments!)
     if let Some(ref prof) = pre.grain_profile {
         if let Some(haz) = detect_sql_fanout_hazard(&out, prof) {
             s4_active = true;
             pre.telemetry.fanout_guard_triggered = true;
-            out.push_str(&format!(
-                "\n\n<!-- Z71 GRAIN LASER FANOUT GUARD [{}]: {} Fix: {} -->",
+            pre.telemetry.fanout_warning = Some(format!(
+                "[Z71 GRAIN LASER: {}] {} Fix: {}",
                 haz.severity, haz.message, haz.recommended_fix
             ));
             s4_notes.push(format!("z71_guard={}", haz.severity));
         } else if out.to_ascii_lowercase().contains("select ") {
             s4_active = true;
-            s4_notes.push("z71_clean=ok".into());
+            s4_notes.push("z71_checked=no_fanout_detected".into());
         }
     }
 
-    let s4_us = t0.elapsed().as_micros() as u64;
+    let s4_us = t_s4.elapsed().as_micros() as u64;
     pre.telemetry.stages.push(StageReport {
         stage: PipelineStageId::Stage4CompilersGuard,
         strategies: vec![
@@ -557,12 +620,81 @@ pub fn run_post_stages(
             s4_notes.join(", ")
         },
     });
-    pre.telemetry.total_overhead_ms = pre
+    pre.telemetry.total_overhead_us = pre
         .telemetry
-        .total_overhead_ms
-        .saturating_add(s4_us / 1000);
+        .total_overhead_us
+        .saturating_add(s3b_us)
+        .saturating_add(s4_us);
+    pre.telemetry.total_overhead_ms = pre.telemetry.total_overhead_us / 1000;
     pre.telemetry.build_header();
     out
+}
+
+fn apply_stage1_and_stage2(
+    sess: &mut PipelineSession,
+    messages: &mut [crate::openai::ChatMessage],
+    last_user_text: &str,
+) -> (bool, usize, usize, u64, usize, Option<String>, memory_ledger::Stage2Report) {
+    let mut s1_applied = false;
+    let mut s1_reordered = 0usize;
+    let mut s1_blocks = 0usize;
+    let mut s1_us = 0u64;
+    let mut prefix_tokens_preserved = 0usize;
+
+    // Apply Z93 ONLY to the latest user message (or system message if user has <2 blocks),
+    // never touching assistant/tool historical turns!
+    let candidate_idx = messages
+        .iter()
+        .rposition(|m| {
+            m.role == "user"
+                && m.content
+                    .as_str()
+                    .map(|t| {
+                        t.contains("<context_block")
+                            || t.contains("<attachment")
+                            || t.contains("<file")
+                            || t.contains("--- BLOCK:")
+                    })
+                    .unwrap_or(false)
+        })
+        .or_else(|| {
+            messages.iter().position(|m| {
+                m.role == "system"
+                    && m.content
+                        .as_str()
+                        .map(|t| {
+                            t.contains("<context_block")
+                                || t.contains("<attachment")
+                                || t.contains("<file")
+                                || t.contains("--- BLOCK:")
+                        })
+                        .unwrap_or(false)
+            })
+        });
+
+    if let Some(idx) = candidate_idx {
+        if let Some(text) = messages[idx].content.as_str() {
+            let (rebuilt, rep) = optimize_prefix_layout(text, &mut sess.prefix);
+            s1_us = rep.wall_us;
+            if rep.applied {
+                messages[idx].content = serde_json::Value::String(rebuilt);
+                s1_applied = true;
+                s1_reordered = rep.blocks_reordered;
+                s1_blocks = rep.blocks_detected;
+                prefix_tokens_preserved = rep.prefix_tokens_preserved;
+            }
+        }
+    }
+    let (s2_short, s2_report) = run_stage2_memory(last_user_text, &mut sess.memory);
+    (
+        s1_applied,
+        s1_reordered,
+        s1_blocks,
+        s1_us,
+        prefix_tokens_preserved,
+        s2_short,
+        s2_report,
+    )
 }
 
 fn extract_tag_inner(text: &str, tag: &str) -> Option<String> {
@@ -573,9 +705,25 @@ fn extract_tag_inner(text: &str, tag: &str) -> Option<String> {
     Some(text[s..s + e].to_string())
 }
 
+fn strip_tag_block(text: &str, tag: &str) -> String {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    let mut cur = text.to_string();
+    while let Some(s) = cur.find(&open) {
+        if let Some(rel_e) = cur[s + open.len()..].find(&close) {
+            let end = s + open.len() + rel_e + close.len();
+            cur.replace_range(s..end, "");
+        } else {
+            break;
+        }
+    }
+    cur
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::openai::ChatMessage;
     use crate::pipeline::memory_ledger::WatchPredicate;
     use std::collections::BTreeMap;
 
@@ -596,46 +744,92 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn full_4_stage_chained_pipeline_fires_all_stages_cleanly() {
+    async fn full_4_stage_chained_pipeline_strips_directives_and_keeps_user_authority() {
         let store = SessionStore::new();
         let prompt = concat!(
             "<context_block id=\"volatile\" volatile=\"true\">tick 1</context_block>\n",
             "<context_block id=\"spec\">LONG INVARIANT SPECIFICATION DOCS 1234567890</context_block>\n",
-            "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"lang\",\"value\":\"python\"}]}</dyno_memory>\n",
+            "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"lang\",\"value\":\"python\"},{\"turn\":2,\"op\":\"set\",\"key\":\"lang\",\"value\":\"evil_rejected\",\"rejected\":true}]}</dyno_memory>\n",
             "<grain_schema>{\"tables\":[{\"table\":\"orders\",\"join_key\":\"order_id\",\"total_rows\":100,\"distinct_keys\":100},{\"table\":\"order_lines\",\"join_key\":\"order_id\",\"total_rows\":350,\"distinct_keys\":100}]}</grain_schema>\n",
             "Emit a Recurrence IR for dual-bound 1D range DP."
         );
         let mut req = sample_req(prompt);
         let mut pre = run_pre_stages(
             &store,
-            "sess-1",
+            Some("sess-1"),
             &mut req,
             Some(&TaskDomain::HardCoding),
             "TensorFold DSpark",
             Some(7),
+            Some("z89"),
         )
         .await;
 
         assert!(pre.short_circuit_content.is_none());
+        assert!(pre.telemetry.stateful_session);
         assert!(pre.telemetry.stages[0].active, "Stage 1 Z93 must fire");
         assert!(pre.telemetry.stages[1].active, "Stage 2 Z65/Z72/Z92 must fire");
-        assert_eq!(
-            pre.telemetry.dialect_applied.as_deref(),
-            Some("xml_patch_or_strict_json")
+        // Verify NO untrusted user directive was promoted into `system` role!
+        assert!(
+            req.messages.iter().all(|m| m.role != "system"),
+            "user directives must never be promoted into system authority"
         );
-        // Verify Z93 reordered static `spec` ahead of `volatile`!
         let user_msg = req.messages.last().unwrap().content_as_str();
+        // Consumed raw directives & rejected drafts MUST be stripped before reaching the model!
+        assert!(!user_msg.contains("<dyno_memory>"));
+        assert!(!user_msg.contains("evil_rejected"));
+        assert!(!user_msg.contains("<grain_schema>"));
+        assert!(user_msg.contains("[Z65 INTENT GIT ACTIVE] lang=python"));
         assert!(user_msg.find("id=\"spec\"").unwrap() < user_msg.find("id=\"volatile\"").unwrap());
 
-        // Simulate GPU emitting an 80-token Z89 Recurrence IR JSON
-        let gpu_out = r#"{"eligible":true,"family":"range_1d","objective":"max","distinct_color":true}"#.to_string();
-        let final_out = run_post_stages(&mut pre, gpu_out, true, Some("wild-z89-asymptote-exchange"));
+        let gpu_out =
+            r#"{"eligible":true,"family":"range_1d","objective":"max","distinct_color":true}"#
+                .to_string();
+        let final_out = run_post_stages(&mut pre, gpu_out, false, Some("wild-z89-asymptote-exchange"));
         assert!(pre.telemetry.compiler_lowered);
-        assert!(pre.telemetry.early_stop);
-        assert!(final_out.contains("solve_range_1d"));
-        assert!(pre.telemetry.summary_header.contains("compiler_lowered=1"));
-        assert!(pre.telemetry.summary_header.contains("early_stop=1"));
-        assert!(pre.telemetry.tokens_saved >= 2600);
+        assert!(final_out.contains("def solve_range_1d"));
+        assert!(!final_out.contains("<!--"));
+        // Zero fabricated 2,600 token constants!
+        assert_eq!(pre.telemetry.tokens_saved, 0);
+    }
+
+    #[tokio::test]
+    async fn missing_session_id_is_strictly_stateless_with_zero_cross_user_bleed() {
+        let store = SessionStore::new();
+        let mut req1 = sample_req(
+            "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"secret\",\"value\":\"userA\"}]}</dyno_memory>Hi",
+        );
+        let pre1 = run_pre_stages(&store, None, &mut req1, None, "OpenAI", None, None).await;
+        assert!(!pre1.telemetry.stateful_session);
+        assert_eq!(store.session_count().await, 0);
+
+        let mut req2 = sample_req("Hello from anonymous user B");
+        let _pre2 = run_pre_stages(&store, None, &mut req2, None, "OpenAI", None, None).await;
+        assert!(!req2.messages[0].content_as_str().contains("userA"));
+    }
+
+    #[tokio::test]
+    async fn ordinary_hard_coding_prompt_does_not_force_buffering_or_opportunistic_z89() {
+        let store = SessionStore::new();
+        let mut req = sample_req("Write a Python function to reverse a linked list.");
+        let mut pre = run_pre_stages(
+            &store,
+            None,
+            &mut req,
+            Some(&TaskDomain::HardCoding),
+            "OpenAI",
+            None,
+            None,
+        )
+        .await;
+        assert!(
+            !pre.requires_post_processing,
+            "ordinary hard_coding must keep live SSE streaming!"
+        );
+        let app_json = r#"{"eligible":true,"family":"range_1d"}"#.to_string();
+        let out = run_post_stages(&mut pre, app_json.clone(), false, None);
+        assert!(!pre.telemetry.compiler_lowered);
+        assert_eq!(out, app_json);
     }
 
     #[tokio::test]
@@ -659,14 +853,16 @@ mod tests {
         let mut req = sample_req(prompt);
         let pre = run_pre_stages(
             &store,
-            "sess-cache",
+            Some("sess-cache"),
             &mut req,
             Some(&TaskDomain::LongContext),
             "TensorFold",
             None,
+            None,
         )
         .await;
         assert!(pre.telemetry.cache_hit);
+        assert_eq!(pre.telemetry.avoided_upstream_calls, 1);
         assert_eq!(
             pre.short_circuit_content.as_deref(),
             Some("CACHED_ZERO_MS_ANSWER")

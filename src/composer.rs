@@ -92,82 +92,97 @@ pub struct ComposedModelStack {
 }
 
 /// Composes the deterministic 4-stage orthogonal pipeline plan (`Stage 1 -> Stage 2 -> Stage 3 -> Stage 4`)
-/// using only `VerifiedSafe` non-overlapping stages.
+/// using ONLY exact, verified `Verdict::VerifiedWin` registry strategies (never prefix-matching
+/// Honest Kills like `wild-z79-checkmate-hamming-early-stop-kill`!).
 pub fn build_chained_pipeline_plan(
     registry: &LoadedRegistry,
     rig: &RigSnapshot,
     chain_enabled: bool,
 ) -> ChainedPipelinePlan {
-    let pick_if_registered = |candidates: &[&str]| -> Vec<String> {
+    let verified_exact = |exact_ids: &[&str]| -> Vec<String> {
         let mut out = Vec::new();
-        for &cand in candidates {
+        for &id in exact_ids {
             if let Some(s) = registry
                 .hub
                 .strategies
                 .iter()
-                .find(|s| s.id == cand || s.id.starts_with(cand))
+                .find(|s| s.id == id && s.verdict == Verdict::VerifiedWin)
             {
                 if !out.contains(&s.id) {
                     out.push(s.id.clone());
                 }
-            } else {
-                // Native built-in primitive active even before its receipt lands in registry/
-                out.push(cand.to_string());
             }
         }
         out
     };
 
-    let spec_note = if rig.primary.engine_guess.to_ascii_lowercase().contains("tensorfold") {
-        "DSpark/TensorFold spec-decode dialect steering + 4,096-state Hamming-6 Checkmate early-stop + Carbon Paper / Rosetta"
-    } else {
-        "Drafter dialect steering (auto when SPEC_K>=5) + 4,096-state Hamming-6 Checkmate early-stop + Carbon Paper / Rosetta"
+    let stage1_ids = verified_exact(&["wild-z93-prefix-thermodynamics"]);
+    let stage2_ids = verified_exact(&[
+        "wild-z65-intent-git-versioned-state",
+        "wild-z72-double-exposure-bitemporal",
+        "wild-z92-phantom-dependency-ledger",
+        "wild-z92-phantom-dependency",
+    ]);
+    let stage3_ids = verified_exact(&[
+        "wild-z57b-carbon-paper-ast-spans",
+        "wild-z74b-rosetta-stencil-positional",
+    ]);
+    let stage4_ids = verified_exact(&[
+        "wild-z89-asymptote-exchange",
+        "wild-z71-grain-laser-sql-multiplicity",
+    ]);
+
+    let stage_status = |ids: &[String]| {
+        if ids.is_empty() {
+            CrossCheckStatus::NeedsJointCrossCheck
+        } else {
+            CrossCheckStatus::VerifiedSafe
+        }
     };
+
+    let spec_note = if rig.primary.engine_guess.to_ascii_lowercase().contains("tensorfold") {
+        "DSpark/TensorFold spec-decode dialect steering + Carbon Paper spans + Rosetta positional addressing"
+    } else {
+        "Drafter dialect steering (when SPEC_K>=5) + Carbon Paper spans + Rosetta positional addressing"
+    };
+
+    let all_backed = !stage1_ids.is_empty()
+        && !stage2_ids.is_empty()
+        && !stage3_ids.is_empty()
+        && !stage4_ids.is_empty();
 
     ChainedPipelinePlan {
         enabled: chain_enabled,
-        auto_composed_safe: true,
+        auto_composed_safe: all_backed,
         launch_flag: "--chain".into(),
         stages: vec![
             ChainedStageSlot {
                 stage_number: 1,
                 stage_name: "Pre-Prompt KV Layout".into(),
-                strategy_ids: pick_if_registered(&["wild-z93-prefix-thermodynamics"]),
-                cross_check: CrossCheckStatus::VerifiedSafe,
+                cross_check: stage_status(&stage1_ids),
+                strategy_ids: stage1_ids,
                 description: "Smith's Rule L*(1-p)/p block ordering with static prefix pinning (<0.2ms CPU, lossless KV reuse)".into(),
             },
             ChainedStageSlot {
                 stage_number: 2,
                 stage_name: "Memory, Bitemporal & Phantom-Read Ledger".into(),
-                strategy_ids: pick_if_registered(&[
-                    "wild-z65-intent-git-versioned-state",
-                    "wild-z72-double-exposure-bitemporal",
-                    "wild-z92-phantom-dependency",
-                ]),
-                cross_check: CrossCheckStatus::VerifiedSafe,
-                description: "Deterministic RAM Intent Git + 2-axis bitemporal grid + predicate-indexed phantom 0ms cache & surgical replay".into(),
+                cross_check: stage_status(&stage2_ids),
+                strategy_ids: stage2_ids,
+                description: "Deterministic RAM Intent Git + 2-axis bitemporal grid + predicate-indexed phantom cache & surgical replay".into(),
             },
             ChainedStageSlot {
                 stage_number: 3,
-                stage_name: "Decode Dialect, Exact Early-Stop & Compact Addressing".into(),
-                strategy_ids: pick_if_registered(&[
-                    "wild-z82-drafter-dialect",
-                    "wild-z79-checkmate",
-                    "wild-z57b-carbon-paper-ast-spans",
-                    "wild-z74b-rosetta-stencil-positional",
-                ]),
-                cross_check: CrossCheckStatus::VerifiedSafe,
+                stage_name: "Decode Dialect & Compact Addressing".into(),
+                cross_check: stage_status(&stage3_ids),
+                strategy_ids: stage3_ids,
                 description: spec_note.into(),
             },
             ChainedStageSlot {
                 stage_number: 4,
                 stage_name: "Deterministic Post-GPU Compilers & Guards".into(),
-                strategy_ids: pick_if_registered(&[
-                    "wild-z89-asymptote-exchange",
-                    "wild-z71-grain-laser-sql-multiplicity",
-                ]),
-                cross_check: CrossCheckStatus::VerifiedSafe,
-                description: "Recurrence-IR -> verified O(N log N)/O(N) kernel compiler (25-case equivalence gate) + 1ms PK/FK SQL fanout guard".into(),
+                cross_check: stage_status(&stage4_ids),
+                strategy_ids: stage4_ids,
+                description: "Opt-in Recurrence-IR -> verified O(N log N)/O(N) kernel compiler (25-case gate) + 1ms PK/FK SQL fanout guard".into(),
             },
         ],
     }
@@ -178,6 +193,14 @@ pub fn build_chained_pipeline_plan(
 /// 2) What belongs to engine/weight launch time (`engine_kernel`, `quant_recipe`, `whitebox_hooks`),
 /// with automatic collision detection and bidirectional Speed-vs-Quality gate auditing.
 pub fn compose_model_stack(registry: &LoadedRegistry, rig: &RigSnapshot) -> ComposedModelStack {
+    compose_model_stack_with_chain(registry, rig, false)
+}
+
+pub fn compose_model_stack_with_chain(
+    registry: &LoadedRegistry,
+    rig: &RigSnapshot,
+    chain_enabled: bool,
+) -> ComposedModelStack {
     let model_id = rig
         .primary
         .active_model
@@ -284,15 +307,17 @@ pub fn compose_model_stack(registry: &LoadedRegistry, rig: &RigSnapshot) -> Comp
         .as_ref()
         .map(|s| format!(" --secondary {}", s.base_url))
         .unwrap_or_default();
+    let chain_flag = if chain_enabled { " --chain" } else { "" };
     let recommended_cli_launch = format!(
-        "localdyno serve --upstream {}{} --profile {} --default-tier {} --bind 127.0.0.1:8080",
+        "localdyno serve --upstream {}{} --profile {} --default-tier {}{} --bind 127.0.0.1:8080",
         rig.primary.base_url,
         sec_flag,
         rig.active_profile.slug(),
-        tier_str(&rig.default_tier)
+        tier_str(&rig.default_tier),
+        chain_flag
     );
 
-    let chained_pipeline = Some(build_chained_pipeline_plan(registry, rig, true));
+    let chained_pipeline = Some(build_chained_pipeline_plan(registry, rig, chain_enabled));
 
     ComposedModelStack {
         model_id,

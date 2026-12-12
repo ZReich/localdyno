@@ -48,6 +48,12 @@ pub struct OdometerSummary {
     pub total_tokens: u64,
     #[serde(default)]
     pub tokens_saved: u64,
+    #[serde(default)]
+    pub avoided_upstream_calls: u64,
+    #[serde(default)]
+    pub expanded_output_bytes: u64,
+    #[serde(default)]
+    pub estimated_prefix_tokens_reused: u64,
     pub requests: u64,
     pub started_at: String,
     pub updated_at: String,
@@ -68,6 +74,12 @@ pub struct TokenOdometerSnapshot {
     pub total_tokens: u64,
     #[serde(default)]
     pub tokens_saved: u64,
+    #[serde(default)]
+    pub avoided_upstream_calls: u64,
+    #[serde(default)]
+    pub expanded_output_bytes: u64,
+    #[serde(default)]
+    pub estimated_prefix_tokens_reused: u64,
     #[serde(default)]
     pub requests: u64,
     #[serde(default)]
@@ -92,6 +104,9 @@ impl TokenOdometerSnapshot {
             completion_tokens: 0,
             total_tokens: 0,
             tokens_saved: 0,
+            avoided_upstream_calls: 0,
+            expanded_output_bytes: 0,
+            estimated_prefix_tokens_reused: 0,
             requests: 0,
             by_model: BTreeMap::new(),
             by_rig: BTreeMap::new(),
@@ -105,6 +120,9 @@ impl TokenOdometerSnapshot {
             completion_tokens: self.completion_tokens,
             total_tokens: self.total_tokens,
             tokens_saved: self.tokens_saved,
+            avoided_upstream_calls: self.avoided_upstream_calls,
+            expanded_output_bytes: self.expanded_output_bytes,
+            estimated_prefix_tokens_reused: self.estimated_prefix_tokens_reused,
             requests: self.requests,
             started_at: self.started_at.clone(),
             updated_at: self.updated_at.clone(),
@@ -136,6 +154,8 @@ pub fn resolve_state_dir(explicit: Option<&Path>) -> Option<PathBuf> {
 pub struct TokenOdometer {
     path: Option<PathBuf>,
     state: Mutex<TokenOdometerSnapshot>,
+    /// Serializes disk writes so an older snapshot can never race ahead and overwrite a newer one.
+    persist_lock: Mutex<()>,
 }
 
 impl TokenOdometer {
@@ -144,6 +164,7 @@ impl TokenOdometer {
         Self {
             path: None,
             state: Mutex::new(TokenOdometerSnapshot::fresh(Utc::now().to_rfc3339())),
+            persist_lock: Mutex::new(()),
         }
     }
 
@@ -160,6 +181,7 @@ impl TokenOdometer {
         Self {
             path: Some(path),
             state: Mutex::new(initial),
+            persist_lock: Mutex::new(()),
         }
     }
 
@@ -205,7 +227,7 @@ impl TokenOdometer {
         let strat_key = normalize_key(strategy.unwrap_or("passthrough"), "passthrough");
         let now = Utc::now().to_rfc3339();
 
-        let snap = {
+        {
             let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
             guard.updated_at = now;
             guard.prompt_tokens = guard.prompt_tokens.saturating_add(prompt_tokens);
@@ -230,32 +252,52 @@ impl TokenOdometer {
                 .entry(strat_key)
                 .or_default()
                 .add(prompt_tokens, completion_tokens, requests);
-            guard.clone()
-        };
+        }
 
         if let Some(ref path) = self.path {
-            if let Err(err) = persist_atomic(path, &snap) {
+            let _flush = self.persist_lock.lock().unwrap_or_else(|e| e.into_inner());
+            let latest = self.snapshot();
+            if let Err(err) = persist_atomic(path, &latest) {
                 tracing::warn!("failed persisting token odometer: {err}");
             }
         }
     }
 
-    /// Records verified/estimated tokens saved by the 4-stage Chained Multi-Stage Pipeline
-    /// (Z93 prefix cache reuse, Z92 phantom 0ms cache hits, Z57b span expansion, Z89 compiler lowering).
-    pub fn record_tokens_saved(&self, tokens_saved: u64) {
-        if tokens_saved == 0 {
+    /// Records honest, measured pipeline efficiency telemetry after a completed request:
+    /// - `avoided_calls`: actual upstream GPU calls avoided (e.g. Z92 clean cache hit).
+    /// - `expanded_bytes`: exact byte count of untouched Z57b spans expanded from RAM.
+    /// - `est_prefix_tokens_reused`: estimated KV prefix tokens preserved by Z93 layout.
+    pub fn record_pipeline_metrics(
+        &self,
+        avoided_calls: u64,
+        expanded_bytes: u64,
+        est_prefix_tokens_reused: u64,
+    ) {
+        if avoided_calls == 0 && expanded_bytes == 0 && est_prefix_tokens_reused == 0 {
             return;
         }
         let now = Utc::now().to_rfc3339();
-        let snap = {
+        {
             let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
             guard.updated_at = now;
-            guard.tokens_saved = guard.tokens_saved.saturating_add(tokens_saved);
-            guard.clone()
-        };
+            guard.avoided_upstream_calls = guard
+                .avoided_upstream_calls
+                .saturating_add(avoided_calls);
+            guard.expanded_output_bytes = guard
+                .expanded_output_bytes
+                .saturating_add(expanded_bytes);
+            guard.estimated_prefix_tokens_reused = guard
+                .estimated_prefix_tokens_reused
+                .saturating_add(est_prefix_tokens_reused);
+            // Backward-compatible aggregate reflects ONLY measured reused/expanded estimates (zero constants!).
+            let measured_est = est_prefix_tokens_reused.saturating_add(expanded_bytes / 4);
+            guard.tokens_saved = guard.tokens_saved.saturating_add(measured_est);
+        }
         if let Some(ref path) = self.path {
-            if let Err(err) = persist_atomic(path, &snap) {
-                tracing::warn!("failed persisting token odometer savings: {err}");
+            let _flush = self.persist_lock.lock().unwrap_or_else(|e| e.into_inner());
+            let latest = self.snapshot();
+            if let Err(err) = persist_atomic(path, &latest) {
+                tracing::warn!("failed persisting token odometer metrics: {err}");
             }
         }
     }

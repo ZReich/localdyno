@@ -1048,7 +1048,7 @@ async fn async_main() -> Result<()> {
             );
             if chain {
                 println!(
-                    "LocalDyno Chained 4-Stage Pipeline: ENABLED (Stage 1 Z93 -> Stage 2 Z65+Z72+Z92 -> Stage 3 Z82+Z79+Z57b+Z74b -> Stage 4 Z89+Z71)"
+                    "LocalDyno Chained 4-Stage Pipeline: ENABLED (Stage 1 Z93 -> Stage 2 Z65+Z72+Z92 -> Stage 3 Z82+Z57b+Z74b -> Stage 4 Z89+Z71)"
                 );
             }
 
@@ -1888,14 +1888,14 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         return Err(anyhow!("self-test failed registry validation"));
     }
     println!(
-        "[1/5] Registry validation PASS ({} strategies, {} receipts, {} Champions)",
+        "[1/6] Registry validation PASS ({} strategies, {} receipts, {} Champions)",
         report.strategies_checked, report.receipts_checked, loaded.hub.meta.active_champions
     );
 
     // 2. Start in-process mock OpenAI SSE server
     let mock_addr = start_mock_openai_server("Mock-Local-35B").await?;
     let mock_url = format!("http://{mock_addr}/v1");
-    println!("[2/5] Mock OpenAI SSE server started at {mock_url}");
+    println!("[2/6] Mock OpenAI SSE server started at {mock_url}");
 
     // 3. Start LocalDyno Smart Proxy in-process pointing to mock server
     let upstream = UpstreamClient::new(
@@ -2344,7 +2344,7 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         return Err(anyhow!("GET /dyno/card/<unknown> should be 404, got {}", missing_card.status()));
     }
     println!(
-        "[3/5] Live Proxy PASS (WILD-A6={strat_hdr}, WILD-I2 escalated={esc_hdr}, WILD-J2 buffered SSE OK, incremental SSE [{}] + tool_calls OK, Dyno Card {a6_delta}pp OK)",
+        "[3/6] Live Proxy PASS (WILD-A6={strat_hdr}, WILD-I2 escalated={esc_hdr}, WILD-J2 buffered SSE OK, incremental SSE [{}] + tool_calls OK, Dyno Card {a6_delta}pp OK)",
         stream_timings.join("; ")
     );
 
@@ -2381,7 +2381,7 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         return Err(anyhow!("lab reproduce expected positive delta, got {:?}", repro));
     }
     println!(
-        "[4/5] Auto-Lab Reproduce PASS (wild-a6-ortho-triad: {:.1}% -> {:.1}%, {:+.1}pp)",
+        "[4/6] Auto-Lab Reproduce PASS (wild-a6-ortho-triad: {:.1}% -> {:.1}%, {:+.1}pp)",
         repro[0].baseline_acc * 100.0,
         repro[0].candidate_acc * 100.0,
         repro[0].delta_pp
@@ -2423,7 +2423,7 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         ));
     }
     println!(
-        "[5/5] Zombie-Synergy Sweep PASS ({} Kill+Kill combos tested -> {} verified Zombie Synergy discovered: {} {:+.1}pp!)",
+        "[5/6] Zombie-Synergy Sweep PASS ({} Kill+Kill combos tested -> {} verified Zombie Synergy discovered: {} {:+.1}pp!)",
         zrep.combos_considered,
         zrep.discoveries.len(),
         zrep.discoveries[0].strategy_id,

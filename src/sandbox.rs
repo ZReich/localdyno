@@ -208,6 +208,8 @@ def main():
     data = json.loads(raw)
     code = data.get("code") or ""
     tests = data.get("tests") or ""
+    doc = data.get("doc") or ""
+    require_tests = bool(data.get("require_tests", False))
     if not code.strip():
         _emit(False, "", "No Python code block found to execute.")
         return
@@ -222,6 +224,12 @@ def main():
             if err_t:
                 _emit(False, "", err_t, blocked=err_t)
                 return
+        if require_tests and not tests.strip():
+            tree = ast.parse(code, filename="<sandbox_code>")
+            has_assert = any(isinstance(n, ast.Assert) for n in ast.walk(tree))
+            if not has_assert:
+                _emit(False, "", "UnitTestGate rejected: no tests or assertions were executed.")
+                return
     except SyntaxError as exc:
         _emit(False, "", f"SyntaxError: {exc}")
         return
@@ -231,6 +239,10 @@ def main():
     safe_builtins["type"] = _safe_type
 
     ns = {"__builtins__": safe_builtins, "__name__": "__main__"}
+    if isinstance(doc, str) and doc:
+        ns["DOC"] = doc
+        ns["LINES"] = doc.splitlines()
+        ns["BLOCKS"] = [b for b in doc.split("\n\n") if b.strip()]
     out_buf = _BoundedWriter()
     err_buf = _BoundedWriter()
     try:
@@ -280,9 +292,22 @@ pub async fn run_python_sandbox(
     timeout_ms: u64,
     cancel: CancellationToken,
 ) -> SandboxResult {
+    run_python_sandbox_with_doc(code, tests, None, mode, timeout_ms, cancel).await
+}
+
+/// Executes Python source with optional `DOC`/`LINES`/`BLOCKS` pre-loaded into the sandbox namespace
+/// so lossless block-grep RLM strategies (`WILD-Z17d`, `WILD-Z19`) run faithfully over real documents.
+pub async fn run_python_sandbox_with_doc(
+    code: String,
+    tests: Option<String>,
+    doc: Option<String>,
+    mode: SandboxMode,
+    timeout_ms: u64,
+    cancel: CancellationToken,
+) -> SandboxResult {
     let clamped_ms = timeout_ms.clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
     tokio::task::spawn_blocking(move || {
-        run_python_sandbox_blocking(&code, tests.as_deref(), mode, clamped_ms, &cancel)
+        run_python_sandbox_blocking(&code, tests.as_deref(), doc.as_deref(), mode, clamped_ms, &cancel)
     })
     .await
     .unwrap_or_else(|e| SandboxResult {
@@ -409,10 +434,22 @@ fn spawn_capped_reader<R: Read + Send + 'static>(pipe: Option<R>) -> mpsc::Recei
     rx
 }
 
+fn floor_utf8_prefix(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
 fn run_python_sandbox_blocking(
     code: &str,
     tests: Option<&str>,
-    _mode: SandboxMode,
+    doc: Option<&str>,
+    mode: SandboxMode,
     timeout_ms: u64,
     cancel: &CancellationToken,
 ) -> SandboxResult {
@@ -470,9 +507,12 @@ fn run_python_sandbox_blocking(
         }
     };
 
+    let capped_doc = doc.map(|d| floor_utf8_prefix(d, 262_144)).unwrap_or("");
     let payload = serde_json::json!({
         "code": code,
         "tests": tests.unwrap_or(""),
+        "doc": capped_doc,
+        "require_tests": matches!(mode, SandboxMode::UnitTestGate),
     })
     .to_string();
 

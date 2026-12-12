@@ -1,4 +1,4 @@
-use crate::composer::{build_chained_pipeline_plan, compose_model_stack};
+use crate::composer::{build_chained_pipeline_plan, compose_model_stack_with_chain};
 use crate::dag::{execute_strategy_dag_in_registry, streamable_terminal_node};
 use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{run_bounty_crunch_targeted, CrunchReport, LabConfig};
@@ -446,7 +446,7 @@ async fn stack_handler(State(state): State<ProxyState>) -> impl IntoResponse {
         &overrides,
     )
     .await;
-    let stack = compose_model_stack(&reg, &snap);
+    let stack = compose_model_stack_with_chain(&reg, &snap, state.chain_enabled);
     Json(stack)
 }
 
@@ -1073,11 +1073,13 @@ async fn chat_completions_handler(
     };
 
     let mut pre_stage = if use_chain {
+        // Strict session isolation: omit session header -> strictly stateless (no shared "default"!).
         let session_id = headers
             .get("x-dyno-session")
             .or_else(|| headers.get("x-session-id"))
             .and_then(|v| v.to_str().ok())
-            .unwrap_or("default");
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
         let explicit_spec_k = headers
             .get("x-dyno-spec-k")
             .and_then(|v| v.to_str().ok())
@@ -1086,6 +1088,11 @@ async fn chat_completions_handler(
             .get("x-dyno-engine")
             .and_then(|v| v.to_str().ok())
             .unwrap_or("OpenAI-Compatible");
+        let explicit_compiler = headers
+            .get("x-dyno-compiler")
+            .and_then(|v| v.to_str().ok())
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
         Some(
             run_pre_stages(
                 &state.pipeline_sessions,
@@ -1094,6 +1101,7 @@ async fn chat_completions_handler(
                 domain.as_ref(),
                 engine_hint,
                 explicit_spec_k,
+                explicit_compiler,
             )
             .await,
         )
@@ -1213,7 +1221,11 @@ async fn chat_completions_handler(
     // Stage 2 Z92 Phantom Dependency instant `0ms` cache-hit short-circuit (zero GPU call!).
     if let Some(ref mut pre) = pre_stage {
         if let Some(cached) = pre.short_circuit_content.take() {
-            state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
+            state.odometer.record_pipeline_metrics(
+                pre.telemetry.avoided_upstream_calls,
+                pre.telemetry.expanded_output_bytes,
+                pre.telemetry.prefix_tokens_preserved as u64,
+            );
             state.odometer.record(
                 0,
                 0,
@@ -1293,9 +1305,6 @@ async fn chat_completions_handler(
             // A single terminal chat_call has nothing downstream that could retract its output,
             // so its deltas go to the client as they arrive (unless Stage 3b/4 needs post-processing).
             if want_stream && !post_proc_needed && streamable_terminal_node(&manifest).is_some() {
-                if let Some(ref pre) = pre_stage {
-                    state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
-                }
                 let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
                 let mut resp = stream_strategy_live(state, manifest, frames, manifests, req, ctx, fg_guard)
                     .await;
@@ -1324,7 +1333,6 @@ async fn chat_completions_handler(
                             dag_early_stop,
                             Some(&res.strategy_id),
                         );
-                        state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
                         ctx.pipeline = Some(pre.telemetry.clone());
                     }
                     record_strategy_run(&state, &ctx, &res).await;
@@ -1403,9 +1411,6 @@ async fn chat_completions_handler(
                 .passthrough_total
                 .fetch_add(1, Ordering::Relaxed);
             if want_stream && !post_proc_needed {
-                if let Some(ref pre) = pre_stage {
-                    state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
-                }
                 let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
                 let mut resp = stream_passthrough_live(state, req, ctx, fg_guard, rig_index).await;
                 if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
@@ -1434,7 +1439,6 @@ async fn chat_completions_handler(
                 Ok(mut out) => {
                     if let Some(ref mut pre) = pre_stage {
                         out.content = run_post_stages(pre, out.content, false, None);
-                        state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
                         ctx.pipeline = Some(pre.telemetry.clone());
                     }
                     record_passthrough_run(&state, &ctx, &out).await;
@@ -1562,6 +1566,9 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     );
     if let Ok(v) = HeaderValue::from_str(&tel.tokens_saved.to_string()) {
         headers.insert("x-localdyno-tokens-saved", v);
+    }
+    if tel.fanout_guard_triggered {
+        headers.insert("x-localdyno-fanout-guard", HeaderValue::from_static("true"));
     }
 }
 

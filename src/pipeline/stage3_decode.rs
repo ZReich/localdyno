@@ -99,12 +99,15 @@ impl ProbeState {
     }
 }
 
-/// Optimal `[6, 2, 4]` binary codewords for 4 choices (`0..4`), pairwise Hamming distance = 4.
+/// Canonical `WILD-Z68` 6-partition binary codebook (`AB, AC, AD, CD, BD, BC`).
+/// Bit `i` is `1` iff choice `c` belongs to partition `i`. Pairwise Hamming distance = 4.
+/// Kept as an opt-in experimental primitive (`Z79 CHECKMATE` was killed as an Honest Kill in `4e76334`
+/// for missing the 10%/15% token-reduction bar, so it is NEVER auto-promoted).
 pub const HAMMING6_CODEWORDS: [u8; 4] = [
-    0b000000, // Class 0 (A)
-    0b001111, // Class 1 (B)
-    0b110011, // Class 2 (C)
-    0b111100, // Class 3 (D)
+    0b000111, // Class 0 (A): in AB, AC, AD
+    0b110001, // Class 1 (B): in AB, BD, BC
+    0b101010, // Class 2 (C): in AC, CD, BC
+    0b011100, // Class 3 (D): in AD, CD, BD
 ];
 
 /// Encodes 6 probe states (`4^6 = 4,096` total states) into a flat table index `0..4096`.
@@ -406,6 +409,23 @@ pub fn apply_carbon_paper_patch(
             let &span_idx = by_id
                 .get(&span_id)
                 .ok_or_else(|| format!("unknown span id '{span_id}'"))?;
+            // Reject duplicate replacement of the same span ID (never silently overwrite!)
+            if replacements.contains_key(&span_idx) {
+                return Err(format!("duplicate REPLACE op for span '{span_id}'"));
+            }
+            // If a symbol anchor `(func_name)` was supplied, verify it matches the indexed symbol!
+            if let Some(sym_tok) = tokens
+                .iter()
+                .find(|t| t.starts_with('(') && t.ends_with(')') && t.len() > 2)
+            {
+                let claimed = &sym_tok[1..sym_tok.len() - 1];
+                if claimed != index.spans[span_idx].symbol {
+                    return Err(format!(
+                        "symbol mismatch on {span_id}: got ({claimed}), expected ({})",
+                        index.spans[span_idx].symbol
+                    ));
+                }
+            }
             let expected_sha = &index.spans[span_idx].sha6;
             if !sha_tok.eq_ignore_ascii_case(expected_sha) {
                 return Err(format!(
@@ -414,16 +434,17 @@ pub fn apply_carbon_paper_patch(
                 ));
             }
             i += 1;
-            // Skip optional opening fence ```python / ``` / <patch>
             let mut fenced = false;
             if i < lines.len() && lines[i].trim().starts_with("```") {
                 fenced = true;
                 i += 1;
             }
             let mut body_lines = Vec::new();
+            let mut fence_closed = !fenced;
             while i < lines.len() {
                 let l_trim = lines[i].trim();
                 if fenced && l_trim.starts_with("```") {
+                    fence_closed = true;
                     i += 1;
                     break;
                 }
@@ -442,9 +463,20 @@ pub fn apply_carbon_paper_patch(
                 body_lines.push(lines[i]);
                 i += 1;
             }
-            let mut body = body_lines.join("\n");
+            if !fence_closed {
+                return Err(format!("unterminated fenced replacement for {span_id}"));
+            }
+            let eol = if index.spans[span_idx].content.contains("\r\n") {
+                "\r\n"
+            } else {
+                "\n"
+            };
+            let mut body = body_lines.join(eol);
+            if body.trim().is_empty() {
+                return Err(format!("refusing empty replacement body for {span_id}"));
+            }
             if index.spans[span_idx].content.ends_with('\n') && !body.ends_with('\n') {
-                body.push('\n');
+                body.push_str(eol);
             }
             replacements.insert(span_idx, body);
         } else {
@@ -529,11 +561,15 @@ pub fn index_rosetta_memo(
 }
 
 fn parse_dollar_cents(s: &str) -> i64 {
-    let cleaned: String = s
+    let trimmed = s.trim();
+    let accounting_neg = trimmed.starts_with('(') && trimmed.ends_with(')');
+    let cleaned: String = trimmed
         .chars()
         .filter(|c| c.is_ascii_digit() || *c == '.' || *c == '-')
         .collect();
-    if let Some((whole, frac)) = cleaned.split_once('.') {
+    let neg = accounting_neg || cleaned.starts_with('-');
+    let abs_str = cleaned.trim_start_matches('-');
+    let cents = if let Some((whole, frac)) = abs_str.split_once('.') {
         let w: i64 = whole.parse().unwrap_or(0);
         let f_two: String = frac.chars().take(2).collect();
         let f_val: i64 = match f_two.len() {
@@ -541,14 +577,11 @@ fn parse_dollar_cents(s: &str) -> i64 {
             1 => f_two.parse::<i64>().unwrap_or(0) * 10,
             _ => f_two.parse::<i64>().unwrap_or(0),
         };
-        if cleaned.starts_with('-') {
-            w * 100 - f_val
-        } else {
-            w * 100 + f_val
-        }
+        w.saturating_mul(100).saturating_add(f_val)
     } else {
-        cleaned.parse::<i64>().unwrap_or(0) * 100
-    }
+        abs_str.parse::<i64>().unwrap_or(0).saturating_mul(100)
+    };
+    if neg { -cents } else { cents }
 }
 
 /// Deterministic RAM relational reducer for compact `Z74b ROSETTA STENCIL` instructions:
@@ -588,7 +621,9 @@ pub fn reduce_rosetta_ops(memos: &[RosettaMemo], ops_text: &str) -> RosettaReduc
             "I" | "i" if toks.len() >= 4 => {
                 if let Ok(ei) = toks[2].parse::<usize>() {
                     if let Some(ent) = memo.entities.get(ei) {
-                        if let Some(net) = eval_amount_expr(toks[3], &memo.amounts_cents) {
+                        // Support both `$0-$1` and `$0 - $1` with internal spaces!
+                        let expr_joined: String = toks[3..].concat();
+                        if let Some(net) = eval_amount_expr(&expr_joined, &memo.amounts_cents) {
                             *entity_totals_cents.entry(ent.clone()).or_insert(0) += net;
                             ops_parsed += 1;
                         }
@@ -704,16 +739,16 @@ mod tests {
             early_stop_states > 0,
             "table must discover early-stop states with pending probes"
         );
-        // Concrete example: 5 matching bits of codeword 0 (000000) with 1 pending -> irrevocable winner 0!
-        let five_zeros = [
-            ProbeState::Bit0,
-            ProbeState::Bit0,
-            ProbeState::Bit0,
-            ProbeState::Bit0,
-            ProbeState::Bit0,
-            ProbeState::Pending,
+        // Concrete Z68 check: choice A (111000 in AB,AC,AD,CD,BD,BC -> bits 0,1,2=1, 3,4=0, 5=pending)
+        let five_matching_a = [
+            ProbeState::Bit1, // AB
+            ProbeState::Bit1, // AC
+            ProbeState::Bit1, // AD
+            ProbeState::Bit0, // CD
+            ProbeState::Bit0, // BD
+            ProbeState::Pending, // BC
         ];
-        assert_eq!(tbl.irrevocable_winner(&five_zeros), Some(0));
+        assert_eq!(tbl.irrevocable_winner(&five_matching_a), Some(0));
     }
 
     #[test]

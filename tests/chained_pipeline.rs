@@ -1,23 +1,29 @@
-//! End-to-end integration tests for LocalDyno's 4-stage Chained Multi-Stage Pipeline:
-//! Stage 1 (Z93 Prefix Thermodynamics) -> Stage 2 (Z65 + Z72 + Z92 Memory/Phantom) ->
-//! Stage 3 (Z82 Dialect + Z79 Checkmate + Z57b Carbon Paper + Z74b Rosetta) ->
-//! Stage 4 (Z89 Asymptote Exchange + Z71 Grain Laser).
+//! End-to-end integration tests for LocalDyno's hardened 4-stage Chained Multi-Stage Pipeline:
+//! - Stage 1 (Z93 Prefix Thermodynamics) -> Stage 2 (Z65 + Z72 + Z92 Memory/Phantom) ->
+//!   Stage 3 (Z82 Dialect + Z57b Carbon Paper + Z74b Rosetta) ->
+//!   Stage 4 (Opt-in Z89 Asymptote Exchange + Z71 Grain Laser)
+//! - Real Python differential oracle execution of ALL FOUR emitted Z89 Python kernels!
+//! - Sandbox `DOC`/`LINES`/`BLOCKS` injection + `UnitTestGate` zero-test rejection!
+//! - Vendor `extra` forwarding (`chat_template_kwargs`, `response_format`, `stop`, `top_k`)!
 
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use localdyno::dag::execute_strategy_dag_in_registry;
-use localdyno::openai::{ChatCompletionRequest, ChatMessage, UpstreamClient, UpstreamEndpoint};
+use localdyno::openai::{UpstreamClient, UpstreamEndpoint};
 use localdyno::pipeline::memory_ledger::WatchPredicate;
+use localdyno::pipeline::stage4_compilers::{
+    compile_recurrence_ir, OptObjective, RecurrenceFamily, RecurrenceIr,
+};
 use localdyno::proxy::{build_router, ProxyState};
 use localdyno::registry::validate_and_load;
-use localdyno::schema::{ComputeTier, StrategyManifest};
+use localdyno::sandbox::{run_python_sandbox, run_python_sandbox_with_doc};
+use localdyno::schema::{ComputeTier, SandboxMode};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
 
 async fn spawn_scripted_upstream(
     reply_fn: impl Fn(&Value) -> (String, u64) + Send + Sync + 'static,
@@ -72,7 +78,7 @@ async fn spawn_scripted_upstream(
 }
 
 #[tokio::test]
-async fn live_chained_http_request_runs_all_4_stages_and_z92_cache_hit() {
+async fn live_chained_http_request_runs_all_4_stages_honestly_with_z92_cache_hit() {
     let (up_addr, up_calls) = spawn_scripted_upstream(|body| {
         let joined = body.to_string();
         if joined.contains("EMIT_Z89_IR") {
@@ -113,7 +119,6 @@ async fn live_chained_http_request_runs_all_4_stages_and_z92_cache_hit() {
     );
     state.chain_enabled = true;
 
-    // Seed a Z92 Phantom Dependency watch node for zero-GPU cache-hit test
     state
         .pipeline_sessions
         .with_session_mut("chain-test", |sess| {
@@ -138,14 +143,15 @@ async fn live_chained_http_request_runs_all_4_stages_and_z92_cache_hit() {
 
     let http = reqwest::Client::new();
 
-    // 1. Live 4-Stage Chained Request: Z93 + Z65 + Z82 + Z89 Recurrence-IR compiler lowering!
+    // 1. Live 4-Stage Chained Request with explicit opt-in `X-Dyno-Compiler: z89`!
     let r1 = http
         .post(format!("http://{proxy_addr}/v1/chat/completions"))
         .header("x-dyno-session", "chain-test")
         .header("x-dyno-spec-k", "7")
         .header("x-dyno-engine", "TensorFold DSpark")
         .header("x-dyno-domain", "hard_coding")
-        .header("x-dyno-strategy", "passthrough") // exercise chained stages cleanly over 1 upstream call
+        .header("x-dyno-compiler", "z89")
+        .header("x-dyno-strategy", "passthrough")
         .header("x-dyno-trace", "1")
         .json(&json!({
             "model": "DeepSeek-V4.1-Flash-EXL3",
@@ -177,10 +183,8 @@ async fn live_chained_http_request_runs_all_4_stages_and_z92_cache_hit() {
     );
     let body1: Value = r1.json().await.unwrap();
     let content1 = body1["choices"][0]["message"]["content"].as_str().unwrap();
-    assert!(
-        content1.contains("solve_window_stride"),
-        "expected lowered Z89 kernel in output: {content1}"
-    );
+    assert!(content1.contains("def solve_window_stride"), "got: {content1}");
+    assert!(!content1.contains("<!--"), "must not append HTML comments into raw code");
     assert_eq!(up_calls.load(Ordering::SeqCst), 1);
 
     // 2. Stage 2 Z92 Phantom Dependency 0ms cache hit -> ZERO upstream GPU calls!
@@ -211,18 +215,15 @@ async fn live_chained_http_request_runs_all_4_stages_and_z92_cache_hit() {
         body2["choices"][0]["message"]["content"].as_str(),
         Some("PHANTOM_ZERO_MS_HIT")
     );
-    assert_eq!(
-        up_calls.load(Ordering::SeqCst),
-        1,
-        "Z92 cache hit must NOT call upstream GPU"
-    );
+    assert_eq!(up_calls.load(Ordering::SeqCst), 1);
 
-    // 3. Stage 4 Z71 Grain Laser catches 1:N fanout hazard on direct SQL join!
+    // 3. Stage 4 Z71 Grain Laser catches 1:N fanout hazard in telemetry + header (without corrupting SQL!)
     let r3 = http
         .post(format!("http://{proxy_addr}/v1/chat/completions"))
         .header("x-dyno-session", "chain-test")
         .header("x-dyno-domain", "hard_coding")
         .header("x-dyno-strategy", "passthrough")
+        .header("x-dyno-trace", "1")
         .json(&json!({
             "model": "DeepSeek-V4.1-Flash-EXL3",
             "messages": [{
@@ -235,14 +236,26 @@ async fn live_chained_http_request_runs_all_4_stages_and_z92_cache_hit() {
         .await
         .unwrap();
     assert!(r3.status().is_success());
+    assert_eq!(
+        r3.headers()
+            .get("x-localdyno-fanout-guard")
+            .and_then(|v| v.to_str().ok()),
+        Some("true")
+    );
     let body3: Value = r3.json().await.unwrap();
     let content3 = body3["choices"][0]["message"]["content"].as_str().unwrap();
     assert!(
-        content3.contains("Z71 GRAIN LASER FANOUT GUARD"),
-        "expected Z71 fanout guard annotation: {content3}"
+        !content3.contains("<!--"),
+        "SQL output must stay executable without HTML comment corruption"
+    );
+    assert!(
+        body3["localdyno_trace"]["pipeline"]["fanout_warning"]
+            .as_str()
+            .unwrap_or("")
+            .contains("Z71 GRAIN LASER")
     );
 
-    // 4. Odometer recorded pipeline token savings cleanly
+    // 4. Honest Odometer check: records actual avoided_upstream_calls=1 (ZERO fabricated 2,600 constant!)
     let odo: Value = http
         .get(format!("http://{proxy_addr}/dyno/odometer"))
         .send()
@@ -251,106 +264,168 @@ async fn live_chained_http_request_runs_all_4_stages_and_z92_cache_hit() {
         .json()
         .await
         .unwrap();
+    assert_eq!(odo["avoided_upstream_calls"].as_u64(), Some(1));
     assert!(
-        odo["tokens_saved"].as_u64().unwrap_or(0) >= 2600,
-        "expected >= 2600 saved tokens in odometer: {odo}"
+        odo["tokens_saved"].as_u64().unwrap_or(0) < 2600,
+        "must never inject fabricated 2,600 token constants: {odo}"
     );
 }
 
 #[tokio::test]
-async fn z79_checkmate_hamming6_vote_cancels_slow_6th_probe_early() {
-    // 5 fast probes return "0" (matching codeword 0 = 000000), 6th probe sleeps 5s.
-    // Z79 CHECKMATE must lock irrevocable winner A (class 0) and cancel the 6th probe immediately!
-    let (up_addr, _calls) = spawn_scripted_upstream(|body| {
-        let s = body.to_string();
-        if s.contains("PROBE_SLOW_6") {
-            ("1".into(), 5_000)
-        } else {
-            ("0".into(), 5)
+async fn z89_emitted_python_kernels_execute_bit_exact_against_independent_python_oracle() {
+    let harness = r#"
+import random
+
+def check_range_1d(fn, is_max, dc):
+    for seed in range(12):
+        rng = random.Random(100 + seed)
+        n = rng.choice([0, 1, 2, 5, 12, 20])
+        base = [rng.randint(-15, 15) for _ in range(n)]
+        x = [rng.randint(-5, 5) for _ in range(n)]
+        lo_x = [rng.randint(-6, 6) for _ in range(n)]
+        hi_x = [lo_x[i] + rng.randint(0, 6) for i in range(n)]
+        color = [0 if seed == 2 else rng.randint(0, 2) for _ in range(n)]
+        exp = list(base)
+        for i in range(n):
+            bp = None
+            for j in range(i):
+                if lo_x[i] <= x[j] <= hi_x[i]:
+                    if dc and color[j] == color[i]:
+                        continue
+                    if bp is None or (exp[j] > bp if is_max else exp[j] < bp):
+                        bp = exp[j]
+            if bp is not None and (base[i] + bp > exp[i] if is_max else base[i] + bp < exp[i]):
+                exp[i] = base[i] + bp
+        got = fn(base, x, lo_x, hi_x, color, dc)
+        assert got == exp, f"range_1d mismatch: got={got} exp={exp}"
+
+def check_window_stride(fn, is_max, stride, w):
+    for seed in range(12):
+        rng = random.Random(200 + seed)
+        n = rng.choice([0, 1, 2, 5, 15, 25])
+        base = [rng.randint(-15, 15) for _ in range(n)]
+        exp = list(base)
+        for i in range(n):
+            bp = None
+            for j in range(i):
+                if (i - j) % stride == 0 and (i - j) // stride <= w:
+                    if bp is None or (exp[j] > bp if is_max else exp[j] < bp):
+                        bp = exp[j]
+            if bp is not None and (base[i] + bp > exp[i] if is_max else base[i] + bp < exp[i]):
+                exp[i] = base[i] + bp
+        got = fn(base, stride, w)
+        assert got == exp, f"window_stride mismatch: got={got} exp={exp}"
+
+def check_dominance_2d(fn, is_max, dc):
+    for seed in range(12):
+        rng = random.Random(300 + seed)
+        n = rng.choice([0, 1, 2, 5, 12, 18])
+        base = [rng.randint(-15, 15) for _ in range(n)]
+        x = [rng.randint(-4, 4) for _ in range(n)]
+        y = [rng.randint(-4, 4) for _ in range(n)]
+        color = [0 if seed == 2 else rng.randint(0, 2) for _ in range(n)]
+        exp = list(base)
+        for i in range(n):
+            bp = None
+            for j in range(i):
+                if x[j] <= x[i] and y[j] < y[i]:
+                    if dc and color[j] == color[i]:
+                        continue
+                    if bp is None or (exp[j] > bp if is_max else exp[j] < bp):
+                        bp = exp[j]
+            if bp is not None and (base[i] + bp > exp[i] if is_max else base[i] + bp < exp[i]):
+                exp[i] = base[i] + bp
+        got = fn(base, x, y, color, dc)
+        assert got == exp, f"dominance_2d mismatch: got={got} exp={exp}"
+
+def check_lichao_hull(fn, is_max, lag):
+    for seed in range(12):
+        rng = random.Random(400 + seed)
+        n = rng.choice([0, 1, 2, 5, 12, 20])
+        base = [rng.randint(-15, 15) for _ in range(n)]
+        x = [rng.randint(-10, 10) for _ in range(n)]
+        slope = [rng.randint(-8, 8) for _ in range(n)]
+        exp = list(base)
+        for i in range(n):
+            if i >= lag:
+                bp = None
+                for j in range(i - lag + 1):
+                    v = slope[j] * x[i] + exp[j]
+                    if bp is None or (v > bp if is_max else v < bp):
+                        bp = v
+                if bp is not None and (base[i] + bp > exp[i] if is_max else base[i] + bp < exp[i]):
+                    exp[i] = base[i] + bp
+        got = fn(base, x, slope, lag)
+        assert got == exp, f"lichao_hull mismatch: got={got} exp={exp}"
+"#;
+
+    for (family, dc, stride, lag, call_line) in [
+        (RecurrenceFamily::Range1d, true, None, None, "check_range_1d(solve_range_1d, __M__, True)"),
+        (RecurrenceFamily::WindowStride, false, Some(3), None, "check_window_stride(solve_window_stride, __M__, 3, 2)"),
+        (RecurrenceFamily::Dominance2d, true, None, None, "check_dominance_2d(solve_dominance_2d, __M__, True)"),
+        (RecurrenceFamily::LichaoHull, false, None, Some(2), "check_lichao_hull(solve_lichao_hull, __M__, 2)"),
+    ] {
+        for obj in [OptObjective::Max, OptObjective::Min] {
+            let ir = RecurrenceIr {
+                ir_version: Some("v1".into()),
+                eligible: true,
+                family: Some(family),
+                objective: obj,
+                distinct_color: dc,
+                stride,
+                window_steps: Some(2),
+                lag,
+                reason: None,
+            };
+            let compiled = compile_recurrence_ir(&ir);
+            assert!(compiled.lowered, "{family:?} {obj:?} failed to lower");
+            let py = compiled.generated_python.unwrap();
+            let is_max_str = if matches!(obj, OptObjective::Max) { "True" } else { "False" };
+            let test_code = format!("{harness}\n{}", call_line.replace("__M__", is_max_str));
+            let res = run_python_sandbox(
+                py,
+                Some(test_code),
+                SandboxMode::UnitTestGate,
+                5_000,
+                CancellationToken::new(),
+            )
+            .await;
+            assert!(
+                res.passed,
+                "REAL Python execution failed for {family:?} ({obj:?}): stderr={}",
+                res.stderr
+            );
         }
-    })
-    .await;
+    }
+}
 
-    let upstream = Arc::new(
-        UpstreamClient::new(
-            UpstreamEndpoint {
-                base_url: format!("http://{up_addr}/v1"),
-                model: Some("DeepSeek-V4.1-Flash-EXL3".into()),
-                api_key: None,
-                label: None,
-            },
-            None,
-        )
-        .unwrap(),
-    );
-
-    let manifest: StrategyManifest = serde_json::from_value(json!({
-        "id": "test-z79-hamming6",
-        "version": "1.0.0",
-        "title": "Test Z79 Checkmate Hamming-6",
-        "plain_summary": "test",
-        "engineer_summary": "test",
-        "slot": {
-            "layer": "proxy_dag",
-            "model_class": "universal",
-            "task_domain": "science_mcq",
-            "compute_tier": "two_to_three_x"
-        },
-        "authors": [],
-        "dag": {
-            "output": "hamming_vote",
-            "nodes": [
-                { "id": "p0", "op": "chat_call", "fresh_kv": true, "upstream": "primary", "user_template": "PROBE_0 {{user_prompt}}", "extract": { "kind": "raw" } },
-                { "id": "p1", "op": "chat_call", "fresh_kv": true, "upstream": "primary", "user_template": "PROBE_1 {{user_prompt}}", "extract": { "kind": "raw" } },
-                { "id": "p2", "op": "chat_call", "fresh_kv": true, "upstream": "primary", "user_template": "PROBE_2 {{user_prompt}}", "extract": { "kind": "raw" } },
-                { "id": "p3", "op": "chat_call", "fresh_kv": true, "upstream": "primary", "user_template": "PROBE_3 {{user_prompt}}", "extract": { "kind": "raw" } },
-                { "id": "p4", "op": "chat_call", "fresh_kv": true, "upstream": "primary", "user_template": "PROBE_4 {{user_prompt}}", "extract": { "kind": "raw" } },
-                { "id": "p5", "op": "chat_call", "fresh_kv": true, "upstream": "primary", "user_template": "PROBE_SLOW_6 {{user_prompt}}", "extract": { "kind": "raw" } },
-                { "id": "hamming_vote", "op": "vote", "candidates": ["p0", "p1", "p2", "p3", "p4", "p5"], "fallback": "p0" }
-            ]
-        }
-    }))
-    .unwrap();
-
-    let req = ChatCompletionRequest {
-        model: "DeepSeek-V4.1-Flash-EXL3".into(),
-        messages: vec![ChatMessage::text("user", "Hamming-6 checkmate test")],
-        temperature: Some(0.0),
-        top_p: None,
-        max_tokens: Some(32),
-        stream: Some(false),
-        seed: Some(42),
-        reasoning_effort: None,
-        tools: None,
-        tool_choice: None,
-        extra: BTreeMap::new(),
-    };
-
-    let t0 = std::time::Instant::now();
-    let res = execute_strategy_dag_in_registry(
-        &manifest,
-        Arc::new(localdyno::schema::FrameCatalog {
-            frames: BTreeMap::new(),
-        }),
-        Arc::new(BTreeMap::new()),
-        upstream,
-        &req,
-        0,
+#[tokio::test]
+async fn sandbox_rejects_untested_code_in_unit_test_gate_and_injects_doc_lines_blocks() {
+    // 1. Bare function with zero tests/assertions MUST FAIL `UnitTestGate` (fixes Astra P0.9!)
+    let bare = run_python_sandbox(
+        "def f(x):\n    return x + 1\n".into(),
+        None,
+        SandboxMode::UnitTestGate,
+        3_000,
+        CancellationToken::new(),
     )
-    .await
-    .unwrap();
-    let elapsed_ms = t0.elapsed().as_millis();
+    .await;
+    assert!(!bare.passed, "untested function must never pass UnitTestGate");
+    assert!(bare.stderr.contains("no tests or assertions"));
 
-    assert_eq!(res.extracted_answer.as_deref(), Some("A"));
-    assert!(
-        res.branches_cancelled >= 1,
-        "Checkmate must cancel the slow 6th probe; got cancelled={}",
-        res.branches_cancelled
-    );
-    assert!(
-        elapsed_ms < 2500,
-        "Checkmate early stop should finish well before 5s slow probe; took {elapsed_ms}ms"
-    );
+    // 2. Real `DOC`, `LINES`, `BLOCKS` are injected for `wild-z17d` RLM block-grep!
+    let doc = "BLOCK_ONE: alpha=10\n\nBLOCK_TWO: target_key=42\n\nBLOCK_THREE: omega=99".to_string();
+    let rlm = run_python_sandbox_with_doc(
+        "hits = [b for b in BLOCKS if 'target_key' in b]\nassert len(BLOCKS) == 3\nassert len(LINES) >= 3\nassert 'target_key=42' in DOC\nprint(hits[0])\n".into(),
+        None,
+        Some(doc),
+        SandboxMode::UnitTestGate,
+        3_000,
+        CancellationToken::new(),
+    )
+    .await;
+    assert!(rlm.passed, "BLOCKS/LINES/DOC injection failed: {}", rlm.stderr);
+    assert!(rlm.stdout.contains("BLOCK_TWO: target_key=42"));
 }
 
 #[tokio::test]
