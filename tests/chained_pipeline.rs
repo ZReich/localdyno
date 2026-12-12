@@ -506,3 +506,275 @@ async fn forwards_vendor_extra_fields_like_chat_template_kwargs_and_response_for
     assert_eq!(captured[0]["stop"], json!(["END"]));
     assert_eq!(captured[0]["top_k"], 20);
 }
+
+#[tokio::test]
+async fn real_traffic_zero_xml_workload_router_tool_firewall_and_verbatim_block_slicer() {
+    let seen_prompts = Arc::new(tokio::sync::Mutex::new(Vec::<String>::new()));
+    let seen_c = seen_prompts.clone();
+    let retry_turn = Arc::new(AtomicUsize::new(0));
+    let retry_c = retry_turn.clone();
+
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen = seen_c.clone();
+            let rt = retry_c.clone();
+            async move {
+                let text = body.to_string();
+                seen.lock().await.push(text.clone());
+
+                // Tool-call schema firewall test cases (ZERO custom headers/XML!)
+                if text.contains("TRIGGER_REFUSAL") {
+                    return Json(json!({
+                        "id": "chatcmpl-refuse",
+                        "object": "chat.completion",
+                        "created": 1_700_000_000,
+                        "model": "GLM-5.3-Flash",
+                        "choices": [{
+                            "index": 0,
+                            "message": { "role": "assistant", "content": "I cannot delete production data." },
+                            "finish_reason": "stop"
+                        }],
+                        "usage": { "prompt_tokens": 20, "completion_tokens": 8, "total_tokens": 28 }
+                    }));
+                }
+                if text.contains("TRIGGER_INVALID_TOOL_RETRY") {
+                    let n = rt.fetch_add(1, Ordering::SeqCst);
+                    let args = if n == 0 {
+                        // First try: invalid enum value `urgent` + missing `duration_min`
+                        r#"{"title":"Sync","priority":"urgent"}"#
+                    } else {
+                        // Bounded 1-shot retry fixes it cleanly!
+                        r#"{"title":"Sync","duration_min":30,"priority":"high"}"#
+                    };
+                    return Json(json!({
+                        "id": "chatcmpl-tool",
+                        "object": "chat.completion",
+                        "created": 1_700_000_000,
+                        "model": "GLM-5.3-Flash",
+                        "choices": [{
+                            "index": 0,
+                            "message": {
+                                "role": "assistant",
+                                "content": null,
+                                "tool_calls": [{
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": { "name": "schedule_meeting", "arguments": args }
+                                }]
+                            },
+                            "finish_reason": "tool_calls"
+                        }],
+                        "usage": { "prompt_tokens": 30, "completion_tokens": 15, "total_tokens": 45 }
+                    }));
+                }
+                if text.contains("CREATE TABLE orders") {
+                    return Json(json!({
+                        "id": "chatcmpl-sql",
+                        "object": "chat.completion",
+                        "created": 1_700_000_000,
+                        "model": "GLM-5.3-Flash",
+                        "choices": [{
+                            "index": 0,
+                            "message": {
+                                "role": "assistant",
+                                "content": "SELECT SUM(o.shipping_fee) FROM orders o JOIN order_lines ol ON o.order_id = ol.order_id"
+                            },
+                            "finish_reason": "stop"
+                        }],
+                        "usage": { "prompt_tokens": 40, "completion_tokens": 20, "total_tokens": 60 }
+                    }));
+                }
+
+                Json(json!({
+                    "id": "chatcmpl-ok",
+                    "object": "chat.completion",
+                    "created": 1_700_000_000,
+                    "model": "GLM-5.3-Flash",
+                    "choices": [{
+                        "index": 0,
+                        "message": { "role": "assistant", "content": "OK" },
+                        "finish_reason": "stop"
+                    }],
+                    "usage": { "prompt_tokens": 20, "completion_tokens": 5, "total_tokens": 25 }
+                }))
+            }
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("GLM-5.3-Flash".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+
+    let http = reqwest::Client::new();
+    let tools = json!([{
+        "type": "function",
+        "function": {
+            "name": "schedule_meeting",
+            "parameters": {
+                "type": "object",
+                "required": ["title", "duration_min", "priority"],
+                "properties": {
+                    "title": { "type": "string" },
+                    "duration_min": { "type": "integer" },
+                    "priority": { "type": "string", "enum": ["low", "high"] }
+                }
+            }
+        }
+    }]);
+
+    // 1. Plain coding helper stays `plain_chat` + passthrough (NEVER fires dirty-CSV Z43c!)
+    let plain = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [{ "role": "user", "content": "Implement a small string reversal helper." }],
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        plain.headers().get("x-localdyno-workload").and_then(|v| v.to_str().ok()),
+        Some("plain_chat")
+    );
+    assert_eq!(
+        plain.headers().get("x-dyno-strategy").and_then(|v| v.to_str().ok()),
+        Some("passthrough")
+    );
+
+    // 2. Z22b Tool-Contract Schema Firewall: invalid enum triggers 1-shot retry -> `retried_pass`!
+    let tool_retry = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "passthrough")
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [{ "role": "user", "content": "TRIGGER_INVALID_TOOL_RETRY" }],
+            "tools": tools,
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        tool_retry.headers().get("x-localdyno-tool-firewall").and_then(|v| v.to_str().ok()),
+        Some("retried_pass")
+    );
+    let tb: Value = tool_retry.json().await.unwrap();
+    let final_args = tb["choices"][0]["message"]["tool_calls"][0]["function"]["arguments"]
+        .as_str()
+        .unwrap();
+    assert!(final_args.contains("\"priority\":\"high\""));
+
+    // 3. Z22b Refusal preservation: security refusal NEVER overridden!
+    let refuse = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "passthrough")
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [{ "role": "user", "content": "TRIGGER_REFUSAL" }],
+            "tools": tools,
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        refuse.headers().get("x-localdyno-tool-firewall").and_then(|v| v.to_str().ok()),
+        Some("refusal_preserved")
+    );
+
+    // 4. Zero-XML SQL DDL auto-profiling arms Z71 Grain Laser automatically!
+    let sql_resp = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "passthrough")
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [{
+                "role": "user",
+                "content": "CREATE TABLE orders (order_id INT PRIMARY KEY, shipping_fee REAL);\nCREATE TABLE order_lines (line_id INT PRIMARY KEY, order_id INT REFERENCES orders(order_id), price REAL);\nWrite SQL for total shipping."
+            }],
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        sql_resp.headers().get("x-localdyno-workload").and_then(|v| v.to_str().ok()),
+        Some("sql_analytics")
+    );
+    assert_eq!(
+        sql_resp.headers().get("x-localdyno-fanout-guard").and_then(|v| v.to_str().ok()),
+        Some("true")
+    );
+
+    // 5. Zero-XML Z17d/Z19 Verbatim 2-Hop Block Slicer compresses a 10KB ordinary doc before GPU!
+    let mut big_doc = String::new();
+    for i in 0..45 {
+        big_doc.push_str(&format!(
+            "ENTRY #{i:03}: Normal routine telemetry record for facility #{i} showing baseline operation and zero alerts.\n\n"
+        ));
+    }
+    big_doc.push_str("ENTRY #046: Ticket PROJ-771 is aliased under ledger code ALIAS-99Q.\n\n");
+    for i in 47..85 {
+        big_doc.push_str(&format!(
+            "ENTRY #{i:03}: Standard archived logistics summary for depot #{i} with unchanged freight terms.\n\n"
+        ));
+    }
+    big_doc.push_str("ENTRY #086: Ledger code ALIAS-99Q carries an exact reserve of $91,500.\n\n");
+    big_doc.push_str("What exact reserve dollar amount applies to PROJ-771?");
+    let orig_len = big_doc.len();
+
+    let long_resp = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "passthrough")
+        .header("x-dyno-trace", "1")
+        .json(&json!({
+            "model": "GLM-5.3-Flash",
+            "messages": [{ "role": "user", "content": big_doc }],
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        long_resp.headers().get("x-localdyno-workload").and_then(|v| v.to_str().ok()),
+        Some("targeted_document")
+    );
+    let long_body: Value = long_resp.json().await.unwrap();
+    assert!(
+        long_body["localdyno_trace"]["pipeline"]["verbatim_slice_note"]
+            .as_str()
+            .is_some(),
+        "expected native Z17d/Z19 verbatim slice telemetry: {long_body}"
+    );
+    let last_upstream = seen_prompts.lock().await.last().unwrap().clone();
+    assert!(last_upstream.contains("$91,500"), "Hop-2 alias block must reach GPU verbatim");
+    assert!(
+        last_upstream.len() < orig_len / 2,
+        "verbatim slice must shrink prompt by >50% before GPU!"
+    );
+}

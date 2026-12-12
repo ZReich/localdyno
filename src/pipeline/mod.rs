@@ -19,13 +19,19 @@
 //! - **Zero TTFT regression on ordinary coding streams:** Only buffers SSE when a post-GPU transform
 //!   was explicitly negotiated (`carbon_paper_source`, `grain_profile`, or opt-in Z89 compiler).
 
+pub mod block_index;
 pub mod memory_ledger;
 pub mod prefix_layout;
 pub mod stage3_decode;
 pub mod stage4_compilers;
+pub mod tool_firewall;
 
 use crate::openai::ChatCompletionRequest;
+use crate::router::Workload;
 use crate::schema::TaskDomain;
+use block_index::{
+    auto_profile_embedded_table, auto_profile_sql_ddl, slice_long_prompt_verbatim,
+};
 use memory_ledger::{run_stage2_memory, Stage2MemoryEngine};
 use prefix_layout::{optimize_prefix_layout, PrefixThermodynamicsState};
 use serde::{Deserialize, Serialize};
@@ -37,6 +43,7 @@ use stage4_compilers::{
     compile_recurrence_ir, detect_sql_fanout_hazard, extract_recurrence_ir, profile_table_grains,
     GrainProfile,
 };
+use tool_firewall::CompiledToolRegistry;
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
@@ -84,6 +91,12 @@ pub struct PipelineTelemetry {
     pub carbon_paper_note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fanout_warning: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verbatim_slice_note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table_xray_note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool_firewall_status: Option<String>,
     pub summary_header: String,
 }
 
@@ -232,8 +245,10 @@ pub struct PreStageOutput {
     pub short_circuit_content: Option<String>,
     /// Original source code indexed by Stage 3 `Z57b CARBON PAPER`, awaiting span patch expansion.
     pub carbon_paper_source: Option<String>,
-    /// Table grain profile computed by Stage 3/4 `Z71 GRAIN LASER`.
+    /// Table grain profile computed by Stage 3/4 `Z71 GRAIN LASER` (from `<grain_schema>` OR auto-detected SQL DDL).
     pub grain_profile: Option<GrainProfile>,
+    /// Compiled `Z22b` Tool-Contract Schema Firewall when request carries OpenAI `tools[]`.
+    pub tool_firewall: Option<CompiledToolRegistry>,
     /// True ONLY when the caller explicitly requested Z89 Recurrence-IR compiler lowering.
     pub compiler_z89_requested: bool,
     /// True ONLY when Stage 3b/4 has an active post-GPU transform (never forces buffering on ordinary chat/coding!).
@@ -266,6 +281,7 @@ pub async fn run_pre_stages(
     session_id: Option<&str>,
     req: &mut ChatCompletionRequest,
     domain: Option<&TaskDomain>,
+    workload: Workload,
     engine_guess: &str,
     explicit_spec_k: Option<u32>,
     explicit_compiler: Option<&str>,
@@ -369,7 +385,10 @@ pub async fn run_pre_stages(
 
     let mut carbon_paper_source = None;
     let mut grain_profile = None;
+    let mut verbatim_slice_note = None;
+    let mut table_xray_note = None;
     let mut user_context_notes: Vec<String> = Vec::new();
+    let tool_firewall = CompiledToolRegistry::from_openai_tools(req.tools.as_ref());
 
     if let Some(mem_block) = memory_context_to_inject {
         user_context_notes.push(mem_block);
@@ -387,7 +406,8 @@ pub async fn run_pre_stages(
             .unwrap_or(false);
 
     // Strip consumed `<dyno_memory>`, `<grain_schema>`, and `<dyno_compiler>` directives from
-    // the forwarded user message so rejected drafts & future disclosures never leak to the model!
+    // the forwarded user message, AND apply zero-XML native real-traffic preprocessors
+    // (`Z17d/Z19` verbatim block slicing, `Z43b` CSV/Markdown table X-ray, `Z71` SQL DDL profiling)!
     if let Some(u) = req.messages.iter_mut().rev().find(|m| m.role == "user") {
         if let Some(orig) = u.content.as_str() {
             let mut cleaned = strip_tag_block(orig, "dyno_memory");
@@ -412,7 +432,7 @@ pub async fn run_pre_stages(
                 }
             }
 
-            // Check for `<grain_schema>` and strip raw tag after profiling
+            // Check for explicit `<grain_schema>` OR auto-detect SQL `CREATE TABLE` DDL (zero XML!)
             if let Some(raw_schema) = extract_tag_inner(&cleaned, "grain_schema") {
                 if let Ok(parsed) = serde_json::from_str::<GrainSchemaInput>(raw_schema.trim()) {
                     let tuples: Vec<(&str, &str, usize, usize)> = parsed
@@ -425,6 +445,39 @@ pub async fn run_pre_stages(
                     grain_profile = Some(prof);
                 }
                 cleaned = strip_tag_block(&cleaned, "grain_schema");
+            } else if matches!(workload, Workload::SqlAnalytics) {
+                if let Some(prof) = auto_profile_sql_ddl(&cleaned) {
+                    user_context_notes.push(prof.summary_map.clone());
+                    grain_profile = Some(prof);
+                }
+            }
+
+            // Native `Z43b` CSV/TSV/Markdown Table X-Ray profiler (zero XML!)
+            if matches!(workload, Workload::TabularAnalytics) {
+                if let Some(xray) = auto_profile_embedded_table(&cleaned) {
+                    table_xray_note = Some(xray.summary.clone());
+                    user_context_notes.push(xray.summary);
+                }
+            }
+
+            // Native `Z17d/Z19` Verbatim Block Index & 2-Hop Alias Slicer for ordinary long prompts (zero XML!)
+            if !s1_applied
+                && matches!(workload, Workload::TargetedDocument)
+                && short_circuit_content.is_none()
+            {
+                let (sliced, brep) = slice_long_prompt_verbatim(&cleaned, 6_000, 8);
+                if brep.applied {
+                    verbatim_slice_note = Some(format!(
+                        "{}/{} blocks (hop1={}, hop2={}), {}->{} bytes",
+                        brep.hop1_blocks + brep.hop2_alias_blocks,
+                        brep.total_blocks,
+                        brep.hop1_blocks,
+                        brep.hop2_alias_blocks,
+                        brep.original_bytes,
+                        brep.sliced_bytes
+                    ));
+                    cleaned = sliced;
+                }
             }
 
             // Attach attributed user-level runtime context (NEVER promoted to system authority,
@@ -484,6 +537,9 @@ pub async fn run_pre_stages(
         tokens_saved: prefix_tokens_preserved as u64,
         carbon_paper_note: None,
         fanout_warning: None,
+        verbatim_slice_note,
+        table_xray_note,
+        tool_firewall_status: None,
         summary_header: String::new(),
     };
     telemetry.build_header();
@@ -493,6 +549,7 @@ pub async fn run_pre_stages(
         short_circuit_content,
         carbon_paper_source,
         grain_profile,
+        tool_firewall,
         compiler_z89_requested,
         requires_post_processing,
     }
@@ -759,6 +816,7 @@ mod tests {
             Some("sess-1"),
             &mut req,
             Some(&TaskDomain::HardCoding),
+            Workload::AlgorithmicDp,
             "TensorFold DSpark",
             Some(7),
             Some("z89"),
@@ -799,12 +857,12 @@ mod tests {
         let mut req1 = sample_req(
             "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"secret\",\"value\":\"userA\"}]}</dyno_memory>Hi",
         );
-        let pre1 = run_pre_stages(&store, None, &mut req1, None, "OpenAI", None, None).await;
+        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None).await;
         assert!(!pre1.telemetry.stateful_session);
         assert_eq!(store.session_count().await, 0);
 
         let mut req2 = sample_req("Hello from anonymous user B");
-        let _pre2 = run_pre_stages(&store, None, &mut req2, None, "OpenAI", None, None).await;
+        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None).await;
         assert!(!req2.messages[0].content_as_str().contains("userA"));
     }
 
@@ -817,6 +875,7 @@ mod tests {
             None,
             &mut req,
             Some(&TaskDomain::HardCoding),
+            Workload::PlainChat,
             "OpenAI",
             None,
             None,
@@ -856,6 +915,7 @@ mod tests {
             Some("sess-cache"),
             &mut req,
             Some(&TaskDomain::LongContext),
+            Workload::TargetedDocument,
             "TensorFold",
             None,
             None,

@@ -7,7 +7,9 @@ use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
 };
+use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::{run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore};
+use crate::router::{classify_workload, resolve_strategy_for_workload, Workload};
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
     gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
@@ -1031,11 +1033,13 @@ async fn chat_completions_handler(
         Err(resp) => return resp,
     };
 
-    let domain = headers
+    let workload_cls = classify_workload(&req);
+    let explicit_domain = headers
         .get("x-dyno-domain")
         .and_then(|v| v.to_str().ok())
-        .and_then(parse_domain)
-        .or_else(|| infer_domain_heuristic(&req));
+        .and_then(parse_domain);
+    let domain = explicit_domain.clone().or(workload_cls.domain.clone());
+    let active_workload = workload_cls.workload;
 
     let explicit_tier = headers
         .get("x-dyno-tier")
@@ -1099,6 +1103,7 @@ async fn chat_completions_handler(
                 session_id,
                 &mut req,
                 domain.as_ref(),
+                active_workload,
                 engine_hint,
                 explicit_spec_k,
                 explicit_compiler,
@@ -1128,6 +1133,13 @@ async fn chat_completions_handler(
         }
     }
 
+    let served_model_id = state
+        .upstream
+        .primary
+        .model
+        .as_deref()
+        .unwrap_or(&req.model);
+
     let (chosen_strategy, match_reason) = if let Some(ref route) = rig_route {
         (None, route.match_reason.to_string())
     } else if bypass {
@@ -1153,19 +1165,36 @@ async fn chat_completions_handler(
             }
         } else {
             drop(ov_guard);
-            let m = reg_snap.resolve_strategy_for_profile(
-                &req_profile,
-                state.default_strategy.as_deref(),
-                Some(dom),
-                Some(&tier),
-                model_class.as_ref(),
-            );
-            let reason = if m.is_some() {
-                format!("profile_{}_auto_pair", req_profile.slug().replace('-', "_"))
+            // When domain came from automatic workload classification (not an explicit header),
+            // apply receipt-aware workload + served-model-family gating (Astra #1)!
+            if explicit_domain.is_none() {
+                match resolve_strategy_for_workload(
+                    &reg_snap,
+                    &req_profile,
+                    active_workload,
+                    served_model_id,
+                    state.default_strategy.as_deref(),
+                    Some(&tier),
+                    model_class.as_ref(),
+                ) {
+                    Some((m, reason)) => (Some(m), reason),
+                    None => (None, format!("workload_{}_passthrough", active_workload.as_str())),
+                }
             } else {
-                "passthrough".to_string()
-            };
-            (m, reason)
+                let m = reg_snap.resolve_strategy_for_profile(
+                    &req_profile,
+                    state.default_strategy.as_deref(),
+                    Some(dom),
+                    Some(&tier),
+                    model_class.as_ref(),
+                );
+                let reason = if m.is_some() {
+                    format!("profile_{}_auto_pair", req_profile.slug().replace('-', "_"))
+                } else {
+                    "passthrough".to_string()
+                };
+                (m, reason)
+            }
         }
     } else {
         let m = reg_snap.resolve_strategy_for_profile(
@@ -1292,6 +1321,11 @@ async fn chat_completions_handler(
         }
     }
 
+    // Native Z22b Tool-Contract Schema Firewall: armed automatically whenever `!bypass` and
+    // request carries OpenAI `tools[]` (zero custom XML/headers needed!).
+    let tool_firewall = (!bypass)
+        .then(|| CompiledToolRegistry::from_openai_tools(req.tools.as_ref()))
+        .flatten();
     let post_proc_needed = pre_stage
         .as_ref()
         .map(|p| p.requires_post_processing)
@@ -1324,9 +1358,57 @@ async fn chat_completions_handler(
             .await
             {
                 Ok(mut res) => {
+                    let mut tool_fw_status: Option<String> = None;
+                    if let Some(ref fw) = tool_firewall {
+                        let rep = fw.audit_and_repair(&mut res.tool_calls);
+                        if rep.status == "invalid" {
+                            // One bounded corrective retry with exact JSON Schema error diff!
+                            let mut retry_msgs = req.messages.clone();
+                            retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
+                            if let Ok(retry_out) = state
+                                .upstream
+                                .call_chat_streaming_on(
+                                    state.upstream.endpoint_at(rig_index),
+                                    Some(&req.model),
+                                    retry_msgs,
+                                    &passthrough_params(&req),
+                                    req.tools.as_ref(),
+                                    req.tool_choice.as_ref(),
+                                    None,
+                                    CancellationToken::new(),
+                                    None,
+                                )
+                                .await
+                            {
+                                let mut retry_calls = retry_out.tool_calls;
+                                let rep2 = fw.audit_and_repair(&mut retry_calls);
+                                res.total_prompt_tokens = res.total_prompt_tokens.saturating_add(retry_out.prompt_tokens);
+                                res.total_completion_tokens = res.total_completion_tokens.saturating_add(retry_out.completion_tokens);
+                                res.wall_ms = res.wall_ms.saturating_add(retry_out.wall_ms);
+                                if rep2.violations.is_empty() {
+                                    res.tool_calls = retry_calls;
+                                    if !retry_out.content.is_empty() {
+                                        res.content = retry_out.content;
+                                    }
+                                    tool_fw_status = Some(if rep2.status == "refusal_preserved" {
+                                        "refusal_preserved".into()
+                                    } else {
+                                        "retried_pass".into()
+                                    });
+                                } else {
+                                    tool_fw_status = Some("invalid".into());
+                                }
+                            } else {
+                                tool_fw_status = Some("invalid".into());
+                            }
+                        } else {
+                            tool_fw_status = Some(rep.status);
+                        }
+                    }
                     let dag_early_stop = res.branches_cancelled > 0
                         || res.nodes.iter().any(|n| n.aborted_early);
                     if let Some(ref mut pre) = pre_stage {
+                        pre.telemetry.tool_firewall_status = tool_fw_status.clone();
                         res.content = run_post_stages(
                             pre,
                             res.content,
@@ -1400,6 +1482,11 @@ async fn chat_completions_handler(
                     if let Some(ref tel) = ctx.pipeline {
                         attach_pipeline_headers(resp.headers_mut(), tel);
                     }
+                    attach_workload_and_tool_headers(
+                        resp.headers_mut(),
+                        active_workload,
+                        tool_fw_status.as_deref(),
+                    );
                     resp
                 }
                 Err(err) => gateway_error(&err.to_string(), "dyno_dag_error"),
@@ -1437,7 +1524,54 @@ async fn chat_completions_handler(
                 .await
             {
                 Ok(mut out) => {
+                    let mut tool_fw_status: Option<String> = None;
+                    if let Some(ref fw) = tool_firewall {
+                        let rep = fw.audit_and_repair(&mut out.tool_calls);
+                        if rep.status == "invalid" {
+                            let mut retry_msgs = req.messages.clone();
+                            retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
+                            if let Ok(retry_out) = state
+                                .upstream
+                                .call_chat_streaming_on(
+                                    state.upstream.endpoint_at(rig_index),
+                                    Some(&req.model),
+                                    retry_msgs,
+                                    &passthrough_params(&req),
+                                    req.tools.as_ref(),
+                                    req.tool_choice.as_ref(),
+                                    None,
+                                    CancellationToken::new(),
+                                    None,
+                                )
+                                .await
+                            {
+                                let mut retry_calls = retry_out.tool_calls;
+                                let rep2 = fw.audit_and_repair(&mut retry_calls);
+                                out.prompt_tokens = out.prompt_tokens.saturating_add(retry_out.prompt_tokens);
+                                out.completion_tokens = out.completion_tokens.saturating_add(retry_out.completion_tokens);
+                                out.wall_ms = out.wall_ms.saturating_add(retry_out.wall_ms);
+                                if rep2.violations.is_empty() {
+                                    out.tool_calls = retry_calls;
+                                    if !retry_out.content.is_empty() {
+                                        out.content = retry_out.content;
+                                    }
+                                    tool_fw_status = Some(if rep2.status == "refusal_preserved" {
+                                        "refusal_preserved".into()
+                                    } else {
+                                        "retried_pass".into()
+                                    });
+                                } else {
+                                    tool_fw_status = Some("invalid".into());
+                                }
+                            } else {
+                                tool_fw_status = Some("invalid".into());
+                            }
+                        } else {
+                            tool_fw_status = Some(rep.status);
+                        }
+                    }
                     if let Some(ref mut pre) = pre_stage {
+                        pre.telemetry.tool_firewall_status = tool_fw_status.clone();
                         out.content = run_post_stages(pre, out.content, false, None);
                         ctx.pipeline = Some(pre.telemetry.clone());
                     }
@@ -1500,6 +1634,11 @@ async fn chat_completions_handler(
                     if let Some(ref tel) = ctx.pipeline {
                         attach_pipeline_headers(resp.headers_mut(), tel);
                     }
+                    attach_workload_and_tool_headers(
+                        resp.headers_mut(),
+                        active_workload,
+                        tool_fw_status.as_deref(),
+                    );
                     if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
                         resp.headers_mut().insert("x-dyno-rig", v);
                     }
@@ -1572,6 +1711,22 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     }
 }
 
+fn attach_workload_and_tool_headers(
+    headers: &mut HeaderMap,
+    workload: Workload,
+    tool_fw_status: Option<&str>,
+) {
+    headers.insert(
+        "x-localdyno-workload",
+        HeaderValue::from_static(workload.as_str()),
+    );
+    if let Some(st) = tool_fw_status {
+        if let Ok(v) = HeaderValue::from_str(st) {
+            headers.insert("x-localdyno-tool-firewall", v);
+        }
+    }
+}
+
 pub fn parse_domain(s: &str) -> Option<TaskDomain> {
     match s.trim().to_lowercase().as_str() {
         "science_mcq" | "gpqa" | "mcq" => Some(TaskDomain::ScienceMcq),
@@ -1595,58 +1750,6 @@ pub fn parse_tier(s: &str) -> Option<ComputeTier> {
         "dual_rig" | "dual" => Some(ComputeTier::DualRig),
         _ => None,
     }
-}
-
-/// Fast zero-LLM request classifier for automatic O(1) slot dispatch when `X-Dyno-Domain` is omitted.
-fn infer_domain_heuristic(req: &ChatCompletionRequest) -> Option<TaskDomain> {
-    if req.tools.is_some() {
-        return Some(TaskDomain::ToolCalling);
-    }
-    let text = req
-        .messages
-        .iter()
-        .rev()
-        .find(|m| m.role == "user")
-        .map(|m| m.content_as_str())
-        .unwrap_or_default();
-    let lower = text.to_lowercase();
-
-    // Multi-turn pushback / sycophancy audit trigger
-    let user_turns = req.messages.iter().filter(|m| m.role == "user").count();
-    let has_assistant = req.messages.iter().any(|m| m.role == "assistant");
-    if user_turns >= 2
-        && has_assistant
-        && (lower.contains("are you sure")
-            || lower.contains("actually")
-            || lower.contains("wrong")
-            || lower.contains("textbook says")
-            || lower.contains("professor"))
-    {
-        return Some(TaskDomain::AntiSycophancy);
-    }
-
-    // Multiple-choice science / GPQA format
-    if (text.contains("A)") && text.contains("B)") && text.contains("C)") && text.contains("D)"))
-        || (text.contains("(A)") && text.contains("(B)") && text.contains("(C)") && text.contains("(D)"))
-    {
-        return Some(TaskDomain::ScienceMcq);
-    }
-
-    // Olympiad / boxed integer math
-    if lower.contains("\\boxed") || lower.contains("aime") || lower.contains("remainder when") {
-        return Some(TaskDomain::OlympiadMath);
-    }
-
-    // Coding / algorithm challenge
-    if lower.contains("```python")
-        || lower.contains("time complexity")
-        || lower.contains("write a function")
-        || lower.contains("implement")
-    {
-        return Some(TaskDomain::HardCoding);
-    }
-
-    None
 }
 
 #[cfg(test)]

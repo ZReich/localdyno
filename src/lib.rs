@@ -14,6 +14,7 @@ pub mod proxy_rigs;
 mod proxy_stream;
 pub mod registry;
 pub mod rig;
+pub mod router;
 pub mod sandbox;
 pub mod schema;
 pub mod scout;
