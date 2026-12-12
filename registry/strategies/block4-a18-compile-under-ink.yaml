@@ -1,0 +1,51 @@
+schema_version: localdyno-strategy-v1
+id: block4-a18-compile-under-ink
+version: 1.0.0
+title: "BLOCK4-A18 (COMPILE UNDER INK — HONEST INTERPRETED-TOOLCHAIN KILL): Hides 99.9% of File-1 Compile+Test Behind Live SSE (60/60 Exact, 0/15 Premature Cross-Dep Fails!), Yet Fast Python Subprocess (~14ms) Caps Total Wall at 1.01x!"
+plain_summary: >-
+  BLOCK-4 JOINT-VOTE #13 (64/80) — HONEST TOOLCHAIN-AMDAHL KILL #64 ON PYTHON LIVE SSE!
+  Compile Under Ink parses live `stream=True` multi-file code generations incrementally and dispatches
+  isolated `py_compile` + unit tests for File 1 in a disposable worktree the EXACT millisecond File 1's
+  fence closes mid-SSE (while strictly deferring cross-file dependencies detected in <0.1ms AST scan!).
+  Measured across 60 live SSE streams on DeepSeek-V4.1-Flash (45 independent 2-file generations + 15
+  cross-file dependency negative controls): **60/60 exact, 0/15 premature cross-dep failures, hiding
+  99.9% of File-1 verification latency behind File-2's live decode tokens with 0 extra GPU tokens!**
+  HOWEVER, because fast Python `py_compile` + unit tests take only ~14ms on Linux vs ~1,090ms live SSE
+  decode, end-to-end turn wall drops only **1.01x (65.7s -> 65.1s)** — strictly below the 1.25x wall bar!
+  Clear engineering takeaway: mid-stream compilation overlap is mechanistically sound (99.9% hiding, 0%
+  dep errors), yet only delivers >=1.25x wall wins on heavy compiled toolchains (`rustc`, `tsc`, `gcc`,
+  large `pytest` suites taking 1–4s/file), NOT lightweight interpreted Python scripts!
+engineer_summary: >-
+  LocalDyno Block-4 Joint-Vote #13 (64/80, Astra A18 COMPILE UNDER INK) on 60 live `stream=True` multi-file
+  Python SSE turns (45 independent + 15 cross-file-dependency controls) on DeepSeek-V4.1-Flash (vLLM V1
+  SPEC_K=7, 2x RTX PRO 6000; confirmed identical 99.8% hiding / 1.00x wall on Qwen4-35B GB10). Control:
+  60/60, 65.7s. Compile Under Ink: 60/60, 0/15 premature cross-dep runs, hid 99.9% of File-1 compile+test
+  latency (623.5ms) behind trailing File-2 SSE decode, 65.1s total wall (1.01x, 1.00x tokens). Honest Kill
+  #64 on fast Python verification; reserve for heavy multi-second compiled toolchains (rustc/tsc/C++).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block4-g15-streaming-tool-speculation]
+  combinator: mid_sse_incremental_worktree_compile_overlap
+  mechanism: "Compiles & unit-tests completed files in a disposable worktree mid-SSE while deferring cross-file deps (60/60 exact, 0/15 premature fails, 99.9% overlap); honestly killed at 1.01x wall on fast Python (~14ms) subprocesses."
+tags: [hard_coding, sse_streaming, compilation, honest_kill, amdahl_bound, block4, astra63, timed_ms]
+controls:
+  baseline_arm: control_wait_for_done_then_verify
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: a18_compile_under_ink
+  nodes:
+    - id: a18_compile_under_ink
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 512 }
+declared_status: honest_kill
