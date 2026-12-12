@@ -2,6 +2,7 @@ use crate::composer::compose_model_stack;
 use crate::dag::{execute_strategy_dag_in_registry, streamable_terminal_node};
 use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{run_bounty_crunch_targeted, CrunchReport, LabConfig};
+use crate::odometer::TokenOdometer;
 use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
@@ -124,6 +125,8 @@ pub struct ProxyState {
     pub allow_custom_sync_url: bool,
     /// One crunch at a time: manual `POST /dyno/crunch` and `--auto-crunch` share this admission lock.
     pub crunch_lock: Arc<Mutex<()>>,
+    /// Persistent lifetime token odometer (prompt + completion tokens across restarts).
+    pub odometer: Arc<TokenOdometer>,
 }
 
 impl ProxyState {
@@ -154,6 +157,7 @@ impl ProxyState {
             cors_origin: None,
             allow_custom_sync_url: false,
             crunch_lock: Arc::default(),
+            odometer: Arc::new(TokenOdometer::in_memory()),
         }
     }
 
@@ -269,8 +273,10 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/schemas/receipt-v1.json", get(receipt_schema_handler))
         .route("/data/hub.json", get(hub_json_handler))
         .route("/assets/logo.png", get(logo_asset_handler))
+        .route("/assets/readme/:file", get(readme_asset_handler))
         .route("/health", get(health_handler))
         .route("/dyno/rig", get(rig_handler))
+        .route("/dyno/odometer", get(odometer_handler))
         .route("/dyno/stack", get(stack_handler))
         .route("/dyno/profiles", get(profiles_handler))
         .route("/dyno/models", get(model_dyno_handler))
@@ -334,10 +340,49 @@ async fn logo_asset_handler(State(state): State<ProxyState>) -> impl IntoRespons
     }
 }
 
+async fn readme_asset_handler(
+    State(state): State<ProxyState>,
+    Path(file): Path<String>,
+) -> impl IntoResponse {
+    let valid_ext = file.ends_with(".png") || file.ends_with(".svg");
+    let safe_name = !file.is_empty()
+        && valid_ext
+        && !file.contains("..")
+        && file
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    if !safe_name {
+        return (StatusCode::BAD_REQUEST, "invalid asset filename").into_response();
+    }
+    let root = state.registry.read().await.root.clone();
+    let path = root.join("docs").join("assets").join("readme").join(&file);
+    let content_type = if file.ends_with(".svg") {
+        "image/svg+xml"
+    } else {
+        "image/png"
+    };
+    match std::fs::read(&path) {
+        Ok(bytes) => (
+            StatusCode::OK,
+            [
+                (header::CONTENT_TYPE, content_type),
+                (header::CACHE_CONTROL, "public, max-age=3600"),
+            ],
+            bytes,
+        )
+            .into_response(),
+        Err(_) => (StatusCode::NOT_FOUND, "asset not found").into_response(),
+    }
+}
+
+async fn odometer_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    Json(state.odometer.snapshot())
+}
+
 async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     let overrides = state.overrides.read().await.clone();
     let reg = state.registry.read().await.clone();
-    let snap = build_rig_snapshot_with_profile(
+    let mut snap = build_rig_snapshot_with_profile(
         &reg,
         &state.upstream,
         &state.hardware,
@@ -352,6 +397,7 @@ async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
         .map(|r| r.connected.then_some(r.available_models.as_slice()))
         .collect();
     record_rig_probe(&state, &probed).await;
+    snap.odometer = Some(state.odometer.summary());
     Json(snap)
 }
 
@@ -1054,15 +1100,25 @@ async fn chat_completions_handler(
     };
 
     let rig_index = rig_route.as_ref().map(|r| r.index).unwrap_or(0);
+    let rig_ep = state.upstream.endpoint_at(rig_index);
+    let rig_label = rig_ep
+        .label
+        .clone()
+        .or_else(|| rig_route.as_ref().map(|r| r.role.clone()))
+        .unwrap_or_else(|| {
+            if rig_index == 0 {
+                "primary".into()
+            } else {
+                format!("rig-{}", rig_index + 1)
+            }
+        });
     let ctx = RouteCtx {
         seq,
         meta: ChunkMeta {
             id: format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
             created: Utc::now().timestamp(),
             // Same precedence the upstream call uses: a pinned upstream model wins over the request's.
-            model: state
-                .upstream
-                .endpoint_at(rig_index)
+            model: rig_ep
                 .model
                 .clone()
                 .unwrap_or_else(|| req.model.clone()),
@@ -1072,6 +1128,7 @@ async fn chat_completions_handler(
             .map(|d| d.to_string())
             .unwrap_or_else(|| "general".to_string()),
         match_reason,
+        rig_label,
         prompt_preview: req
             .messages
             .iter()

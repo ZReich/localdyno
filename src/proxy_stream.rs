@@ -24,6 +24,7 @@ pub(crate) struct RouteCtx {
     pub(crate) meta: ChunkMeta,
     pub(crate) domain: String,
     pub(crate) match_reason: String,
+    pub(crate) rig_label: String,
     pub(crate) prompt_preview: String,
 }
 
@@ -72,6 +73,17 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
             .cancelled_branches_total
             .fetch_add(res.branches_cancelled as u64, Ordering::Relaxed);
     }
+    state.odometer.record(
+        res.total_prompt_tokens as u64,
+        res.total_completion_tokens as u64,
+        if res.model_used.is_empty() {
+            &ctx.meta.model
+        } else {
+            &res.model_used
+        },
+        &ctx.rig_label,
+        Some(&res.strategy_id),
+    );
     record_live_event(
         state,
         LiveRouteEvent {
@@ -98,6 +110,17 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
 }
 
 pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, out: &CallOutcome) {
+    state.odometer.record(
+        out.prompt_tokens as u64,
+        out.completion_tokens as u64,
+        if out.model_used.is_empty() {
+            &ctx.meta.model
+        } else {
+            &out.model_used
+        },
+        &ctx.rig_label,
+        Some("passthrough"),
+    );
     record_live_event(
         state,
         LiveRouteEvent {

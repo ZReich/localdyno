@@ -131,3 +131,78 @@ fn cors_origin_must_be_one_http_origin() {
         assert!(parse_cors_origin(bad).is_err(), "{bad}");
     }
 }
+
+#[tokio::test]
+async fn lifetime_token_odometer_tracks_requests_and_persists_across_restarts() {
+    let tmp = std::env::temp_dir().join(format!(
+        "localdyno_odometer_integ_{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let mock_addr = localdyno::mock_server::start_mock_openai_server("Odometer-Mock-35B")
+        .await
+        .unwrap();
+    let (registry, report) = validate_and_load(Path::new(env!("CARGO_MANIFEST_DIR"))).unwrap();
+    assert!(report.is_ok(), "{:?}", report.errors);
+    let upstream = UpstreamClient::new(
+        parse_rig_spec(&format!("server-1=http://{mock_addr}/v1"), None, "primary").unwrap(),
+        None,
+    )
+    .unwrap();
+    let mut st = ProxyState::new(
+        Arc::new(registry),
+        Arc::new(upstream),
+        None,
+        ComputeTier::TwoToThreeX,
+    );
+    st.odometer = Arc::new(localdyno::odometer::TokenOdometer::load_for_state_dir(Some(
+        &tmp,
+    )));
+    let base = serve(st).await;
+    let http = reqwest::Client::new();
+
+    // Send a passthrough request through the proxy
+    let resp = http
+        .post(format!("{base}/v1/chat/completions"))
+        .header("x-dyno-bypass", "1")
+        .json(&json!({
+            "model": "Odometer-Mock-35B",
+            "messages": [{"role": "user", "content": "Say hello."}],
+            "stream": false
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+
+    // Verify GET /dyno/odometer and GET /dyno/rig report the recorded tokens
+    let odo: serde_json::Value = http
+        .get(format!("{base}/dyno/odometer"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(odo["requests"], 1);
+    assert!(odo["total_tokens"].as_u64().unwrap() > 0);
+    assert!(odo["by_rig"]["server-1"]["requests"] == 1);
+    assert!(odo["by_strategy"]["passthrough"]["requests"] == 1);
+
+    let rig: serde_json::Value = http
+        .get(format!("{base}/dyno/rig"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(rig["odometer"]["requests"], 1);
+    assert_eq!(rig["odometer"]["total_tokens"], odo["total_tokens"]);
+
+    // Simulate restart: reload odometer from the same state_dir
+    let reloaded = localdyno::odometer::TokenOdometer::load_for_state_dir(Some(&tmp)).snapshot();
+    assert_eq!(reloaded.requests, 1);
+    assert_eq!(reloaded.total_tokens, odo["total_tokens"].as_u64().unwrap());
+    let _ = std::fs::remove_dir_all(&tmp);
+}

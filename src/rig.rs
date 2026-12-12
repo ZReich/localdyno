@@ -1,4 +1,5 @@
 use crate::frontier::known_model_family;
+use crate::odometer::OdometerSummary;
 use crate::openai::{UpstreamClient, UpstreamEndpoint};
 use crate::registry::LoadedRegistry;
 use crate::schema::{ComputeTier, GoalProfile, ModelClass, TaskDomain};
@@ -91,6 +92,9 @@ pub struct RigSnapshot {
     /// Sorted, deduplicated model families across the connected rigs.
     #[serde(default)]
     pub connected_families: Vec<String>,
+    /// Persistent lifetime token odometer summary (populated by live `localdyno serve`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub odometer: Option<OdometerSummary>,
 }
 
 /// Checks via lightweight read-only `nvidia-smi` whether local GPU compute utilization is idle enough
@@ -456,6 +460,7 @@ pub async fn build_rig_snapshot_with_profile(
         connected_rig_count,
         multi_rig_active,
         connected_families,
+        odometer: None,
     }
 }
 

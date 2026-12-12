@@ -616,7 +616,7 @@ select.field{appearance:none;-webkit-appearance:none}
   </div>
   <div class="livebar-body" id="livebarBody" hidden>
     <div><div class="eyebrow">Connected rigs</div><div id="livebarRigList"></div><div class="eyebrow">Reproduce this cluster</div><div id="livebarServe"></div></div>
-    <div><div class="eyebrow">Latest routed requests</div><div id="livebarEvents" class="micro">Waiting for traffic…</div></div>
+    <div><div class="eyebrow">Lifetime token odometer</div><div id="livebarOdometer" class="micro">Loading odometer…</div><div class="eyebrow">Latest routed requests</div><div id="livebarEvents" class="micro">Waiting for traffic…</div></div>
   </div>
 </section>
 
@@ -1121,6 +1121,16 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = value => Number(value || 0).toLocaleString("en-US");
+function fmtTokCompact(n){
+  const v=Number(n||0);
+  if(!Number.isFinite(v)||v<=0)return "0";
+  if(v>=1e9)return `${(v/1e9).toFixed(v>=1e10?1:2)}B`;
+  if(v>=1e6)return `${(v/1e6).toFixed(v>=1e7?1:2)}M`;
+  if(v>=1e3)return `${(v/1e3).toFixed(v>=1e4?1:2)}K`;
+  return fmt(Math.round(v));
+}
+let ODOMETER = null;
+let registryTokens = 0;
 const unique = values => [...new Set(values)];
 const sum = (values,fn) => values.reduce((n,x)=>n+fn(x),0);
 const github = "https://github.com/ZReich/localdyno";
@@ -1439,7 +1449,7 @@ function renderMetrics(){
   const d=v=>loaded?fmt(v):"—";
   $("metrics").innerHTML=`
     <div class="metric"><span class="num">${d(meta.total_strategies)}</span><span class="label">Strategies</span></div>
-    <div class="metric"><span class="num">${d(meta.total_receipts)}</span><span class="label">Paired Receipts</span></div>
+    <div class="metric"><span class="num">${d(meta.total_receipts)}</span><span class="label">Paired Receipts${registryTokens>0?` · <span class="mono">${fmtTokCompact(registryTokens)} tok</span>`:""}</span></div>
     <div class="metric"><span class="num">${d(orgs.length)}</span><span class="label">Frontier Labs</span></div>
     <div class="metric"><span class="num win">${d(meta.active_champions)}</span><span class="label">Active Champions</span></div>
     <div class="metric"><div class="pair"><span class="num kill">${d(meta.honest_kills)}</span><span class="sep">·</span><span class="num zombie">${d(meta.zombie_synergies)}</span></div><span class="label">Honest Kills · Zombie Synergies</span></div>`;
@@ -1467,7 +1477,7 @@ function liveLabel(){
 function renderStatus(){
   const pill=$("statusPill");
   pill.classList.toggle("live",LIVE);
-  $("topStats").textContent=LIVE?liveLabel():loaded?`${fmt(meta.total_receipts)} Receipts · ${fmt(orgs.length)} Labs`:source==="failed"?"Registry offline":"Loading registry…";
+  $("topStats").textContent=LIVE?liveLabel():loaded?`${fmt(meta.total_receipts)} Receipts · ${fmt(orgs.length)} Labs${registryTokens>0?` · ${fmtTokCompact(registryTokens)} tok`:""}`:source==="failed"?"Registry offline":"Loading registry…";
   pill.title=LIVE?"Open the live shim console":"Run the shim locally";
 }
 
@@ -1985,6 +1995,40 @@ function routingRows(){
     </div>`;
   }).join("");
 }
+function odometerBreakdown(map,label){
+  const entries=Object.entries(map||{}).sort((a,b)=>(b[1]?.total_tokens||0)-(a[1]?.total_tokens||0)).slice(0,5);
+  if(!entries.length)return "";
+  return `<div class="eyebrow" style="margin-top:10px">${esc(label)}</div>`+entries.map(([k,v])=>
+    `<div class="rigrow"><span class="mono" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis">${esc(modelName(k))}</span><span class="mono micro">${fmtTokCompact(v.total_tokens)} tok · ${fmt(v.requests)} req</span></div>`
+  ).join("");
+}
+function renderOdometerHtml(o,compact=false){
+  if(!o)return '<p class="micro">Waiting for first proxy request…</p>';
+  const since=String(o.started_at||"").slice(0,10);
+  const facts=`<div class="facts" style="margin:6px 0 0">${fact("Total tokens",fmtTokCompact(o.total_tokens))}${fact("Prompt",fmtTokCompact(o.prompt_tokens))}${fact("Generated",fmtTokCompact(o.completion_tokens))}${fact("Requests",fmt(o.requests))}</div>`;
+  if(compact){
+    const topModels=odometerBreakdown(o.by_model,"By model");
+    return `${facts}${topModels}<p class="micro" style="margin-top:6px">Exact: <span class="mono">${fmt(o.total_tokens)}</span> tokens${since?` · since ${esc(since)}`:""}</p>`;
+  }
+  return `${facts}${odometerBreakdown(o.by_model,"By model")}${odometerBreakdown(o.by_rig,"By rig")}${odometerBreakdown(o.by_strategy,"By strategy")}<p class="micro" style="margin-top:8px">Exact lifetime total: <span class="mono">${fmt(o.total_tokens)}</span> tokens (${fmt(o.prompt_tokens)} prompt + ${fmt(o.completion_tokens)} generated)${since?` · persisted since ${esc(since)}`:""}</p>`;
+}
+async function loadOdometer(){
+  if(!LIVE)return;
+  try{
+    const snap=await dynoGet("dyno/odometer",false);
+    if(snap&&typeof snap.total_tokens==="number")ODOMETER=snap;
+  }catch{}
+  renderOdometerViews();
+}
+function renderOdometerViews(){
+  const o=ODOMETER||RIG?.odometer||null;
+  if($("livebarMeta")&&LIVE){
+    const tokTxt=o?` · ${fmtTokCompact(o.total_tokens)} tok lifetime`:"";
+    $("livebarMeta").textContent=`profile ${RIG?.active_profile||"balanced"}${tokTxt}`;
+  }
+  if($("livebarOdometer"))$("livebarOdometer").innerHTML=renderOdometerHtml(o,true);
+  if($("consoleOdometer"))$("consoleOdometer").innerHTML=renderOdometerHtml(o,false);
+}
 function renderConsole(){
   const rigs=rigList();
   const n=RIG.total_rig_count||rigs.length;
@@ -1994,6 +2038,10 @@ function renderConsole(){
     <h2 style="margin-top:14px">${n} rig${n===1?"":"s"} · ${online} online.</h2>
     <p class="intro">${esc((RIG.connected_families||[]).join(" · ")||"No model family detected")} · ${esc(String(RIG.effective_model_class||"").replaceAll("_"," "))}${RIG.multi_rig_active?" · multi-rig routing active":""}</p>
     <div id="consoleLock">${adminLock()}</div>
+    <div class="block">
+      <div class="between"><h3>Lifetime token odometer</h3><span class="mono micro">GET /dyno/odometer</span></div>
+      <div id="consoleOdometer" style="margin-top:6px">${renderOdometerHtml(ODOMETER||RIG?.odometer,false)}</div>
+    </div>
     <div class="block">
       <div class="between"><h3>Connected rigs</h3><button class="control small" data-action="rig-refresh">${icon("refresh")}Re-probe</button></div>
       <div id="consoleRigs" style="margin-top:8px">${rigRows()}</div>
@@ -2019,6 +2067,7 @@ function renderConsole(){
       <div id="consoleEvents" style="margin-top:8px"><p class="micro">Loading…</p></div>
     </div>`);
   loadStack();
+  loadOdometer();
   pollConsole();
 }
 function stackLayer(l){
@@ -2064,7 +2113,7 @@ function pollConsole(){
     const open=drawer.open&&$("consoleEvents");
     const bar=LIVE&&!$("livebarBody").hidden;
     if(!open&&!bar){clearInterval(consoleTimer);consoleTimer=null;return}
-    if(!document.hidden)loadEvents(false);
+    if(!document.hidden){loadEvents(false);loadOdometer()}
   },3000);
 }
 async function runTest(domain,button){
@@ -2084,6 +2133,7 @@ async function runTest(domain,button){
       <pre style="margin-top:10px">${esc(safeText(answer,1400))}</pre>
     </div>`;
     loadEvents(false);
+    loadOdometer();
   }catch(e){
     out.innerHTML=`<div class="panelbox bad"><span class="tag kill">Pull failed</span><p class="micro" style="margin-top:8px">POST /dyno/test · ${esc(errorText(e))}</p></div>`;
   }finally{button.disabled=false}
@@ -2136,6 +2186,8 @@ function renderLive(){
   $("livebarMeta").textContent=`profile ${RIG.active_profile||"balanced"}`;
   $("livebarRigList").innerHTML=rigRows();
   $("livebarServe").innerHTML=codebox(clusterServe());
+  renderOdometerViews();
+  loadOdometer();
   $("crunchLabel").textContent="Crunch 1 Bounty";
   $("validatorMode").textContent="RUST VALIDATOR · LIVE";
   $("validatorNote").innerHTML="Paste or drop a <code>strategy.yaml</code> and a <code>receipt.json</code>. Your local proxy runs the full Rust audit through <code>POST /dyno/validate-upload</code>. Findings show the rule and length only, never the matched text.";
@@ -2927,6 +2979,18 @@ function applyHub(h,kind){
   orgs=Array.isArray(h.evaluated_orgs)?h.evaluated_orgs:[];
   if(!liveBounties)bounties=Array.isArray(h.bounties)?h.bounties:[];
   if(!LIVE)intake=Array.isArray(h.scout_intake)?h.scout_intake:[];
+  let tokSum=0;
+  for(const s of (h.strategies||[])){
+    for(const rw of (s.receipts||[])){
+      const items=rw?.receipt?.items;
+      if(Array.isArray(items)&&items.length){
+        for(const it of items)tokSum+=(Number(it.baseline_tok)||0)+(Number(it.candidate_tok)||0);
+      }else if(rw?.computed?.has_token_telemetry&&rw?.computed?.n_items){
+        tokSum+=Math.round(((Number(rw.computed.avg_baseline_tok)||0)+(Number(rw.computed.avg_candidate_tok)||0))*Number(rw.computed.n_items));
+      }
+    }
+  }
+  registryTokens=tokSum;
   source=kind;
   loaded=true;
 }

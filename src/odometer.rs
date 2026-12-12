@@ -1,0 +1,350 @@
+//! Persistent Lifetime Token Odometer for `localdyno serve` and real `localdyno lab` runs.
+//!
+//! Tracks cumulative prompt + completion tokens and request counts permanently across restarts
+//! in `<state_dir>/token_odometer.json` (default `~/.localdyno/token_odometer.json`, overridable
+//! via `--state-dir` or `LOCALDYNO_STATE_DIR`). Never writes inside the git repository.
+
+use anyhow::{Context, Result};
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+
+pub const ODOMETER_SCHEMA_VERSION: &str = "localdyno-odometer-v1";
+pub const ODOMETER_FILENAME: &str = "token_odometer.json";
+static TMP_SEQ: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenTotals {
+    #[serde(default)]
+    pub prompt_tokens: u64,
+    #[serde(default)]
+    pub completion_tokens: u64,
+    #[serde(default)]
+    pub total_tokens: u64,
+    #[serde(default)]
+    pub requests: u64,
+}
+
+impl TokenTotals {
+    fn add(&mut self, prompt: u64, completion: u64, reqs: u64) {
+        self.prompt_tokens = self.prompt_tokens.saturating_add(prompt);
+        self.completion_tokens = self.completion_tokens.saturating_add(completion);
+        self.total_tokens = self
+            .total_tokens
+            .saturating_add(prompt.saturating_add(completion));
+        self.requests = self.requests.saturating_add(reqs);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OdometerSummary {
+    pub prompt_tokens: u64,
+    pub completion_tokens: u64,
+    pub total_tokens: u64,
+    pub requests: u64,
+    pub started_at: String,
+    pub updated_at: String,
+    pub persistent: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenOdometerSnapshot {
+    #[serde(default = "default_schema_version")]
+    pub schema_version: String,
+    pub started_at: String,
+    pub updated_at: String,
+    #[serde(default)]
+    pub prompt_tokens: u64,
+    #[serde(default)]
+    pub completion_tokens: u64,
+    #[serde(default)]
+    pub total_tokens: u64,
+    #[serde(default)]
+    pub requests: u64,
+    #[serde(default)]
+    pub by_model: BTreeMap<String, TokenTotals>,
+    #[serde(default)]
+    pub by_rig: BTreeMap<String, TokenTotals>,
+    #[serde(default)]
+    pub by_strategy: BTreeMap<String, TokenTotals>,
+}
+
+fn default_schema_version() -> String {
+    ODOMETER_SCHEMA_VERSION.to_string()
+}
+
+impl TokenOdometerSnapshot {
+    fn fresh(now: String) -> Self {
+        Self {
+            schema_version: ODOMETER_SCHEMA_VERSION.to_string(),
+            started_at: now.clone(),
+            updated_at: now,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            total_tokens: 0,
+            requests: 0,
+            by_model: BTreeMap::new(),
+            by_rig: BTreeMap::new(),
+            by_strategy: BTreeMap::new(),
+        }
+    }
+
+    pub fn summary(&self, persistent: bool) -> OdometerSummary {
+        OdometerSummary {
+            prompt_tokens: self.prompt_tokens,
+            completion_tokens: self.completion_tokens,
+            total_tokens: self.total_tokens,
+            requests: self.requests,
+            started_at: self.started_at.clone(),
+            updated_at: self.updated_at.clone(),
+            persistent,
+        }
+    }
+}
+
+/// Resolves the local state directory for persistent LocalDyno telemetry.
+/// Precedence: explicit CLI `--state-dir` -> `LOCALDYNO_STATE_DIR` env -> `~/.localdyno`.
+pub fn resolve_state_dir(explicit: Option<&Path>) -> Option<PathBuf> {
+    if let Some(dir) = explicit {
+        if !dir.as_os_str().is_empty() {
+            return Some(dir.to_path_buf());
+        }
+    }
+    if let Some(env_dir) = std::env::var_os("LOCALDYNO_STATE_DIR") {
+        if !env_dir.is_empty() {
+            return Some(PathBuf::from(env_dir));
+        }
+    }
+    let home = std::env::var_os("USERPROFILE")
+        .filter(|v| !v.is_empty())
+        .or_else(|| std::env::var_os("HOME").filter(|v| !v.is_empty()))?;
+    Some(PathBuf::from(home).join(".localdyno"))
+}
+
+#[derive(Debug)]
+pub struct TokenOdometer {
+    path: Option<PathBuf>,
+    state: Mutex<TokenOdometerSnapshot>,
+}
+
+impl TokenOdometer {
+    /// Pure in-memory odometer (used by unit tests & `self-test` so user state is never polluted).
+    pub fn in_memory() -> Self {
+        Self {
+            path: None,
+            state: Mutex::new(TokenOdometerSnapshot::fresh(Utc::now().to_rfc3339())),
+        }
+    }
+
+    /// Loads or initializes a persistent odometer inside `<state_dir>/token_odometer.json`.
+    pub fn load_for_state_dir(explicit_dir: Option<&Path>) -> Self {
+        let Some(dir) = resolve_state_dir(explicit_dir) else {
+            return Self::in_memory();
+        };
+        let path = dir.join(ODOMETER_FILENAME);
+        let initial = fs::read_to_string(&path)
+            .ok()
+            .and_then(|raw| serde_json::from_str::<TokenOdometerSnapshot>(&raw).ok())
+            .unwrap_or_else(|| TokenOdometerSnapshot::fresh(Utc::now().to_rfc3339()));
+        Self {
+            path: Some(path),
+            state: Mutex::new(initial),
+        }
+    }
+
+    pub fn is_persistent(&self) -> bool {
+        self.path.is_some()
+    }
+
+    pub fn snapshot(&self) -> TokenOdometerSnapshot {
+        self.state
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_else(|e| e.into_inner().clone())
+    }
+
+    pub fn summary(&self) -> OdometerSummary {
+        self.snapshot().summary(self.is_persistent())
+    }
+
+    /// Records one completed inference request (or lab batch) and atomically persists to disk.
+    pub fn record(
+        &self,
+        prompt_tokens: u64,
+        completion_tokens: u64,
+        model: &str,
+        rig: &str,
+        strategy: Option<&str>,
+    ) {
+        self.record_many(prompt_tokens, completion_tokens, 1, model, rig, strategy);
+    }
+
+    /// Records `requests` completed calls (used both by proxy requests and lab evaluation batches).
+    pub fn record_many(
+        &self,
+        prompt_tokens: u64,
+        completion_tokens: u64,
+        requests: u64,
+        model: &str,
+        rig: &str,
+        strategy: Option<&str>,
+    ) {
+        let model_key = normalize_key(model, "unknown-model");
+        let rig_key = normalize_key(rig, "primary");
+        let strat_key = normalize_key(strategy.unwrap_or("passthrough"), "passthrough");
+        let now = Utc::now().to_rfc3339();
+
+        let snap = {
+            let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            guard.updated_at = now;
+            guard.prompt_tokens = guard.prompt_tokens.saturating_add(prompt_tokens);
+            guard.completion_tokens = guard.completion_tokens.saturating_add(completion_tokens);
+            guard.total_tokens = guard
+                .total_tokens
+                .saturating_add(prompt_tokens.saturating_add(completion_tokens));
+            guard.requests = guard.requests.saturating_add(requests);
+
+            guard
+                .by_model
+                .entry(model_key)
+                .or_default()
+                .add(prompt_tokens, completion_tokens, requests);
+            guard
+                .by_rig
+                .entry(rig_key)
+                .or_default()
+                .add(prompt_tokens, completion_tokens, requests);
+            guard
+                .by_strategy
+                .entry(strat_key)
+                .or_default()
+                .add(prompt_tokens, completion_tokens, requests);
+            guard.clone()
+        };
+
+        if let Some(ref path) = self.path {
+            if let Err(err) = persist_atomic(path, &snap) {
+                tracing::warn!("failed persisting token odometer: {err}");
+            }
+        }
+    }
+}
+
+fn normalize_key(raw: &str, fallback: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        fallback.to_string()
+    } else {
+        trimmed.chars().take(120).collect()
+    }
+}
+
+fn persist_atomic(path: &Path, snap: &TokenOdometerSnapshot) -> Result<()> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| anyhow::anyhow!("odometer path has no parent directory"))?;
+    fs::create_dir_all(parent)
+        .with_context(|| format!("failed creating odometer dir {}", parent.display()))?;
+    let payload = format!("{}\n", serde_json::to_string_pretty(snap)?);
+
+    // Create a unique sibling temp file exclusively, then rename into place with Windows retry.
+    let pid = std::process::id();
+    let mut tmp_path = None;
+    for _ in 0..32 {
+        let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let candidate = parent.join(format!("{ODOMETER_FILENAME}.tmp.{pid}.{seq}"));
+        match OpenOptions::new().write(true).create_new(true).open(&candidate) {
+            Ok(mut f) => {
+                f.write_all(payload.as_bytes())?;
+                f.sync_all().ok();
+                tmp_path = Some(candidate);
+                break;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e.into()),
+        }
+    }
+    let tmp = tmp_path.ok_or_else(|| anyhow::anyhow!("could not allocate temp odometer file"))?;
+
+    let mut last_err = None;
+    for attempt in 0..5 {
+        match fs::rename(&tmp, path) {
+            Ok(()) => return Ok(()),
+            Err(err) => {
+                // On Windows, fs::rename does not overwrite an existing destination directly.
+                if cfg!(windows) && path.exists() {
+                    let backup = parent.join(format!("{ODOMETER_FILENAME}.bak.{pid}.{attempt}"));
+                    let _ = fs::remove_file(&backup);
+                    if fs::rename(path, &backup).is_ok() {
+                        match fs::rename(&tmp, path) {
+                            Ok(()) => {
+                                let _ = fs::remove_file(&backup);
+                                return Ok(());
+                            }
+                            Err(e2) => {
+                                let _ = fs::rename(&backup, path);
+                                last_err = Some(e2);
+                            }
+                        }
+                    } else {
+                        last_err = Some(err);
+                    }
+                } else {
+                    last_err = Some(err);
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        }
+    }
+    let _ = fs::remove_file(&tmp);
+    Err(anyhow::anyhow!(
+        "failed replacing odometer file: {}",
+        last_err
+            .map(|e| e.to_string())
+            .unwrap_or_else(|| "unknown error".into())
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tempdir::TempDirGuard;
+
+    #[test]
+    fn persists_across_restarts_with_breakdowns() {
+        let dir = TempDirGuard::new("odometer").unwrap();
+        let odo1 = TokenOdometer::load_for_state_dir(Some(dir.path()));
+        assert!(odo1.is_persistent());
+        odo1.record(1200, 450, "GLM-5.3-Flash", "server-1", Some("wild-z41"));
+        odo1.record(300, 200, "Qwen4-35B-A3B", "spark-1", None);
+        odo1.record(800, 150, "GLM-5.3-Flash", "server-1", Some("wild-z41"));
+        drop(odo1);
+
+        let odo2 = TokenOdometer::load_for_state_dir(Some(dir.path()));
+        let snap = odo2.snapshot();
+        assert_eq!(snap.prompt_tokens, 2300);
+        assert_eq!(snap.completion_tokens, 800);
+        assert_eq!(snap.total_tokens, 3100);
+        assert_eq!(snap.requests, 3);
+        assert_eq!(snap.by_model["GLM-5.3-Flash"].total_tokens, 2600);
+        assert_eq!(snap.by_model["GLM-5.3-Flash"].requests, 2);
+        assert_eq!(snap.by_rig["spark-1"].completion_tokens, 200);
+        assert_eq!(snap.by_strategy["passthrough"].requests, 1);
+        assert_eq!(snap.by_strategy["wild-z41"].total_tokens, 2600);
+    }
+
+    #[test]
+    fn in_memory_does_not_write_files() {
+        let odo = TokenOdometer::in_memory();
+        assert!(!odo.is_persistent());
+        odo.record(100, 50, "mock", "primary", None);
+        let s = odo.snapshot();
+        assert_eq!(s.total_tokens, 150);
+        assert_eq!(s.requests, 1);
+    }
+}

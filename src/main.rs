@@ -123,6 +123,10 @@ enum Commands {
         /// GitHub handle to credit on auto-crunched PR-ready receipts
         #[arg(long, default_value = "community")]
         crunch_github: String,
+        /// Optional local state directory for persistent Lifetime Token Odometer
+        /// (defaults to $LOCALDYNO_STATE_DIR or ~/.localdyno; never written inside the git repo)
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -962,6 +966,7 @@ async fn async_main() -> Result<()> {
             crunch_idle_secs,
             crunch_max_jobs,
             crunch_github,
+            state_dir,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -1006,6 +1011,19 @@ async fn async_main() -> Result<()> {
             state.admin_token = parse_admin_token(admin_token)?;
             state.allow_custom_sync_url = allow_custom_sync_url;
             state.cors_origin = cors_origin.as_deref().map(parse_cors_origin).transpose()?;
+            state.odometer = Arc::new(localdyno::odometer::TokenOdometer::load_for_state_dir(
+                state_dir.as_deref(),
+            ));
+            let odo_snap = state.odometer.summary();
+            if odo_snap.requests > 0 {
+                println!(
+                    "LocalDyno Lifetime Token Odometer: {} tokens ({} prompt + {} generated) across {} requests",
+                    odo_snap.total_tokens,
+                    odo_snap.prompt_tokens,
+                    odo_snap.completion_tokens,
+                    odo_snap.requests
+                );
+            }
             if !is_loopback_bind(&bind) && state.admin_token.is_none() {
                 eprintln!(
                     "WARNING: --bind {bind} is reachable beyond this machine and --admin-token is unset: \
