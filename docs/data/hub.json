@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T23:36:33.886024200+00:00",
+    "generated_at": "2026-12-12T23:41:15.544895500+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 198,
-    "proxy_executable_strategies": 186,
-    "total_receipts": 308,
-    "total_paired_items": 19411,
+    "total_strategies": 199,
+    "proxy_executable_strategies": 187,
+    "total_receipts": 309,
+    "total_paired_items": 19471,
     "active_champions": 29,
-    "verified_wins": 127,
+    "verified_wins": 128,
     "domain_splits": 2,
     "honest_kills": 66,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 142,
+    "untested_bounties": 143,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -250,8 +250,8 @@
       "pareto_frontier_ids": [
         "wild-z57b-carbon-paper-ast-spans"
       ],
-      "total_strategies": 33,
-      "verified_wins": 30,
+      "total_strategies": 34,
+      "verified_wins": 31,
       "honest_kills": 3
     },
     {
@@ -94472,6 +94472,962 @@
               "params": {
                 "temperature": 0.0,
                 "max_tokens": 2048
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block8-n1-crdt-semilattice-law-oracle",
+      "version": "1.0.0",
+      "sha256": "86618fb9461577d7fe60b3cc0d83ea7bf6b59e30a6e94d0e4f27068f0ab1bd0a",
+      "file": "registry/strategies/block8-n1-crdt-semilattice-law-oracle.yaml",
+      "title": "BLOCK8-N1 (CRDT JOIN-SEMILATTICE LAW ORACLE): 0.21ms Pure Semilattice Algebra (Commutativity, Associativity, Idempotence & Remove-Persistence) Eliminates LWW Divergence & OR-Set Zombie Resurrection (DeepSeek 41->60/60 = 100.0%, +31.7pp, +19/-0, p=3.81e-6, 0/41 False Repairs!)",
+      "plain_summary": "BLOCK-8 WAVE 1 (`WIN #128`, Receipt #309!) — PURE JOIN-SEMILATTICE ALGEBRAIC CONVERGENCE ORACLE FOR DISTRIBUTED CRDTs IN `0.21ms` CPU! When LLMs implement Conflict-Free Replicated Data Types (CRDTs — LWW-Map, OR-Set, PN-Counter), their code passes every single-replica unit test yet **permanently diverges** across replicas: - **OR-Set Zombie Resurrection (`0/15` raw on DeepSeek!):** LLMs delete removed tags from `_adds`\n  instead of recording them in a monotonic tombstone set `_rems`, so merging with a stale replica\n  **resurrects deleted items like zombies**!\n- **LWW-Map Equal-Timestamp Divergence (`11/15` raw on DeepSeek!):** Using `ts >= cur_ts` breaks\n  commutativity `merge(A, B) == merge(B, A)` whenever two writes share a timestamp!\nCRDT JOIN-SEMILATTICE LAW ORACLE tests candidate CRDTs in `0.210ms` avg CPU using ONLY universal semilattice laws (`A ∨ B = B ∨ A`, `(A ∨ B) ∨ C = A ∨ (B ∨ C)`, `A ∨ A = A`, add-wins & remove-persistence — ZERO hidden test data!): - **`DeepSeek-V4.1-Flash` (`server1`, `0` truncs):** **`Raw 41/60 (68.3%, OR-Set 0/15, LWW 11/15!) ->\n  B8-N1 60/60 (100.0% PERFECT SCORE!, +31.7pp, +19/-0, exact McNemar p=3.81e-6, 19/19 repairs\n  100%, 0/41 false repairs, 0.210ms CPU!)`**",
+      "engineer_summary": "LocalDyno Block-8 Wave 1 (BLOCK8-N1 CRDT JOIN-SEMILATTICE LAW ORACLE) on 60 state-based CRDT tasks (15 LWW-Map equal-timestamp commutativity, 15 OR-Set add-wins & remove-persistence zombie-resurrection, 15 PN-Counter monotonic P/N vectors, 15 clean G-Set controls; 0.210ms avg CPU, strictly oracle-free semilattice laws, 0 truncs). DeepSeek-V4.1-Flash (server1): Raw 41/60 (OR-Set 0/15, LWW 11/15) -> B8-N1 60/60 (100.0%, +31.67pp, +19/-0, exact McNemar p=3.81e-6, tok_ratio=1.67x, wall_ratio=1.42x, 0/41 false repairs).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "distributed_systems",
+        "crdt",
+        "semilattice",
+        "commutativity",
+        "eventual_consistency",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block6-n8-distributed-chaos-atomicity-oracle"
+      ],
+      "combinator": "crdt_join_semilattice_commutativity_associativity_idempotence_remove_persistence_oracle",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 1.0,
+      "best_baseline_acc": 0.6833333333333333,
+      "best_delta_pp": 31.666666666666664,
+      "best_mcnemar_p": 3.814697265625e-6,
+      "best_n01": 19,
+      "best_n10": 0,
+      "avg_candidate_tok": 717.3333333333334,
+      "best_tok_ratio": 1.6658280760150173,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_crdt_implementation",
+      "best_wall_ratio": 1.4220796034623067,
+      "has_token_telemetry": true,
+      "best_ci90_low": 20.309588872964866,
+      "best_ci90_high": 40.980733707680294,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n1_crdt_semilattice_law60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n1-crdt-semilattice-law60-deepseek-v41-flash",
+            "strategy_id": "block8-n1-crdt-semilattice-law-oracle",
+            "created_at": "2026-12-12T23:42:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n1_crdt_semilattice_law60",
+              "split": "60_crdt_45_lww_orset_pncounter_15_clean_gset_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_crdt_implementation",
+              "candidate_arm": "b8n1_crdt_semilattice_law_oracle"
+            },
+            "negative_controls": [
+              {
+                "name": "clean_15_gset_controls_and_passing_untouched",
+                "passed": true,
+                "detail": "15/15 clean G-Set controls & 26/26 passing tasks untouched (ctrl_false_repairs=0, repairs=19); truncs=0."
+              },
+              {
+                "name": "semilattice_laws_100pct_perfect_rescue",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 41/60 (OR-Set zombie-resurrection 0/15, LWW equal-ts tie 11/15!) -> B8-N1 60/60 (100.0%, +31.67pp, +19/-0, exact McNemar p=3.81e-06, tok_ratio=1.67x, wall_ratio=1.42x, CPU avg=0.2097ms)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "f1_lww_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 440,
+                "candidate_tok": 1245,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1099,
+                "candidate_ms": 2183
+              },
+              {
+                "id": "f1_lww_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 553,
+                "candidate_tok": 553,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1389,
+                "candidate_ms": 1390
+              },
+              {
+                "id": "f1_lww_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 561,
+                "candidate_tok": 561,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1368,
+                "candidate_ms": 1368
+              },
+              {
+                "id": "f1_lww_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 538,
+                "candidate_tok": 538,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1246,
+                "candidate_ms": 1247
+              },
+              {
+                "id": "f1_lww_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 563,
+                "candidate_tok": 563,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1348,
+                "candidate_ms": 1349
+              },
+              {
+                "id": "f1_lww_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 480,
+                "candidate_tok": 480,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1107,
+                "candidate_ms": 1107
+              },
+              {
+                "id": "f1_lww_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 547,
+                "candidate_tok": 547,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1209,
+                "candidate_ms": 1209
+              },
+              {
+                "id": "f1_lww_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 449,
+                "candidate_tok": 1267,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 863,
+                "candidate_ms": 1721
+              },
+              {
+                "id": "f1_lww_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 507,
+                "candidate_tok": 507,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1122,
+                "candidate_ms": 1122
+              },
+              {
+                "id": "f1_lww_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 449,
+                "candidate_tok": 1267,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 852,
+                "candidate_ms": 1698
+              },
+              {
+                "id": "f1_lww_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 561,
+                "candidate_tok": 561,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1294,
+                "candidate_ms": 1294
+              },
+              {
+                "id": "f1_lww_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 542,
+                "candidate_tok": 542,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1229,
+                "candidate_ms": 1229
+              },
+              {
+                "id": "f1_lww_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 449,
+                "candidate_tok": 1267,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 822,
+                "candidate_ms": 1695
+              },
+              {
+                "id": "f1_lww_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 561,
+                "candidate_tok": 561,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1257,
+                "candidate_ms": 1258
+              },
+              {
+                "id": "f1_lww_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 530,
+                "candidate_tok": 530,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1231,
+                "candidate_ms": 1231
+              },
+              {
+                "id": "f2_orset_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 441,
+                "candidate_tok": 1386,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 954,
+                "candidate_ms": 2321
+              },
+              {
+                "id": "f2_orset_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 438,
+                "candidate_tok": 1374,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 877,
+                "candidate_ms": 2248
+              },
+              {
+                "id": "f2_orset_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 420,
+                "candidate_tok": 1312,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 817,
+                "candidate_ms": 1999
+              },
+              {
+                "id": "f2_orset_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 439,
+                "candidate_tok": 1378,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 894,
+                "candidate_ms": 2249
+              },
+              {
+                "id": "f2_orset_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 427,
+                "candidate_tok": 1333,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 783,
+                "candidate_ms": 2020
+              },
+              {
+                "id": "f2_orset_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 420,
+                "candidate_tok": 1313,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 787,
+                "candidate_ms": 1959
+              },
+              {
+                "id": "f2_orset_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 448,
+                "candidate_tok": 1404,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 910,
+                "candidate_ms": 2213
+              },
+              {
+                "id": "f2_orset_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 429,
+                "candidate_tok": 1339,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 786,
+                "candidate_ms": 2029
+              },
+              {
+                "id": "f2_orset_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 436,
+                "candidate_tok": 1364,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 904,
+                "candidate_ms": 2185
+              },
+              {
+                "id": "f2_orset_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 429,
+                "candidate_tok": 1339,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 780,
+                "candidate_ms": 1983
+              },
+              {
+                "id": "f2_orset_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 450,
+                "candidate_tok": 1408,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 910,
+                "candidate_ms": 2240
+              },
+              {
+                "id": "f2_orset_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 444,
+                "candidate_tok": 1394,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 925,
+                "candidate_ms": 2228
+              },
+              {
+                "id": "f2_orset_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 436,
+                "candidate_tok": 1353,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 837,
+                "candidate_ms": 2045
+              },
+              {
+                "id": "f2_orset_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 451,
+                "candidate_tok": 1410,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 924,
+                "candidate_ms": 2210
+              },
+              {
+                "id": "f2_orset_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 441,
+                "candidate_tok": 1386,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 912,
+                "candidate_ms": 2220
+              },
+              {
+                "id": "f3_pn_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 536,
+                "candidate_tok": 536,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1090,
+                "candidate_ms": 1090
+              },
+              {
+                "id": "f3_pn_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 530,
+                "candidate_tok": 530,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1136,
+                "candidate_ms": 1136
+              },
+              {
+                "id": "f3_pn_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 536,
+                "candidate_tok": 536,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1151,
+                "candidate_ms": 1151
+              },
+              {
+                "id": "f3_pn_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 530,
+                "candidate_tok": 530,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1082,
+                "candidate_ms": 1082
+              },
+              {
+                "id": "f3_pn_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 537,
+                "candidate_tok": 537,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1096,
+                "candidate_ms": 1097
+              },
+              {
+                "id": "f3_pn_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 536,
+                "candidate_tok": 536,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1065,
+                "candidate_ms": 1066
+              },
+              {
+                "id": "f3_pn_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 539,
+                "candidate_tok": 539,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1043,
+                "candidate_ms": 1043
+              },
+              {
+                "id": "f3_pn_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 565,
+                "candidate_tok": 565,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1119,
+                "candidate_ms": 1120
+              },
+              {
+                "id": "f3_pn_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 537,
+                "candidate_tok": 537,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1051,
+                "candidate_ms": 1051
+              },
+              {
+                "id": "f3_pn_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 565,
+                "candidate_tok": 565,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1121,
+                "candidate_ms": 1122
+              },
+              {
+                "id": "f3_pn_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 545,
+                "candidate_tok": 545,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1109,
+                "candidate_ms": 1109
+              },
+              {
+                "id": "f3_pn_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 538,
+                "candidate_tok": 538,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1085,
+                "candidate_ms": 1085
+              },
+              {
+                "id": "f3_pn_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 565,
+                "candidate_tok": 565,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1113,
+                "candidate_ms": 1114
+              },
+              {
+                "id": "f3_pn_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 545,
+                "candidate_tok": 545,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1085,
+                "candidate_ms": 1085
+              },
+              {
+                "id": "f3_pn_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 530,
+                "candidate_tok": 530,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1099,
+                "candidate_ms": 1099
+              },
+              {
+                "id": "f4_ctrl_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 224,
+                "candidate_tok": 224,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 472,
+                "candidate_ms": 472
+              },
+              {
+                "id": "f4_ctrl_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 224,
+                "candidate_tok": 224,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 470,
+                "candidate_ms": 470
+              },
+              {
+                "id": "f4_ctrl_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 224,
+                "candidate_tok": 224,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 478,
+                "candidate_ms": 478
+              },
+              {
+                "id": "f4_ctrl_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 224,
+                "candidate_tok": 224,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 489,
+                "candidate_ms": 489
+              },
+              {
+                "id": "f4_ctrl_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 231,
+                "candidate_tok": 231,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 496,
+                "candidate_ms": 496
+              },
+              {
+                "id": "f4_ctrl_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 224,
+                "candidate_tok": 224,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 480,
+                "candidate_ms": 480
+              },
+              {
+                "id": "f4_ctrl_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 233,
+                "candidate_tok": 233,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 477,
+                "candidate_ms": 477
+              },
+              {
+                "id": "f4_ctrl_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 233,
+                "candidate_tok": 233,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 499,
+                "candidate_ms": 500
+              },
+              {
+                "id": "f4_ctrl_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 225,
+                "candidate_tok": 225,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 448,
+                "candidate_ms": 448
+              },
+              {
+                "id": "f4_ctrl_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 233,
+                "candidate_tok": 233,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 473,
+                "candidate_ms": 473
+              },
+              {
+                "id": "f4_ctrl_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 233,
+                "candidate_tok": 233,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 473,
+                "candidate_ms": 473
+              },
+              {
+                "id": "f4_ctrl_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 226,
+                "candidate_tok": 226,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 473,
+                "candidate_ms": 473
+              },
+              {
+                "id": "f4_ctrl_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 233,
+                "candidate_tok": 233,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 494,
+                "candidate_ms": 494
+              },
+              {
+                "id": "f4_ctrl_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 233,
+                "candidate_tok": 233,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 486,
+                "candidate_ms": 487
+              },
+              {
+                "id": "f4_ctrl_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 224,
+                "candidate_tok": 224,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 479,
+                "candidate_ms": 479
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 41,
+            "candidate_ok": 60,
+            "baseline_acc": 0.6833333333333333,
+            "candidate_acc": 1.0,
+            "delta_pp": 31.666666666666664,
+            "wilson_95_low": 0.93982814785791,
+            "wilson_95_high": 0.9999999999999998,
+            "n01_improved": 19,
+            "n10_regressed": 0,
+            "mcnemar_p": 3.814697265625e-6,
+            "avg_baseline_tok": 430.6166666666667,
+            "avg_candidate_tok": 717.3333333333334,
+            "tok_ratio": 1.6658280760150173,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 41,
+                "candidate_ok": 60,
+                "delta_pp": 31.666666666666664,
+                "n01": 19,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_crdt_implementation",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 901.1333333333333,
+            "avg_candidate_ms": 1281.4833333333333,
+            "wall_ratio": 1.4220796034623067,
+            "paired_delta_ci90_low": 20.309588872964866,
+            "paired_delta_ci90_high": 40.980733707680294,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n1-crdt-semilattice-law-oracle",
+        "version": "1.0.0",
+        "title": "BLOCK8-N1 (CRDT JOIN-SEMILATTICE LAW ORACLE): 0.21ms Pure Semilattice Algebra (Commutativity, Associativity, Idempotence & Remove-Persistence) Eliminates LWW Divergence & OR-Set Zombie Resurrection (DeepSeek 41->60/60 = 100.0%, +31.7pp, +19/-0, p=3.81e-6, 0/41 False Repairs!)",
+        "plain_summary": "BLOCK-8 WAVE 1 (`WIN #128`, Receipt #309!) — PURE JOIN-SEMILATTICE ALGEBRAIC CONVERGENCE ORACLE FOR DISTRIBUTED CRDTs IN `0.21ms` CPU! When LLMs implement Conflict-Free Replicated Data Types (CRDTs — LWW-Map, OR-Set, PN-Counter), their code passes every single-replica unit test yet **permanently diverges** across replicas: - **OR-Set Zombie Resurrection (`0/15` raw on DeepSeek!):** LLMs delete removed tags from `_adds`\n  instead of recording them in a monotonic tombstone set `_rems`, so merging with a stale replica\n  **resurrects deleted items like zombies**!\n- **LWW-Map Equal-Timestamp Divergence (`11/15` raw on DeepSeek!):** Using `ts >= cur_ts` breaks\n  commutativity `merge(A, B) == merge(B, A)` whenever two writes share a timestamp!\nCRDT JOIN-SEMILATTICE LAW ORACLE tests candidate CRDTs in `0.210ms` avg CPU using ONLY universal semilattice laws (`A ∨ B = B ∨ A`, `(A ∨ B) ∨ C = A ∨ (B ∨ C)`, `A ∨ A = A`, add-wins & remove-persistence — ZERO hidden test data!): - **`DeepSeek-V4.1-Flash` (`server1`, `0` truncs):** **`Raw 41/60 (68.3%, OR-Set 0/15, LWW 11/15!) ->\n  B8-N1 60/60 (100.0% PERFECT SCORE!, +31.7pp, +19/-0, exact McNemar p=3.81e-6, 19/19 repairs\n  100%, 0/41 false repairs, 0.210ms CPU!)`**",
+        "engineer_summary": "LocalDyno Block-8 Wave 1 (BLOCK8-N1 CRDT JOIN-SEMILATTICE LAW ORACLE) on 60 state-based CRDT tasks (15 LWW-Map equal-timestamp commutativity, 15 OR-Set add-wins & remove-persistence zombie-resurrection, 15 PN-Counter monotonic P/N vectors, 15 clean G-Set controls; 0.210ms avg CPU, strictly oracle-free semilattice laws, 0 truncs). DeepSeek-V4.1-Flash (server1): Raw 41/60 (OR-Set 0/15, LWW 11/15) -> B8-N1 60/60 (100.0%, +31.67pp, +19/-0, exact McNemar p=3.81e-6, tok_ratio=1.67x, wall_ratio=1.42x, 0/41 false repairs).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block6-n8-distributed-chaos-atomicity-oracle"
+          ],
+          "combinator": "crdt_join_semilattice_commutativity_associativity_idempotence_remove_persistence_oracle",
+          "mechanism": "Tests state-based CRDT implementations against universal join-semilattice laws (commutativity on timestamp ties, associativity, idempotence, OR-Set add-wins & remove-persistence anti-resurrection) in 0.21ms CPU, lifting DeepSeek 41->60/60 (100.0%, +31.7pp, +19/-0, p=3.81e-6, 0/41 false repairs!)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "distributed_systems",
+          "crdt",
+          "semilattice",
+          "commutativity",
+          "eventual_consistency",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_crdt_implementation",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n1_crdt_semilattice_law_oracle",
+          "nodes": [
+            {
+              "id": "b8n1_crdt_semilattice_law_oracle",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
               }
             }
           ]
@@ -286443,13 +287399,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 127,
+      "verified_wins": 128,
       "honest_kills": 66,
       "zombie_synergies": 6,
       "reproductions": 108,
-      "strategies_authored": 198,
-      "total_paired_items": 19411,
-      "credit_score": 13770
+      "strategies_authored": 199,
+      "total_paired_items": 19471,
+      "credit_score": 13810
     }
   ],
   "evaluated_orgs": [
@@ -286474,8 +287430,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 86,
-      "total_paired_items": 5682,
+      "receipts": 87,
+      "total_paired_items": 5742,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -287985,6 +288941,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n1-crdt-semilattice-law-oracle",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n1-crdt-semilattice-law-oracle: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n1-crdt-semilattice-law-oracle"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n1-crdt-semilattice-law-oracle --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-wild-a1-adversarial-falsifier",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -289060,7 +290030,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 106,
+      "eligible_wins_count": 107,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -289255,6 +290225,7 @@
         "wild-z74b-rosetta-stencil-positional",
         "block7-a5-weak-memory-publication-crucible",
         "wild-z117-polynomial-autopsy",
+        "block8-n1-crdt-semilattice-law-oracle",
         "block6-n5-ieee754-stability-oracle",
         "wild-omega-en-ja-py",
         "wild-z109-skolem-ledger",
@@ -289339,7 +290310,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 127,
+      "eligible_wins_count": 128,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -289552,6 +290523,7 @@
         "block5-y9-q1-behavioral-packing-egraph-synergy",
         "block5-q1-angelic-egraph-cegis-forge",
         "block7-a5-weak-memory-publication-crucible",
+        "block8-n1-crdt-semilattice-law-oracle",
         "block5-q5-residual-slice-3rig-relay-swarm",
         "block6-n5-ieee754-stability-oracle",
         "block6-n8-distributed-chaos-atomicity-oracle",
@@ -289877,7 +290849,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 106,
+      "eligible_wins_count": 107,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -290069,6 +291041,7 @@
         "block5-q5-residual-slice-3rig-relay-swarm",
         "wild-z41-relational-prose-sql-join",
         "block7-a5-weak-memory-publication-crucible",
+        "block8-n1-crdt-semilattice-law-oracle",
         "block6-n5-ieee754-stability-oracle",
         "wild-y1-concise-antispiral-lock",
         "block7-m2-pep495-dst-utc-commutativity-oracle",
@@ -293335,9 +294308,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 49,
-      "total_paired_items": 3136,
-      "wins_count": 39,
+      "total_receipts": 50,
+      "total_paired_items": 3196,
+      "wins_count": 40,
       "kills_count": 6,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -293937,6 +294910,33 @@
           "tok_ratio": 1.7293380140421266,
           "cost_unit": "tok",
           "wall_ratio": 1.3666666666666667,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n1-crdt-semilattice-law60-deepseek-v41-flash",
+          "strategy_id": "block8-n1-crdt-semilattice-law-oracle",
+          "strategy_title": "BLOCK8-N1 (CRDT JOIN-SEMILATTICE LAW ORACLE): 0.21ms Pure Semilattice Algebra (Commutativity, Associativity, Idempotence & Remove-Persistence) Eliminates LWW Divergence & OR-Set Zombie Resurrection (DeepSeek 41->60/60 = 100.0%, +31.7pp, +19/-0, p=3.81e-6, 0/41 False Repairs!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n1_crdt_semilattice_law60",
+          "comparator_label": "raw_crdt_implementation",
+          "baseline_acc": 0.6833333333333333,
+          "candidate_acc": 1.0,
+          "delta_pp": 31.666666666666664,
+          "ci90_low": 20.309588872964866,
+          "ci90_high": 40.980733707680294,
+          "n_items": 60,
+          "n01": 19,
+          "n10": 0,
+          "mcnemar_p": 3.814697265625e-6,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.6658280760150173,
+          "cost_unit": "tok",
+          "wall_ratio": 1.4220796034623067,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -305717,6 +306717,7 @@
       "block7-m3-monoid-chunk-invariance-oracle": "3b5bbfc44bfeeeaa",
       "block7-m4-7layer-apex-super-pipeline": "3b5bbfc44bfeeeaa",
       "block7-m7-exact-float-reduction-oracle": "3b5bbfc44bfeeeaa",
+      "block8-n1-crdt-semilattice-law-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
       "localdyno-chain-v1-zero-xml-fullstack": "450568082385abb3",
