@@ -475,7 +475,7 @@ fn tool_definitions() -> Value {
                 "properties": {
                     "action": {
                         "type": "string",
-                        "description": "One of: prefix_layout, intent_commit, intent_state, bitemporal_commit, bitemporal_query, phantom_record, phantom_mutate, carbon_paper_index, carbon_paper_apply, rosetta_reduce, checkmate_probe, asymptote_compile, grain_laser_check"
+                        "description": "One of: prefix_layout, intent_commit, intent_state, bitemporal_commit, bitemporal_query, phantom_record, phantom_mutate, carbon_paper_index, carbon_paper_apply, rosetta_reduce, checkmate_probe, asymptote_compile, grain_laser_check, lazy_materialize, lazy_query, guard_configure, guard_enforce, type_ripple_scan, interval_scissors, locale_tomography, penny_polytope, equation_salvage, provenance_verify, ddmin_minimize_patch, workflow_reachability"
                     },
                     "session_id": { "type": "string", "description": "Session identifier (defaults to 'mcp-default')" },
                     "payload": { "type": "object", "description": "Action-specific structured arguments" }
@@ -1454,7 +1454,7 @@ async fn dispatch_pipeline_session_tool(args: &Value) -> Result<Value> {
                 })
                 .await;
             match res {
-                Ok(rem) => Ok(json!({ "ok": true, "session_id": session_id, "remaining_cents": rem })),
+                Ok((_, rem)) => Ok(json!({ "ok": true, "session_id": session_id, "remaining_cents": rem })),
                 Err(e) => Ok(json!({ "ok": false, "session_id": session_id, "error": e })),
             }
         }
@@ -1481,6 +1481,101 @@ async fn dispatch_pipeline_session_tool(args: &Value) -> Result<Value> {
         "interval_scissors" | "locale_tomography" | "penny_polytope" => {
             crate::pipeline::exact_ops::dispatch_exact_operator(action, &payload)
                 .map_err(invalid_params)
+        }
+        "equation_salvage" => {
+            let finish_reason = payload
+                .get("finish_reason")
+                .and_then(|v| v.as_str())
+                .unwrap_or("length");
+            let reasoning = payload.get("reasoning").and_then(|v| v.as_str());
+            let content = payload
+                .get("content")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let force_extract = payload
+                .get("force_extract")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            Ok(serde_json::to_value(
+                crate::pipeline::equation_salvage::salvage_equations_from_trace(
+                    finish_reason,
+                    reasoning,
+                    content,
+                    force_extract,
+                ),
+            )?)
+        }
+        "provenance_verify" => {
+            let source_text = payload
+                .get("source_text")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.source_text is required"))?;
+            let response = payload
+                .get("response")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.response is required"))?;
+            let target_entity = payload.get("target_entity").and_then(|v| v.as_str());
+            Ok(serde_json::to_value(
+                crate::pipeline::provenance_lock::verify_provenance(
+                    source_text,
+                    target_entity,
+                    response,
+                ),
+            )?)
+        }
+        "ddmin_minimize_patch" => {
+            let req: crate::pipeline::patch_minimizer::PatchMinimizeRequest =
+                serde_json::from_value(payload)
+                    .map_err(|e| invalid_params(format!("invalid ddmin_minimize_patch payload: {e}")))?;
+            Ok(serde_json::to_value(
+                crate::pipeline::patch_minimizer::minimize_patch_declarative(&req),
+            )?)
+        }
+        "workflow_reachability" => {
+            let mode = payload
+                .get("mode")
+                .and_then(|v| v.as_str())
+                .unwrap_or("check");
+            if mode == "configure" {
+                let init = payload
+                    .get("initial_state")
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| invalid_params("payload.initial_state is required"))?
+                    .to_string();
+                let goals: Vec<String> = serde_json::from_value(
+                    payload.get("goal_states").cloned().unwrap_or(Value::Array(vec![])),
+                )
+                .map_err(|e| invalid_params(format!("invalid goal_states: {e}")))?;
+                let trans: Vec<crate::pipeline::agent_guard::WorkflowTransition> =
+                    serde_json::from_value(
+                        payload.get("transitions").cloned().unwrap_or(Value::Array(vec![])),
+                    )
+                    .map_err(|e| invalid_params(format!("invalid transitions: {e}")))?;
+                let res = mcp_sessions()
+                    .with_session_mut(session_id, |sess| {
+                        sess.guard.workflow.configure(init.clone(), goals, trans);
+                        json!({
+                            "ok": true,
+                            "session_id": session_id,
+                            "current_state": sess.guard.workflow.current_state,
+                            "safe_actions": sess.guard.workflow.safe_actions_from(&init),
+                        })
+                    })
+                    .await;
+                Ok(res)
+            } else {
+                let action_name = payload
+                    .get("tool_name")
+                    .or_else(|| payload.get("action_name"))
+                    .and_then(|v| v.as_str())
+                    .ok_or_else(|| invalid_params("payload.tool_name is required"))?;
+                let dec = mcp_sessions()
+                    .with_session_mut(session_id, |sess| {
+                        sess.guard.workflow.check_action(action_name)
+                    })
+                    .await;
+                Ok(serde_json::to_value(dec)?)
+            }
         }
         _ => Err(invalid_params(format!("unknown pipeline action '{action}'"))),
     }

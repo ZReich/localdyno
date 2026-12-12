@@ -449,12 +449,13 @@ pub(crate) async fn stream_passthrough_live(
     let (client_tx, client_rx) = mpsc::unbounded_channel();
     let meta = ctx.meta.clone();
     let fw_armed = tool_firewall.is_some();
+    let guard_armed = fw_armed || guard_session_key.is_some() || ephemeral_guard.is_some();
     let task = tokio::spawn(async move {
         let up_cancel = cancel.child_token();
         let (up_tx, pump) = spawn_stream_guard_filter(
             client_tx.clone(),
             up_cancel.clone(),
-            tool_firewall.is_some(),
+            guard_armed,
             max_reasoning_tokens,
         );
         let outcome = state
@@ -520,6 +521,25 @@ pub(crate) async fn stream_passthrough_live(
                     tel.agent_guard_status = guard_st;
                 }
             }
+        } else if guard_armed && out.tool_calls.is_some() {
+            let guard_st = enforce_stream_agent_guard(
+                &state,
+                guard_session_key.as_deref(),
+                &mut ephemeral_guard,
+                &mut out.tool_calls,
+                &mut out.content,
+                &mut out.finish_reason,
+                &client_tx,
+            )
+            .await;
+            if let Some(ref calls) = out.tool_calls {
+                let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+            }
+            if let Some(ref mut tel) = ctx.pipeline {
+                if guard_st.is_some() {
+                    tel.agent_guard_status = guard_st;
+                }
+            }
         } else if req.tool_choice.as_ref().and_then(|v| v.as_str()) == Some("none") {
             let _ = rescue_text_tool_calls(
                 &mut out.content,
@@ -575,8 +595,9 @@ pub(crate) async fn stream_strategy_live(
     let meta = ctx.meta.clone();
     let strategy_id = manifest.id.clone();
     let fw_armed = tool_firewall.is_some();
+    let guard_armed = fw_armed || guard_session_key.is_some() || ephemeral_guard.is_some();
     let task = tokio::spawn(async move {
-        let mut res = if let Some(ref fw) = tool_firewall {
+        let mut res = if guard_armed {
             let up_cancel = cancel.child_token();
             let (up_tx, pump) = spawn_stream_guard_filter(
                 client_tx.clone(),
@@ -596,27 +617,48 @@ pub(crate) async fn stream_strategy_live(
             .await
             .map_err(|e| e.to_string())?;
             let _ = pump.await;
-            let (status, guard_st) = finalize_streamed_tool_firewall(
-                &state,
-                0,
-                &req,
-                fw,
-                guard_session_key.as_deref(),
-                &mut ephemeral_guard,
-                &mut res.tool_calls,
-                &mut res.content,
-                &mut res.finish_reason,
-                &mut res.total_prompt_tokens,
-                &mut res.total_completion_tokens,
-                &mut res.wall_ms,
-                &client_tx,
-                &cancel,
-            )
-            .await;
-            if let Some(ref mut tel) = ctx.pipeline {
-                tel.tool_firewall_status = Some(status);
-                if guard_st.is_some() {
-                    tel.agent_guard_status = guard_st;
+            if let Some(ref fw) = tool_firewall {
+                let (status, guard_st) = finalize_streamed_tool_firewall(
+                    &state,
+                    0,
+                    &req,
+                    fw,
+                    guard_session_key.as_deref(),
+                    &mut ephemeral_guard,
+                    &mut res.tool_calls,
+                    &mut res.content,
+                    &mut res.finish_reason,
+                    &mut res.total_prompt_tokens,
+                    &mut res.total_completion_tokens,
+                    &mut res.wall_ms,
+                    &client_tx,
+                    &cancel,
+                )
+                .await;
+                if let Some(ref mut tel) = ctx.pipeline {
+                    tel.tool_firewall_status = Some(status);
+                    if guard_st.is_some() {
+                        tel.agent_guard_status = guard_st;
+                    }
+                }
+            } else if res.tool_calls.is_some() {
+                let guard_st = enforce_stream_agent_guard(
+                    &state,
+                    guard_session_key.as_deref(),
+                    &mut ephemeral_guard,
+                    &mut res.tool_calls,
+                    &mut res.content,
+                    &mut res.finish_reason,
+                    &client_tx,
+                )
+                .await;
+                if let Some(ref calls) = res.tool_calls {
+                    let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+                }
+                if let Some(ref mut tel) = ctx.pipeline {
+                    if guard_st.is_some() {
+                        tel.agent_guard_status = guard_st;
+                    }
                 }
             }
             drop(client_tx);

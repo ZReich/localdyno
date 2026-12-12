@@ -8,10 +8,18 @@ use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
 };
+use crate::pipeline::agent_guard::WorkflowTransition;
+use crate::pipeline::equation_salvage::{
+    build_salvage_continuation_messages, salvage_equations_from_trace,
+};
 use crate::pipeline::exact_ops::dispatch_exact_operator;
 use crate::pipeline::lazy_handle::HandleQuery;
 use crate::pipeline::model_rescue::{
     build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
+};
+use crate::pipeline::patch_minimizer::{minimize_patch_declarative, PatchMinimizeRequest};
+use crate::pipeline::provenance_lock::{
+    build_provenance_repair_messages, verify_provenance,
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
@@ -316,6 +324,9 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/handle/query", post(handle_query_handler))
         .route("/dyno/exact/solve", post(exact_solve_handler))
         .route("/dyno/ripple/scan", post(ripple_scan_handler))
+        .route("/dyno/salvage/extract", post(salvage_extract_handler))
+        .route("/dyno/provenance/verify", post(provenance_verify_handler))
+        .route("/dyno/patch/minimize", post(patch_minimize_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
         .route("/v1/messages", post(anthropic_messages_handler))
@@ -1041,6 +1052,51 @@ async fn ripple_scan_handler(Json(body): Json<RippleScanReq>) -> impl IntoRespon
     Json(analyze_type_ripple(&body.text))
 }
 
+#[derive(Debug, Deserialize)]
+struct SalvageExtractReq {
+    #[serde(default = "default_length_reason")]
+    finish_reason: String,
+    #[serde(default)]
+    reasoning: Option<String>,
+    #[serde(default)]
+    content: String,
+    #[serde(default)]
+    force_extract: bool,
+}
+
+fn default_length_reason() -> String {
+    "length".into()
+}
+
+async fn salvage_extract_handler(Json(body): Json<SalvageExtractReq>) -> impl IntoResponse {
+    Json(salvage_equations_from_trace(
+        &body.finish_reason,
+        body.reasoning.as_deref(),
+        &body.content,
+        body.force_extract,
+    ))
+}
+
+#[derive(Debug, Deserialize)]
+struct ProvenanceVerifyReq {
+    source_text: String,
+    #[serde(default)]
+    target_entity: Option<String>,
+    response: String,
+}
+
+async fn provenance_verify_handler(Json(body): Json<ProvenanceVerifyReq>) -> impl IntoResponse {
+    Json(verify_provenance(
+        &body.source_text,
+        body.target_entity.as_deref(),
+        &body.response,
+    ))
+}
+
+async fn patch_minimize_handler(Json(body): Json<PatchMinimizeRequest>) -> impl IntoResponse {
+    Json(minimize_patch_declarative(&body))
+}
+
 #[derive(Debug, Deserialize, Default)]
 struct GuardPolicyReq {
     #[serde(default)]
@@ -1061,6 +1117,12 @@ struct GuardPolicyReq {
     budget_commit_cents: Option<u64>,
     #[serde(default)]
     budget_release_op: Option<String>,
+    #[serde(default)]
+    workflow_initial_state: Option<String>,
+    #[serde(default)]
+    workflow_goal_states: Option<Vec<String>>,
+    #[serde(default)]
+    workflow_transitions: Option<Vec<WorkflowTransition>>,
 }
 
 async fn guard_policy_handler(
@@ -1118,6 +1180,20 @@ async fn guard_policy_handler(
             if let Some(op_id) = body.budget_release_op {
                 sess.guard.budget.release(&op_id);
             }
+            if let (Some(init), Some(goals), Some(trans)) = (
+                body.workflow_initial_state,
+                body.workflow_goal_states,
+                body.workflow_transitions,
+            ) {
+                sess.guard.workflow.configure(init, goals, trans);
+            }
+            let wf_safe = sess
+                .guard
+                .workflow
+                .current_state
+                .as_deref()
+                .map(|s| sess.guard.workflow.safe_actions_from(s))
+                .unwrap_or_default();
             (
                 budget_commit_err,
                 json!({
@@ -1130,6 +1206,8 @@ async fn guard_policy_handler(
                     "budget_remaining_cents": sess.guard.budget.remaining_cents(),
                     "trusted_sinks": sess.guard.diode.trusted_sinks,
                     "commit_records": sess.guard.commits.len(),
+                    "workflow_current_state": sess.guard.workflow.current_state,
+                    "workflow_safe_actions": wf_safe,
                 }),
             )
         })
@@ -1184,6 +1262,14 @@ async fn guard_state_handler(
             "trusted_sinks": sess.guard.diode.trusted_sinks,
             "commit_records": sess.guard.commits.len(),
             "lazy_handles": sess.handles.len(),
+            "workflow_current_state": sess.guard.workflow.current_state,
+            "workflow_safe_actions": sess
+                .guard
+                .workflow
+                .current_state
+                .as_deref()
+                .map(|s| sess.guard.workflow.safe_actions_from(s))
+                .unwrap_or_default(),
         }))
         .into_response(),
         None => (
@@ -1353,20 +1439,39 @@ pub(crate) async fn chat_completions_handler(
                 "0" | "false" | "off" => Some(false),
                 _ => None,
             });
-        Some(
-            run_pre_stages(
-                &state.pipeline_sessions,
-                session_id,
-                &mut req,
-                domain.as_ref(),
-                active_workload,
-                engine_hint,
-                explicit_spec_k,
-                explicit_compiler,
-                forced_slot_override,
-            )
-            .await,
+        let explicit_provenance = headers
+            .get("x-dyno-provenance")
+            .and_then(|v| v.to_str().ok())
+            .map(|s| s == "1" || s.eq_ignore_ascii_case("true"))
+            .unwrap_or(false);
+        let mut pre_out = run_pre_stages(
+            &state.pipeline_sessions,
+            session_id,
+            &mut req,
+            domain.as_ref(),
+            active_workload,
+            engine_hint,
+            explicit_spec_k,
+            explicit_compiler,
+            forced_slot_override,
         )
+        .await;
+        if explicit_provenance {
+            pre_out.requires_post_processing = true;
+            if pre_out.provenance_source.is_none() {
+                let joined: String = req
+                    .messages
+                    .iter()
+                    .filter(|m| m.role == "user" || m.role == "tool")
+                    .map(|m| m.content_as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                pre_out.provenance_entity =
+                    crate::pipeline::provenance_lock::infer_target_entity(&joined);
+                pre_out.provenance_source = Some(joined);
+            }
+        }
+        Some(pre_out)
     } else {
         None
     };
@@ -1804,6 +1909,113 @@ pub(crate) async fn chat_completions_handler(
                             dag_early_stop,
                             Some(&res.strategy_id),
                         );
+                        // BLOCK4-A2 Equation Salvage: if budget exhausted (`finish_reason == "length"`),
+                        // extract verified equations in <1ms and launch ONE clean fresh-KV finish!
+                        if req.tools.is_none() && res.finish_reason.eq_ignore_ascii_case("length") {
+                            let salv = salvage_equations_from_trace(
+                                &res.finish_reason,
+                                Some(res.reasoning.as_str()),
+                                &res.content,
+                                false,
+                            );
+                            if salv.triggered {
+                                let salv_msgs =
+                                    build_salvage_continuation_messages(&req.messages, &salv);
+                                // Preserve caller's `max_tokens` cap (never silently inflate caller budget!).
+                                let salv_params = passthrough_params(&req);
+                                if let Ok(s_out) = state
+                                    .upstream
+                                    .call_chat_streaming_on(
+                                        state.upstream.endpoint_at(rig_index),
+                                        Some(&req.model),
+                                        salv_msgs,
+                                        &salv_params,
+                                        None,
+                                        None,
+                                        None,
+                                        CancellationToken::new(),
+                                        None,
+                                    )
+                                    .await
+                                {
+                                    res.total_prompt_tokens =
+                                        res.total_prompt_tokens.saturating_add(s_out.prompt_tokens);
+                                    res.total_completion_tokens = res
+                                        .total_completion_tokens
+                                        .saturating_add(s_out.completion_tokens);
+                                    res.wall_ms = res.wall_ms.saturating_add(s_out.wall_ms);
+                                    if !s_out.content.trim().is_empty() {
+                                        res.content = s_out.content;
+                                        res.finish_reason = s_out.finish_reason;
+                                        pre.telemetry.equation_salvage_status =
+                                            Some(format!("salvaged({}_eqs)", salv.salvaged_count));
+                                        pre.telemetry.build_header();
+                                    }
+                                }
+                            }
+                        }
+                        // BLOCK4-G18 Byte-Span Provenance Lock: verify quoted lines & entity bounds
+                        // in <0.5ms; if fabricated/superseded, run ONE compact targeted entity repair!
+                        if req.tools.is_none() {
+                            if let Some(ref src) = pre.provenance_source {
+                                let prov = verify_provenance(
+                                    src,
+                                    pre.provenance_entity.as_deref(),
+                                    &res.content,
+                                );
+                                if prov.verified {
+                                    pre.telemetry.provenance_lock_status = Some("verified".into());
+                                } else {
+                                    let q_tail = req
+                                        .messages
+                                        .iter()
+                                        .rev()
+                                        .find(|m| m.role == "user")
+                                        .map(|m| m.content_as_str())
+                                        .unwrap_or_default();
+                                    let q_short = crate::pipeline::provenance_lock::extract_question_only(&q_tail);
+                                    let rep_msgs = build_provenance_repair_messages(&q_short, &prov);
+                                    let rep_params = passthrough_params(&req);
+                                    if let Ok(r_out) = state
+                                        .upstream
+                                        .call_chat_streaming_on(
+                                            state.upstream.endpoint_at(rig_index),
+                                            Some(&req.model),
+                                            rep_msgs,
+                                            &rep_params,
+                                            None,
+                                            None,
+                                            None,
+                                            CancellationToken::new(),
+                                            None,
+                                        )
+                                        .await
+                                    {
+                                        res.total_prompt_tokens =
+                                            res.total_prompt_tokens.saturating_add(r_out.prompt_tokens);
+                                        res.total_completion_tokens = res
+                                            .total_completion_tokens
+                                            .saturating_add(r_out.completion_tokens);
+                                        res.wall_ms = res.wall_ms.saturating_add(r_out.wall_ms);
+                                        let recheck = verify_provenance(
+                                            src,
+                                            pre.provenance_entity.as_deref(),
+                                            &r_out.content,
+                                        );
+                                        if recheck.verified {
+                                            res.content = r_out.content;
+                                            pre.telemetry.provenance_lock_status =
+                                                Some("repaired".into());
+                                        } else {
+                                            // Preserve original output when repair also failed verification!
+                                            pre.telemetry.provenance_lock_status =
+                                                Some("flagged".into());
+                                        }
+                                        pre.telemetry.build_header();
+                                    }
+                                }
+                            }
+                        }
                         // Z96 Forced-Slot lossless fallback in DAG path as well (matches passthrough)!
                         if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
                             if let Some(ref plan) = pre.forced_slot_plan {
@@ -2127,6 +2339,108 @@ pub(crate) async fn chat_completions_handler(
                             pre.telemetry.model_rescue_status = rescue_status.clone();
                         }
                         out.content = run_post_stages(pre, out.content, false, None);
+                        // BLOCK4-A2 Equation Salvage in passthrough path (strictly NO-OP on clean stop!)
+                        if req.tools.is_none() && out.finish_reason.eq_ignore_ascii_case("length") {
+                            let salv = salvage_equations_from_trace(
+                                &out.finish_reason,
+                                Some(out.reasoning.as_str()),
+                                &out.content,
+                                false,
+                            );
+                            if salv.triggered {
+                                let salv_msgs =
+                                    build_salvage_continuation_messages(&req.messages, &salv);
+                                // Preserve caller's `max_tokens` cap (never silently inflate caller budget!).
+                                let salv_params = passthrough_params(&req);
+                                if let Ok(s_out) = state
+                                    .upstream
+                                    .call_chat_streaming_on(
+                                        state.upstream.endpoint_at(rig_index),
+                                        Some(&req.model),
+                                        salv_msgs,
+                                        &salv_params,
+                                        None,
+                                        None,
+                                        None,
+                                        CancellationToken::new(),
+                                        None,
+                                    )
+                                    .await
+                                {
+                                    out.prompt_tokens =
+                                        out.prompt_tokens.saturating_add(s_out.prompt_tokens);
+                                    out.completion_tokens =
+                                        out.completion_tokens.saturating_add(s_out.completion_tokens);
+                                    out.wall_ms = out.wall_ms.saturating_add(s_out.wall_ms);
+                                    if !s_out.content.trim().is_empty() {
+                                        out.content = s_out.content;
+                                        out.finish_reason = s_out.finish_reason;
+                                        pre.telemetry.equation_salvage_status =
+                                            Some(format!("salvaged({}_eqs)", salv.salvaged_count));
+                                        pre.telemetry.build_header();
+                                    }
+                                }
+                            }
+                        }
+                        // BLOCK4-G18 Byte-Span Provenance Lock in passthrough path
+                        if req.tools.is_none() {
+                            if let Some(ref src) = pre.provenance_source {
+                                let prov = verify_provenance(
+                                    src,
+                                    pre.provenance_entity.as_deref(),
+                                    &out.content,
+                                );
+                                if prov.verified {
+                                    pre.telemetry.provenance_lock_status = Some("verified".into());
+                                } else {
+                                    let q_tail = req
+                                        .messages
+                                        .iter()
+                                        .rev()
+                                        .find(|m| m.role == "user")
+                                        .map(|m| m.content_as_str())
+                                        .unwrap_or_default();
+                                    let q_short = crate::pipeline::provenance_lock::extract_question_only(&q_tail);
+                                    let rep_msgs = build_provenance_repair_messages(&q_short, &prov);
+                                    let rep_params = passthrough_params(&req);
+                                    if let Ok(r_out) = state
+                                        .upstream
+                                        .call_chat_streaming_on(
+                                            state.upstream.endpoint_at(rig_index),
+                                            Some(&req.model),
+                                            rep_msgs,
+                                            &rep_params,
+                                            None,
+                                            None,
+                                            None,
+                                            CancellationToken::new(),
+                                            None,
+                                        )
+                                        .await
+                                    {
+                                        out.prompt_tokens =
+                                            out.prompt_tokens.saturating_add(r_out.prompt_tokens);
+                                        out.completion_tokens =
+                                            out.completion_tokens.saturating_add(r_out.completion_tokens);
+                                        out.wall_ms = out.wall_ms.saturating_add(r_out.wall_ms);
+                                        let recheck = verify_provenance(
+                                            src,
+                                            pre.provenance_entity.as_deref(),
+                                            &r_out.content,
+                                        );
+                                        if recheck.verified {
+                                            out.content = r_out.content;
+                                            pre.telemetry.provenance_lock_status =
+                                                Some("repaired".into());
+                                        } else {
+                                            pre.telemetry.provenance_lock_status =
+                                                Some("flagged".into());
+                                        }
+                                        pre.telemetry.build_header();
+                                    }
+                                }
+                            }
+                        }
                         // Z96 Forced-Slot lossless fallback: if compact slot parsing failed any
                         // required/enum constraint, replay once with original `response_format`!
                         if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
@@ -2344,6 +2658,16 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
             headers.insert("x-localdyno-escrow", v);
         }
     }
+    if let Some(ref eqs) = tel.equation_salvage_status {
+        if let Ok(v) = HeaderValue::from_str(eqs) {
+            headers.insert("x-localdyno-equation-salvage", v);
+        }
+    }
+    if let Some(ref pv) = tel.provenance_lock_status {
+        if let Ok(v) = HeaderValue::from_str(pv) {
+            headers.insert("x-localdyno-provenance-lock", v);
+        }
+    }
     if let Some(ref reason) = tel.z89_fallback_reason {
         let clean: String = reason
             .chars()
@@ -2549,6 +2873,23 @@ async fn run_z106_adaptive_escrow(
     };
 
     if let Some(ref mut pre) = pre_stage {
+        if final_out.tool_calls.is_some() {
+            let grep = enforce_agent_guard(
+                &state.pipeline_sessions,
+                pre,
+                &mut final_out.tool_calls,
+            )
+            .await;
+            if grep.blocked {
+                final_out.finish_reason = "stop".into();
+                if final_out.content.trim().is_empty() {
+                    final_out.content = format!(
+                        "[LocalDyno Agent Guard blocked tool call: {}]",
+                        grep.violations.join("; ")
+                    );
+                }
+            }
+        }
         pre.telemetry.escrow_status = Some(escrow_status.into());
         final_out.content = run_post_stages(
             pre,

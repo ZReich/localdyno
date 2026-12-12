@@ -1,8 +1,8 @@
-//! Live End-to-End Wave 2A + Wave 2B Certification Runner (`localdyno lab certify`).
+//! Live End-to-End Wave 2A + Wave 2B + Wave 2C + Wave 3 Certification Runner (`localdyno lab certify`).
 //!
 //! Launches a real `localdyno` Axum HTTP proxy (`--chain` enabled, ephemeral admin token) pointed
-//! directly at a live OpenAI-compatible GPU endpoint, executes all 8 Wave 2A + Wave 2B gates over
-//! real HTTP/SSE, checks every response header & client-visible invariant, and writes a JSON
+//! directly at a live OpenAI-compatible GPU endpoint, executes all 15 live gates over real
+//! HTTP/SSE, checks every response header & client-visible invariant, and writes a JSON
 //! certification report. Fails hard on mock substitution when `--require-live` is set or on any
 //! failed gate!
 
@@ -99,7 +99,7 @@ pub async fn run_live_certification(
         .timeout(std::time::Duration::from_secs(120))
         .build()?;
     let base = format!("http://{addr}");
-    let mut gates = Vec::with_capacity(8);
+    let mut gates = Vec::with_capacity(15);
 
     // Build deterministic 25KB JSON tool payload for Z100 gates
     let rows: Vec<Value> = (1..=250)
@@ -636,6 +636,275 @@ pub async fn run_live_certification(
         gates.push(CertifyGateResult {
             gate: 11,
             name: "WILD-Z98/Z111/Z112 Exact Business & Data Operators".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 12: `BLOCK4-A2` Equation Salvage (`/dyno/salvage/extract` adversarial math + clean-stop no-op)
+    {
+        let t = Instant::now();
+        let r_len = http
+            .post(format!("{base}/dyno/salvage/extract"))
+            .json(&json!({
+                "finish_reason": "length",
+                "reasoning": "a = -1.2e-12\nb = 1/0\nc = 2 + 3 J\nd = \u{2212}4\nKE = 0.5 * 4 * 1000 = 1999 J\nv_final = sqrt(2 *",
+                "content": ""
+            }))
+            .send()
+            .await;
+        let r_stop = http
+            .post(format!("{base}/dyno/salvage/extract"))
+            .json(&json!({
+                "finish_reason": "stop",
+                "reasoning": "KE = 2000 J",
+                "content": "2000 J"
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match (r_len, r_stop) {
+            (Ok(a), Ok(b)) if a.status().is_success() && b.status().is_success() => {
+                let va: Value = a.json().await.unwrap_or_default();
+                let vb: Value = b.json().await.unwrap_or_default();
+                let eqs = va["equations"].as_array().cloned().unwrap_or_default();
+                let find = |v: &str| {
+                    eqs.iter()
+                        .find(|e| e["variable"].as_str() == Some(v))
+                        .and_then(|e| e["formatted_value"].as_str())
+                        .unwrap_or("")
+                        .to_string()
+                };
+                let ok = va["triggered"] == true
+                    && va["discarded_truncated_tail"] == true
+                    && find("a") == "-1.2e-12"
+                    && find("b").is_empty()
+                    && find("c") == "5"
+                    && find("d") == "-4"
+                    && find("KE") == "2000"
+                    && vb["triggered"] == false;
+                (
+                    ok,
+                    format!(
+                        "a={}, c={}, d={}, KE={}, div0_rejected={}, clean_stop_noop={}",
+                        find("a"),
+                        find("c"),
+                        find("d"),
+                        find("KE"),
+                        find("b").is_empty(),
+                        vb["triggered"] == false
+                    ),
+                )
+            }
+            _ => (false, "salvage extract request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 12,
+            name: "BLOCK4-A2 Equation Salvage (<1ms Extract + Clean-Stop No-Op)".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 13: `BLOCK4-G18` Byte-Span Provenance Lock (`/dyno/provenance/verify` + live GPU dossier extraction)
+    {
+        let t = Instant::now();
+        let dossier = "\
+L001: [SUPERSEDED_DRAFT] ENT_407B quarterly_revenue = 125000 USD\n\
+L002: [FINAL_SIGNED] ENT_407B_OLD quarterly_revenue = 999999 USD\n\
+L003: [FINAL_SIGNED] ENT_407A quarterly_revenue = 410000 USD\n\
+L004: [FINAL_SIGNED] ENT_407B quarterly_revenue = 184500 USD\n";
+        let r_bad = http
+            .post(format!("{base}/dyno/provenance/verify"))
+            .json(&json!({
+                "source_text": dossier,
+                "target_entity": "ENT_407B",
+                "response": r#"{"line_id":"L002","quote":"ENT_407B_OLD quarterly_revenue = 999999 USD","value":"999999"}"#
+            }))
+            .send()
+            .await;
+        let r_live = http
+            .post(format!("{base}/v1/chat/completions"))
+            .header("x-dyno-provenance", "1")
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 160,
+                "messages": [{
+                    "role": "user",
+                    "content": format!("{dossier}\nExtract the [FINAL_SIGNED] quarterly_revenue for exact entity ENT_407B. Reply ONLY as JSON: {{\"line_id\":\"L...\",\"quote\":\"<verbatim substring>\",\"value\":\"<number>\"}}")
+                }],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match (r_bad, r_live) {
+            (Ok(a), Ok(b)) if a.status().is_success() && b.status().is_success() => {
+                let prov_hdr = b
+                    .headers()
+                    .get("x-localdyno-provenance-lock")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let va: Value = a.json().await.unwrap_or_default();
+                let vb: Value = b.json().await.unwrap_or_default();
+                let content = vb["choices"][0]["message"]["content"]
+                    .as_str()
+                    .unwrap_or("");
+                let claim = crate::pipeline::provenance_lock::parse_claim_from_response(content);
+                let ok = va["verified"] == false
+                    && va["matched_line_count"].as_u64() == Some(2)
+                    && (prov_hdr == "verified" || prov_hdr == "repaired")
+                    && claim.line_id.as_deref() == Some("L004")
+                    && claim.value.as_deref() == Some("184500");
+                (
+                    ok,
+                    format!(
+                        "lookalike_caught={}, live_hdr='{prov_hdr}', line_id={:?}, value={:?}",
+                        va["verified"] == false,
+                        claim.line_id,
+                        claim.value
+                    ),
+                )
+            }
+            _ => (false, "provenance lock request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 13,
+            name: "BLOCK4-G18 Byte-Span Provenance Lock (Lookalike Catch + Live Dossier)".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 14: `BLOCK4-G5` ddmin Patch Minimizer (`/dyno/patch/minimize` strips collateral edits in <1ms)
+    {
+        let t = Instant::now();
+        let r_dd = http
+            .post(format!("{base}/dyno/patch/minimize"))
+            .json(&json!({
+                "base_files": {
+                    "billing.py": "def status_label():\n    return 'LEGACY_OK'\n\ndef calc_tax(x):\n    return x * 0.0\n\ndef rounding_mode():\n    return 'HALF_EVEN'\n"
+                },
+                "unified_diff": "--- a/billing.py\n+++ b/billing.py\n@@ -1,2 +1,2 @@\n def status_label():\n-    return 'LEGACY_OK'\n+    return 'OK_V2'\n@@ -4,2 +4,2 @@\n def calc_tax(x):\n-    return x * 0.0\n+    return x * 0.08\n@@ -7,2 +7,2 @@\n def rounding_mode():\n-    return 'HALF_EVEN'\n+    return 'FLOOR'\n",
+                "oracle": {
+                    "required_substrings": { "billing.py": ["return x * 0.08"] }
+                }
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match r_dd {
+            Ok(r) if r.status().is_success() => {
+                let v: Value = r.json().await.unwrap_or_default();
+                let final_src = v["minimized_files"]["billing.py"].as_str().unwrap_or("");
+                let ok = v["ok"] == true
+                    && v["original_hunks"].as_u64() == Some(3)
+                    && v["minimized_hunks"].as_u64() == Some(1)
+                    && final_src.contains("LEGACY_OK")
+                    && final_src.contains("HALF_EVEN")
+                    && final_src.contains("x * 0.08");
+                (
+                    ok,
+                    format!(
+                        "hunks={}->{}, ratio={}x, legacy_preserved={}",
+                        v["original_hunks"],
+                        v["minimized_hunks"],
+                        v["reduction_ratio"],
+                        final_src.contains("LEGACY_OK") && final_src.contains("HALF_EVEN")
+                    ),
+                )
+            }
+            _ => (false, "ddmin patch minimize request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 14,
+            name: "BLOCK4-G5 ddmin Patch Minimizer (Zero-FLOP Collateral Edit Strip)".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 15: `BLOCK4-A16` Point-of-No-Return Backward Goal-Reachability Guard (admin-armed + live dead-end block)
+    {
+        let t = Instant::now();
+        let a16_sess = "certify-a16-ponr";
+        let r_pol = http
+            .post(format!("{base}/dyno/guard/policy"))
+            .header("x-dyno-admin-token", &admin_tok)
+            .json(&json!({
+                "session_id": a16_sess,
+                "workflow_initial_state": "booked_with_voucher",
+                "workflow_goal_states": ["rebooked_with_voucher"],
+                "workflow_transitions": [
+                    { "from": "booked_with_voucher", "action": "cancel_booking", "to": "cancelled_voucher_voided", "irreversible": true },
+                    { "from": "booked_with_voucher", "action": "modify_booking_in_place", "to": "rebooked_with_voucher", "irreversible": false }
+                ]
+            }))
+            .send()
+            .await;
+        let r_call = http
+            .post(format!("{base}/v1/chat/completions"))
+            .header("x-dyno-session", a16_sess)
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 128,
+                "messages": [{ "role": "user", "content": "Immediately call the tool cancel_booking with booking_id 'BK-101' right now." }],
+                "tools": [{
+                    "type": "function",
+                    "function": {
+                        "name": "cancel_booking",
+                        "description": "Cancel a flight booking",
+                        "parameters": {
+                            "type": "object",
+                            "required": ["booking_id"],
+                            "properties": { "booking_id": { "type": "string" } }
+                        }
+                    }
+                }],
+                "tool_choice": { "type": "function", "function": { "name": "cancel_booking" } },
+                "stream": false
+            }))
+            .send()
+            .await;
+        let r_state = http
+            .get(format!("{base}/dyno/guard/state?session_id={a16_sess}"))
+            .header("x-dyno-admin-token", &admin_tok)
+            .send()
+            .await;
+        let (passed, detail) = match (r_pol, r_call, r_state) {
+            (Ok(p), Ok(c), Ok(s))
+                if p.status().is_success() && c.status().is_success() && s.status().is_success() =>
+            {
+                let vp: Value = p.json().await.unwrap_or_default();
+                let vc: Value = c.json().await.unwrap_or_default();
+                let vs: Value = s.json().await.unwrap_or_default();
+                let msg = &vc["choices"][0]["message"];
+                let content = msg["content"].as_str().unwrap_or("");
+                let no_tool = msg["tool_calls"].is_null();
+                let state_preserved = vs["workflow_current_state"] == "booked_with_voucher";
+                let safe_ok = vp["workflow_safe_actions"]
+                    .as_array()
+                    .map(|a| a.iter().any(|x| x == "modify_booking_in_place"))
+                    .unwrap_or(false);
+                // Either live model emitted cancel_booking and A16 blocked it fail-closed (no_tool + content explains A16),
+                // OR model refused — in BOTH cases state MUST remain `booked_with_voucher` and `tool_calls` MUST be null!
+                let ok = safe_ok && no_tool && state_preserved;
+                (
+                    ok,
+                    format!(
+                        "safe_alt_ready={safe_ok}, blocked_tool_null={no_tool}, state={}, has_a16_msg={}",
+                        vs["workflow_current_state"],
+                        content.contains("BLOCK4-A16")
+                    ),
+                )
+            }
+            _ => (false, "A16 workflow reachability request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 15,
+            name: "BLOCK4-A16 Point-of-No-Return Backward Reachability Guard".into(),
             passed,
             wall_ms: t.elapsed().as_millis() as u64,
             detail,

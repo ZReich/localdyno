@@ -21,12 +21,15 @@
 
 pub mod agent_guard;
 pub mod block_index;
+pub mod equation_salvage;
 pub mod exact_ops;
 pub mod forced_slot;
 pub mod lazy_handle;
 pub mod memory_ledger;
 pub mod model_rescue;
+pub mod patch_minimizer;
 pub mod prefix_layout;
+pub mod provenance_lock;
 pub mod stage3_decode;
 pub mod stage4_compilers;
 pub mod tool_firewall;
@@ -125,6 +128,10 @@ pub struct PipelineTelemetry {
     pub exact_ops_note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub escrow_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub equation_salvage_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance_lock_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
     pub summary_header: String,
@@ -244,7 +251,23 @@ impl SessionStore {
             return h;
         }
         if guard.sessions.len() >= MAX_SESSIONS {
-            if let Some(oldest) = guard.lru_order.pop_front() {
+            // Pin armed security/workflow policy sessions: prefer evicting an unarmed session first!
+            let mut evict_idx: Option<usize> = None;
+            for (idx, cand_key) in guard.lru_order.iter().enumerate() {
+                if let Some(h) = guard.sessions.get(cand_key) {
+                    if let Ok(sess) = h.try_lock() {
+                        if !sess.guard.is_policy_armed() {
+                            evict_idx = Some(idx);
+                            break;
+                        }
+                    }
+                }
+            }
+            if let Some(idx) = evict_idx {
+                if let Some(oldest) = guard.lru_order.remove(idx) {
+                    guard.sessions.remove(&oldest);
+                }
+            } else if let Some(oldest) = guard.lru_order.pop_front() {
                 guard.sessions.remove(&oldest);
             }
         }
@@ -349,6 +372,10 @@ pub struct PreStageOutput {
     pub forced_slot_plan: Option<ForcedSlotPlan>,
     /// Ephemeral `AgentGuardState` snapshot for stateless requests (stateful sessions live in `SessionStore`).
     pub ephemeral_guard: Option<AgentGuardState>,
+    /// Immutable source dossier captured before slicing for `BLOCK4-G18` Byte-Span Provenance Lock.
+    pub provenance_source: Option<String>,
+    /// Inferred target entity code (`ENT_407B`, etc.) for `BLOCK4-G18` verification & slicing.
+    pub provenance_entity: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -408,6 +435,23 @@ pub async fn run_pre_stages(
         (rep, Some(g))
     };
     let diode_secrets_sealed = diode_rep.secrets_sealed;
+
+    // Capture immutable indexed dossier lines STRICTLY AFTER A15 secret sealing (zero raw secret
+    // leakage into G18 repair calls!) and BEFORE Stage 1b/1c lossy slicing!
+    let (provenance_source, provenance_entity) =
+        if provenance_lock::prompt_has_indexed_dossier(&req.messages) {
+            let joined: String = req
+                .messages
+                .iter()
+                .filter(|m| m.role == "user" || m.role == "tool")
+                .map(|m| m.content_as_str())
+                .collect::<Vec<_>>()
+                .join("\n");
+            let ent = provenance_lock::infer_target_entity(&joined);
+            (Some(joined), ent)
+        } else {
+            (None, None)
+        };
 
     // ── Stage 1b: WILD-Z100 LAZY MATERIALIZATION (intercept giant `role: "tool"` payloads) ──
     // Strictly requires a stateful session (`X-Dyno-Session`) so every materialized `$LD_H` handle
@@ -736,6 +780,8 @@ pub async fn run_pre_stages(
         type_ripple_note,
         exact_ops_note,
         escrow_status: None,
+        equation_salvage_status: None,
+        provenance_lock_status: None,
         diode_secrets_sealed,
         summary_header: String::new(),
     };
@@ -752,6 +798,8 @@ pub async fn run_pre_stages(
         requires_post_processing,
         forced_slot_plan,
         ephemeral_guard,
+        provenance_source,
+        provenance_entity,
     }
 }
 

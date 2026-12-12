@@ -383,8 +383,8 @@ fn render_readme_auto_maturity_block(hub: &HubIndex) -> String {
          | :--- | :--- | :--- |\n\
          | **1 · Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar `p`, Wilson CI, negative-control & privacy checks). | **{} Verified Wins** (+ **{} aggregate kills** archived) |\n\
          | **2 · YAML DAG Executable** | Runs directly inside `localdyno serve` via 11 safe declarative YAML ops — no untrusted scripts. | **{} / {}** strategies (`proxy_dag` & `sampling`) |\n\
-         | **3 · Native Rust Implemented** | Compiled `<1ms` Rust engine wired into `--chain` with deterministic unit/integration tests. | `Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z65`, `Z72`, `Z92`, `Z82`, `Z57b`, `Z22b`, `Z89`, `Z100`, `Z96`, `BLOCK4-A15`, `Z97`, `Z113`, `Z114`, `Z101`, `Z106`, `Z98/Z111/Z112`, `ModelRescue` |\n\
-         | **4 · Live Proxy Certified** | End-to-end paired receipt & live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **Receipt #191** (`48/48` vs `42/48`, `2.16×` faster wall) + **`lab certify` 11/11 live GPU gates** |\n\
+         | **3 · Native Rust Implemented** | Compiled `<1ms` Rust engine wired into `--chain` with deterministic unit/integration tests. | `Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z65`, `Z72`, `Z92`, `Z82`, `Z57b`, `Z22b`, `Z89`, `Z100`, `Z96`, `BLOCK4-A15`, `Z97`, `Z113`, `Z114`, `Z101`, `Z106`, `Z98/Z111/Z112`, `ModelRescue`, `BLOCK4-A2`, `BLOCK4-G18`, `BLOCK4-G5`, `BLOCK4-A16` |\n\
+         | **4 · Live Proxy Certified** | End-to-end paired receipt & live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **Receipt #191** (`48/48` vs `42/48`, `2.16×` faster wall) + **`lab certify` 15/15 live GPU gates** |\n\
          | **5 · Cross-Model Reproduced** | Independent paired receipts on models from **3 or 4 unrelated frontier labs**. | **`Z41`** (4 labs), **`Z45`** (3 labs), **`Z17d` / `Z19` / `OMEGA` / `Z16b` / `Z28a` / `Z29b` / `Z18c`** (3–4 labs) |",
         hub.meta.total_strategies,
         b.verified_wins,

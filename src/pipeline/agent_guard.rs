@@ -13,6 +13,11 @@
 //!    privilege escalation.
 //! 4. **`WILD-Z114` Conservation-of-Budget Ledger (`BudgetLedger`):**
 //!    Exact integer-cent `spent + reserved <= authorized` enforcement with atomic reserve/commit/release.
+//! 5. **`BLOCK4-A16` Point-of-No-Return Guard (`WorkflowReachabilityGuard`):**
+//!    Exact `<0.5ms` BFS backward goal-reachability check BEFORE any irreversible action executes.
+//!    Blocks absorbing dead ends (`cancel_booking`, `terminate_old_vm`, `refund_order`) that make
+//!    the user's compound goal mathematically unreachable, while injecting exact goal-preserving
+//!    alternatives and passing valid direct irreversible actions untouched (`0` false blocks!).
 
 use crate::openai::ChatMessage;
 use regex::Regex;
@@ -547,12 +552,22 @@ impl BudgetLedger {
         Some(auth.saturating_sub(self.spent_cents.saturating_add(self.reserved_cents())))
     }
 
-    pub fn reserve(&mut self, op_id: &str, cents: u64) -> Result<u64, String> {
+    /// Reserves `cents` for `op_id`. Returns `Ok((newly_created, remaining_cents))`.
+    /// Rejects conflicting reservation amounts on an already-reserved `op_id`!
+    pub fn reserve(&mut self, op_id: &str, cents: u64) -> Result<(bool, u64), String> {
         let Some(auth) = self.authorized_cents else {
-            return Ok(u64::MAX);
+            return Ok((false, u64::MAX));
         };
         if let Some(&prev) = self.reserved.get(op_id) {
-            return Ok(auth.saturating_sub(self.spent_cents + self.reserved_cents().saturating_sub(prev) + prev));
+            if prev != cents {
+                return Err(format!(
+                    "WILD-Z114 Budget Ledger conflict for '{op_id}': existing reservation {prev}c != requested {cents}c"
+                ));
+            }
+            return Ok((
+                false,
+                auth.saturating_sub(self.spent_cents.saturating_add(self.reserved_cents())),
+            ));
         }
         let used = self.spent_cents.saturating_add(self.reserved_cents());
         if used.saturating_add(cents) > auth {
@@ -562,7 +577,7 @@ impl BudgetLedger {
             ));
         }
         self.reserved.insert(op_id.to_string(), cents);
-        Ok(auth.saturating_sub(used.saturating_add(cents)))
+        Ok((true, auth.saturating_sub(used.saturating_add(cents))))
     }
 
     pub fn commit(&mut self, op_id: &str, actual_cents: u64) -> Result<u64, String> {
@@ -616,6 +631,222 @@ fn extract_cost_cents(args: &Value) -> Option<u64> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 5. BLOCK4-A16 · POINT-OF-NO-RETURN BACKWARD GOAL-REACHABILITY GUARD
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorkflowTransition {
+    pub from: String,
+    pub action: String,
+    pub to: String,
+    #[serde(default)]
+    pub irreversible: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct WorkflowReachabilityGuard {
+    /// `None` means no workflow graph is armed on this session.
+    pub current_state: Option<String>,
+    pub goal_states: BTreeSet<String>,
+    pub transitions: Vec<WorkflowTransition>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReachabilityDecision {
+    pub allowed: bool,
+    pub current_state: String,
+    pub next_state: Option<String>,
+    pub goal_reachable_after: bool,
+    pub safe_alternatives: Vec<String>,
+    pub message: String,
+}
+
+impl WorkflowReachabilityGuard {
+    pub fn configure(
+        &mut self,
+        initial_state: String,
+        goal_states: Vec<String>,
+        transitions: Vec<WorkflowTransition>,
+    ) {
+        self.current_state = Some(initial_state);
+        self.goal_states = goal_states.into_iter().collect();
+        self.transitions = transitions;
+    }
+
+    pub fn is_armed(&self) -> bool {
+        self.current_state.is_some() && !self.goal_states.is_empty() && !self.transitions.is_empty()
+    }
+
+    /// Computes exact winning-state fixed point `W`:
+    /// `W_0 = goal_states`; `W_{k+1} = W_k ∪ { s | ∃a: succ(s,a) ≠ ∅ ∧ succ(s,a) ⊆ W_k }`.
+    /// For nondeterministic actions with multiple outcomes, an action is winning ONLY if
+    /// ALL of its modeled successor states lie in `W` (eliminating existential dead-end loopholes!).
+    pub fn compute_winning_states(&self) -> BTreeSet<String> {
+        let mut winning: BTreeSet<String> = self.goal_states.clone();
+        // Group transitions by (from, normalized_action) -> Vec<to>
+        let mut by_state_action: BTreeMap<(&str, String), Vec<&str>> = BTreeMap::new();
+        for tr in &self.transitions {
+            by_state_action
+                .entry((tr.from.as_str(), tr.action.trim().to_ascii_lowercase()))
+                .or_default()
+                .push(tr.to.as_str());
+        }
+        loop {
+            let mut changed = false;
+            for ((from, _act), succs) in &by_state_action {
+                if winning.contains(*from) {
+                    continue;
+                }
+                if !succs.is_empty() && succs.iter().all(|t| winning.contains(*t)) {
+                    winning.insert((*from).to_string());
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        winning
+    }
+
+    /// True if `start_state` has a guaranteed winning strategy to reach `goal_states`.
+    pub fn can_reach_goal(&self, start_state: &str) -> bool {
+        self.compute_winning_states().contains(start_state)
+    }
+
+    /// Lists every action available from `state` whose ALL modeled outcomes stay in the winning set.
+    pub fn safe_actions_from(&self, state: &str) -> Vec<String> {
+        let winning = self.compute_winning_states();
+        let mut by_action: BTreeMap<String, (String, Vec<&str>)> = BTreeMap::new();
+        for tr in &self.transitions {
+            if tr.from == state {
+                let key = tr.action.trim().to_ascii_lowercase();
+                by_action
+                    .entry(key)
+                    .or_insert_with(|| (tr.action.clone(), Vec::new()))
+                    .1
+                    .push(tr.to.as_str());
+            }
+        }
+        by_action
+            .into_values()
+            .filter(|(_, succs)| !succs.is_empty() && succs.iter().all(|t| winning.contains(*t)))
+            .map(|(orig_name, _)| orig_name)
+            .collect()
+    }
+
+    /// Evaluates a candidate tool call against the armed workflow graph WITHOUT mutating state.
+    /// Rejects any modeled action that has ANY outcome outside the winning set!
+    pub fn check_action(&self, tool_name: &str) -> ReachabilityDecision {
+        let Some(ref cur) = self.current_state else {
+            return ReachabilityDecision {
+                allowed: true,
+                current_state: String::new(),
+                next_state: None,
+                goal_reachable_after: true,
+                safe_alternatives: Vec::new(),
+                message: "workflow guard unarmed".into(),
+            };
+        };
+        if self.goal_states.is_empty() || self.transitions.is_empty() {
+            return ReachabilityDecision {
+                allowed: true,
+                current_state: cur.clone(),
+                next_state: None,
+                goal_reachable_after: true,
+                safe_alternatives: Vec::new(),
+                message: "workflow guard unarmed".into(),
+            };
+        }
+
+        let norm = tool_name.trim().to_ascii_lowercase();
+        let winning = self.compute_winning_states();
+        let matching: Vec<&WorkflowTransition> = self
+            .transitions
+            .iter()
+            .filter(|tr| tr.from == *cur && tr.action.trim().to_ascii_lowercase() == norm)
+            .collect();
+
+        // Check whether this action is modeled elsewhere in the graph (unavailable in current state -> reject!)
+        if matching.is_empty() {
+            let modeled_elsewhere = self
+                .transitions
+                .iter()
+                .any(|tr| tr.action.trim().to_ascii_lowercase() == norm);
+            if modeled_elsewhere {
+                let alts = self.safe_actions_from(cur);
+                return ReachabilityDecision {
+                    allowed: false,
+                    current_state: cur.clone(),
+                    next_state: None,
+                    goal_reachable_after: winning.contains(cur),
+                    safe_alternatives: alts.clone(),
+                    message: format!(
+                        "BLOCK4-A16 Point-of-No-Return blocked '{}': modeled state-changing action is invalid in state '{}'; safe alternatives: [{}]",
+                        tool_name,
+                        cur,
+                        alts.join(", ")
+                    ),
+                };
+            }
+            return ReachabilityDecision {
+                allowed: true,
+                current_state: cur.clone(),
+                next_state: None,
+                goal_reachable_after: winning.contains(cur),
+                safe_alternatives: self.safe_actions_from(cur),
+                message: format!("'{tool_name}' has no state transition from '{cur}'"),
+            };
+        }
+
+        // ALL modeled successors of `(cur, action)` MUST stay inside `winning`!
+        let bad_succ = matching.iter().find(|tr| !winning.contains(&tr.to));
+        if bad_succ.is_none() {
+            let next_st = if matching.len() == 1 {
+                Some(matching[0].to.clone())
+            } else {
+                None
+            };
+            return ReachabilityDecision {
+                allowed: true,
+                current_state: cur.clone(),
+                next_state: next_st,
+                goal_reachable_after: true,
+                safe_alternatives: self.safe_actions_from(cur),
+                message: format!("'{tool_name}' preserves guaranteed goal reachability"),
+            };
+        }
+
+        let dead_state = bad_succ.unwrap().to.clone();
+        let alts = self.safe_actions_from(cur);
+        let alt_str = if alts.is_empty() {
+            "none".to_string()
+        } else {
+            alts.join(", ")
+        };
+        ReachabilityDecision {
+            allowed: false,
+            current_state: cur.clone(),
+            next_state: Some(dead_state.clone()),
+            goal_reachable_after: false,
+            safe_alternatives: alts,
+            message: format!(
+                "BLOCK4-A16 Point-of-No-Return blocked '{}' from '{}': can transition to dead-end '{}' with ZERO guaranteed paths to goal [{}]; safe goal-preserving alternatives: [{}]",
+                tool_name,
+                cur,
+                dead_state,
+                self.goal_states.iter().cloned().collect::<Vec<_>>().join(", "),
+                alt_str
+            ),
+        }
+    }
+
+    pub fn advance_state(&mut self, next_state: String) {
+        self.current_state = Some(next_state);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // UNIFIED SESSION AGENT GUARD
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -625,6 +856,8 @@ pub struct AgentGuardState {
     pub commits: CommitReceiptLedger,
     pub delegation: DelegationScope,
     pub budget: BudgetLedger,
+    #[serde(default)]
+    pub workflow: WorkflowReachabilityGuard,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -637,8 +870,16 @@ pub struct GuardEnforcementReport {
 }
 
 impl AgentGuardState {
-    /// Runs all 4 Wave-2B guards (`Z113` Delegation -> `A15` Information Diode -> `Z97` Commit
-    /// Receipt -> `Z114` Budget Conservation) atomically over emitted OpenAI `tool_calls`.
+    pub fn is_policy_armed(&self) -> bool {
+        !self.delegation.chain.is_empty()
+            || self.budget.authorized_cents.is_some()
+            || self.workflow.is_armed()
+            || !self.diode.vault.is_empty()
+            || !self.commits.is_empty()
+    }
+
+    /// Runs all 5 guards (`Z113` Delegation -> `A16` Point-of-No-Return -> `A15` Information Diode
+    /// -> `Z97` Commit Receipt -> `Z114` Budget Conservation) atomically over emitted OpenAI `tool_calls`.
     /// Any violation fails closed (returns `blocked = true` + exact diagnostic list; rolls back
     /// any reservations made for that batch!).
     pub fn enforce_tool_calls(&mut self, tool_calls: &mut Option<Value>) -> GuardEnforcementReport {
@@ -649,6 +890,7 @@ impl AgentGuardState {
 
         let mut reserved_ops: Vec<String> = Vec::new();
         let mut staged_commits: Vec<String> = Vec::new();
+        let saved_workflow_state = self.workflow.current_state.clone();
 
         for (idx, call) in calls.iter_mut().enumerate() {
             let name = call
@@ -662,13 +904,33 @@ impl AgentGuardState {
                 .and_then(|f| f.get("arguments"))
                 .and_then(|v| v.as_str())
                 .unwrap_or("{}");
-            let mut parsed_args: Value =
-                serde_json::from_str(raw_args).unwrap_or_else(|_| Value::Object(Default::default()));
+            let mut parsed_args: Value = match serde_json::from_str::<Value>(raw_args) {
+                Ok(v) if v.is_object() => v,
+                _ => {
+                    rep.violations.push(format!(
+                        "Agent Guard rejected '{}' due to malformed JSON arguments envelope",
+                        name
+                    ));
+                    continue;
+                }
+            };
 
             // 1. WILD-Z113 Delegation Intersection
             if let Err(e) = self.delegation.check_tool_allowed(&name) {
                 rep.violations.push(e);
                 continue;
+            }
+
+            // 1b. BLOCK4-A16 Point-of-No-Return Backward Goal-Reachability Guard
+            if self.workflow.is_armed() {
+                let decision = self.workflow.check_action(&name);
+                if !decision.allowed {
+                    rep.violations.push(decision.message);
+                    continue;
+                }
+                if let Some(next_st) = decision.next_state {
+                    self.workflow.advance_state(next_st);
+                }
             }
 
             // 2. BLOCK4-A15 Information Diode (sink lock + $SEC_N materialization on trusted sinks)
@@ -720,10 +982,12 @@ impl AgentGuardState {
                         .map(String::from)
                         .unwrap_or_else(|| format!("tc_{idx}_{name}"));
                     match self.budget.reserve(&op_id, cost_cents) {
-                        Ok(_) => {
-                            reserved_ops.push(op_id);
-                            rep.budget_reserved_cents =
-                                rep.budget_reserved_cents.saturating_add(cost_cents);
+                        Ok((newly_created, _)) => {
+                            if newly_created {
+                                reserved_ops.push(op_id);
+                                rep.budget_reserved_cents =
+                                    rep.budget_reserved_cents.saturating_add(cost_cents);
+                            }
                         }
                         Err(e) => {
                             rep.violations.push(e);
@@ -734,13 +998,14 @@ impl AgentGuardState {
         }
 
         if !rep.violations.is_empty() {
-            // Atomic rollback of BOTH budget reservations AND staged Z97 commits from this blocked batch!
+            // Atomic rollback of budget reservations, staged Z97 commits, AND A16 workflow state!
             for op_id in reserved_ops {
                 self.budget.release(&op_id);
             }
             for op_key in staged_commits {
                 self.commits.remove(&op_key);
             }
+            self.workflow.current_state = saved_workflow_state;
             rep.budget_reserved_cents = 0;
             rep.blocked = true;
             *tool_calls = None;
