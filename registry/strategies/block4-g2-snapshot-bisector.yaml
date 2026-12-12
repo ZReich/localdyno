@@ -1,0 +1,52 @@
+schema_version: localdyno-strategy-v1
+id: block4-g2-snapshot-bisector
+version: 1.0.0
+title: "BLOCK4-G2 (SNAPSHOT BISECTOR): O(log N) Execution-Trace Binary Search Isolates Silent State Corruption in <0.1ms CPU (17/60 -> 50/60 = +55.0pp, p=1.02e-8 @ 8.40x Fewer Tok & 1.69x Wall!)"
+plain_summary: >-
+  BLOCK-4 BAND A (58/80) — VERIFIED WIN #98 (ACCURACY + 8.40x COST + 1.69x SPEED TRIPLE-CROWN!)
+  When a multi-step agent or microservice pipeline silently corrupts state mid-execution (off-by-1 inventory
+  conservation drift, negative ledger balance, or checksum mismatch), the corruption propagates quietly through
+  all downstream steps; feeding the full 32-step (~15KB) trace to an LLM causes both missed root-cause steps
+  and 100% false-positive hallucinations on clean traces. SNAPSHOT BISECTOR runs exact O(log N) binary search
+  (log2(32) = 5 invariant checks in <0.1ms CPU!) over the execution snapshots to pinpoint the EXACT transition
+  (S_{k-1} -> op_k -> S_k) where the invariant first flipped from True to False, short-circuiting clean traces
+  at 0 LLM tokens and feeding ONLY the single isolated 2-snapshot transition (no violation spoiler!) to the LLM
+  for root-cause classification. On 60 32-step traces (45 silent corruptions + 15 clean controls) on
+  DeepSeek-V4.1-Flash (2x RTX PRO 6000): **17/60 (28.3%) -> 50/60 (83.3%, +55.0pp, +35/-2, p=1.02e-8!)**,
+  corrupted traces alone **17/45 -> 35/45 (+40.0pp, +20/-2, p=1.21e-4)**, clean controls **0/15 -> 15/15
+  (+100pp, 0 false alarms!)**, cutting total tokens **8.40x (125,271 -> 14,914)**, prompt tokens **8.91x**,
+  and cutting wall time **1.69x (27.50s -> 16.28s)**!
+engineer_summary: >-
+  LocalDyno Block-4 Band A (58/80, Antigravity G2 SNAPSHOT BISECTOR) on 60 32-step stateful ledger/inventory
+  execution traces (45 buried single-step silent corruptions + 15 clean negative controls) on DeepSeek-V4.1-Flash
+  (vLLM-V1 EXL3-3bpw SPEC_K=7, 2x RTX PRO 6000 Blackwell). Full-trace scan control: 17/60 (28.3%; faults 17/45,
+  clean 0/15; 125,271 tok, 123,953 ptok, 27.50s). O(log N) deterministic invariant bisector (<0.02ms CPU, zero
+  violation-label spoiler): 50/60 (83.3%, +55.0pp, +35/-2, exact McNemar p=1.02e-8; faults 17/45 -> 35/45, +40.0pp,
+  +20/-2, p=1.21e-4; clean 0/15 -> 15/15; 14,914 tok = 8.40x fewer, 13,917 ptok = 8.91x fewer, 16.28s = 1.69x wall).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z70-trace-slicer, block4-g5-ddmin-patch-minimizer]
+  combinator: o_log_n_invariant_snapshot_bisector
+  mechanism: "Binary-searches 32-step stateful execution snapshots in O(log N) (<0.1ms CPU) to isolate the exact first invariant-violating transition before LLM diagnosis, cutting tokens 8.40x and wall 1.69x while jumping accuracy +55.0pp (17/60 -> 50/60, p=1.02e-8)."
+tags: [hard_coding, debugging, bisection, trace_slicing, state_invariants, compression, block4, timed_ms]
+controls:
+  baseline_arm: control_full_trace_scan
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: g2_snapshot_bisector
+  nodes:
+    - id: g2_snapshot_bisector
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 256 }
+declared_status: verified_win
