@@ -22,12 +22,12 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 | :--- | :--- | :---: | :---: | :--- |
 | **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `zai-org/GLM-5.3-Flash` | 92 | 5,500 | TensorFold |
 | **DeepSeek** ([`deepseek-ai`](https://huggingface.co/deepseek-ai)) | `deepseek-ai/DeepSeek-V4.1-Flash`, `deepseek-ai/DeepSeek-V4.1-Flash-1017` | 65 | 4,422 | vLLM, vLLM+LocalDyno-Chain-6e502be, vLLM-V1 |
-| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8` | 55 | 3,458 | PyTorch, TensorFold |
+| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8` | 56 | 3,518 | PyTorch, TensorFold |
 | **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 45 | 2,791 | TensorFold |
 | **Other / Unscoped Local Models** | `3-Rig Swarm (Inkling-2-Mini -> Qwen4-35B-A3B-FP8 + DeepSeek-V4.1-Flash)`, `DeepSeek-V4.1-Flash+Qwen4-35B+Inkling-2-Mini`, `Qwen4-35B-A3B-FP8 -> DeepSeek-V4.1-Flash` | 3 | 360 | LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), TensorFold+vLLM-V1 |
 | [**incoai**](https://huggingface.co/incoai) | `incoai/Inkling-2-Mini` | 3 | 180 | TensorFold-v3.5-DFlash2 |
 
-<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (6 orgs · 11 models · 263 receipts · 16,711 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (6 orgs · 11 models · 264 receipts · 16,771 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy
