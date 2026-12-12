@@ -1,0 +1,64 @@
+schema_version: localdyno-strategy-v1
+id: wild-z74b-rosetta-stencil-positional
+version: 1.0.0
+title: "WILD-Z74b (ROSETTA STENCIL): Per-Memo Local Positional Extraction (ZOMBIE SYNERGY #8: 49/84 -> 74/84 = 88.1%, +29.8pp vs Quad-Lab Z41, p=0.00011 @ 1.49x Faster & 28% Fewer Tokens!)"
+plain_summary: >-
+  ASTRA BLOCK-2 ZOMBIE SYNERGY #8! Resurrects WILD-Z51 STENCIL (Honest Kill #45: 10/36 = 27.8%)
+  using WILD-Z57b CARBON PAPER's semantic-visibility lesson and CRUSHES our own Quad-Lab #1
+  Champion WILD-Z41 by +29.8 percentage points on 84 hard 3-hop messy financial audits (356
+  shuffled memos each)! Keep 100% readable literal prose in the input with tiny per-memo local
+  positional tags (`{0:Atlantic Division}`, `{$0:$85,400}`), and have the model emit ONLY
+  ultra-compact positional instructions (`M017 O 0>1`, `M019 I 0 $0-$1`) — ZERO global ID tables,
+  ZERO copied corporate names, ZERO copied dollar digits! Result across 36 Wave-95 Replay +
+  48 Fresh Disjoint audits: 74/84 (88.1%!) vs WILD-Z41 49/84 (58.3%, +29.8pp, +33/-8, exact
+  McNemar p=0.00011; Fresh-48 alone: 43/48 = 89.6% vs 28/48 = 58.3%, p=0.00408!) while running
+  1.49x FASTER (5.73s vs 8.55s) and using 27.7% FEWER tokens (2,196 vs 3,037)!
+engineer_summary: >-
+  Astra 6.3 Block-2 Idea #6 (ROSETTA STENCIL — Zombie Synergy #8: Z51 STENCIL Kill #45 x
+  Z57b CARBON PAPER Win #51 x Z41) tested with a 3-arm causal ablation across 84 paired 3-hop
+  356-memo financial audits (36 exact Wave-95 Replay + 48 brand-new Fresh Disjoint) on
+  DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, 2x RTX PRO 6000 Blackwell, real paired wall_ms):
+  (1) Original Z51 opaque global IDs (Wave 95): 10/36 (27.8%);
+  (2) Ablation wild_z74a_anchored_global (`[E###:Name]` global IDs): 27/84 (32.1% — Replay 15/36,
+      Fresh 12/48, -26.2pp vs Z41, p=0.00068, proving global IDs still fail even with readable names!);
+  (3) Incumbent Quad-Lab Champion wild_z41_literal: 49/84 (58.3% — Replay 21/36, Fresh 28/48,
+      3,037 tok, 8,545ms);
+  (4) wild_z74b_rosetta_stencil (local per-memo positional indices `{0:Name}`, `{$0:$amt}` ->
+      `M### O 0>1` / `M### I 0 $0-$1`, RAM byte-exact resolution -> 3-hop join): 74/84 (88.1%!! —
+      Replay 31/36 = 86.1% [+13/-3 vs Z41, p=0.0213; +21 over Z51!], Fresh 43/48 = 89.6% [+20/-5 vs
+      Z41, p=0.00408!]; Combined +29.8pp, +33/-8, exact McNemar p=0.00011!) at 2,196 tok (0.72x =
+      1.38x fewer tokens) and 5,725ms (0.67x = 1.49x faster wall!).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: true
+  derived_from: [wild-z51-stencil-opaque-id-kill, wild-z57b-carbon-paper-ast-spans, wild-z41-relational-prose-sql-join]
+  combinator: readable_prose_local_per_memo_positional_coords_to_ram_exact_3hop_join
+  mechanism: "Preserves 100% readable literal corporate names and dollar figures inside each memo while tagging local 0/1 mention slots; model emits tiny positional ops (`M017 O 0>1`, `M019 I 0 $0-$1`), eliminating both Z51's global-ID cross-reference collapse and Z41's literal entity/number spelling drift."
+tags: [zombie_synergy, kill_plus_win, long_context, rosetta_stencil, positional_extraction, speedup, compression, astra63, timed_ms, champion]
+controls:
+  baseline_arm: wild_z41_literal
+  require_negative_control: true
+  min_paired_items: 84
+dag:
+  output: rosetta_join
+  nodes:
+    - id: rosetta_positional_extract
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: longctx_shard_map_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+      extract: { kind: raw }
+    - id: rosetta_join
+      op: sandbox_exec
+      input: rosetta_positional_extract
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: raw }
+declared_status: verified_win
