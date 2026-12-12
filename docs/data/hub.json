@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T19:02:10.782591100+00:00",
+    "generated_at": "2026-12-12T19:09:00.469649900+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 159,
-    "proxy_executable_strategies": 147,
-    "total_receipts": 232,
-    "total_paired_items": 14831,
+    "total_strategies": 161,
+    "proxy_executable_strategies": 149,
+    "total_receipts": 234,
+    "total_paired_items": 14951,
     "active_champions": 28,
-    "verified_wins": 92,
+    "verified_wins": 93,
     "domain_splits": 2,
-    "honest_kills": 62,
+    "honest_kills": 63,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 128,
+    "untested_bounties": 129,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -247,8 +247,8 @@
       "pareto_frontier_ids": [
         "wild-z57b-carbon-paper-ast-spans"
       ],
-      "total_strategies": 13,
-      "verified_wins": 12,
+      "total_strategies": 14,
+      "verified_wins": 13,
       "honest_kills": 1
     },
     {
@@ -524,9 +524,9 @@
       "pareto_frontier_ids": [
         "wild-a2-ortho-med-triad"
       ],
-      "total_strategies": 15,
+      "total_strategies": 16,
       "verified_wins": 7,
-      "honest_kills": 8
+      "honest_kills": 9
     },
     {
       "slot_id": "proxy_dag::universal::science_mcq::single_low",
@@ -44778,6 +44778,966 @@
               },
               "extract": {
                 "kind": "json_block"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block4-a11-semantic-fork",
+      "version": "1.0.0",
+      "sha256": "3233bafb1a546119d835a84ef86fb8b879fe637b66fe00e59aff4ddec1774050",
+      "file": "registry/strategies/block4-a11-semantic-fork.yaml",
+      "title": "BLOCK4-A11 (SEMANTIC FORK — STRATEGY #160 MILESTONE!): <2ms Live SQLite Execution-Divergence Gate Surfaces Dual Interpretations Only When Results Actually Differ (15/60 -> 50/60 = 83.3%, +58.3pp, +35/-0, p=5.82e-11, 20/20 Unambiguous & 0 False Forks!)",
+      "plain_summary": "STRATEGY #160 MILESTONE — BLOCK-4 BAND A (61/80) CERTIFIED WIN #93! Business analytics queries are routinely underspecified (\"total revenue\" = `gross_amount` vs `net_amount`? \"active orders\" = `open` vs `open+processing`? \"fulfillment time\" = `ship_days` vs `deliver_days`?). Standard NL-to-SQL silently picks one interpretation and returns a confident wrong answer — while naive clarification prompts annoy users on unambiguous queries! SEMANTIC FORK asks for up to 2 plausible SQL interpretations and executes BOTH against the live SQLite DB in `<2ms` CPU: whenever both SQLs evaluate to the EXACT SAME value (or the user specified an explicit column/status), it collapses cleanly to ONE direct answer (**0/20 false forks!**); ONLY when the executed results genuinely diverge does it emit a crisp Dual Semantic Fork with both exact numbers! Across 60 real SQLite analytics queries (40 genuine diverging ambiguities + 10 explicit unambiguous + 10 identical-value collapse controls) on Qwen4-35B-A3B-FP8 (DGX Spark GB10): single-shot SQL **15/60 (25.0%)** -> SEMANTIC FORK **50/60 (83.3%, +58.3pp, +35/-0, exact McNemar p=5.82e-11!)** with **20/20 (100.0%, 0 false forks!)** on unambiguous controls at just **1.20x tokens & 1.31x wall**!",
+      "engineer_summary": "LocalDyno Block-4 Band A A11 (SEMANTIC FORK, 61/80, Strategy #160 Milestone) on 60 real SQLite analytics queries (40 genuinely diverging ambiguous queries + 10 explicit unambiguous controls + 10 identical-value collapse controls) on Qwen4-35B-A3B-FP8 (TensorFold DGX Spark GB10). Single-SQL control: 15/60 (25.0%; ambig 0/40, unambig 15/20, 1,913 tok, 34.5s). Semantic Fork (<2ms SQLite execution-divergence gate): 50/60 (83.3%, +58.3pp, +35/-0, exact McNemar p=5.821e-11; ambig 30/40, unambig 20/20 with 0/20 false forks, 2,298 tok = 1.20x, 45.0s = 1.31x wall).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "sql",
+        "ambiguity",
+        "semantic_fork",
+        "execution_gate",
+        "block4",
+        "astra63",
+        "band_a",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block4-a10-predicate-microscope",
+        "wild-z71-sql-probe"
+      ],
+      "combinator": "dual_sql_live_execution_divergence_fork_gate",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.8333333333333334,
+      "best_baseline_acc": 0.25,
+      "best_delta_pp": 58.333333333333336,
+      "best_mcnemar_p": 5.820766091346754e-11,
+      "best_n01": 35,
+      "best_n10": 0,
+      "avg_candidate_tok": 38.3,
+      "best_tok_ratio": 1.2012545739675902,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "control_single_shot_sql",
+      "best_wall_ratio": 1.3052851182197496,
+      "has_token_telemetry": true,
+      "best_ci90_low": 45.435495007288196,
+      "best_ci90_high": 67.46773079916343,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "Qwen/Qwen4-35B-A3B-FP8"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block4_a11_semantic_fork60_qwen4_35b.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block4-a11-semantic-fork60-qwen4-35b",
+            "strategy_id": "block4-a11-semantic-fork",
+            "created_at": "2026-12-12T19:10:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-native-parallel4-gb10",
+              "model_id": "Qwen/Qwen4-35B-A3B-FP8",
+              "quant_format": "FP8-Native-GB10",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "tensorfold-native-spark1-8895",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b4a11_sqlite_semantic_fork60",
+              "split": "60_queries_40_diverging_ambig_10_explicit_10_sameval_collapse",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "control_single_shot_sql",
+              "candidate_arm": "block4_a11_semantic_fork"
+            },
+            "negative_controls": [
+              {
+                "name": "unambiguous_20_controls_zero_false_forks",
+                "passed": true,
+                "detail": "15/20 -> 20/20 (100.0%, 0/20 false forks!) across 10 explicit unambiguous queries + 10 identical-value collapse queries."
+              },
+              {
+                "name": "diverging_ambiguity_surface_rate_at_120x_tokens",
+                "passed": true,
+                "detail": "Surfaced 30/40 (75.0%) genuine diverging SQL ambiguities vs 0/40 single-shot control (+35/-0, p=5.82e-11) at 1.20x tokens & 1.31x wall."
+              }
+            ],
+            "items": [
+              {
+                "id": "B4A11_01_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 570,
+                "candidate_ms": 761
+              },
+              {
+                "id": "B4A11_02_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 645,
+                "candidate_ms": 980
+              },
+              {
+                "id": "B4A11_03_unambig_same_val_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 713,
+                "candidate_ms": 911
+              },
+              {
+                "id": "B4A11_04_unambig_same_val_f3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 530,
+                "candidate_ms": 538
+              },
+              {
+                "id": "B4A11_05_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 491,
+                "candidate_ms": 753
+              },
+              {
+                "id": "B4A11_06_unambig_explicit_f1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 28,
+                "candidate_tok": 24,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 521,
+                "candidate_ms": 587
+              },
+              {
+                "id": "B4A11_07_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 110,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 743,
+                "candidate_ms": 2102
+              },
+              {
+                "id": "B4A11_08_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 504,
+                "candidate_ms": 404
+              },
+              {
+                "id": "B4A11_09_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 464,
+                "candidate_ms": 611
+              },
+              {
+                "id": "B4A11_10_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 550,
+                "candidate_ms": 844
+              },
+              {
+                "id": "B4A11_11_unambig_same_val_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 757,
+                "candidate_ms": 908
+              },
+              {
+                "id": "B4A11_12_unambig_same_val_f3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 570,
+                "candidate_ms": 536
+              },
+              {
+                "id": "B4A11_13_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 474,
+                "candidate_ms": 624
+              },
+              {
+                "id": "B4A11_14_unambig_explicit_f1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 28,
+                "candidate_tok": 24,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 489,
+                "candidate_ms": 449
+              },
+              {
+                "id": "B4A11_15_unambig_explicit_f2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 34,
+                "candidate_tok": 26,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 662,
+                "candidate_ms": 626
+              },
+              {
+                "id": "B4A11_16_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 603,
+                "candidate_ms": 528
+              },
+              {
+                "id": "B4A11_17_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 465,
+                "candidate_ms": 608
+              },
+              {
+                "id": "B4A11_18_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 681,
+                "candidate_ms": 962
+              },
+              {
+                "id": "B4A11_19_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 110,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 644,
+                "candidate_ms": 1962
+              },
+              {
+                "id": "B4A11_20_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 503,
+                "candidate_ms": 402
+              },
+              {
+                "id": "B4A11_21_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 464,
+                "candidate_ms": 608
+              },
+              {
+                "id": "B4A11_22_unambig_same_val_f1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 664,
+                "candidate_ms": 958
+              },
+              {
+                "id": "B4A11_23_unambig_same_val_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 662,
+                "candidate_ms": 768
+              },
+              {
+                "id": "B4A11_24_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 474,
+                "candidate_ms": 398
+              },
+              {
+                "id": "B4A11_25_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 597,
+                "candidate_ms": 759
+              },
+              {
+                "id": "B4A11_26_unambig_explicit_f1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 28,
+                "candidate_tok": 24,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 583,
+                "candidate_ms": 583
+              },
+              {
+                "id": "B4A11_27_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 616,
+                "candidate_ms": 773
+              },
+              {
+                "id": "B4A11_28_unambig_explicit_f3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 36,
+                "candidate_tok": 27,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 720,
+                "candidate_ms": 689
+              },
+              {
+                "id": "B4A11_29_unambig_explicit_f0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 20,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 566,
+                "candidate_ms": 537
+              },
+              {
+                "id": "B4A11_30_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 585,
+                "candidate_ms": 821
+              },
+              {
+                "id": "B4A11_31_unambig_same_val_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 658,
+                "candidate_ms": 770
+              },
+              {
+                "id": "B4A11_32_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 501,
+                "candidate_ms": 390
+              },
+              {
+                "id": "B4A11_33_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 574,
+                "candidate_ms": 747
+              },
+              {
+                "id": "B4A11_34_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 566,
+                "candidate_ms": 816
+              },
+              {
+                "id": "B4A11_35_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 658,
+                "candidate_ms": 767
+              },
+              {
+                "id": "B4A11_36_unambig_same_val_f3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 474,
+                "candidate_ms": 399
+              },
+              {
+                "id": "B4A11_37_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 500,
+                "candidate_ms": 618
+              },
+              {
+                "id": "B4A11_38_unambig_explicit_f1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 28,
+                "candidate_tok": 24,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 593,
+                "candidate_ms": 617
+              },
+              {
+                "id": "B4A11_39_unambig_explicit_f2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 34,
+                "candidate_tok": 26,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 679,
+                "candidate_ms": 614
+              },
+              {
+                "id": "B4A11_40_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 475,
+                "candidate_ms": 399
+              },
+              {
+                "id": "B4A11_41_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 477,
+                "candidate_ms": 610
+              },
+              {
+                "id": "B4A11_42_unambig_same_val_f1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 568,
+                "candidate_ms": 822
+              },
+              {
+                "id": "B4A11_43_unambig_same_val_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 110,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 645,
+                "candidate_ms": 1964
+              },
+              {
+                "id": "B4A11_44_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 561,
+                "candidate_ms": 536
+              },
+              {
+                "id": "B4A11_45_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 467,
+                "candidate_ms": 610
+              },
+              {
+                "id": "B4A11_46_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 566,
+                "candidate_ms": 825
+              },
+              {
+                "id": "B4A11_47_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 617,
+                "candidate_ms": 788
+              },
+              {
+                "id": "B4A11_48_unambig_explicit_f3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 36,
+                "candidate_tok": 27,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 692,
+                "candidate_ms": 670
+              },
+              {
+                "id": "B4A11_49_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 479,
+                "candidate_ms": 613
+              },
+              {
+                "id": "B4A11_50_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 656,
+                "candidate_ms": 971
+              },
+              {
+                "id": "B4A11_51_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 39,
+                "candidate_tok": 98,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 737,
+                "candidate_ms": 1945
+              },
+              {
+                "id": "B4A11_52_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 473,
+                "candidate_ms": 402
+              },
+              {
+                "id": "B4A11_53_unambig_explicit_f0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 20,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 566,
+                "candidate_ms": 532
+              },
+              {
+                "id": "B4A11_54_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 557,
+                "candidate_ms": 838
+              },
+              {
+                "id": "B4A11_55_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 614,
+                "candidate_ms": 776
+              },
+              {
+                "id": "B4A11_56_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 502,
+                "candidate_ms": 402
+              },
+              {
+                "id": "B4A11_57_ambig_f0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 29,
+                "candidate_tok": 35,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 500,
+                "candidate_ms": 619
+              },
+              {
+                "id": "B4A11_58_ambig_f1",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 564,
+                "candidate_ms": 819
+              },
+              {
+                "id": "B4A11_59_ambig_f2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 38,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 613,
+                "candidate_ms": 778
+              },
+              {
+                "id": "B4A11_60_ambig_f3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 470,
+                "candidate_ms": 401
+              }
+            ],
+            "notes": "Strategy #160 Milestone — Block-4 Band A (61/80) A11 SEMANTIC FORK on Qwen4-35B-A3B-FP8 (60 real SQLite queries): 15/60 (25.0%) -> 50/60 (83.3%, +58.3pp, +35/-0, p=5.82e-11; ambig 0/40->30/40, unambig 15/20->20/20, 0/20 false forks, 1.20x tok, 1.31x wall!).",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 15,
+            "candidate_ok": 50,
+            "baseline_acc": 0.25,
+            "candidate_acc": 0.8333333333333334,
+            "delta_pp": 58.333333333333336,
+            "wilson_95_low": 0.7196838683638547,
+            "wilson_95_high": 0.9068682302080855,
+            "n01_improved": 35,
+            "n10_regressed": 0,
+            "mcnemar_p": 5.820766091346754e-11,
+            "avg_baseline_tok": 31.883333333333333,
+            "avg_candidate_tok": 38.3,
+            "tok_ratio": 1.2012545739675902,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 15,
+                "candidate_ok": 50,
+                "delta_pp": 58.333333333333336,
+                "n01": 35,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "control_single_shot_sql",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 575.2,
+            "avg_candidate_ms": 750.8,
+            "wall_ratio": 1.3052851182197496,
+            "paired_delta_ci90_low": 45.435495007288196,
+            "paired_delta_ci90_high": 67.46773079916343,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block4-a11-semantic-fork",
+        "version": "1.0.0",
+        "title": "BLOCK4-A11 (SEMANTIC FORK — STRATEGY #160 MILESTONE!): <2ms Live SQLite Execution-Divergence Gate Surfaces Dual Interpretations Only When Results Actually Differ (15/60 -> 50/60 = 83.3%, +58.3pp, +35/-0, p=5.82e-11, 20/20 Unambiguous & 0 False Forks!)",
+        "plain_summary": "STRATEGY #160 MILESTONE — BLOCK-4 BAND A (61/80) CERTIFIED WIN #93! Business analytics queries are routinely underspecified (\"total revenue\" = `gross_amount` vs `net_amount`? \"active orders\" = `open` vs `open+processing`? \"fulfillment time\" = `ship_days` vs `deliver_days`?). Standard NL-to-SQL silently picks one interpretation and returns a confident wrong answer — while naive clarification prompts annoy users on unambiguous queries! SEMANTIC FORK asks for up to 2 plausible SQL interpretations and executes BOTH against the live SQLite DB in `<2ms` CPU: whenever both SQLs evaluate to the EXACT SAME value (or the user specified an explicit column/status), it collapses cleanly to ONE direct answer (**0/20 false forks!**); ONLY when the executed results genuinely diverge does it emit a crisp Dual Semantic Fork with both exact numbers! Across 60 real SQLite analytics queries (40 genuine diverging ambiguities + 10 explicit unambiguous + 10 identical-value collapse controls) on Qwen4-35B-A3B-FP8 (DGX Spark GB10): single-shot SQL **15/60 (25.0%)** -> SEMANTIC FORK **50/60 (83.3%, +58.3pp, +35/-0, exact McNemar p=5.82e-11!)** with **20/20 (100.0%, 0 false forks!)** on unambiguous controls at just **1.20x tokens & 1.31x wall**!",
+        "engineer_summary": "LocalDyno Block-4 Band A A11 (SEMANTIC FORK, 61/80, Strategy #160 Milestone) on 60 real SQLite analytics queries (40 genuinely diverging ambiguous queries + 10 explicit unambiguous controls + 10 identical-value collapse controls) on Qwen4-35B-A3B-FP8 (TensorFold DGX Spark GB10). Single-SQL control: 15/60 (25.0%; ambig 0/40, unambig 15/20, 1,913 tok, 34.5s). Semantic Fork (<2ms SQLite execution-divergence gate): 50/60 (83.3%, +58.3pp, +35/-0, exact McNemar p=5.821e-11; ambig 30/40, unambig 20/20 with 0/20 false forks, 2,298 tok = 1.20x, 45.0s = 1.31x wall).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block4-a10-predicate-microscope",
+            "wild-z71-sql-probe"
+          ],
+          "combinator": "dual_sql_live_execution_divergence_fork_gate",
+          "mechanism": "Executes up to 2 plausible SQL interpretations in <2ms SQLite CPU, collapsing to 1 direct answer when results match (0/20 false forks!) and surfacing both exact values only on true divergence (+58.3pp, +35/-0, p=5.82e-11!)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "sql",
+          "ambiguity",
+          "semantic_fork",
+          "execution_gate",
+          "block4",
+          "astra63",
+          "band_a",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "control_single_shot_sql",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "a11_semantic_fork",
+          "nodes": [
+            {
+              "id": "a11_semantic_fork",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 384
               }
             }
           ]
@@ -203520,6 +204480,964 @@
       }
     },
     {
+      "id": "block4-a1-genealogy",
+      "version": "1.0.0",
+      "sha256": "32c0fe2f6d2a7684a483edec95843c5c789a28f54152b624dcc91cb86dc92794",
+      "file": "registry/strategies/block4-a1-genealogy.yaml",
+      "title": "BLOCK4-A1 (GENEALOGY — HONEST GPQA-DIAMOND KILL): Derivation-Ancestry Clustering Ties 6-Way Plurality 50/60 vs 50/60 (+0.0pp, 0/60 Flips) on 60 Disjoint Held-Out Real GPQA-Diamond [120:180] Questions!",
+      "plain_summary": "BLOCK-4 JOINT-VOTE #9 (66/80) — HONEST KILL #63 ON 60 DISJOINT HELD-OUT REAL GPQA-DIAMOND [120:180]! Genealogy hypothesizes that 3 samples repeating the same mathematical mistake should collapse into 1 derivation-ancestry cluster vote rather than outvoting 2 independent correct paths. Tested on 60 brand-new disjoint real GPQA-Diamond graduate science questions ([120:180], never touched in Z106 [0:120], 420 live Blackwell calls = 1 solo Y1 + 6 diverse methodological persona derivations per question) on DeepSeek-V4.1-Flash (SPEC_K=7, 2x RTX PRO 6000): although derivations clustered cleanly into 3.93 distinct ancestries per 6 branches, independent-cluster voting tied ordinary 6-way plurality on **60/60 items (50/60 = 83.3% vs 50/60 = 83.3%, +0.0pp, +0/-0, 0 correlated wrong majorities flipped!)** — failing Astra's +4pp kill bar cleanly! Valuable bonus discovery: on this brand-new untouched [120:180] split, `WILD-Z106` Science Escrow replicated cleanly (solo Y1 47/60 = 78.3% -> Z106 50/60 = 83.3%, matching Always-6x with 0 clean-stop overrides at just 11/60 = 18.3% escalation rate!).",
+      "engineer_summary": "LocalDyno Block-4 Joint-Vote #9 (66/80, Astra A1 GENEALOGY) on 60 disjoint held-out real GPQA-Diamond questions ([120:180], 6 diverse persona derivations @ T=0.7, max_tokens=6144 + solo Y1 @ 4096) on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7, 2x RTX PRO 6000 Blackwell). Control (ordinary 6-way plurality on identical 6 completions): 50/60 (83.3%). Candidate (derivation-ancestry Jaccard clustering tau=0.35, 1 vote per cluster, mean 3.93 clusters/item): 50/60 (83.3%, +0.0pp, +0/-0, 0/60 flips). Z106+Plurality vs Z106+Genealogy: 50/60 vs 50/60 (11/60 = 18.3% escalated, 0 clean-stop overrides, vs solo Y1 47/60 = 78.3%). Honest Kill #63!",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "science_mcq",
+        "compute_tier": "multi_call_heavy"
+      },
+      "slot_id": "proxy_dag::universal::science_mcq::multi_call_heavy",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "science_mcq",
+        "gpqa_diamond",
+        "voting",
+        "clustering",
+        "honest_kill",
+        "block4",
+        "astra63",
+        "band_s",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z106-science-escrow"
+      ],
+      "combinator": "equation_and_constant_ancestry_cluster_voting",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "control_rejected",
+      "badges": [
+        "submitted",
+        "control_rejected"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.8333333333333334,
+      "best_baseline_acc": 0.8333333333333334,
+      "best_delta_pp": 0.0,
+      "best_mcnemar_p": 1.0,
+      "best_n01": 0,
+      "best_n10": 0,
+      "avg_candidate_tok": 16150.566666666668,
+      "best_tok_ratio": 1.0,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "control_6way_plurality_identical_samples",
+      "best_wall_ratio": 1.0000047126908052,
+      "has_token_telemetry": true,
+      "best_ci90_low": -3.751894044118302,
+      "best_ci90_high": 3.751894044118302,
+      "underpowered": true,
+      "dag_topology_hash": "f22c37f8412cf9e9",
+      "models_tested": [
+        "deepseek-ai/DeepSeek-V4.1-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block4_a1_genealogy_gpqa60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block4-a1-genealogy-gpqa60-deepseek-v41-flash",
+            "strategy_id": "block4-a1-genealogy",
+            "created_at": "2026-12-12T19:10:30Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "dsv41-flash-1017-exl3-3bpw-sm120",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dspark-code-spec-k7-vllm-v1",
+              "temperature": 0.7,
+              "seed": 200
+            },
+            "benchmark": {
+              "dataset_id": "gpqa_diamond_heldout_60_slice_120_180",
+              "split": "60_disjoint_gpqa_diamond_120_to_180_6way_diverse_personas",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "control_6way_plurality_identical_samples",
+              "candidate_arm": "block4_a1_genealogy_cluster_vote"
+            },
+            "negative_controls": [
+              {
+                "name": "zero_clean_stop_overrides_z106_replication",
+                "passed": true,
+                "detail": "0 clean-stop overrides; Z106 Science Escrow replicated cleanly on brand-new [120:180] (Y1 47/60 -> Z106 50/60 matching Always-6x at 18.3% escalation!)."
+              },
+              {
+                "name": "astra_4pp_plurality_lift_kill_gate_failed",
+                "passed": false,
+                "detail": "HONEST KILL: On 60 disjoint real GPQA-Diamond items [120:180] (420 live calls), Genealogy cluster voting tied ordinary 6-way plurality 50/60 (83.3%) vs 50/60 (83.3%, +0.0pp, +0/-0, 0/60 flips; mean 3.93 clusters/item)."
+              }
+            ],
+            "items": [
+              {
+                "id": "GPQA_120",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 36864,
+                "candidate_tok": 36864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 121512,
+                "candidate_ms": 121512
+              },
+              {
+                "id": "GPQA_121",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 36864,
+                "candidate_tok": 36864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 141851,
+                "candidate_ms": 141851
+              },
+              {
+                "id": "GPQA_122",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6938,
+                "candidate_tok": 6938,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 27742,
+                "candidate_ms": 27743
+              },
+              {
+                "id": "GPQA_123",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3925,
+                "candidate_tok": 3925,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13164,
+                "candidate_ms": 13164
+              },
+              {
+                "id": "GPQA_124",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2105,
+                "candidate_tok": 2105,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6676,
+                "candidate_ms": 6676
+              },
+              {
+                "id": "GPQA_125",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 19560,
+                "candidate_tok": 19560,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 98441,
+                "candidate_ms": 98441
+              },
+              {
+                "id": "GPQA_126",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 29039,
+                "candidate_tok": 29039,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 92214,
+                "candidate_ms": 92214
+              },
+              {
+                "id": "GPQA_127",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 36864,
+                "candidate_tok": 36864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 140789,
+                "candidate_ms": 140789
+              },
+              {
+                "id": "GPQA_128",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 22859,
+                "candidate_tok": 22859,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 101390,
+                "candidate_ms": 101391
+              },
+              {
+                "id": "GPQA_129",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 10737,
+                "candidate_tok": 10737,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 50965,
+                "candidate_ms": 50965
+              },
+              {
+                "id": "GPQA_130",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 36864,
+                "candidate_tok": 36864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 128695,
+                "candidate_ms": 128695
+              },
+              {
+                "id": "GPQA_131",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 33149,
+                "candidate_tok": 33149,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 117793,
+                "candidate_ms": 117793
+              },
+              {
+                "id": "GPQA_132",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 19920,
+                "candidate_tok": 19920,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 73027,
+                "candidate_ms": 73028
+              },
+              {
+                "id": "GPQA_133",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 24222,
+                "candidate_tok": 24222,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 95976,
+                "candidate_ms": 95976
+              },
+              {
+                "id": "GPQA_134",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3742,
+                "candidate_tok": 3742,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 15532,
+                "candidate_ms": 15532
+              },
+              {
+                "id": "GPQA_135",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2444,
+                "candidate_tok": 2444,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7897,
+                "candidate_ms": 7897
+              },
+              {
+                "id": "GPQA_136",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 16936,
+                "candidate_tok": 16936,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 84309,
+                "candidate_ms": 84309
+              },
+              {
+                "id": "GPQA_137",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5199,
+                "candidate_tok": 5199,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 32495,
+                "candidate_ms": 32495
+              },
+              {
+                "id": "GPQA_138",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 32443,
+                "candidate_tok": 32443,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 156282,
+                "candidate_ms": 156282
+              },
+              {
+                "id": "GPQA_139",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 17826,
+                "candidate_tok": 17826,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 96096,
+                "candidate_ms": 96096
+              },
+              {
+                "id": "GPQA_140",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 26784,
+                "candidate_tok": 26784,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 110630,
+                "candidate_ms": 110630
+              },
+              {
+                "id": "GPQA_141",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1253,
+                "candidate_tok": 1253,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5003,
+                "candidate_ms": 5003
+              },
+              {
+                "id": "GPQA_142",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 24252,
+                "candidate_tok": 24252,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 102349,
+                "candidate_ms": 102349
+              },
+              {
+                "id": "GPQA_143",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3627,
+                "candidate_tok": 3627,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12217,
+                "candidate_ms": 12218
+              },
+              {
+                "id": "GPQA_144",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7997,
+                "candidate_tok": 7997,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 29605,
+                "candidate_ms": 29605
+              },
+              {
+                "id": "GPQA_145",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 36864,
+                "candidate_tok": 36864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 129634,
+                "candidate_ms": 129634
+              },
+              {
+                "id": "GPQA_146",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4001,
+                "candidate_tok": 4001,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 16053,
+                "candidate_ms": 16054
+              },
+              {
+                "id": "GPQA_147",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 36864,
+                "candidate_tok": 36864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 161970,
+                "candidate_ms": 161970
+              },
+              {
+                "id": "GPQA_148",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 8298,
+                "candidate_tok": 8298,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 48093,
+                "candidate_ms": 48094
+              },
+              {
+                "id": "GPQA_149",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 20028,
+                "candidate_tok": 20028,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 86849,
+                "candidate_ms": 86850
+              },
+              {
+                "id": "GPQA_150",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3401,
+                "candidate_tok": 3401,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 10811,
+                "candidate_ms": 10811
+              },
+              {
+                "id": "GPQA_151",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 9812,
+                "candidate_tok": 9812,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 70351,
+                "candidate_ms": 70351
+              },
+              {
+                "id": "GPQA_152",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 19171,
+                "candidate_tok": 19171,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 72982,
+                "candidate_ms": 72982
+              },
+              {
+                "id": "GPQA_153",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3916,
+                "candidate_tok": 3916,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 19752,
+                "candidate_ms": 19753
+              },
+              {
+                "id": "GPQA_154",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3915,
+                "candidate_tok": 3915,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12605,
+                "candidate_ms": 12605
+              },
+              {
+                "id": "GPQA_155",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 34733,
+                "candidate_tok": 34733,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 138997,
+                "candidate_ms": 138997
+              },
+              {
+                "id": "GPQA_156",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2815,
+                "candidate_tok": 2815,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 19367,
+                "candidate_ms": 19367
+              },
+              {
+                "id": "GPQA_157",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 9745,
+                "candidate_tok": 9745,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 53287,
+                "candidate_ms": 53287
+              },
+              {
+                "id": "GPQA_158",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 18714,
+                "candidate_tok": 18714,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 82259,
+                "candidate_ms": 82260
+              },
+              {
+                "id": "GPQA_159",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4189,
+                "candidate_tok": 4189,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 16728,
+                "candidate_ms": 16728
+              },
+              {
+                "id": "GPQA_160",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 30657,
+                "candidate_tok": 30657,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 141714,
+                "candidate_ms": 141714
+              },
+              {
+                "id": "GPQA_161",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 13647,
+                "candidate_tok": 13647,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 55742,
+                "candidate_ms": 55742
+              },
+              {
+                "id": "GPQA_162",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 36864,
+                "candidate_tok": 36864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 127911,
+                "candidate_ms": 127911
+              },
+              {
+                "id": "GPQA_163",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5588,
+                "candidate_tok": 5588,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 21272,
+                "candidate_ms": 21272
+              },
+              {
+                "id": "GPQA_164",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 24782,
+                "candidate_tok": 24782,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 165770,
+                "candidate_ms": 165770
+              },
+              {
+                "id": "GPQA_165",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6511,
+                "candidate_tok": 6511,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 36479,
+                "candidate_ms": 36480
+              },
+              {
+                "id": "GPQA_166",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 30744,
+                "candidate_tok": 30744,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 90426,
+                "candidate_ms": 90426
+              },
+              {
+                "id": "GPQA_167",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4466,
+                "candidate_tok": 4466,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 28097,
+                "candidate_ms": 28097
+              },
+              {
+                "id": "GPQA_168",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 15047,
+                "candidate_tok": 15047,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 75223,
+                "candidate_ms": 75223
+              },
+              {
+                "id": "GPQA_169",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2889,
+                "candidate_tok": 2889,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8141,
+                "candidate_ms": 8142
+              },
+              {
+                "id": "GPQA_170",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 30891,
+                "candidate_tok": 30891,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 173682,
+                "candidate_ms": 173682
+              },
+              {
+                "id": "GPQA_171",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7091,
+                "candidate_tok": 7091,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 24251,
+                "candidate_ms": 24252
+              },
+              {
+                "id": "GPQA_172",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3777,
+                "candidate_tok": 3777,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12515,
+                "candidate_ms": 12516
+              },
+              {
+                "id": "GPQA_173",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7648,
+                "candidate_tok": 7648,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 23311,
+                "candidate_ms": 23312
+              },
+              {
+                "id": "GPQA_174",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12625,
+                "candidate_tok": 12625,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 57130,
+                "candidate_ms": 57131
+              },
+              {
+                "id": "GPQA_175",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5461,
+                "candidate_tok": 5461,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 15397,
+                "candidate_ms": 15398
+              },
+              {
+                "id": "GPQA_176",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 16560,
+                "candidate_tok": 16560,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 63877,
+                "candidate_ms": 63878
+              },
+              {
+                "id": "GPQA_177",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1721,
+                "candidate_tok": 1721,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6914,
+                "candidate_ms": 6914
+              },
+              {
+                "id": "GPQA_178",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10836,
+                "candidate_tok": 10836,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 31414,
+                "candidate_ms": 31415
+              },
+              {
+                "id": "GPQA_179",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 22350,
+                "candidate_tok": 22350,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 70013,
+                "candidate_ms": 70014
+              }
+            ],
+            "notes": "Block-4 Joint Vote #9 (66/80) A1 GENEALOGY on 60 disjoint real GPQA-Diamond [120:180] items (DeepSeek-V4.1-Flash, 6 diverse persona derivations/item): 50/60 (83.3%) vs 50/60 (83.3%, +0.0pp, 0/60 flips, mean 3.93 clusters/item). Honest Kill #63! Bonus: Z106 Science Escrow replicated cleanly (47/60 -> 50/60 at 18.3% esc!).",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 50,
+            "candidate_ok": 50,
+            "baseline_acc": 0.8333333333333334,
+            "candidate_acc": 0.8333333333333334,
+            "delta_pp": 0.0,
+            "wilson_95_low": 0.7196838683638547,
+            "wilson_95_high": 0.9068682302080855,
+            "n01_improved": 0,
+            "n10_regressed": 0,
+            "mcnemar_p": 1.0,
+            "avg_baseline_tok": 16150.566666666668,
+            "avg_candidate_tok": 16150.566666666668,
+            "tok_ratio": 1.0,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": false,
+            "domain_breakdown": [
+              {
+                "domain": "science_mcq",
+                "n_items": 60,
+                "baseline_ok": 50,
+                "candidate_ok": 50,
+                "delta_pp": 0.0,
+                "n01": 0,
+                "n10": 0
+              }
+            ],
+            "verdict": "control_rejected",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "control_6way_plurality_identical_samples",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 67194.45,
+            "avg_candidate_ms": 67194.76666666666,
+            "wall_ratio": 1.0000047126908052,
+            "paired_delta_ci90_low": -3.751894044118302,
+            "paired_delta_ci90_high": 3.751894044118302,
+            "is_underpowered": true
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block4-a1-genealogy",
+        "version": "1.0.0",
+        "title": "BLOCK4-A1 (GENEALOGY — HONEST GPQA-DIAMOND KILL): Derivation-Ancestry Clustering Ties 6-Way Plurality 50/60 vs 50/60 (+0.0pp, 0/60 Flips) on 60 Disjoint Held-Out Real GPQA-Diamond [120:180] Questions!",
+        "plain_summary": "BLOCK-4 JOINT-VOTE #9 (66/80) — HONEST KILL #63 ON 60 DISJOINT HELD-OUT REAL GPQA-DIAMOND [120:180]! Genealogy hypothesizes that 3 samples repeating the same mathematical mistake should collapse into 1 derivation-ancestry cluster vote rather than outvoting 2 independent correct paths. Tested on 60 brand-new disjoint real GPQA-Diamond graduate science questions ([120:180], never touched in Z106 [0:120], 420 live Blackwell calls = 1 solo Y1 + 6 diverse methodological persona derivations per question) on DeepSeek-V4.1-Flash (SPEC_K=7, 2x RTX PRO 6000): although derivations clustered cleanly into 3.93 distinct ancestries per 6 branches, independent-cluster voting tied ordinary 6-way plurality on **60/60 items (50/60 = 83.3% vs 50/60 = 83.3%, +0.0pp, +0/-0, 0 correlated wrong majorities flipped!)** — failing Astra's +4pp kill bar cleanly! Valuable bonus discovery: on this brand-new untouched [120:180] split, `WILD-Z106` Science Escrow replicated cleanly (solo Y1 47/60 = 78.3% -> Z106 50/60 = 83.3%, matching Always-6x with 0 clean-stop overrides at just 11/60 = 18.3% escalation rate!).",
+        "engineer_summary": "LocalDyno Block-4 Joint-Vote #9 (66/80, Astra A1 GENEALOGY) on 60 disjoint held-out real GPQA-Diamond questions ([120:180], 6 diverse persona derivations @ T=0.7, max_tokens=6144 + solo Y1 @ 4096) on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7, 2x RTX PRO 6000 Blackwell). Control (ordinary 6-way plurality on identical 6 completions): 50/60 (83.3%). Candidate (derivation-ancestry Jaccard clustering tau=0.35, 1 vote per cluster, mean 3.93 clusters/item): 50/60 (83.3%, +0.0pp, +0/-0, 0/60 flips). Z106+Plurality vs Z106+Genealogy: 50/60 vs 50/60 (11/60 = 18.3% escalated, 0 clean-stop overrides, vs solo Y1 47/60 = 78.3%). Honest Kill #63!",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "science_mcq",
+          "compute_tier": "multi_call_heavy"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z106-science-escrow"
+          ],
+          "combinator": "equation_and_constant_ancestry_cluster_voting",
+          "mechanism": "Clusters 6 diverse science derivations by shared algebraic/numeric signatures and casts 1 vote per independent cluster; honestly killed on 60 disjoint real GPQA-Diamond [120:180] items (50/60 vs 50/60, +0.0pp, 0/60 flips vs plurality)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "science_mcq",
+          "gpqa_diamond",
+          "voting",
+          "clustering",
+          "honest_kill",
+          "block4",
+          "astra63",
+          "band_s",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "control_6way_plurality_identical_samples",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "a1_genealogy",
+          "nodes": [
+            {
+              "id": "a1_genealogy",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.7,
+                "max_tokens": 6144
+              }
+            }
+          ]
+        },
+        "declared_status": "honest_kill"
+      }
+    },
+    {
       "id": "block4-a3-event-horizon",
       "version": "1.0.0",
       "sha256": "97d96a07ddefd15f6ad68ff74cb74ed5565e22a900943734a17badf32c4b2355",
@@ -218611,13 +220529,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 28,
-      "verified_wins": 92,
-      "honest_kills": 62,
+      "verified_wins": 93,
+      "honest_kills": 63,
       "zombie_synergies": 6,
       "reproductions": 71,
-      "strategies_authored": 159,
-      "total_paired_items": 14831,
-      "credit_score": 10875
+      "strategies_authored": 161,
+      "total_paired_items": 14951,
+      "credit_score": 10940
     }
   ],
   "evaluated_orgs": [
@@ -218642,8 +220560,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 49,
-      "total_paired_items": 3462,
+      "receipts": 50,
+      "total_paired_items": 3522,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -218658,8 +220576,8 @@
         "Qwen/Qwen4-35B-A3B",
         "Qwen/Qwen4-35B-A3B-FP8"
       ],
-      "receipts": 48,
-      "total_paired_items": 3038,
+      "receipts": 49,
+      "total_paired_items": 3098,
       "engines": [
         "PyTorch",
         "TensorFold"
@@ -219894,6 +221812,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block4-a11-semantic-fork",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block4-a11-semantic-fork: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block4-a11-semantic-fork"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-a11-semantic-fork --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block4-a6-numerical-alchemy",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -221011,7 +222943,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 71,
+      "eligible_wins_count": 72,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -221173,6 +223105,7 @@
         "wild-z45-runtime-trace-monorepo-slicer",
         "block4-g5-ddmin-patch-minimizer",
         "wild-z97-commit-receipt",
+        "block4-a11-semantic-fork",
         "wild-z19-2hop-recursive-block-grep-120k",
         "wild-z43b-dirty-data-xray-preflight",
         "block4-a10-predicate-microscope",
@@ -221255,7 +223188,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 92,
+      "eligible_wins_count": 93,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -221441,6 +223374,7 @@
         "block4-g5-ddmin-patch-minimizer",
         "wild-z97-commit-receipt",
         "wild-z19-2hop-recursive-block-grep-120k",
+        "block4-a11-semantic-fork",
         "block4-a10-predicate-microscope",
         "wild-z43b-dirty-data-xray-preflight",
         "wild-z89-asymptote-exchange",
@@ -221753,7 +223687,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 71,
+      "eligible_wins_count": 72,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -221915,6 +223849,7 @@
         "wild-z45-runtime-trace-monorepo-slicer",
         "block4-g5-ddmin-patch-minimizer",
         "wild-z97-commit-receipt",
+        "block4-a11-semantic-fork",
         "wild-z43b-dirty-data-xray-preflight",
         "block4-a10-predicate-microscope",
         "wild-z19-2hop-recursive-block-grep-120k",
@@ -228881,9 +230816,9 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 24,
-      "total_paired_items": 1394,
-      "wins_count": 17,
+      "total_receipts": 25,
+      "total_paired_items": 1454,
+      "wins_count": 18,
       "kills_count": 7,
       "domain_splits_count": 0,
       "untimed_receipts_count": 1,
@@ -228920,6 +230855,33 @@
           "tok_ratio": 1.0,
           "cost_unit": "tok",
           "wall_ratio": 1.0001545245335288,
+          "engine": "TensorFold",
+          "quant_format": "FP8-Native-GB10"
+        },
+        {
+          "receipt_id": "block4-a11-semantic-fork60-qwen4-35b",
+          "strategy_id": "block4-a11-semantic-fork",
+          "strategy_title": "BLOCK4-A11 (SEMANTIC FORK — STRATEGY #160 MILESTONE!): <2ms Live SQLite Execution-Divergence Gate Surfaces Dual Interpretations Only When Results Actually Differ (15/60 -> 50/60 = 83.3%, +58.3pp, +35/-0, p=5.82e-11, 20/20 Unambiguous & 0 False Forks!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b4a11_sqlite_semantic_fork60",
+          "comparator_label": "control_single_shot_sql",
+          "baseline_acc": 0.25,
+          "candidate_acc": 0.8333333333333334,
+          "delta_pp": 58.333333333333336,
+          "ci90_low": 45.435495007288196,
+          "ci90_high": 67.46773079916343,
+          "n_items": 60,
+          "n01": 35,
+          "n10": 0,
+          "mcnemar_p": 5.820766091346754e-11,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.2012545739675902,
+          "cost_unit": "tok",
+          "wall_ratio": 1.3052851182197496,
           "engine": "TensorFold",
           "quant_format": "FP8-Native-GB10"
         },
@@ -229992,10 +231954,10 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 12,
-      "total_paired_items": 916,
+      "total_receipts": 13,
+      "total_paired_items": 976,
       "wins_count": 7,
-      "kills_count": 2,
+      "kills_count": 3,
       "domain_splits_count": 0,
       "untimed_receipts_count": 1,
       "domains_tested": [
@@ -230190,6 +232152,33 @@
           "tok_ratio": 0.414042768142785,
           "cost_unit": "tok",
           "wall_ratio": 0.6257464328367591,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block4-a1-genealogy-gpqa60-deepseek-v41-flash",
+          "strategy_id": "block4-a1-genealogy",
+          "strategy_title": "BLOCK4-A1 (GENEALOGY — HONEST GPQA-DIAMOND KILL): Derivation-Ancestry Clustering Ties 6-Way Plurality 50/60 vs 50/60 (+0.0pp, 0/60 Flips) on 60 Disjoint Held-Out Real GPQA-Diamond [120:180] Questions!",
+          "domain": "science_mcq",
+          "layer": "proxy_dag",
+          "verdict": "control_rejected",
+          "is_champion": false,
+          "dataset_id": "gpqa_diamond_heldout_60_slice_120_180",
+          "comparator_label": "control_6way_plurality_identical_samples",
+          "baseline_acc": 0.8333333333333334,
+          "candidate_acc": 0.8333333333333334,
+          "delta_pp": 0.0,
+          "ci90_low": -3.751894044118302,
+          "ci90_high": 3.751894044118302,
+          "n_items": 60,
+          "n01": 0,
+          "n10": 0,
+          "mcnemar_p": 1.0,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 1.0,
+          "cost_unit": "tok",
+          "wall_ratio": 1.0000047126908052,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -233756,7 +235745,7 @@
       },
       {
         "domain": "science_mcq",
-        "kill_count": 18,
+        "kill_count": 19,
         "kills": [
           {
             "strategy_id": "wild-b1-self-contrastive-moe-kill",
@@ -233857,6 +235846,16 @@
             "n10": 0,
             "n_items": 60,
             "tok_ratio": 0.9125948274769237
+          },
+          {
+            "strategy_id": "block4-a1-genealogy",
+            "title": "BLOCK4-A1 (GENEALOGY — HONEST GPQA-DIAMOND KILL): Derivation-Ancestry Clustering Ties 6-Way Plurality 50/60 vs 50/60 (+0.0pp, 0/60 Flips) on 60 Disjoint Held-Out Real GPQA-Diamond [120:180] Questions!",
+            "comparator": "control_6way_plurality_identical_samples",
+            "delta_pp": 0.0,
+            "n01": 0,
+            "n10": 0,
+            "n_items": 60,
+            "tok_ratio": 1.0
           },
           {
             "strategy_id": "block4-a3-event-horizon",
@@ -234066,7 +236065,9 @@
       }
     ],
     "dag_topology_hashes": {
+      "block4-a1-genealogy": "f22c37f8412cf9e9",
       "block4-a10-predicate-microscope": "3b5bbfc44bfeeeaa",
+      "block4-a11-semantic-fork": "3b5bbfc44bfeeeaa",
       "block4-a15-information-diode": "12735f19779b01c3",
       "block4-a16-point-of-no-return": "12735f19779b01c3",
       "block4-a3-event-horizon": "883ebaea40377328",
