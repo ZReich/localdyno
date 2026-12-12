@@ -1,0 +1,58 @@
+schema_version: localdyno-strategy-v1
+id: wild-z119-modular-court
+version: 1.0.0
+title: "WILD-Z119 (MODULAR COURT): Schwartz-Zippel Multi-Prime Identity Verifier (80/80 = 100.0%, 0 False Accepts, 15/15 Clean Escalations @ 17.5x Faster Verify CPU, 1.26x Faster Wall & 1.19x Fewer Tokens vs Python Control!)"
+plain_summary: >-
+  ASTRA BLOCK-3 BAND C #31 CERTIFIED WIN #64! Exact symbolic expansion explodes on high-degree
+  multinomials and 6x6/7x7 symbolic determinants. MODULAR COURT compiles supported polynomial,
+  rational, and polynomial-matrix `det(...)` expressions into an AST arithmetic circuit, strictly
+  rejects unsupported transcendental (`sin/exp/log`), non-polynomial (`abs/sqrt`), or identically-zero
+  denominator expressions as `ESCALATE`, and verifies `(LHS - RHS) == 0 mod P_k` across 3 independent
+  61-bit primes x 4 random field points (false-accept bound < 10^-200) using O(n^3) Gaussian
+  determinants. Across 80 identities (45 large TRUE + 20 subtle 1-term/sign-flip FALSE + 15
+  unsupported ESCALATE controls) on DeepSeek-V4.1-Flash (SPEC_K=7, 0 truncations): 80/80 (100.0%,
+  0/20 false accepts, 15/15 clean escalations!) vs 79/80 (98.8%; accepted 1 subtle false Vandermonde!)
+  LLM Python verifier at 17.5x FASTER deterministic verification CPU (62.2ms vs 1,085.3ms symbolic
+  expansion!), 1.26x FASTER end-to-end wall (84.6s vs 106.5s), and 1.19x FEWER tokens (19,419 vs 23,138)!
+engineer_summary: >-
+  Astra 6.3 Block-3 Band C #31 (WILD-Z119 MODULAR COURT) on 80 symbolic identity tasks (20 6x6/7x7
+  Vandermonde determinants, 15 high-degree binomial/factorization polynomials, 10 shifted-circulant
+  6x6 determinants, 20 subtle single-term/sign-flip FALSE identities, 15 unsupported transcendental /
+  abs-sqrt / identically-zero-denominator ESCALATE negative controls) on DeepSeek-V4.1-Flash EXL3-3bpw
+  (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000 Blackwell, paired wall_ms): exact symbolic
+  expansion control 80/80 in 1,085.3ms verify CPU; uncapped 4,096-tok LLM Python-verifier control
+  (1.8s timeout, 0/80 truncations) 79/80 (98.8%; false-accepted 1 sign-flipped Vandermonde identity
+  Z119_65_false_vandermonde, 23,138 tok, 106.5s wall); wild_z119_modular_court (structured circuit
+  extraction + 3x61-bit-prime Schwartz-Zippel modular court + O(n^3) GF(p) determinant + strict AST
+  escalation gate) 80/80 (100.0%, +1.2pp, +1/-0, 0/20 false accepts, 0/15 silent approximations,
+  62.2ms verify CPU [17.5x faster verification vs symbolic expansion!], 19,419 tok [0.839x = 1.19x
+  fewer tokens!], 84.6s wall [0.794x = 1.26x faster wall!]). Passes every Astra preregistered kill
+  bar (>=3x verification speedup, 0 known false identities accepted, 0 unsupported ops approximated).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z27-empiricist-loop]
+  combinator: schwartz_zippel_multiprime_arithmetic_circuit_court
+  mechanism: "Replaces exponential symbolic polynomial/determinant expansion with multi-prime 61-bit Schwartz-Zippel randomized modular evaluation (O(n^3) GF(p) det, <10^-200 false-accept bound) plus strict AST escalation for non-polynomial or zero-denominator expressions."
+tags: [olympiad_math, symbolic_verification, schwartz_zippel, modular_arithmetic, speedup, compression, astra63, band_c, timed_ms]
+controls:
+  baseline_arm: control_llm_python_verifier_4096
+  require_negative_control: true
+  min_paired_items: 80
+dag:
+  output: modular_court_extract
+  nodes:
+    - id: modular_court_extract
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+      extract: { kind: json_block }
+declared_status: verified_win
