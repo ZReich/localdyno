@@ -1,17 +1,17 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T06:52:10.676214300+00:00",
+    "generated_at": "2026-12-12T07:48:55.609614900+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 110,
-    "proxy_executable_strategies": 98,
-    "total_receipts": 175,
-    "total_paired_items": 10505,
+    "total_strategies": 112,
+    "proxy_executable_strategies": 100,
+    "total_receipts": 177,
+    "total_paired_items": 10625,
     "active_champions": 21,
     "verified_wins": 57,
     "domain_splits": 2,
-    "honest_kills": 48,
+    "honest_kills": 50,
     "zombie_synergies": 8,
-    "total_slots": 32,
+    "total_slots": 33,
     "untested_bounties": 80,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
@@ -394,6 +394,24 @@
       "honest_kills": 0
     },
     {
+      "slot_id": "proxy_dag::universal::science_mcq::dual_rig",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "science_mcq",
+        "compute_tier": "dual_rig"
+      },
+      "champion_id": null,
+      "champion_title": null,
+      "champion_acc": null,
+      "champion_delta_pp": null,
+      "champion_tok_ratio": null,
+      "pareto_frontier_ids": [],
+      "total_strategies": 1,
+      "verified_wins": 0,
+      "honest_kills": 1
+    },
+    {
       "slot_id": "proxy_dag::universal::science_mcq::multi_call_heavy",
       "slot": {
         "layer": "proxy_dag",
@@ -409,9 +427,9 @@
       "pareto_frontier_ids": [
         "wild-a2-ortho-med-triad"
       ],
-      "total_strategies": 11,
+      "total_strategies": 12,
       "verified_wins": 7,
-      "honest_kills": 4
+      "honest_kills": 5
     },
     {
       "slot_id": "proxy_dag::universal::science_mcq::single_low",
@@ -119859,6 +119877,985 @@
       }
     },
     {
+      "id": "wild-z79-checkmate-hamming-early-stop-kill",
+      "version": "1.0.0",
+      "sha256": "ad9d79ce20c4fbcb765662bf348a93d5e66a98854b8e316b7248cdb2d834b2f5",
+      "file": "registry/strategies/wild-z79-checkmate-hamming-early-stop-kill.yaml",
+      "title": "WILD-Z79 (CHECKMATE): 4^6=4,096-State Exact Hamming-6 Early Termination (60/60 Bit-Exact, 16.9% Fewer Calls & 10.6% Faster Wall, but 8.7% Token Cut Missed 10% Preregistered Bar — Honest Sub-Threshold Kill)",
+      "plain_summary": "Tested Astra 6.3 Block-2 Idea #2 (WILD-Z79 CHECKMATE) live on 60 fresh unseen GPQA-Diamond items [60:120] on spark-1 (Qwen4-35B-A3B-FP8): precompute the exact 4^6=4,096 partial-state irrevocable-winner table in RAM and cancel unfinished Hamming-6 probes the instant NO completion over {0,1,None} can flip the decoded winner. Result: PERFECT 60/60 (100.0%) BIT-EXACT match to full Hamming-6 (43/60 = 71.7%, +0/-0, 0 mismatches!), cutting 16.9% of LLM calls (299/360 = 61 calls cancelled!) and 10.6% of wall time (147.8s vs 165.3s = 0.89x wall!). However, total token savings landed at 8.7% (8,399 vs 9,203 tok = 0.91x), missing Astra's preregistered >=10% token-cut bar (and LocalDyno's 15% efficiency-win bar). Why: cancelled calls belong to easy unanimous items whose probes are short, while hard 6-erasure spirals still run all 6 calls to 3,072 tokens — proving why Z91 OXYGEN EXCHANGE is needed alongside Checkmate!",
+      "engineer_summary": "Astra 6.3 Block-2 Idea #2 (WILD-Z79 CHECKMATE) on 60 fresh disjoint GPQA-Diamond [60:120] items on Qwen4-35B-A3B-FP8 (spark-1 DGX Spark GB10, TensorFold, temp=0.35, reasoning_effort=low, max_tokens=3072, paired wall_ms, 0/60 zero-tok infra errors): baseline_wild_z68_hamming6 43/60 (71.7%, 360 calls, 9,203.1 tok, 165,313ms); wild_z79_checkmate 43/60 (71.7%, +0/-0, 60/60 = 100.0% bit-exact [0 mismatches], 299/360 calls [-16.9% calls], 8,398.7 tok [0.913x = -8.7% tok], 147,794ms [0.894x = -10.6% wall]). Honest sub-threshold kill under Astra's preregistered <10% token-cut kill bar and LocalDyno's <=0.85x efficiency gate, while still confirming zero-downside bit-exact call/wall reduction (already compiled into src/dag.rs at 99cee33 as a free zero-regression optimization).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "science_mcq",
+        "compute_tier": "multi_call_heavy"
+      },
+      "slot_id": "proxy_dag::universal::science_mcq::multi_call_heavy",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "honest_kill",
+        "science_mcq",
+        "gpqa",
+        "checkmate",
+        "hamming",
+        "early_stopping",
+        "bit_exact",
+        "astra63",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z68-hamming-mind-ecc-gpqa"
+      ],
+      "combinator": "exact_4096_state_irrevocable_winner_early_cancellation",
+      "executable_in_proxy": true,
+      "dag_node_count": 3,
+      "verdict": "honest_kill",
+      "badges": [
+        "submitted",
+        "honest_kill"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.7166666666666667,
+      "best_baseline_acc": 0.7166666666666667,
+      "best_delta_pp": 0.0,
+      "best_mcnemar_p": 1.0,
+      "best_n01": 0,
+      "best_n10": 0,
+      "avg_candidate_tok": 8398.716666666667,
+      "best_tok_ratio": 0.9125948274769237,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "WILD-Z68-HAMMING6",
+      "best_wall_ratio": 0.8940223495228243,
+      "has_token_telemetry": true,
+      "best_ci90_low": -3.751894044118302,
+      "best_ci90_high": 3.751894044118302,
+      "underpowered": true,
+      "dag_topology_hash": "0703948a017b5a19",
+      "models_tested": [
+        "Qwen/Qwen4-35B-A3B-FP8"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z79_checkmate60_qwen4_35b.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z79-checkmate60-qwen4-35b",
+            "strategy_id": "wild-z79-checkmate-hamming-early-stop-kill",
+            "created_at": "2026-12-12T07:48:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-native-gb10-fp8",
+              "model_id": "Qwen/Qwen4-35B-A3B-FP8",
+              "quant_format": "FP8",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "parallel-4-ctx32k-hamming6-staged",
+              "temperature": 0.35,
+              "seed": 200
+            },
+            "benchmark": {
+              "dataset_id": "gpqa_diamond_fresh_60_120",
+              "split": "60_fresh_disjoint_items_spark_wave29",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "wild_z68_hamming6",
+              "candidate_arm": "wild_z79_checkmate"
+            },
+            "negative_controls": [
+              {
+                "name": "bit_exactness_and_preregistered_10pct_token_cut_gate",
+                "passed": true,
+                "detail": "60/60 (100.0%) BIT-EXACT match to full Hamming-6 (43/60 = 71.7%, +0/-0, exact_mismatches=0/60!), cutting 16.9% of calls (299/360 = 61 calls cancelled!) and 10.6% of wall (147.8s vs 165.3s = 0.894x), but total token savings was 8.7% (8,399 vs 9,203 = 0.913x) — honestly recorded as sub-threshold kill under Astra's >=10% token-cut bar and LocalDyno's <=0.85x efficiency gate."
+              }
+            ],
+            "items": [
+              {
+                "id": "fresh_gpqa_060",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5581,
+                "candidate_tok": 5161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 112429,
+                "candidate_ms": 102901
+              },
+              {
+                "id": "fresh_gpqa_061",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 9365,
+                "candidate_tok": 8313,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 171557,
+                "candidate_ms": 150878
+              },
+              {
+                "id": "fresh_gpqa_062",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10125,
+                "candidate_tok": 8592,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 178251,
+                "candidate_ms": 146061
+              },
+              {
+                "id": "fresh_gpqa_063",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11636,
+                "candidate_tok": 11045,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 248963,
+                "candidate_ms": 232463
+              },
+              {
+                "id": "fresh_gpqa_064",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 314678,
+                "candidate_ms": 314678
+              },
+              {
+                "id": "fresh_gpqa_065",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1085,
+                "candidate_tok": 935,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 20211,
+                "candidate_ms": 16872
+              },
+              {
+                "id": "fresh_gpqa_066",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 7174,
+                "candidate_tok": 7174,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 127525,
+                "candidate_ms": 127525
+              },
+              {
+                "id": "fresh_gpqa_067",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5186,
+                "candidate_tok": 4490,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 89794,
+                "candidate_ms": 76739
+              },
+              {
+                "id": "fresh_gpqa_068",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5539,
+                "candidate_tok": 3534,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 97007,
+                "candidate_ms": 54496
+              },
+              {
+                "id": "fresh_gpqa_069",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 394917,
+                "candidate_ms": 394917
+              },
+              {
+                "id": "fresh_gpqa_070",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1032,
+                "candidate_tok": 560,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 15477,
+                "candidate_ms": 6166
+              },
+              {
+                "id": "fresh_gpqa_071",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 325203,
+                "candidate_ms": 325203
+              },
+              {
+                "id": "fresh_gpqa_072",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1527,
+                "candidate_tok": 1018,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 23791,
+                "candidate_ms": 13500
+              },
+              {
+                "id": "fresh_gpqa_073",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1756,
+                "candidate_tok": 1282,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 27149,
+                "candidate_ms": 17402
+              },
+              {
+                "id": "fresh_gpqa_074",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 8012,
+                "candidate_tok": 7642,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 128190,
+                "candidate_ms": 120326
+              },
+              {
+                "id": "fresh_gpqa_075",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6217,
+                "candidate_tok": 2179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 127537,
+                "candidate_ms": 30585
+              },
+              {
+                "id": "fresh_gpqa_076",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 14394,
+                "candidate_tok": 14394,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 224493,
+                "candidate_ms": 224493
+              },
+              {
+                "id": "fresh_gpqa_077",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1960,
+                "candidate_tok": 1596,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 32877,
+                "candidate_ms": 24984
+              },
+              {
+                "id": "fresh_gpqa_078",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 348118,
+                "candidate_ms": 348118
+              },
+              {
+                "id": "fresh_gpqa_079",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 335127,
+                "candidate_ms": 335127
+              },
+              {
+                "id": "fresh_gpqa_080",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7708,
+                "candidate_tok": 5265,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 141948,
+                "candidate_ms": 87377
+              },
+              {
+                "id": "fresh_gpqa_081",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 311050,
+                "candidate_ms": 311050
+              },
+              {
+                "id": "fresh_gpqa_082",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4277,
+                "candidate_tok": 3011,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 67800,
+                "candidate_ms": 43485
+              },
+              {
+                "id": "fresh_gpqa_083",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 747,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13587,
+                "candidate_ms": 10402
+              },
+              {
+                "id": "fresh_gpqa_084",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 8119,
+                "candidate_tok": 4125,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 137611,
+                "candidate_ms": 59409
+              },
+              {
+                "id": "fresh_gpqa_085",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 17835,
+                "candidate_tok": 17835,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 322139,
+                "candidate_ms": 322139
+              },
+              {
+                "id": "fresh_gpqa_086",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 12378,
+                "candidate_tok": 11348,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 244611,
+                "candidate_ms": 220978
+              },
+              {
+                "id": "fresh_gpqa_087",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1388,
+                "candidate_tok": 1062,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 25760,
+                "candidate_ms": 18420
+              },
+              {
+                "id": "fresh_gpqa_088",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 350107,
+                "candidate_ms": 350107
+              },
+              {
+                "id": "fresh_gpqa_089",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 17594,
+                "candidate_tok": 17594,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 303574,
+                "candidate_ms": 303574
+              },
+              {
+                "id": "fresh_gpqa_090",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10677,
+                "candidate_tok": 10677,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 187620,
+                "candidate_ms": 187620
+              },
+              {
+                "id": "fresh_gpqa_091",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 8372,
+                "candidate_tok": 5289,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 135797,
+                "candidate_ms": 74292
+              },
+              {
+                "id": "fresh_gpqa_092",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5372,
+                "candidate_tok": 4848,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 105861,
+                "candidate_ms": 93582
+              },
+              {
+                "id": "fresh_gpqa_093",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 319030,
+                "candidate_ms": 319030
+              },
+              {
+                "id": "fresh_gpqa_094",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 297086,
+                "candidate_ms": 297086
+              },
+              {
+                "id": "fresh_gpqa_095",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6395,
+                "candidate_tok": 5324,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 101200,
+                "candidate_ms": 79752
+              },
+              {
+                "id": "fresh_gpqa_096",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1311,
+                "candidate_tok": 1146,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 23843,
+                "candidate_ms": 20025
+              },
+              {
+                "id": "fresh_gpqa_097",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 315240,
+                "candidate_ms": 315240
+              },
+              {
+                "id": "fresh_gpqa_098",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11183,
+                "candidate_tok": 9831,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 191689,
+                "candidate_ms": 161020
+              },
+              {
+                "id": "fresh_gpqa_099",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11491,
+                "candidate_tok": 11491,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 208258,
+                "candidate_ms": 208258
+              },
+              {
+                "id": "fresh_gpqa_100",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5710,
+                "candidate_tok": 5710,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 108921,
+                "candidate_ms": 108921
+              },
+              {
+                "id": "fresh_gpqa_101",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12518,
+                "candidate_tok": 12518,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 225327,
+                "candidate_ms": 225327
+              },
+              {
+                "id": "fresh_gpqa_102",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 347595,
+                "candidate_ms": 347595
+              },
+              {
+                "id": "fresh_gpqa_103",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4650,
+                "candidate_tok": 4369,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 102275,
+                "candidate_ms": 96097
+              },
+              {
+                "id": "fresh_gpqa_104",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7551,
+                "candidate_tok": 3400,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 147903,
+                "candidate_ms": 51230
+              },
+              {
+                "id": "fresh_gpqa_105",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2468,
+                "candidate_tok": 1452,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 40144,
+                "candidate_ms": 18191
+              },
+              {
+                "id": "fresh_gpqa_106",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1815,
+                "candidate_tok": 1428,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 35284,
+                "candidate_ms": 25886
+              },
+              {
+                "id": "fresh_gpqa_107",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2751,
+                "candidate_tok": 2513,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 45047,
+                "candidate_ms": 40201
+              },
+              {
+                "id": "fresh_gpqa_108",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 332389,
+                "candidate_ms": 332389
+              },
+              {
+                "id": "fresh_gpqa_109",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10306,
+                "candidate_tok": 5848,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 195888,
+                "candidate_ms": 89128
+              },
+              {
+                "id": "fresh_gpqa_110",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 14675,
+                "candidate_tok": 9436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 259050,
+                "candidate_ms": 150301
+              },
+              {
+                "id": "fresh_gpqa_111",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4162,
+                "candidate_tok": 3908,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 72481,
+                "candidate_ms": 67285
+              },
+              {
+                "id": "fresh_gpqa_112",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1607,
+                "candidate_tok": 686,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 31429,
+                "candidate_ms": 9477
+              },
+              {
+                "id": "fresh_gpqa_113",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2452,
+                "candidate_tok": 2213,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 47646,
+                "candidate_ms": 42480
+              },
+              {
+                "id": "fresh_gpqa_114",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1923,
+                "candidate_tok": 1461,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 32845,
+                "candidate_ms": 23385
+              },
+              {
+                "id": "fresh_gpqa_115",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 341115,
+                "candidate_ms": 341115
+              },
+              {
+                "id": "fresh_gpqa_116",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 998,
+                "candidate_tok": 716,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17828,
+                "candidate_ms": 12032
+              },
+              {
+                "id": "fresh_gpqa_117",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3898,
+                "candidate_tok": 2010,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 63914,
+                "candidate_ms": 23698
+              },
+              {
+                "id": "fresh_gpqa_118",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 304362,
+                "candidate_ms": 304362
+              },
+              {
+                "id": "fresh_gpqa_119",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1219,
+                "candidate_tok": 838,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 20232,
+                "candidate_ms": 12231
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 43,
+            "candidate_ok": 43,
+            "baseline_acc": 0.7166666666666667,
+            "candidate_acc": 0.7166666666666667,
+            "delta_pp": 0.0,
+            "wilson_95_low": 0.5923271483560882,
+            "wilson_95_high": 0.8149317157156729,
+            "n01_improved": 0,
+            "n10_regressed": 0,
+            "mcnemar_p": 1.0,
+            "avg_baseline_tok": 9203.116666666667,
+            "avg_candidate_tok": 8398.716666666667,
+            "tok_ratio": 0.9125948274769237,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "science_mcq",
+                "n_items": 60,
+                "baseline_ok": 43,
+                "candidate_ok": 43,
+                "delta_pp": 0.0,
+                "n01": 0,
+                "n10": 0
+              }
+            ],
+            "verdict": "honest_kill",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "WILD-Z68-HAMMING6",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 165313.0,
+            "avg_candidate_ms": 147793.51666666666,
+            "wall_ratio": 0.8940223495228243,
+            "paired_delta_ci90_low": -3.751894044118302,
+            "paired_delta_ci90_high": 3.751894044118302,
+            "is_underpowered": true
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z79-checkmate-hamming-early-stop-kill",
+        "version": "1.0.0",
+        "title": "WILD-Z79 (CHECKMATE): 4^6=4,096-State Exact Hamming-6 Early Termination (60/60 Bit-Exact, 16.9% Fewer Calls & 10.6% Faster Wall, but 8.7% Token Cut Missed 10% Preregistered Bar — Honest Sub-Threshold Kill)",
+        "plain_summary": "Tested Astra 6.3 Block-2 Idea #2 (WILD-Z79 CHECKMATE) live on 60 fresh unseen GPQA-Diamond items [60:120] on spark-1 (Qwen4-35B-A3B-FP8): precompute the exact 4^6=4,096 partial-state irrevocable-winner table in RAM and cancel unfinished Hamming-6 probes the instant NO completion over {0,1,None} can flip the decoded winner. Result: PERFECT 60/60 (100.0%) BIT-EXACT match to full Hamming-6 (43/60 = 71.7%, +0/-0, 0 mismatches!), cutting 16.9% of LLM calls (299/360 = 61 calls cancelled!) and 10.6% of wall time (147.8s vs 165.3s = 0.89x wall!). However, total token savings landed at 8.7% (8,399 vs 9,203 tok = 0.91x), missing Astra's preregistered >=10% token-cut bar (and LocalDyno's 15% efficiency-win bar). Why: cancelled calls belong to easy unanimous items whose probes are short, while hard 6-erasure spirals still run all 6 calls to 3,072 tokens — proving why Z91 OXYGEN EXCHANGE is needed alongside Checkmate!",
+        "engineer_summary": "Astra 6.3 Block-2 Idea #2 (WILD-Z79 CHECKMATE) on 60 fresh disjoint GPQA-Diamond [60:120] items on Qwen4-35B-A3B-FP8 (spark-1 DGX Spark GB10, TensorFold, temp=0.35, reasoning_effort=low, max_tokens=3072, paired wall_ms, 0/60 zero-tok infra errors): baseline_wild_z68_hamming6 43/60 (71.7%, 360 calls, 9,203.1 tok, 165,313ms); wild_z79_checkmate 43/60 (71.7%, +0/-0, 60/60 = 100.0% bit-exact [0 mismatches], 299/360 calls [-16.9% calls], 8,398.7 tok [0.913x = -8.7% tok], 147,794ms [0.894x = -10.6% wall]). Honest sub-threshold kill under Astra's preregistered <10% token-cut kill bar and LocalDyno's <=0.85x efficiency gate, while still confirming zero-downside bit-exact call/wall reduction (already compiled into src/dag.rs at 99cee33 as a free zero-regression optimization).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "science_mcq",
+          "compute_tier": "multi_call_heavy"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z68-hamming-mind-ecc-gpqa"
+          ],
+          "combinator": "exact_4096_state_irrevocable_winner_early_cancellation",
+          "mechanism": "Precomputes exact irrevocable-winner DP table over all 4^6=4,096 partial Hamming-6 bit states {0,1,erased,unfinished} and cancels remaining probes once all completions map to the identical codeword."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "honest_kill",
+          "science_mcq",
+          "gpqa",
+          "checkmate",
+          "hamming",
+          "early_stopping",
+          "bit_exact",
+          "astra63",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "wild_z68_hamming6",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "checkmate_vote",
+          "nodes": [
+            {
+              "id": "hamming_probe_a",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.35,
+                "max_tokens": 3072
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            },
+            {
+              "id": "hamming_probe_b",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.35,
+                "max_tokens": 3072
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            },
+            {
+              "id": "checkmate_vote",
+              "op": "vote",
+              "candidates": [
+                "hamming_probe_a",
+                "hamming_probe_b"
+              ],
+              "fallback": "hamming_probe_a"
+            }
+          ]
+        },
+        "declared_status": "kill"
+      }
+    },
+    {
       "id": "wild-z33-py-evidence-da-kill",
       "version": "1.0.0",
       "sha256": "fce2dbeea7e404341bbfba2ce4b5e57eec2f52a19846bd9e5c516dc7e4718b31",
@@ -148080,6 +149077,976 @@
       }
     },
     {
+      "id": "wild-z80-blackout-crossrig-kill",
+      "version": "1.0.0",
+      "sha256": "68ae31bc1a0b55dd3c45e4fbcd447c17561aabd2743460811f2fccc902db1279",
+      "file": "registry/strategies/wild-z80-blackout-crossrig-kill.yaml",
+      "title": "WILD-Z80 (BLACKOUT): 4-Erasure Cross-Rig Redirect Qwen4-35B -> DeepSeek-V4.1-Flash on Fresh GPQA-60 (44/60 vs 43/60, +2/-1, p=1.00 — Honest Kill)",
+      "plain_summary": "Tested Astra 6.3 Block-2 Idea #3 (WILD-Z80 BLACKOUT) live on 60 fresh unseen GPQA-Diamond items [60:120] across spark-1 (Qwen4-35B) -> server1 (DeepSeek-V4.1-Flash): whenever the first 4 Hamming-6 partition probes on Qwen4-35B all erase ([None, None, None, None]), abort the remaining Qwen probes and dispatch one fresh full-space 6,144-token solve to DeepSeek-V4.1-Flash. Result: triggered on 16/60 items (4/16 -> 5/16), moving overall accuracy from 43/60 (71.7%) to 44/60 (73.3%, +1.7pp, +2/-1, exact McNemar p=1.000) at 0.89x tokens and 1.01x wall — falling well short of Astra's preregistered >= +4 net rescue kill bar. Why: the 16 items that erase all 4 Qwen partition probes are the hardest calculation/derivation traps where even DeepSeek-V4.1-Flash at low effort only solved 5/16, motivating uninterrupted 12,288-token deep derivation (WILD-Z91 OXYGEN EXCHANGE).",
+      "engineer_summary": "Astra 6.3 Block-2 Idea #3 (WILD-Z80 BLACKOUT) on 60 fresh disjoint GPQA-Diamond [60:120] items (spark-1 Qwen4-35B-A3B-FP8 -> server1 DeepSeek-V4.1-Flash EXL3-3bpw on 4-erasure blackout, paired wall_ms, 0/60 zero-tok errors): baseline_wild_z68_hamming6 43/60 (71.7%, 9,203.1 tok, 165,313ms); wild_z80_blackout 44/60 (73.3%, +1.7pp, +2/-1, exact McNemar p=1.000, triggered=16/60 with 4/16 -> 5/16 on triggered subset, 8,180.9 tok [0.89x], 167,401ms [1.01x wall]). Clean Honest Kill violating Astra's preregistered >= +4 net gain kill bar.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "science_mcq",
+        "compute_tier": "dual_rig"
+      },
+      "slot_id": "proxy_dag::universal::science_mcq::dual_rig",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "honest_kill",
+        "science_mcq",
+        "gpqa",
+        "blackout",
+        "cross_rig",
+        "routing",
+        "negative_control",
+        "astra63",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z68-hamming-mind-ecc-gpqa"
+      ],
+      "combinator": "four_erasure_cross_rig_escalation_router",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "control_rejected",
+      "badges": [
+        "submitted",
+        "control_rejected"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.7333333333333333,
+      "best_baseline_acc": 0.7166666666666667,
+      "best_delta_pp": 1.6666666666666607,
+      "best_mcnemar_p": 0.9999999999999996,
+      "best_n01": 2,
+      "best_n10": 1,
+      "avg_candidate_tok": 8180.95,
+      "best_tok_ratio": 0.8889325536457757,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "WILD-Z68-HAMMING6",
+      "best_wall_ratio": 1.0126314929860325,
+      "has_token_telemetry": true,
+      "best_ci90_low": -4.30978623503908,
+      "best_ci90_high": 7.535592686651982,
+      "underpowered": true,
+      "dag_topology_hash": "c4359f8a2fe6e7b0",
+      "models_tested": [
+        "Qwen/Qwen4-35B-A3B-FP8"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z80_blackout60_qwen4_dsv41.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z80-blackout60-qwen4-dsv41",
+            "strategy_id": "wild-z80-blackout-crossrig-kill",
+            "created_at": "2026-12-12T07:48:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "TensorFold",
+              "engine_version": "tensorfold-native-gb10-fp8",
+              "model_id": "Qwen/Qwen4-35B-A3B-FP8",
+              "quant_format": "FP8",
+              "hardware_chip": "NVIDIA DGX Spark GB10",
+              "patch_stack": "parallel-4-ctx32k-hamming6-staged",
+              "temperature": 0.35,
+              "seed": 200
+            },
+            "benchmark": {
+              "dataset_id": "gpqa_diamond_fresh_60_120",
+              "split": "60_fresh_disjoint_items_spark_wave29",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "wild_z68_hamming6",
+              "candidate_arm": "wild_z80_blackout"
+            },
+            "negative_controls": [
+              {
+                "name": "preregistered_4_net_rescue_kill_bar_on_fresh_gpqa60",
+                "passed": false,
+                "detail": "HONEST KILL #49: 4-erasure cross-rig redirect Qwen4-35B -> DeepSeek-V4.1-Flash triggered on 16/60 fresh GPQA items (4/16 -> 5/16), moving overall accuracy 43/60 (71.7%) -> 44/60 (73.3%, +1.7pp, +2/-1, exact McNemar p=1.000) at 0.89x tok and 1.01x wall — well below Astra's preregistered >= +4 net rescue bar."
+              }
+            ],
+            "items": [
+              {
+                "id": "fresh_gpqa_060",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5581,
+                "candidate_tok": 5161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 112429,
+                "candidate_ms": 102901
+              },
+              {
+                "id": "fresh_gpqa_061",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 9365,
+                "candidate_tok": 8313,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 171557,
+                "candidate_ms": 150878
+              },
+              {
+                "id": "fresh_gpqa_062",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10125,
+                "candidate_tok": 8592,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 178251,
+                "candidate_ms": 146061
+              },
+              {
+                "id": "fresh_gpqa_063",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11636,
+                "candidate_tok": 11045,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 248963,
+                "candidate_ms": 232463
+              },
+              {
+                "id": "fresh_gpqa_064",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 314678,
+                "candidate_ms": 447492
+              },
+              {
+                "id": "fresh_gpqa_065",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1085,
+                "candidate_tok": 935,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 20211,
+                "candidate_ms": 16872
+              },
+              {
+                "id": "fresh_gpqa_066",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 7174,
+                "candidate_tok": 7174,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 127525,
+                "candidate_ms": 127525
+              },
+              {
+                "id": "fresh_gpqa_067",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5186,
+                "candidate_tok": 4490,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 89794,
+                "candidate_ms": 76739
+              },
+              {
+                "id": "fresh_gpqa_068",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5539,
+                "candidate_tok": 3534,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 97007,
+                "candidate_ms": 54496
+              },
+              {
+                "id": "fresh_gpqa_069",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 394917,
+                "candidate_ms": 324453
+              },
+              {
+                "id": "fresh_gpqa_070",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1032,
+                "candidate_tok": 560,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 15477,
+                "candidate_ms": 6166
+              },
+              {
+                "id": "fresh_gpqa_071",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 325203,
+                "candidate_ms": 238691
+              },
+              {
+                "id": "fresh_gpqa_072",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1527,
+                "candidate_tok": 1018,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 23791,
+                "candidate_ms": 13500
+              },
+              {
+                "id": "fresh_gpqa_073",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1756,
+                "candidate_tok": 1282,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 27149,
+                "candidate_ms": 17402
+              },
+              {
+                "id": "fresh_gpqa_074",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 8012,
+                "candidate_tok": 7642,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 128190,
+                "candidate_ms": 120326
+              },
+              {
+                "id": "fresh_gpqa_075",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6217,
+                "candidate_tok": 2179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 127537,
+                "candidate_ms": 30585
+              },
+              {
+                "id": "fresh_gpqa_076",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 14394,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 224493,
+                "candidate_ms": 263819
+              },
+              {
+                "id": "fresh_gpqa_077",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1960,
+                "candidate_tok": 1596,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 32877,
+                "candidate_ms": 24984
+              },
+              {
+                "id": "fresh_gpqa_078",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 16089,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 348118,
+                "candidate_ms": 267304
+              },
+              {
+                "id": "fresh_gpqa_079",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 335127,
+                "candidate_ms": 281623
+              },
+              {
+                "id": "fresh_gpqa_080",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7708,
+                "candidate_tok": 5265,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 141948,
+                "candidate_ms": 87377
+              },
+              {
+                "id": "fresh_gpqa_081",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 311050,
+                "candidate_ms": 244297
+              },
+              {
+                "id": "fresh_gpqa_082",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4277,
+                "candidate_tok": 3011,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 67800,
+                "candidate_ms": 43485
+              },
+              {
+                "id": "fresh_gpqa_083",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 747,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13587,
+                "candidate_ms": 10402
+              },
+              {
+                "id": "fresh_gpqa_084",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 8119,
+                "candidate_tok": 4125,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 137611,
+                "candidate_ms": 59409
+              },
+              {
+                "id": "fresh_gpqa_085",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 17835,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 322139,
+                "candidate_ms": 270783
+              },
+              {
+                "id": "fresh_gpqa_086",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 12378,
+                "candidate_tok": 11348,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 244611,
+                "candidate_ms": 220978
+              },
+              {
+                "id": "fresh_gpqa_087",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1388,
+                "candidate_tok": 1062,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 25760,
+                "candidate_ms": 18420
+              },
+              {
+                "id": "fresh_gpqa_088",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 350107,
+                "candidate_ms": 253554
+              },
+              {
+                "id": "fresh_gpqa_089",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 17594,
+                "candidate_tok": 17594,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 303574,
+                "candidate_ms": 303574
+              },
+              {
+                "id": "fresh_gpqa_090",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10677,
+                "candidate_tok": 10677,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 187620,
+                "candidate_ms": 187620
+              },
+              {
+                "id": "fresh_gpqa_091",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 8372,
+                "candidate_tok": 5289,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 135797,
+                "candidate_ms": 74292
+              },
+              {
+                "id": "fresh_gpqa_092",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5372,
+                "candidate_tok": 4848,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 105861,
+                "candidate_ms": 93582
+              },
+              {
+                "id": "fresh_gpqa_093",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 319030,
+                "candidate_ms": 239218
+              },
+              {
+                "id": "fresh_gpqa_094",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 297086,
+                "candidate_ms": 232756
+              },
+              {
+                "id": "fresh_gpqa_095",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 6395,
+                "candidate_tok": 5324,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 101200,
+                "candidate_ms": 79752
+              },
+              {
+                "id": "fresh_gpqa_096",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1311,
+                "candidate_tok": 1146,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 23843,
+                "candidate_ms": 20025
+              },
+              {
+                "id": "fresh_gpqa_097",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 17995,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 315240,
+                "candidate_ms": 248770
+              },
+              {
+                "id": "fresh_gpqa_098",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11183,
+                "candidate_tok": 9831,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 191689,
+                "candidate_ms": 161020
+              },
+              {
+                "id": "fresh_gpqa_099",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11491,
+                "candidate_tok": 11491,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 208258,
+                "candidate_ms": 208258
+              },
+              {
+                "id": "fresh_gpqa_100",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 5710,
+                "candidate_tok": 5710,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 108921,
+                "candidate_ms": 108921
+              },
+              {
+                "id": "fresh_gpqa_101",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 12518,
+                "candidate_tok": 12518,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 225327,
+                "candidate_ms": 225327
+              },
+              {
+                "id": "fresh_gpqa_102",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 18432,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 347595,
+                "candidate_ms": 276960
+              },
+              {
+                "id": "fresh_gpqa_103",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4650,
+                "candidate_tok": 4369,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 102275,
+                "candidate_ms": 96097
+              },
+              {
+                "id": "fresh_gpqa_104",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 7551,
+                "candidate_tok": 3400,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 147903,
+                "candidate_ms": 51230
+              },
+              {
+                "id": "fresh_gpqa_105",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2468,
+                "candidate_tok": 1452,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 40144,
+                "candidate_ms": 18191
+              },
+              {
+                "id": "fresh_gpqa_106",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1815,
+                "candidate_tok": 1428,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 35284,
+                "candidate_ms": 25886
+              },
+              {
+                "id": "fresh_gpqa_107",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2751,
+                "candidate_tok": 2513,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 45047,
+                "candidate_ms": 40201
+              },
+              {
+                "id": "fresh_gpqa_108",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 18432,
+                "candidate_tok": 15799,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 332389,
+                "candidate_ms": 232166
+              },
+              {
+                "id": "fresh_gpqa_109",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 10306,
+                "candidate_tok": 5848,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 195888,
+                "candidate_ms": 89128
+              },
+              {
+                "id": "fresh_gpqa_110",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 14675,
+                "candidate_tok": 9436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 259050,
+                "candidate_ms": 150301
+              },
+              {
+                "id": "fresh_gpqa_111",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4162,
+                "candidate_tok": 3908,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 72481,
+                "candidate_ms": 67285
+              },
+              {
+                "id": "fresh_gpqa_112",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1607,
+                "candidate_tok": 686,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 31429,
+                "candidate_ms": 9477
+              },
+              {
+                "id": "fresh_gpqa_113",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2452,
+                "candidate_tok": 2213,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 47646,
+                "candidate_ms": 42480
+              },
+              {
+                "id": "fresh_gpqa_114",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1923,
+                "candidate_tok": 1461,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 32845,
+                "candidate_ms": 23385
+              },
+              {
+                "id": "fresh_gpqa_115",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 12288,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 341115,
+                "candidate_ms": 1278465
+              },
+              {
+                "id": "fresh_gpqa_116",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 998,
+                "candidate_tok": 716,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 17828,
+                "candidate_ms": 12032
+              },
+              {
+                "id": "fresh_gpqa_117",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 3898,
+                "candidate_tok": 2010,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 63914,
+                "candidate_ms": 23698
+              },
+              {
+                "id": "fresh_gpqa_118",
+                "domain": "science_mcq",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 18432,
+                "candidate_tok": 12288,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 304362,
+                "candidate_ms": 1258756
+              },
+              {
+                "id": "fresh_gpqa_119",
+                "domain": "science_mcq",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1219,
+                "candidate_tok": 838,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 20232,
+                "candidate_ms": 12231
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 43,
+            "candidate_ok": 44,
+            "baseline_acc": 0.7166666666666667,
+            "candidate_acc": 0.7333333333333333,
+            "delta_pp": 1.6666666666666607,
+            "wilson_95_low": 0.6099128690331636,
+            "wilson_95_high": 0.8286735999671945,
+            "n01_improved": 2,
+            "n10_regressed": 1,
+            "mcnemar_p": 0.9999999999999996,
+            "avg_baseline_tok": 9203.116666666667,
+            "avg_candidate_tok": 8180.95,
+            "tok_ratio": 0.8889325536457757,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": false,
+            "domain_breakdown": [
+              {
+                "domain": "science_mcq",
+                "n_items": 60,
+                "baseline_ok": 43,
+                "candidate_ok": 44,
+                "delta_pp": 1.6666666666666667,
+                "n01": 2,
+                "n10": 1
+              }
+            ],
+            "verdict": "control_rejected",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "WILD-Z68-HAMMING6",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 165313.0,
+            "avg_candidate_ms": 167401.15,
+            "wall_ratio": 1.0126314929860325,
+            "paired_delta_ci90_low": -4.30978623503908,
+            "paired_delta_ci90_high": 7.535592686651982,
+            "is_underpowered": true
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z80-blackout-crossrig-kill",
+        "version": "1.0.0",
+        "title": "WILD-Z80 (BLACKOUT): 4-Erasure Cross-Rig Redirect Qwen4-35B -> DeepSeek-V4.1-Flash on Fresh GPQA-60 (44/60 vs 43/60, +2/-1, p=1.00 — Honest Kill)",
+        "plain_summary": "Tested Astra 6.3 Block-2 Idea #3 (WILD-Z80 BLACKOUT) live on 60 fresh unseen GPQA-Diamond items [60:120] across spark-1 (Qwen4-35B) -> server1 (DeepSeek-V4.1-Flash): whenever the first 4 Hamming-6 partition probes on Qwen4-35B all erase ([None, None, None, None]), abort the remaining Qwen probes and dispatch one fresh full-space 6,144-token solve to DeepSeek-V4.1-Flash. Result: triggered on 16/60 items (4/16 -> 5/16), moving overall accuracy from 43/60 (71.7%) to 44/60 (73.3%, +1.7pp, +2/-1, exact McNemar p=1.000) at 0.89x tokens and 1.01x wall — falling well short of Astra's preregistered >= +4 net rescue kill bar. Why: the 16 items that erase all 4 Qwen partition probes are the hardest calculation/derivation traps where even DeepSeek-V4.1-Flash at low effort only solved 5/16, motivating uninterrupted 12,288-token deep derivation (WILD-Z91 OXYGEN EXCHANGE).",
+        "engineer_summary": "Astra 6.3 Block-2 Idea #3 (WILD-Z80 BLACKOUT) on 60 fresh disjoint GPQA-Diamond [60:120] items (spark-1 Qwen4-35B-A3B-FP8 -> server1 DeepSeek-V4.1-Flash EXL3-3bpw on 4-erasure blackout, paired wall_ms, 0/60 zero-tok errors): baseline_wild_z68_hamming6 43/60 (71.7%, 9,203.1 tok, 165,313ms); wild_z80_blackout 44/60 (73.3%, +1.7pp, +2/-1, exact McNemar p=1.000, triggered=16/60 with 4/16 -> 5/16 on triggered subset, 8,180.9 tok [0.89x], 167,401ms [1.01x wall]). Clean Honest Kill violating Astra's preregistered >= +4 net gain kill bar.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "science_mcq",
+          "compute_tier": "dual_rig"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z68-hamming-mind-ecc-gpqa"
+          ],
+          "combinator": "four_erasure_cross_rig_escalation_router",
+          "mechanism": "Monitors first 4 Hamming-6 probes on small rig; on 4/4 erasure blackout aborts remaining probes and escalates full 4-option MCQ to frontier rig."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "honest_kill",
+          "science_mcq",
+          "gpqa",
+          "blackout",
+          "cross_rig",
+          "routing",
+          "negative_control",
+          "astra63",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "wild_z68_hamming6",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "blackout_route",
+          "nodes": [
+            {
+              "id": "small_hamming_probes",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.35,
+                "max_tokens": 3072
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            },
+            {
+              "id": "blackout_route",
+              "op": "chat_call",
+              "upstream": "secondary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.6,
+                "max_tokens": 6144
+              },
+              "extract": {
+                "kind": "boxed"
+              }
+            }
+          ]
+        },
+        "declared_status": "kill"
+      }
+    },
+    {
       "id": "wild-b4-truth-steering-kill",
       "version": "1.0.0",
       "sha256": "88b3715a212489cb0ab2c0da840e1195e0b336be06b8b32de1b721fc1b59c032",
@@ -153957,12 +155924,12 @@
       "x_handle": "@Drain29",
       "champions_held": 21,
       "verified_wins": 57,
-      "honest_kills": 48,
+      "honest_kills": 50,
       "zombie_synergies": 6,
       "reproductions": 63,
-      "strategies_authored": 110,
-      "total_paired_items": 10505,
-      "credit_score": 8145
+      "strategies_authored": 112,
+      "total_paired_items": 10625,
+      "credit_score": 8195
     }
   ],
   "evaluated_orgs": [
@@ -153980,6 +155947,21 @@
       ]
     },
     {
+      "org_slug": "Qwen",
+      "org_name": "Qwen",
+      "org_url": "https://huggingface.co/Qwen",
+      "models": [
+        "Qwen/Qwen4-35B-A3B",
+        "Qwen/Qwen4-35B-A3B-FP8"
+      ],
+      "receipts": 35,
+      "total_paired_items": 2184,
+      "engines": [
+        "PyTorch",
+        "TensorFold"
+      ]
+    },
+    {
       "org_slug": "thinkingmachines",
       "org_name": "Thinking Machines Lab",
       "org_url": "https://huggingface.co/thinkingmachines",
@@ -153990,21 +155972,6 @@
       "receipts": 35,
       "total_paired_items": 2183,
       "engines": [
-        "TensorFold"
-      ]
-    },
-    {
-      "org_slug": "Qwen",
-      "org_name": "Qwen",
-      "org_url": "https://huggingface.co/Qwen",
-      "models": [
-        "Qwen/Qwen4-35B-A3B",
-        "Qwen/Qwen4-35B-A3B-FP8"
-      ],
-      "receipts": 33,
-      "total_paired_items": 2064,
-      "engines": [
-        "PyTorch",
         "TensorFold"
       ]
     },
@@ -163309,10 +165276,10 @@
       "engines": [
         "TensorFold"
       ],
-      "total_receipts": 9,
-      "total_paired_items": 420,
+      "total_receipts": 11,
+      "total_paired_items": 540,
       "wins_count": 7,
-      "kills_count": 2,
+      "kills_count": 4,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
       "domains_tested": [
@@ -163509,6 +165476,60 @@
           "tok_ratio": 2.488077151727327,
           "cost_unit": "tok",
           "wall_ratio": 2.440186799804959,
+          "engine": "TensorFold",
+          "quant_format": "FP8"
+        },
+        {
+          "receipt_id": "wild-z80-blackout60-qwen4-dsv41",
+          "strategy_id": "wild-z80-blackout-crossrig-kill",
+          "strategy_title": "WILD-Z80 (BLACKOUT): 4-Erasure Cross-Rig Redirect Qwen4-35B -> DeepSeek-V4.1-Flash on Fresh GPQA-60 (44/60 vs 43/60, +2/-1, p=1.00 — Honest Kill)",
+          "domain": "science_mcq",
+          "layer": "proxy_dag",
+          "verdict": "control_rejected",
+          "is_champion": false,
+          "dataset_id": "gpqa_diamond_fresh_60_120",
+          "comparator_label": "WILD-Z68-HAMMING6",
+          "baseline_acc": 0.7166666666666667,
+          "candidate_acc": 0.7333333333333333,
+          "delta_pp": 1.6666666666666607,
+          "ci90_low": -4.30978623503908,
+          "ci90_high": 7.535592686651982,
+          "n_items": 60,
+          "n01": 2,
+          "n10": 1,
+          "mcnemar_p": 0.9999999999999996,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 0.8889325536457757,
+          "cost_unit": "tok",
+          "wall_ratio": 1.0126314929860325,
+          "engine": "TensorFold",
+          "quant_format": "FP8"
+        },
+        {
+          "receipt_id": "wild-z79-checkmate60-qwen4-35b",
+          "strategy_id": "wild-z79-checkmate-hamming-early-stop-kill",
+          "strategy_title": "WILD-Z79 (CHECKMATE): 4^6=4,096-State Exact Hamming-6 Early Termination (60/60 Bit-Exact, 16.9% Fewer Calls & 10.6% Faster Wall, but 8.7% Token Cut Missed 10% Preregistered Bar — Honest Sub-Threshold Kill)",
+          "domain": "science_mcq",
+          "layer": "proxy_dag",
+          "verdict": "honest_kill",
+          "is_champion": false,
+          "dataset_id": "gpqa_diamond_fresh_60_120",
+          "comparator_label": "WILD-Z68-HAMMING6",
+          "baseline_acc": 0.7166666666666667,
+          "candidate_acc": 0.7166666666666667,
+          "delta_pp": 0.0,
+          "ci90_low": -3.751894044118302,
+          "ci90_high": 3.751894044118302,
+          "n_items": 60,
+          "n01": 0,
+          "n10": 0,
+          "mcnemar_p": 1.0,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 0.9125948274769237,
+          "cost_unit": "tok",
+          "wall_ratio": 0.8940223495228243,
           "engine": "TensorFold",
           "quant_format": "FP8"
         },
@@ -165137,7 +167158,7 @@
       },
       {
         "domain": "science_mcq",
-        "kill_count": 12,
+        "kill_count": 14,
         "kills": [
           {
             "strategy_id": "wild-b1-self-contrastive-moe-kill",
@@ -165220,6 +167241,16 @@
             "tok_ratio": 1.3926763806857245
           },
           {
+            "strategy_id": "wild-z79-checkmate-hamming-early-stop-kill",
+            "title": "WILD-Z79 (CHECKMATE): 4^6=4,096-State Exact Hamming-6 Early Termination (60/60 Bit-Exact, 16.9% Fewer Calls & 10.6% Faster Wall, but 8.7% Token Cut Missed 10% Preregistered Bar — Honest Sub-Threshold Kill)",
+            "comparator": "WILD-Z68-HAMMING6",
+            "delta_pp": 0.0,
+            "n01": 0,
+            "n10": 0,
+            "n_items": 60,
+            "tok_ratio": 0.9125948274769237
+          },
+          {
             "strategy_id": "wild-b4-truth-steering-kill",
             "title": "WILD-B4: Activation-Space Truth Steering Vector (Control-Rejected Kill)",
             "comparator": "Stock",
@@ -165228,6 +167259,16 @@
             "n10": 2,
             "n_items": 100,
             "tok_ratio": 1.0
+          },
+          {
+            "strategy_id": "wild-z80-blackout-crossrig-kill",
+            "title": "WILD-Z80 (BLACKOUT): 4-Erasure Cross-Rig Redirect Qwen4-35B -> DeepSeek-V4.1-Flash on Fresh GPQA-60 (44/60 vs 43/60, +2/-1, p=1.00 — Honest Kill)",
+            "comparator": "WILD-Z68-HAMMING6",
+            "delta_pp": 1.6666666666666607,
+            "n01": 2,
+            "n10": 1,
+            "n_items": 60,
+            "tok_ratio": 0.8889325536457757
           },
           {
             "strategy_id": "wild-k1-mistake-playbook-kill",
@@ -165477,6 +167518,8 @@
       "wild-z71-grain-laser-sql-multiplicity": "b6eadebaaa5e4077",
       "wild-z72-double-exposure-bitemporal": "8ec17730680dba28",
       "wild-z74b-rosetta-stencil-positional": "96dfee29791d3217",
+      "wild-z79-checkmate-hamming-early-stop-kill": "0703948a017b5a19",
+      "wild-z80-blackout-crossrig-kill": "c4359f8a2fe6e7b0",
       "wild-z89-asymptote-exchange": "b6eadebaaa5e4077",
       "wild-z8c-codeswitch-science-triad": "944807c433bc529d",
       "wild-z90-distinguishing-suffix-kill": "b6eadebaaa5e4077",

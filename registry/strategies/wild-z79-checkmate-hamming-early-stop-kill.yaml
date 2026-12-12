@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: wild-z79-checkmate-hamming-early-stop-kill
+version: 1.0.0
+title: "WILD-Z79 (CHECKMATE): 4^6=4,096-State Exact Hamming-6 Early Termination (60/60 Bit-Exact, 16.9% Fewer Calls & 10.6% Faster Wall, but 8.7% Token Cut Missed 10% Preregistered Bar — Honest Sub-Threshold Kill)"
+plain_summary: >-
+  Tested Astra 6.3 Block-2 Idea #2 (WILD-Z79 CHECKMATE) live on 60 fresh unseen GPQA-Diamond items
+  [60:120] on spark-1 (Qwen4-35B-A3B-FP8): precompute the exact 4^6=4,096 partial-state irrevocable-winner
+  table in RAM and cancel unfinished Hamming-6 probes the instant NO completion over {0,1,None} can flip
+  the decoded winner. Result: PERFECT 60/60 (100.0%) BIT-EXACT match to full Hamming-6 (43/60 = 71.7%,
+  +0/-0, 0 mismatches!), cutting 16.9% of LLM calls (299/360 = 61 calls cancelled!) and 10.6% of wall
+  time (147.8s vs 165.3s = 0.89x wall!). However, total token savings landed at 8.7% (8,399 vs 9,203 tok
+  = 0.91x), missing Astra's preregistered >=10% token-cut bar (and LocalDyno's 15% efficiency-win bar).
+  Why: cancelled calls belong to easy unanimous items whose probes are short, while hard 6-erasure spirals
+  still run all 6 calls to 3,072 tokens — proving why Z91 OXYGEN EXCHANGE is needed alongside Checkmate!
+engineer_summary: >-
+  Astra 6.3 Block-2 Idea #2 (WILD-Z79 CHECKMATE) on 60 fresh disjoint GPQA-Diamond [60:120] items
+  on Qwen4-35B-A3B-FP8 (spark-1 DGX Spark GB10, TensorFold, temp=0.35, reasoning_effort=low, max_tokens=3072,
+  paired wall_ms, 0/60 zero-tok infra errors): baseline_wild_z68_hamming6 43/60 (71.7%, 360 calls,
+  9,203.1 tok, 165,313ms); wild_z79_checkmate 43/60 (71.7%, +0/-0, 60/60 = 100.0% bit-exact [0 mismatches],
+  299/360 calls [-16.9% calls], 8,398.7 tok [0.913x = -8.7% tok], 147,794ms [0.894x = -10.6% wall]).
+  Honest sub-threshold kill under Astra's preregistered <10% token-cut kill bar and LocalDyno's <=0.85x
+  efficiency gate, while still confirming zero-downside bit-exact call/wall reduction (already compiled
+  into src/dag.rs at 99cee33 as a free zero-regression optimization).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z68-hamming-mind-ecc-gpqa]
+  combinator: exact_4096_state_irrevocable_winner_early_cancellation
+  mechanism: "Precomputes exact irrevocable-winner DP table over all 4^6=4,096 partial Hamming-6 bit states {0,1,erased,unfinished} and cancels remaining probes once all completions map to the identical codeword."
+tags: [honest_kill, science_mcq, gpqa, checkmate, hamming, early_stopping, bit_exact, astra63, timed_ms]
+controls:
+  baseline_arm: wild_z68_hamming6
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: checkmate_vote
+  nodes:
+    - id: hamming_probe_a
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.35, max_tokens: 3072 }
+      extract: { kind: boxed }
+    - id: hamming_probe_b
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.35, max_tokens: 3072 }
+      extract: { kind: boxed }
+    - id: checkmate_vote
+      op: vote
+      candidates: [hamming_probe_a, hamming_probe_b]
+      fallback: hamming_probe_a
+declared_status: kill
