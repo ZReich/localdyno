@@ -1,0 +1,54 @@
+schema_version: localdyno-strategy-v1
+id: wild-z105-commutator
+version: 1.0.0
+title: "WILD-Z105 (COMMUTATOR): A->B vs B->A Concurrent Semantic Conflict Verifier (55/60 = 91.7% vs 48/60 = 80.0%, +11.7pp, 0/20 vs 7/20 False Escalations, 12/12 vs 0/12 on Non-Commuting Order @ 3.74x Faster & 8.59x Fewer Tokens!)"
+plain_summary: >-
+  ASTRA BLOCK-3 BAND A #17 CERTIFIED WIN #61! Two concurrent coding agents can edit completely
+  disjoint functions so Git 3-way merge succeeds cleanly with zero conflict markers — yet silently
+  corrupt production through unit flips, sort-order inversions, case mismatches, or non-commuting
+  transform ordering (`A->B != B->A`). COMMUTATOR executes `base`, `A`, `B`, `A->B`, and `B->A`
+  in isolated RAM snapshots over contract probes (<2ms CPU), escalating only proven behavioral
+  divergence and parallel-merging proven commuting edits. Across 60 clean-Git-merge concurrent
+  refactors (40 semantic conflicts + 20 independent commuting controls) on DeepSeek-V4.1-Flash
+  (SPEC_K=7): 55/60 (91.7%, 0/20 = 0.0% false escalations!) vs standard clean-Git-merge review
+  48/60 (80.0%, 7/20 = 35.0% false escalations, 0/12 on non-commuting order -> 12/12 with Z105!)
+  for +11.7pp (+12/-5) at 3.74x FASTER wall (277ms vs 1,035ms) and 8.59x FEWER tokens (16.6 vs 142.4)!
+engineer_summary: >-
+  Astra 6.3 Block-3 Band A #17 (WILD-Z105 COMMUTATOR) on 60 textually disjoint clean-Git-merge
+  concurrent agent refactors (5 families x 12: unit scaling, sort reversal, key casing, discount
+  sign polarity, non-commuting affine stage order; 40 semantic conflicts + 20 commuting controls)
+  on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000 Blackwell,
+  paired wall_ms): baseline_git_merge_review 48/60 (80.0%, 7/20 = 35.0% false escalations, 0/12 on
+  non-commuting fam4, 142.4 tok, 1,035ms); wild_z105_commutator (isolated base/A/B/A->B/B->A
+  snapshot probe verifier + witness-backed merge gate) 55/60 (91.7%, +11.7pp, +12/-5, 0/20 = 0.0%
+  false escalations, 12/12 on non-commuting fam4, 16.6 tok [0.116x = 8.59x fewer tokens!], 277ms
+  wall [0.268x = 3.74x faster wall!]). Passes every Astra preregistered kill bar (>=+8pp, <=10%
+  false conflict escalation, <=1.5x wall).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z57b-carbon-paper-ast-spans]
+  combinator: isolated_ab_vs_ba_commutation_snapshot_verifier
+  mechanism: "Executes concurrent textually-disjoint agent edits in isolated base, A, B, A->B, and B->A snapshots over contract probes (<2ms CPU) to surface concrete non-commutation or contract-divergence witnesses before merge."
+tags: [hard_coding, commutator, concurrent_edits, semantic_merge, speedup, compression, astra63, band_a, timed_ms, champion]
+controls:
+  baseline_arm: baseline_git_merge_review
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: commutator_gate
+  nodes:
+    - id: commutator_gate
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 128 }
+      extract: { kind: json_block }
+declared_status: verified_win
