@@ -20,7 +20,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::time::Instant;
-use tokio::sync::Mutex;
+use tokio::sync::{watch, Mutex};
 use tokio_util::sync::CancellationToken;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -76,6 +76,69 @@ struct NodeOutput {
     sandbox_passed: Option<bool>,
 }
 
+/// `None` while the leader runs; `Some` once it finished (errors carried as their message).
+type FlightRx = watch::Receiver<Option<Result<NodeOutput, String>>>;
+
+enum Flight {
+    Lead(FlightLeader),
+    Wait(FlightRx),
+}
+
+/// Owns one in-flight node execution. A successful result stays published so late callers read it;
+/// a failure is delivered to current waiters and then forgotten so a later call retries cleanly.
+/// A cancelled run, or dropping the leader without `finish`, removes the entry and wakes waiters,
+/// which then retry under their own cancel token instead of inheriting an empty result.
+struct FlightLeader {
+    node_id: String,
+    table: Arc<std::sync::Mutex<HashMap<String, FlightRx>>>,
+    tx: Option<watch::Sender<Option<Result<NodeOutput, String>>>>,
+}
+
+impl FlightLeader {
+    fn finish(mut self, result: &Result<NodeOutput>) {
+        let Some(tx) = self.tx.take() else { return };
+        match result {
+            Ok(out) if out.cancelled => self.forget(&tx),
+            Ok(out) => {
+                let _ = tx.send(Some(Ok(out.clone())));
+            }
+            Err(err) => {
+                self.forget(&tx);
+                let _ = tx.send(Some(Err(err.to_string())));
+            }
+        }
+    }
+
+    fn forget(&self, tx: &watch::Sender<Option<Result<NodeOutput, String>>>) {
+        let mut table = self.table.lock().unwrap_or_else(|e| e.into_inner());
+        if table.get(&self.node_id).is_some_and(|rx| rx.same_channel(&tx.subscribe())) {
+            table.remove(&self.node_id);
+        }
+    }
+}
+
+impl Drop for FlightLeader {
+    fn drop(&mut self) {
+        if let Some(tx) = self.tx.take() {
+            self.forget(&tx);
+        }
+    }
+}
+
+fn join_flight(env: &ExecEnv, node_id: &str) -> Flight {
+    let mut table = env.inflight.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(rx) = table.get(node_id) {
+        return Flight::Wait(rx.clone());
+    }
+    let (tx, rx) = watch::channel(None);
+    table.insert(node_id.to_string(), rx);
+    Flight::Lead(FlightLeader {
+        node_id: node_id.to_string(),
+        table: env.inflight.clone(),
+        tx: Some(tx),
+    })
+}
+
 pub const MAX_STACK_DEPTH: usize = 8;
 pub const MAX_STACK_STRATEGIES: usize = 8;
 
@@ -88,6 +151,8 @@ struct ExecEnv {
     req: Arc<ChatCompletionRequest>,
     nodes: Arc<HashMap<String, DagNode>>,
     cache: Arc<Mutex<HashMap<String, NodeOutput>>>,
+    /// Request-local single-flight table: one leader per node id, concurrent callers wait on it.
+    inflight: Arc<std::sync::Mutex<HashMap<String, FlightRx>>>,
     traces: Arc<Mutex<Vec<NodeTrace>>>,
     escalated: Arc<Mutex<bool>>,
     cancelled_branches: Arc<Mutex<usize>>,
@@ -250,6 +315,7 @@ async fn run_dag(
         req: Arc::new(req.clone()),
         nodes: Arc::new(node_map),
         cache: Arc::new(Mutex::new(HashMap::new())),
+        inflight: Arc::new(std::sync::Mutex::new(HashMap::new())),
         traces: Arc::new(Mutex::new(Vec::new())),
         escalated: Arc::new(Mutex::new(false)),
         cancelled_branches: Arc::new(Mutex::new(0)),
@@ -305,16 +371,67 @@ async fn run_nested(
     .await
 }
 
+/// Evaluates `node_id` at most once per request: the first caller leads, concurrent callers for the
+/// same id await the leader's result instead of re-running the node (and its upstream calls).
 fn eval_node<'a>(
     env: &'a ExecEnv,
     node_id: &'a str,
     cancel: CancellationToken,
 ) -> futures_util::future::BoxFuture<'a, Result<NodeOutput>> {
     Box::pin(async move {
-        if let Some(existing) = env.cache.lock().await.get(node_id).cloned() {
-            return Ok(existing);
+        let cancelled_out = || NodeOutput {
+            content: String::new(),
+            reasoning: String::new(),
+            tool_calls: None,
+            extracted: None,
+            sandbox_passed: None,
+            threshold_exceeded: false,
+            cancelled: true,
+            aborted_early: false,
+            model_used: String::new(),
+            finish_reason: "cancelled".into(),
+        };
+        loop {
+            if cancel.is_cancelled() {
+                return Ok(cancelled_out());
+            }
+            if let Some(existing) = env.cache.lock().await.get(node_id).cloned() {
+                return Ok(existing);
+            }
+            match join_flight(env, node_id) {
+                Flight::Lead(leader) => {
+                    let result = eval_node_uncached(env, node_id, cancel).await;
+                    leader.finish(&result);
+                    return result;
+                }
+                Flight::Wait(mut rx) => {
+                    tokio::select! {
+                        _ = cancel.cancelled() => {
+                            return Ok(cancelled_out());
+                        }
+                        res = rx.wait_for(Option::is_some) => match res {
+                            Ok(done) => {
+                                let finished = done
+                                    .clone()
+                                    .unwrap_or_else(|| Err(format!("node '{node_id}' finished without a result")));
+                                return finished.map_err(|msg| anyhow!(msg));
+                            }
+                            // Leader was dropped mid-flight (cancelled): nothing was cached, so retry.
+                            Err(_) => continue,
+                        }
+                    }
+                }
+            }
         }
+    })
+}
 
+fn eval_node_uncached<'a>(
+    env: &'a ExecEnv,
+    node_id: &'a str,
+    cancel: CancellationToken,
+) -> futures_util::future::BoxFuture<'a, Result<NodeOutput>> {
+    Box::pin(async move {
         let node = env
             .nodes
             .get(node_id)
@@ -407,11 +524,13 @@ fn eval_node<'a>(
                     }
                 }
 
-                // Store all finished branch results into shared cache so downstream judges can read them
+                // Store only clean (non-cancelled, non-aborted) finished branch results into shared cache!
                 {
                     let mut cache = env.cache.lock().await;
                     for (k, v) in &results {
-                        cache.entry(k.clone()).or_insert_with(|| v.clone());
+                        if !v.cancelled && !v.aborted_early {
+                            cache.entry(k.clone()).or_insert_with(|| v.clone());
+                        }
                     }
                 }
 
@@ -640,10 +759,12 @@ fn eval_node<'a>(
                 // Wave 31 lazy `en_zh_gate` gating a trailing `py_oracle` escalation) and
                 // `when == BranchesDisagree`, run the gate first and skip the trailing escalation
                 // whenever all gate branches already agree!
+                let cand_set: std::collections::BTreeSet<&str> =
+                    candidates.iter().map(String::as_str).collect();
                 let matching_parallel = env.nodes.values().find_map(|n| match &n.op {
                     DagOp::Parallel { branches, .. }
-                        if branches.len() == candidates.len()
-                            && candidates.iter().all(|c| branches.contains(c)) =>
+                        if !branches.contains(&node.id)
+                            && branches.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>() == cand_set =>
                     {
                         Some((n.id.clone(), true, branches.clone()))
                     }
@@ -653,12 +774,18 @@ fn eval_node<'a>(
                     && matches!(when, JudgeTrigger::BranchesDisagree)
                 {
                     env.nodes.values().find_map(|n| match &n.op {
-                        DagOp::Parallel { branches, .. }
-                            if branches.len() >= 2
-                                && branches.len() < candidates.len()
-                                && branches.iter().all(|b| candidates.contains(b)) =>
-                        {
-                            Some((n.id.clone(), false, branches.clone()))
+                        DagOp::Parallel { branches, .. } => {
+                            let bset: std::collections::BTreeSet<&str> =
+                                branches.iter().map(String::as_str).collect();
+                            if !branches.contains(&node.id)
+                                && bset.len() >= 2
+                                && bset.len() < cand_set.len()
+                                && bset.is_subset(&cand_set)
+                            {
+                                Some((n.id.clone(), false, branches.clone()))
+                            } else {
+                                None
+                            }
                         }
                         _ => None,
                     })
@@ -990,7 +1117,11 @@ fn eval_node<'a>(
             }
         };
 
-        env.cache.lock().await.insert(node.id.clone(), output.clone());
+        // A cancelled run is not a result: a later caller with a live token must re-run the node.
+        // (`parallel` still records cancelled branches for its judges.)
+        if !output.cancelled && !output.aborted_early {
+            env.cache.lock().await.insert(node.id.clone(), output.clone());
+        }
         Ok(output)
     })
 }

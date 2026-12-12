@@ -11,7 +11,8 @@
 //! streaming `Z22b` Tool Schema Firewall, multi-rig routing, and Lifetime Token Odometer tracking!
 
 use crate::openai::{
-    merge_tool_call_delta, ChatCompletionRequest, ChatCompletionResponse, ChatMessage,
+    is_truncated_finish, merge_tool_call_delta, upstream_error_message, ChatCompletionRequest,
+    ChatCompletionResponse, ChatMessage,
 };
 use crate::proxy::{chat_completions_handler, ProxyState};
 use axum::body::to_bytes;
@@ -269,15 +270,26 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
 }
 
 fn openai_finish_to_anthropic_stop(reason: Option<&str>, has_tools: bool) -> &'static str {
+    // Truncation wins over tools: a cut-off reply must never look like a finished tool turn.
+    if reason.is_some_and(is_truncated_finish) {
+        return "max_tokens";
+    }
     if has_tools {
         return "tool_use";
     }
     match reason.unwrap_or("stop") {
         "tool_calls" => "tool_use",
-        "length" => "max_tokens",
         _ => "end_turn",
     }
 }
+
+/// Anthropic streaming `error` event (sent instead of `message_stop` when the upstream fails).
+fn anthropic_error_event(message: &str) -> Event {
+    Event::default().event("error").data(
+        json!({ "type": "error", "error": { "type": "api_error", "message": message } }).to_string(),
+    )
+}
+
 
 fn chat_resp_to_anthropic_json(resp: &ChatCompletionResponse) -> Value {
     let choice = resp.choices.first();
@@ -425,7 +437,13 @@ pub async fn anthropic_messages_handler(
 
         let mut stream = body_stream;
         while let Some(chunk_res) = stream.next().await {
-            let Ok(bytes) = chunk_res else { break };
+            let bytes = match chunk_res {
+                Ok(b) => b,
+                Err(e) => {
+                    let _ = tx.send(Ok(anthropic_error_event(&e.to_string())));
+                    return;
+                }
+            };
             buf.push_str(&String::from_utf8_lossy(&bytes));
             while let Some(nl) = buf.find('\n') {
                 let line = buf[..nl].trim().to_string();
@@ -439,6 +457,12 @@ pub async fn anthropic_messages_handler(
                 let Ok(val) = serde_json::from_str::<Value>(data) else {
                     continue;
                 };
+                // Upstream failure mid-stream: surface it as an Anthropic `error` event, never as
+                // a normal `message_stop`.
+                if let Some(message) = upstream_error_message(&val) {
+                    let _ = tx.send(Ok(anthropic_error_event(&message)));
+                    return;
+                }
                 if let Some(u) = val.get("usage") {
                     if let Some(ct) = u.get("completion_tokens").and_then(|v| v.as_u64()) {
                         out_tokens = ct as u32;
@@ -766,8 +790,21 @@ pub fn responses_to_chat_request(req: OpenAiResponsesRequest) -> ChatCompletionR
     }
 }
 
+/// Responses API `status` (+ `incomplete_details`) for an inner chat `finish_reason`.
+fn responses_status(finish_reason: Option<&str>) -> (&'static str, Value) {
+    match finish_reason {
+        Some("content_filter") => ("incomplete", json!({ "reason": "content_filter" })),
+        Some(fr) if is_truncated_finish(fr) => {
+            ("incomplete", json!({ "reason": "max_output_tokens" }))
+        }
+        _ => ("completed", Value::Null),
+    }
+}
+
 fn chat_resp_to_responses_json(resp: &ChatCompletionResponse) -> Value {
     let choice = resp.choices.first();
+    let (status, incomplete_details) =
+        responses_status(choice.and_then(|c| c.finish_reason.as_deref()));
     let mut output_items = Vec::new();
     let mut output_text = String::new();
 
@@ -778,7 +815,7 @@ fn chat_resp_to_responses_json(resp: &ChatCompletionResponse) -> Value {
                 output_items.push(json!({
                     "id": format!("msg_{}", resp.id.trim_start_matches("chatcmpl-")),
                     "type": "message",
-                    "status": "completed",
+                    "status": status,
                     "role": "assistant",
                     "content": [{
                         "type": "output_text",
@@ -822,7 +859,8 @@ fn chat_resp_to_responses_json(resp: &ChatCompletionResponse) -> Value {
         "id": resp_id,
         "object": "response",
         "created_at": resp.created,
-        "status": "completed",
+        "status": status,
+        "incomplete_details": incomplete_details,
         "model": resp.model,
         "output": output_items,
         "output_text": output_text,
@@ -903,10 +941,34 @@ pub async fn openai_responses_handler(
         let mut tool_calls: Vec<Value> = Vec::new();
         let mut in_tok: u32 = 0;
         let mut out_tok: u32 = 0;
+        let mut finish_reason: Option<String> = None;
+        let failed_event = |message: &str| {
+            Event::default().event("response.failed").data(
+                json!({
+                    "type": "response.failed",
+                    "response": {
+                        "id": resp_id,
+                        "object": "response",
+                        "created_at": created_at,
+                        "status": "failed",
+                        "error": { "code": "server_error", "message": message },
+                        "model": req_model,
+                        "output": []
+                    }
+                })
+                .to_string(),
+            )
+        };
 
         let mut stream = body_stream;
         while let Some(chunk_res) = stream.next().await {
-            let Ok(bytes) = chunk_res else { break };
+            let bytes = match chunk_res {
+                Ok(b) => b,
+                Err(e) => {
+                    let _ = tx.send(Ok(failed_event(&e.to_string())));
+                    return;
+                }
+            };
             buf.push_str(&String::from_utf8_lossy(&bytes));
             while let Some(nl) = buf.find('\n') {
                 let line = buf[..nl].trim().to_string();
@@ -920,6 +982,10 @@ pub async fn openai_responses_handler(
                 let Ok(val) = serde_json::from_str::<Value>(data) else {
                     continue;
                 };
+                if let Some(message) = upstream_error_message(&val) {
+                    let _ = tx.send(Ok(failed_event(&message)));
+                    return;
+                }
                 if let Some(u) = val.get("usage") {
                     if let Some(pt) = u.get("prompt_tokens").and_then(|v| v.as_u64()) {
                         in_tok = pt as u32;
@@ -928,12 +994,13 @@ pub async fn openai_responses_handler(
                         out_tok = ct as u32;
                     }
                 }
-                let Some(delta) = val
-                    .get("choices")
-                    .and_then(|c| c.as_array())
-                    .and_then(|a| a.first())
-                    .and_then(|c| c.get("delta"))
-                else {
+                let Some(choice) = val.get("choices").and_then(|c| c.as_array()).and_then(|a| a.first()) else {
+                    continue;
+                };
+                if let Some(fr) = choice.get("finish_reason").and_then(|v| v.as_str()) {
+                    finish_reason = Some(fr.to_string());
+                }
+                let Some(delta) = choice.get("delta") else {
                     continue;
                 };
                 if let Some(txt) = delta.get("content").and_then(|v| v.as_str()) {
@@ -954,12 +1021,13 @@ pub async fn openai_responses_handler(
             }
         }
 
+        let (status, incomplete_details) = responses_status(finish_reason.as_deref());
         let mut output_items = Vec::new();
         if !full_text.is_empty() {
             let msg_item = json!({
                 "id": format!("msg_{resp_id}"),
                 "type": "message",
-                "status": "completed",
+                "status": status,
                 "role": "assistant",
                 "content": [{ "type": "output_text", "text": full_text, "annotations": [] }]
             });
@@ -998,14 +1066,20 @@ pub async fn openai_responses_handler(
             output_items.push(fc_item);
         }
 
-        let _ = tx.send(Ok(Event::default().event("response.completed").data(
+        let terminal = if status == "completed" {
+            "response.completed"
+        } else {
+            "response.incomplete"
+        };
+        let _ = tx.send(Ok(Event::default().event(terminal).data(
             json!({
-                "type": "response.completed",
+                "type": terminal,
                 "response": {
                     "id": resp_id,
                     "object": "response",
                     "created_at": created_at,
-                    "status": "completed",
+                    "status": status,
+                    "incomplete_details": incomplete_details,
                     "model": req_model,
                     "output": output_items,
                     "output_text": full_text,

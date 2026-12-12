@@ -3,6 +3,10 @@
 //! Tracks cumulative prompt + completion tokens and request counts permanently across restarts
 //! in `<state_dir>/token_odometer.json` (default `~/.localdyno/token_odometer.json`, overridable
 //! via `--state-dir` or `LOCALDYNO_STATE_DIR`). Never writes inside the git repository.
+//!
+//! The request path only touches memory: `record*` updates the snapshot and bumps a dirty
+//! generation. A single background Tokio task coalesces bursts (500ms) and writes off the hot
+//! path; `flush()` and `Drop` persist deterministically on shutdown.
 
 use anyhow::{Context, Result};
 use chrono::Utc;
@@ -11,8 +15,10 @@ use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::Notify;
 
 pub const ODOMETER_SCHEMA_VERSION: &str = "localdyno-odometer-v1";
 pub const ODOMETER_FILENAME: &str = "token_odometer.json";
@@ -156,22 +162,71 @@ pub fn resolve_state_dir(explicit: Option<&Path>) -> Option<PathBuf> {
     Some(PathBuf::from(home).join(".localdyno"))
 }
 
+/// How long the background flusher waits after the first dirty mark, so a burst of requests
+/// coalesces into one disk write.
+const FLUSH_COALESCE: Duration = Duration::from_millis(500);
+
 #[derive(Debug)]
-pub struct TokenOdometer {
+struct OdometerInner {
     path: Option<PathBuf>,
     state: Mutex<TokenOdometerSnapshot>,
     /// Serializes disk writes so an older snapshot can never race ahead and overwrite a newer one.
     persist_lock: Mutex<()>,
+    /// Bumped on every in-memory update; `flushed_gen` trails it until the next disk write lands.
+    dirty_gen: AtomicU64,
+    flushed_gen: AtomicU64,
+    notify: Notify,
+    flusher_started: AtomicBool,
+}
+
+impl OdometerInner {
+    fn snapshot(&self) -> TokenOdometerSnapshot {
+        self.state
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_else(|e| e.into_inner().clone())
+    }
+
+    fn flush(&self) -> Result<()> {
+        let Some(ref path) = self.path else {
+            return Ok(());
+        };
+        let _flush = self.persist_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let target = self.dirty_gen.load(Ordering::Acquire);
+        if target <= self.flushed_gen.load(Ordering::Acquire) {
+            return Ok(());
+        }
+        persist_atomic(path, &self.snapshot())?;
+        self.flushed_gen.fetch_max(target, Ordering::AcqRel);
+        Ok(())
+    }
+}
+
+/// Lifetime token counter. Request-path updates are in-memory only; persistent odometers are
+/// written to disk by one coalescing background Tokio task, by `flush()`, and on drop.
+#[derive(Debug)]
+pub struct TokenOdometer {
+    inner: Arc<OdometerInner>,
 }
 
 impl TokenOdometer {
+    fn with_state(path: Option<PathBuf>, initial: TokenOdometerSnapshot) -> Self {
+        Self {
+            inner: Arc::new(OdometerInner {
+                path,
+                state: Mutex::new(initial),
+                persist_lock: Mutex::new(()),
+                dirty_gen: AtomicU64::new(0),
+                flushed_gen: AtomicU64::new(0),
+                notify: Notify::new(),
+                flusher_started: AtomicBool::new(false),
+            }),
+        }
+    }
+
     /// Pure in-memory odometer (used by unit tests & `self-test` so user state is never polluted).
     pub fn in_memory() -> Self {
-        Self {
-            path: None,
-            state: Mutex::new(TokenOdometerSnapshot::fresh(Utc::now().to_rfc3339())),
-            persist_lock: Mutex::new(()),
-        }
+        Self::with_state(None, TokenOdometerSnapshot::fresh(Utc::now().to_rfc3339()))
     }
 
     /// Loads or initializes a persistent odometer inside `<state_dir>/token_odometer.json`.
@@ -184,29 +239,81 @@ impl TokenOdometer {
             .ok()
             .and_then(|raw| serde_json::from_str::<TokenOdometerSnapshot>(&raw).ok())
             .unwrap_or_else(|| TokenOdometerSnapshot::fresh(Utc::now().to_rfc3339()));
-        Self {
-            path: Some(path),
-            state: Mutex::new(initial),
-            persist_lock: Mutex::new(()),
-        }
+        Self::with_state(Some(path), initial)
     }
 
     pub fn is_persistent(&self) -> bool {
-        self.path.is_some()
+        self.inner.path.is_some()
     }
 
     pub fn snapshot(&self) -> TokenOdometerSnapshot {
-        self.state
-            .lock()
-            .map(|g| g.clone())
-            .unwrap_or_else(|e| e.into_inner().clone())
+        self.inner.snapshot()
     }
 
     pub fn summary(&self) -> OdometerSummary {
         self.snapshot().summary(self.is_persistent())
     }
 
-    /// Records one completed inference request (or lab batch) and atomically persists to disk.
+    /// True while some in-memory update has not reached disk yet.
+    pub fn is_dirty(&self) -> bool {
+        self.inner.dirty_gen.load(Ordering::Acquire) > self.inner.flushed_gen.load(Ordering::Acquire)
+    }
+
+    /// Synchronously writes any pending update to disk (atomic temp file + rename).
+    /// No-op for in-memory odometers and when nothing changed since the last flush.
+    pub fn flush(&self) -> Result<()> {
+        self.inner.flush()
+    }
+
+    /// Starts the single coalescing background flusher on the current Tokio runtime (idempotent).
+    /// Returns false for in-memory odometers or when called outside a runtime; `record*` calls this
+    /// lazily, so an explicit call is only needed to start flushing before the first request.
+    pub fn start_background_flusher(&self) -> bool {
+        if self.inner.path.is_none() {
+            return false;
+        }
+        let Ok(rt) = tokio::runtime::Handle::try_current() else {
+            return false;
+        };
+        if self.inner.flusher_started.swap(true, Ordering::AcqRel) {
+            return true;
+        }
+        // The task holds one strong ref; when it is the last one the owner was dropped (and
+        // already flushed in `Drop`), so the task exits. If its runtime shuts down first, the
+        // guard re-arms `start_background_flusher` for the next runtime that records.
+        let guard = FlusherGuard(Arc::clone(&self.inner));
+        rt.spawn(async move {
+            let inner = &guard.0;
+            loop {
+                inner.notify.notified().await;
+                if Arc::strong_count(inner) == 1 {
+                    break;
+                }
+                // Let the burst settle, then write once off the request path.
+                tokio::time::sleep(FLUSH_COALESCE).await;
+                let job = Arc::clone(inner);
+                if let Ok(Err(err)) = tokio::task::spawn_blocking(move || job.flush()).await {
+                    tracing::warn!("failed persisting token odometer: {err}");
+                }
+                if Arc::strong_count(inner) == 1 {
+                    break;
+                }
+            }
+        });
+        true
+    }
+
+    fn mark_dirty(&self) {
+        if self.inner.path.is_none() {
+            return;
+        }
+        self.inner.dirty_gen.fetch_add(1, Ordering::AcqRel);
+        if self.start_background_flusher() {
+            self.inner.notify.notify_one();
+        }
+    }
+
+    /// Records one completed inference request (or lab batch). In-memory only; see `flush`.
     pub fn record(
         &self,
         prompt_tokens: u64,
@@ -234,7 +341,7 @@ impl TokenOdometer {
         let now = Utc::now().to_rfc3339();
 
         {
-            let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            let mut guard = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
             guard.updated_at = now;
             guard.prompt_tokens = guard.prompt_tokens.saturating_add(prompt_tokens);
             guard.completion_tokens = guard.completion_tokens.saturating_add(completion_tokens);
@@ -259,14 +366,7 @@ impl TokenOdometer {
                 .or_default()
                 .add(prompt_tokens, completion_tokens, requests);
         }
-
-        if let Some(ref path) = self.path {
-            let _flush = self.persist_lock.lock().unwrap_or_else(|e| e.into_inner());
-            let latest = self.snapshot();
-            if let Err(err) = persist_atomic(path, &latest) {
-                tracing::warn!("failed persisting token odometer: {err}");
-            }
-        }
+        self.mark_dirty();
     }
 
     /// Records honest, measured pipeline efficiency telemetry after a completed request:
@@ -289,7 +389,7 @@ impl TokenOdometer {
         }
         let now = Utc::now().to_rfc3339();
         {
-            let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            let mut guard = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
             guard.updated_at = now;
             guard.avoided_upstream_calls = guard
                 .avoided_upstream_calls
@@ -309,13 +409,26 @@ impl TokenOdometer {
                 .saturating_add(expanded_bytes / 4);
             guard.tokens_saved = guard.tokens_saved.saturating_add(measured_est);
         }
-        if let Some(ref path) = self.path {
-            let _flush = self.persist_lock.lock().unwrap_or_else(|e| e.into_inner());
-            let latest = self.snapshot();
-            if let Err(err) = persist_atomic(path, &latest) {
-                tracing::warn!("failed persisting token odometer metrics: {err}");
-            }
+        self.mark_dirty();
+    }
+}
+
+/// Clears `flusher_started` when the background task ends for any reason.
+struct FlusherGuard(Arc<OdometerInner>);
+
+impl Drop for FlusherGuard {
+    fn drop(&mut self) {
+        self.0.flusher_started.store(false, Ordering::Release);
+    }
+}
+
+impl Drop for TokenOdometer {
+    fn drop(&mut self) {
+        if let Err(err) = self.inner.flush() {
+            tracing::warn!("failed persisting token odometer on shutdown: {err}");
         }
+        // Wake the flusher so it observes the dropped owner and exits.
+        self.inner.notify.notify_one();
     }
 }
 

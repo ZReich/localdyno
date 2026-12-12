@@ -63,13 +63,15 @@ fn sse_response(events: impl stream::Stream<Item = Result<Event, Infallible>> + 
 }
 
 /// Buffered SSE for strategies that must pick a winner before anything is shown:
-/// one chunk each for reasoning, content, and tool calls, then the finish chunk.
+/// one chunk each for reasoning, content, and tool calls, then the finish chunk (carrying `usage`
+/// when any tokens were spent, matching the live path).
 pub fn buffered_sse(
     meta: &ChunkMeta,
     content: String,
     reasoning: String,
     tool_calls: Option<&Value>,
     finish_reason: &str,
+    usage: Option<&Usage>,
 ) -> Response {
     let mut events = Vec::new();
     if !reasoning.is_empty() {
@@ -82,7 +84,11 @@ pub fn buffered_sse(
     if let Some(calls) = tool_calls {
         events.push(meta.event(json!({ "tool_calls": indexed_tool_calls(calls) }), None));
     }
-    events.push(meta.event(json!({}), Some(finish_reason)));
+    let mut fin = meta.chunk(json!({}), Some(finish_reason));
+    if let Some(u) = usage.filter(|u| u.total_tokens > 0) {
+        fin["usage"] = json!(u);
+    }
+    events.push(Event::default().data(fin.to_string()));
     events.push(done_event());
     sse_response(stream::iter(events.into_iter().map(Ok)))
 }
@@ -115,18 +121,20 @@ impl<G> LiveState<G> {
         self.queue.push_back(self.meta.event(Value::Object(body), None));
     }
 
+    /// A clean finish closes with the finish chunk and `[DONE]`; a fatal upstream error closes with
+    /// only the error envelope, so clients never mistake a failed stream for a completed one.
     fn push_final(&mut self, outcome: Result<StreamFinal, String>) {
         match outcome {
             Ok(fin) => {
                 let mut chunk = self.meta.chunk(json!({}), Some(&fin.finish_reason));
                 chunk["usage"] = json!(fin.usage);
                 self.queue.push_back(Event::default().data(chunk.to_string()));
+                self.queue.push_back(done_event());
             }
             Err(message) => self.queue.push_back(Event::default().data(
                 json!({ "error": { "message": message, "type": "upstream_error" } }).to_string(),
             )),
         }
-        self.queue.push_back(done_event());
     }
 }
 

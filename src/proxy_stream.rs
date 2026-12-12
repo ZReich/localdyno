@@ -12,6 +12,10 @@ use crate::pipeline::model_rescue::{
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::PipelineTelemetry;
 use crate::proxy::{record_live_event, ForegroundGuard, LiveRouteEvent, ProxyState};
+use crate::proxy_z100::{
+    resolve_internal_z100_for_dag, resolve_internal_z100_tool_calls, strip_internal_calls,
+    z100_loop_session,
+};
 use crate::schema::{CallParams, FrameCatalog, StrategyManifest};
 use crate::sse::{live_sse_with_guard, ChunkMeta, StreamFinal, StreamTask};
 use axum::http::{HeaderValue, StatusCode};
@@ -234,6 +238,7 @@ async fn finalize_streamed_tool_firewall(
     wall_ms: &mut u64,
     client_tx: &UnboundedSender<StreamDelta>,
     cancel: &CancellationToken,
+    strip_z100: bool,
 ) -> (String, Option<String>) {
     // Run Qwen/Inkling XML tool-call rescue + DeepSeek CJK key repair + GLM tool_choice=none BEFORE Z22b!
     let rescue_rep = rescue_text_tool_calls(
@@ -291,6 +296,10 @@ async fn finalize_streamed_tool_firewall(
         let rep2 = fw.audit_and_repair(&mut retry_calls);
         if rep2.violations.is_empty() {
             *tool_calls = retry_calls;
+            // The retry does not see the Z100 loop's answers and may re-ask for the synthetic tool.
+            if strip_z100 {
+                strip_internal_calls(content, tool_calls, finish_reason, Some(client_tx));
+            }
             let guard_st = enforce_stream_agent_guard(
                 state,
                 session_key,
@@ -497,6 +506,30 @@ pub(crate) async fn stream_passthrough_live(
             }
         }
 
+        // Transparent Z100 loop: synthetic tool deltas stay held; follow-up text streams live, and
+        // the loop breaker can cancel a runaway follow-up round.
+        let z100_sid = ctx.pipeline.as_ref().and_then(z100_loop_session);
+        if let Some(ref sid) = z100_sid {
+            let z_cancel = cancel.child_token();
+            let (z_tx, z_pump) =
+                spawn_stream_guard_filter(client_tx.clone(), z_cancel.clone(), true, max_reasoning_tokens);
+            let rep = resolve_internal_z100_tool_calls(
+                &state,
+                rig_index,
+                &req,
+                sid,
+                &mut out,
+                Some(&z_tx),
+                &z_cancel,
+            )
+            .await;
+            drop(z_tx);
+            let _ = z_pump.await;
+            if let Some(ref mut tel) = ctx.pipeline {
+                rep.apply(tel);
+            }
+        }
+
         if let Some(ref fw) = tool_firewall {
             let (status, guard_st) = finalize_streamed_tool_firewall(
                 &state,
@@ -513,6 +546,7 @@ pub(crate) async fn stream_passthrough_live(
                 &mut out.wall_ms,
                 &client_tx,
                 &cancel,
+                z100_sid.is_some(),
             )
             .await;
             if let Some(ref mut tel) = ctx.pipeline {
@@ -617,6 +651,20 @@ pub(crate) async fn stream_strategy_live(
             .await
             .map_err(|e| e.to_string())?;
             let _ = pump.await;
+            let z100_sid = ctx.pipeline.as_ref().and_then(z100_loop_session);
+            if let Some(ref sid) = z100_sid {
+                let z_cancel = cancel.child_token();
+                let (z_tx, z_pump) =
+                    spawn_stream_guard_filter(client_tx.clone(), z_cancel.clone(), true, None);
+                let rep =
+                    resolve_internal_z100_for_dag(&state, &req, sid, &mut res, Some(&z_tx), &z_cancel)
+                        .await;
+                drop(z_tx);
+                let _ = z_pump.await;
+                if let Some(ref mut tel) = ctx.pipeline {
+                    rep.apply(tel);
+                }
+            }
             if let Some(ref fw) = tool_firewall {
                 let (status, guard_st) = finalize_streamed_tool_firewall(
                     &state,
@@ -633,6 +681,7 @@ pub(crate) async fn stream_strategy_live(
                     &mut res.wall_ms,
                     &client_tx,
                     &cancel,
+                    z100_sid.is_some(),
                 )
                 .await;
                 if let Some(ref mut tel) = ctx.pipeline {

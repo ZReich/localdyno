@@ -15,6 +15,7 @@ pub mod proxy;
 pub mod publication;
 pub mod proxy_rigs;
 mod proxy_stream;
+mod proxy_z100;
 pub mod registry;
 pub mod rig;
 pub mod router;

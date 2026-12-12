@@ -62,7 +62,9 @@ fn secret_regexes() -> &'static Vec<Regex> {
             Regex::new(r"\b(?:ghp|gho|ghu|ghs)_[A-Za-z0-9]{20,}\b").unwrap(),
             Regex::new(r"\bAKIA[0-9A-Z]{16}\b").unwrap(),
             Regex::new(r"\bxox[baprs]-[A-Za-z0-9\-]{14,}\b").unwrap(),
-            Regex::new(r"(?i)\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|password)\s*[:=]\s*['\x22]?([A-Za-z0-9_\-\.]{10,})['\x22]?").unwrap(),
+            Regex::new(r"(?i)\b(?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|password|private[_-]?key)\s*[:=]\s*['\x22]?([A-Za-z0-9_\-\.]{10,})['\x22]?").unwrap(),
+            // Structured JSON key-value credentials: `"api_key": "value"`, `"password": "..."`
+            Regex::new(r#"(?i)["'](?:api[_-]?key|secret[_-]?key|access[_-]?token|auth[_-]?token|password|private[_-]?key)["']\s*:\s*["']([^"'\s]{8,})["']"#).unwrap(),
         ]
     })
 }
@@ -899,16 +901,32 @@ impl AgentGuardState {
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
-            let raw_args = call
-                .get("function")
-                .and_then(|f| f.get("arguments"))
-                .and_then(|v| v.as_str())
-                .unwrap_or("{}");
-            let mut parsed_args: Value = match serde_json::from_str::<Value>(raw_args) {
-                Ok(v) if v.is_object() => v,
+            let mut parsed_args: Value = match call.get("function").and_then(|f| f.get("arguments")) {
+                Some(Value::String(raw_args)) => match serde_json::from_str::<Value>(raw_args) {
+                    Ok(v) if v.is_object() => v,
+                    _ => {
+                        rep.violations.push(format!(
+                            "Agent Guard rejected '{}' due to malformed JSON arguments string",
+                            name
+                        ));
+                        continue;
+                    }
+                },
+                Some(Value::Object(map)) => {
+                    // Normalize object-valued arguments to canonical JSON string so Z22b, Agent Guard,
+                    // and downstream serialization ALWAYS inspect the exact same argument envelope!
+                    let obj = Value::Object(map.clone());
+                    if let Some(f) = call.get_mut("function").and_then(|v| v.as_object_mut()) {
+                        f.insert(
+                            "arguments".into(),
+                            Value::String(serde_json::to_string(&obj).unwrap_or_else(|_| "{}".into())),
+                        );
+                    }
+                    obj
+                }
                 _ => {
                     rep.violations.push(format!(
-                        "Agent Guard rejected '{}' due to malformed JSON arguments envelope",
+                        "Agent Guard rejected '{}' due to missing or non-object arguments envelope",
                         name
                     ));
                     continue;

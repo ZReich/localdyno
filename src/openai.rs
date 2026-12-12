@@ -596,6 +596,10 @@ impl UpstreamClient {
         // network chunks is decoded intact.
         let mut buf: Vec<u8> = Vec::new();
         let mut done = false;
+        // Set when the upstream reported a real `finish_reason`; with `done` it separates a clean
+        // end of stream from a dropped connection.
+        let mut saw_finish_reason = false;
+        let mut at_eof = false;
         let mut content = String::new();
         let mut reasoning = String::new();
         let mut tool_calls: Vec<Value> = Vec::new();
@@ -620,10 +624,16 @@ impl UpstreamClient {
                 c = stream.next() => c,
             };
 
-            let Some(chunk_res) = next_chunk else {
-                break;
+            let chunk = match next_chunk {
+                Some(chunk_res) => chunk_res.context("SSE stream chunk error")?,
+                // A last line with no trailing newline (e.g. `data: [DONE]` at EOF) still counts.
+                None if !buf.is_empty() => {
+                    at_eof = true;
+                    bytes::Bytes::from_static(b"
+")
+                }
+                None => break,
             };
-            let chunk = chunk_res.context("SSE stream chunk error")?;
             buf.extend_from_slice(&chunk);
 
             while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
@@ -667,6 +677,7 @@ impl UpstreamClient {
                     if let Some(fr) = choice.get("finish_reason").and_then(|v| v.as_str()) {
                         if !fr.is_empty() {
                             finish_reason = fr.to_string();
+                            saw_finish_reason = true;
                         }
                     }
                     if let Some(delta) = choice.get("delta") {
@@ -723,9 +734,19 @@ impl UpstreamClient {
                     }
                 }
             }
-            if aborted_early || done {
+            if aborted_early || done || at_eof {
                 break;
             }
+        }
+
+        // The stream ended with neither `[DONE]` nor a `finish_reason`: the upstream dropped mid-reply.
+        // Never report that as a clean `stop`, and never emit half-assembled tool-call JSON.
+        if !done && !saw_finish_reason && !cancelled && !aborted_early {
+            finish_reason = "incomplete".into();
+            tool_calls.clear();
+        } else if finish_reason == "length" {
+            // Truncated streams may carry half-assembled tool-call arguments; suppress them!
+            tool_calls.clear();
         }
 
         // Separate inline <think>...</think> if upstream embedded it in `content`
@@ -796,8 +817,14 @@ fn cancelled_outcome(model: String, t0: Instant) -> CallOutcome {
     }
 }
 
+/// True when a completion stopped before its natural end: the token budget ran out (`length`) or
+/// the upstream stream dropped without `[DONE]` / `finish_reason` (`incomplete`).
+pub fn is_truncated_finish(finish_reason: &str) -> bool {
+    matches!(finish_reason, "length" | "incomplete")
+}
+
 /// The message of an OpenAI-style `{"error": ...}` payload (object with `message`, or a bare string).
-fn upstream_error_message(val: &Value) -> Option<String> {
+pub(crate) fn upstream_error_message(val: &Value) -> Option<String> {
     let err = val.get("error").filter(|e| !e.is_null())?;
     Some(
         err.get("message")
@@ -838,6 +865,7 @@ fn parse_non_stream_json(
     let tool_calls = choice
         .and_then(|c| c.get("message"))
         .and_then(|m| m.get("tool_calls"))
+        .filter(|v| !v.is_null())
         .cloned();
     let finish_reason = choice
         .and_then(|c| c.get("finish_reason"))

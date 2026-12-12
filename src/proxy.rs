@@ -5,8 +5,8 @@ use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{run_bounty_crunch_targeted, CrunchReport, LabConfig};
 use crate::odometer::TokenOdometer;
 use crate::openai::{
-    ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
-    UpstreamClient,
+    is_truncated_finish, CallOutcome, ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice,
+    ResponseMessage, UpstreamClient,
 };
 use crate::pipeline::agent_guard::WorkflowTransition;
 use crate::pipeline::equation_salvage::{
@@ -29,6 +29,10 @@ use crate::pipeline::{
 use crate::router::{
     classify_workload, requires_history_preservation, resolve_strategy_for_workload, Workload,
 };
+use crate::proxy_z100::{
+    resolve_internal_z100_for_dag, resolve_internal_z100_tool_calls, strip_internal_calls,
+    z100_loop_session,
+};
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
     gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
@@ -37,8 +41,8 @@ use crate::proxy_stream::{
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware, HardwareProfile};
 use crate::schema::{
-    receipt_v1_json_schema, strategy_v1_json_schema, ComputeTier, GoalProfile, ModelClass,
-    TaskDomain,
+    receipt_v1_json_schema, strategy_v1_json_schema, CallParams, ComputeTier, GoalProfile,
+    ModelClass, TaskDomain,
 };
 use crate::share::render_dyno_card;
 use crate::sse::{buffered_sse, ChunkMeta};
@@ -58,6 +62,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::Instant;
 use tokio::sync::{Mutex, RwLock};
 use tokio_util::sync::CancellationToken;
 use tower_http::cors::{AllowHeaders, CorsLayer};
@@ -417,6 +422,11 @@ async fn readme_asset_handler(
 }
 
 async fn odometer_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    // Cold read path: persist any pending request-path updates so disk matches what we report.
+    let odo = state.odometer.clone();
+    if let Ok(Err(err)) = tokio::task::spawn_blocking(move || odo.flush()).await {
+        tracing::warn!("failed flushing token odometer: {err}");
+    }
     Json(state.odometer.snapshot())
 }
 
@@ -931,11 +941,38 @@ async fn hub_json_handler(State(state): State<ProxyState>) -> impl IntoResponse 
 }
 
 pub async fn serve_proxy(addr: SocketAddr, state: ProxyState) -> Result<()> {
+    let odometer = state.odometer.clone();
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind(addr).await?;
     info!("LocalDyno Smart Proxy listening on http://{addr}");
-    axum::serve(listener, app).await?;
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+    // Drain complete: perform final blocking odometer flush off-loop so zero updates are lost!
+    let odo_flush = odometer.clone();
+    if let Err(err) = tokio::task::spawn_blocking(move || odo_flush.flush()).await? {
+        tracing::warn!("failed flushing token odometer on shutdown: {err}");
+    }
     Ok(())
+}
+
+/// Resolves on Ctrl-C, or on SIGTERM (`kill`, `docker stop`, systemd) on Unix.
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        if let Ok(mut term) = signal(SignalKind::terminate()) {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = term.recv() => {}
+            }
+            return;
+        }
+    }
+    if tokio::signal::ctrl_c().await.is_err() {
+        // No signal handler available: never fire, keep serving.
+        std::future::pending::<()>().await;
+    }
 }
 
 async fn health_handler(State(state): State<ProxyState>) -> impl IntoResponse {
@@ -1514,6 +1551,7 @@ pub(crate) async fn chat_completions_handler(
 
     let escrow_eligible = !bypass
         && !want_stream
+        && req.tools.is_none()
         && explicit_strategy.is_none()
         && rig_route.is_none()
         && !preserve_history
@@ -1701,7 +1739,7 @@ pub(crate) async fn chat_completions_handler(
             let trace_val = include_trace.then(|| json!({ "pipeline": pre.telemetry }));
             let mut resp = if want_stream {
                 mark_stream_mode(
-                    buffered_sse(&ctx.meta, cached, String::new(), None, "stop"),
+                    buffered_sse(&ctx.meta, cached, String::new(), None, "stop", None),
                     "buffered",
                 )
             } else {
@@ -1816,6 +1854,21 @@ pub(crate) async fn chat_completions_handler(
                             rescue_status = Some("tool_choice_none_enforced".into());
                         }
                     }
+                    // Transparent Z100 loop: answer `dyno_slice_handle` calls before Z22b/guard.
+                    if let Some(pre) = pre_stage.as_mut() {
+                        if let Some(sid) = z100_loop_session(&pre.telemetry) {
+                            resolve_internal_z100_for_dag(
+                                &state,
+                                &req,
+                                &sid,
+                                &mut res,
+                                None,
+                                &CancellationToken::new(),
+                            )
+                            .await
+                            .apply(&mut pre.telemetry);
+                        }
+                    }
                     if let Some(ref fw) = tool_firewall {
                         let rep = fw.audit_and_repair(&mut res.tool_calls);
                         if rep.status == "invalid" {
@@ -1882,6 +1935,10 @@ pub(crate) async fn chat_completions_handler(
                     let dag_early_stop = res.branches_cancelled > 0
                         || res.nodes.iter().any(|n| n.aborted_early);
                     if let Some(ref mut pre) = pre_stage {
+                        // A Z22b repair retry may re-ask for the synthetic tool; never ship it.
+                        if z100_loop_session(&pre.telemetry).is_some() {
+                            strip_internal_calls(&mut res.content, &mut res.tool_calls, &mut res.finish_reason, None);
+                        }
                         if res.tool_calls.is_some() {
                             let grep = enforce_agent_guard(
                                 &state.pipeline_sessions,
@@ -2095,6 +2152,7 @@ pub(crate) async fn chat_completions_handler(
                                 res.reasoning,
                                 res.tool_calls.as_ref(),
                                 &res.finish_reason,
+                                Some(&usage_of(res.total_prompt_tokens, res.total_completion_tokens)),
                             ),
                             "buffered",
                         )
@@ -2257,6 +2315,22 @@ pub(crate) async fn chat_completions_handler(
                             rescue_status = Some("tool_choice_none_enforced".into());
                         }
                     }
+                    // Transparent Z100 loop: answer `dyno_slice_handle` calls before Z22b/guard.
+                    if let Some(pre) = pre_stage.as_mut() {
+                        if let Some(sid) = z100_loop_session(&pre.telemetry) {
+                            resolve_internal_z100_tool_calls(
+                                &state,
+                                rig_index,
+                                &req,
+                                &sid,
+                                &mut out,
+                                None,
+                                &CancellationToken::new(),
+                            )
+                            .await
+                            .apply(&mut pre.telemetry);
+                        }
+                    }
                     if let Some(ref fw) = tool_firewall {
                         let rep = fw.audit_and_repair(&mut out.tool_calls);
                         if rep.status == "invalid" {
@@ -2320,6 +2394,10 @@ pub(crate) async fn chat_completions_handler(
                         }
                     }
                     if let Some(ref mut pre) = pre_stage {
+                        // A Z22b repair retry may re-ask for the synthetic tool; never ship it.
+                        if z100_loop_session(&pre.telemetry).is_some() {
+                            strip_internal_calls(&mut out.content, &mut out.tool_calls, &mut out.finish_reason, None);
+                        }
                         if out.tool_calls.is_some() {
                             let grep = enforce_agent_guard(
                                 &state.pipeline_sessions,
@@ -2517,6 +2595,7 @@ pub(crate) async fn chat_completions_handler(
                                 out.reasoning,
                                 out.tool_calls.as_ref(),
                                 &out.finish_reason,
+                                Some(&usage_of(out.prompt_tokens, out.completion_tokens)),
                             ),
                             "buffered",
                         )
@@ -2664,6 +2743,11 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
             headers.insert("x-localdyno-escrow", v);
         }
     }
+    if let Some(ref zl) = tel.z100_loop_status {
+        if let Ok(v) = HeaderValue::from_str(zl) {
+            headers.insert("x-localdyno-z100-loop", v);
+        }
+    }
     if let Some(ref eqs) = tel.equation_salvage_status {
         if let Ok(v) = HeaderValue::from_str(eqs) {
             headers.insert("x-localdyno-equation-salvage", v);
@@ -2751,29 +2835,73 @@ fn escrow_extract_answer(text: &str, is_math: bool) -> Option<String> {
         }
         return None;
     }
-    // Science MCQ: look for `ANSWER: X` or `Answer: (X)` or final standalone letter A-D
+    // Science MCQ: look for `ANSWER: X` or `Answer: (X)` requiring a strict word boundary after X
+    // (so `ANSWER: Cannot determine` does NOT falsely parse as `C`!).
     let upper = text.to_ascii_uppercase();
     for marker in ["ANSWER:", "FINAL ANSWER:", "CHOICE:"] {
         if let Some(pos) = upper.rfind(marker) {
             let rest = upper[pos + marker.len()..].trim();
-            let letter = rest
-                .trim_start_matches(|c: char| matches!(c, '(' | '[' | '*' | ' '))
-                .chars()
-                .next();
-            if let Some(c @ ('A' | 'B' | 'C' | 'D')) = letter {
-                return Some(c.to_string());
+            let stripped = rest.trim_start_matches(|c: char| matches!(c, '(' | '[' | '*' | ' '));
+            let mut chars = stripped.chars();
+            if let Some(c @ ('A' | 'B' | 'C' | 'D')) = chars.next() {
+                let next_ok = chars
+                    .next()
+                    .map(|n| !n.is_ascii_alphanumeric())
+                    .unwrap_or(true);
+                if next_ok {
+                    return Some(c.to_string());
+                }
             }
         }
     }
     None
 }
 
+/// Orthogonal fresh-KV frames for the Z106 escalation votes (stage 1 runs the first two).
+const ESCROW_FRAMES: [&str; 3] = [
+    "Solve carefully from first principles. End with `ANSWER: X` (or `\\boxed{...}` for math).",
+    "Solve by systematically falsifying each wrong option first. End with `ANSWER: X` (or `\\boxed{...}` for math).",
+    "Verify every quantitative step independently and double-check edge cases. End with `ANSWER: X` (or `\\boxed{...}` for math).",
+];
+
+/// One Z106 escalation vote: the caller's conversation with `frame` prepended to the last user turn.
+async fn escrow_vote(
+    state: &ProxyState,
+    ep: &crate::openai::UpstreamEndpoint,
+    req: &ChatCompletionRequest,
+    params: &CallParams,
+    frame: &str,
+) -> anyhow::Result<CallOutcome> {
+    let mut msgs = req.messages.clone();
+    if let Some(u) = msgs.iter_mut().rev().find(|m| m.role == "user") {
+        u.content = serde_json::Value::String(format!("{frame}
+
+{}", u.content_as_str()));
+    }
+    state
+        .upstream
+        .call_chat_streaming_on(
+            ep,
+            Some(&req.model),
+            msgs,
+            params,
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            None,
+            CancellationToken::new(),
+            None,
+        )
+        .await
+}
+
 /// Executes **WILD-Z106 Adaptive Science Escrow**:
 /// 1. Pass 1: ONE fast concise probe (`reasoning_effort: "low"`).
 /// 2. If Pass 1 finished cleanly (`finish_reason != "length"`) AND yielded a crisp extracted
 ///    answer -> return immediately at 1× cost (`X-LocalDyno-Escrow: probe_accepted`)!
-/// 3. Otherwise -> escalate to a 3-way parallel orthogonal fresh-KV vote (`forward`, `falsifier`,
-///    `independent check`), majority-vote the extracted answers, and emit `escalated_3way`.
+/// 3. Otherwise -> stage 1 runs TWO orthogonal fresh-KV votes in parallel; if both finish cleanly
+///    and agree, return at once (`escalated_2way_agree`). Only on disagreement, truncation, or a
+///    missing answer does stage 2 run the third tiebreak branch and majority-vote the clean answers
+///    (`escalated_3way`). Tokens are summed across every call; wall time is the critical path.
 #[allow(clippy::too_many_arguments)]
 async fn run_z106_adaptive_escrow(
     state: &ProxyState,
@@ -2809,7 +2937,8 @@ async fn run_z106_adaptive_escrow(
     };
 
     let probe_ans = escrow_extract_answer(&probe.content, is_math);
-    let clean_probe = probe.finish_reason != "length" && probe_ans.is_some();
+    let clean_probe =
+        probe.finish_reason == "stop" && probe.tool_calls.is_none() && probe_ans.is_some();
 
     let (mut final_out, escalated, escrow_status) = if clean_probe {
         (probe, false, "probe_accepted")
@@ -2818,64 +2947,83 @@ async fn run_z106_adaptive_escrow(
             .metrics
             .escalations_total
             .fetch_add(1, Ordering::Relaxed);
-        let frames = [
-            "Solve carefully from first principles. End with `ANSWER: X` (or `\\boxed{...}` for math).",
-            "Solve by systematically falsifying each wrong option first. End with `ANSWER: X` (or `\\boxed{...}` for math).",
-            "Verify every quantitative step independently and double-check edge cases. End with `ANSWER: X` (or `\\boxed{...}` for math).",
-        ];
         let mut vote_params = passthrough_params(req);
         vote_params.reasoning_effort = Some("medium".into());
+        let vote = |frame: usize| escrow_vote(state, ep, req, &vote_params, ESCROW_FRAMES[frame]);
+        let clean_answer = |o: &CallOutcome| {
+            (o.finish_reason == "stop" && o.tool_calls.is_none() && !o.cancelled && !o.aborted_early)
+                .then(|| escrow_extract_answer(&o.content, is_math))
+                .flatten()
+        };
 
-        let futs = frames.iter().map(|frame| {
-            let mut msgs = req.messages.clone();
-            if let Some(u) = msgs.iter_mut().rev().find(|m| m.role == "user") {
-                u.content = serde_json::Value::String(format!(
-                    "{frame}\n\n{}",
-                    u.content_as_str()
-                ));
+        // The first two orthogonal votes run in parallel; wall time is their critical path, not a sum.
+        let t_stage1 = Instant::now();
+        let (b1, b2) = tokio::join!(vote(0), vote(1));
+        let mut wall_ms = probe.wall_ms.saturating_add(t_stage1.elapsed().as_millis() as u64);
+        let mut branches: Vec<CallOutcome> = Vec::new();
+        let mut vote_errors: Vec<String> = Vec::new();
+        for res in [b1, b2] {
+            match res {
+                Ok(o) => branches.push(o),
+                Err(e) => vote_errors.push(e.to_string()),
             }
-            state.upstream.call_chat_streaming_on(
-                ep,
-                Some(&req.model),
-                msgs,
-                &vote_params,
-                req.tools.as_ref(),
-                req.tool_choice.as_ref(),
-                None,
-                CancellationToken::new(),
-                None,
-            )
-        });
-        let results = futures_util::future::join_all(futs).await;
-        let mut total_prompt = probe.prompt_tokens;
-        let mut total_comp = probe.completion_tokens;
-        let mut total_wall = probe.wall_ms;
-        let mut votes: HashMap<String, (usize, usize)> = HashMap::new(); // ans -> (count, first_idx)
-        let mut branches = Vec::new();
+        }
+        let stage1_agree = branches.len() == 2 && {
+            let a1 = clean_answer(&branches[0]);
+            a1.is_some() && a1 == clean_answer(&branches[1])
+        };
 
-        for r in results.into_iter().flatten() {
-            total_prompt = total_prompt.saturating_add(r.prompt_tokens);
-            total_comp = total_comp.saturating_add(r.completion_tokens);
-            total_wall = total_wall.saturating_add(r.wall_ms);
-            let idx = branches.len();
-            if let Some(ans) = escrow_extract_answer(&r.content, is_math) {
-                let entry = votes.entry(ans).or_insert((0, idx));
-                entry.0 += 1;
+        // The third vote is a tiebreak: it runs only on disagreement, truncation, or a missing answer.
+        let status = if stage1_agree {
+            "escalated_2way_agree"
+        } else {
+            let t_stage2 = Instant::now();
+            match vote(2).await {
+                Ok(b3) => branches.push(b3),
+                Err(e) => vote_errors.push(e.to_string()),
             }
-            branches.push(r);
+            wall_ms = wall_ms.saturating_add(t_stage2.elapsed().as_millis() as u64);
+            "escalated_3way"
+        };
+
+        if branches.is_empty() {
+            return gateway_error(
+                &format!("Z106 escrow escalation failed on all branches: {}", vote_errors.join("; ")),
+                "escrow_escalation_error",
+            );
         }
 
+        let total_prompt = branches
+            .iter()
+            .fold(probe.prompt_tokens, |acc, b| acc.saturating_add(b.prompt_tokens));
+        let total_comp = branches
+            .iter()
+            .fold(probe.completion_tokens, |acc, b| acc.saturating_add(b.completion_tokens));
+
+        // Majority over clean (non-truncated) answers; ties go to the earliest branch. With no
+        // clean answer, prefer any untruncated branch, then any branch, then the probe.
+        let mut votes: HashMap<String, (usize, usize)> = HashMap::new(); // ans -> (count, first_idx)
+        for (idx, b) in branches.iter().enumerate() {
+            if let Some(ans) = clean_answer(b) {
+                votes.entry(ans).or_insert((0, idx)).0 += 1;
+            }
+        }
         let winner_idx = votes
             .into_values()
             .max_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)))
             .map(|(_, idx)| idx)
+            .or_else(|| branches.iter().position(|b| !is_truncated_finish(&b.finish_reason)))
             .unwrap_or(0);
 
-        let mut chosen = branches.into_iter().nth(winner_idx).unwrap_or(probe);
+        let mut chosen = if winner_idx < branches.len() {
+            branches.swap_remove(winner_idx)
+        } else {
+            probe
+        };
         chosen.prompt_tokens = total_prompt;
         chosen.completion_tokens = total_comp;
-        chosen.wall_ms = total_wall;
-        (chosen, true, "escalated_3way")
+        chosen.wall_ms = wall_ms;
+        (chosen, true, status)
     };
 
     if let Some(ref mut pre) = pre_stage {

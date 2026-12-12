@@ -134,7 +134,17 @@ pub struct PipelineTelemetry {
     pub provenance_lock_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
+    /// Proxy-internal `dyno_slice_handle` rounds answered from RAM (transparent Z100 loop).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub z100_internal_rounds: usize,
+    /// `resolved(N_rounds)` / `capped(N_rounds)` / `stripped(N_calls)` (`X-LocalDyno-Z100-Loop`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub z100_loop_status: Option<String>,
     pub summary_header: String,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 impl PipelineTelemetry {
@@ -186,6 +196,9 @@ impl PipelineTelemetry {
         }
         if let Some(ref es) = self.escrow_status {
             flags.push(format!("z106={es}"));
+        }
+        if let Some(ref zl) = self.z100_loop_status {
+            flags.push(format!("z100_loop={zl}"));
         }
         if self.diode_secrets_sealed > 0 {
             flags.push(format!("a15_sealed={}", self.diode_secrets_sealed));
@@ -251,7 +264,7 @@ impl SessionStore {
             return h;
         }
         if guard.sessions.len() >= MAX_SESSIONS {
-            // Pin armed security/workflow policy sessions: prefer evicting an unarmed session first!
+            // NEVER evict armed security/workflow policy sessions: only evict an unarmed session!
             let mut evict_idx: Option<usize> = None;
             for (idx, cand_key) in guard.lru_order.iter().enumerate() {
                 if let Some(h) = guard.sessions.get(cand_key) {
@@ -267,8 +280,6 @@ impl SessionStore {
                 if let Some(oldest) = guard.lru_order.remove(idx) {
                     guard.sessions.remove(&oldest);
                 }
-            } else if let Some(oldest) = guard.lru_order.pop_front() {
-                guard.sessions.remove(&oldest);
             }
         }
         let handle = Arc::new(AsyncMutex::new(PipelineSession::default()));
@@ -329,24 +340,16 @@ impl SessionStore {
     }
 }
 
-/// Collision-free canonical session key: short safe ASCII IDs pass through verbatim;
-/// any longer or special-character ID is hashed via SHA-256 so distinct IDs NEVER collide on truncation!
+/// Uniform, collision-free canonical session key: hashes EVERY non-empty identifier with full
+/// SHA-256 so distinct raw session IDs can NEVER collide or overlap namespaces!
 pub fn canonical_session_key(raw: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return "ephemeral".to_string();
     }
-    let clean_ascii = trimmed.len() <= 48
-        && trimmed
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'));
-    if clean_ascii {
-        trimmed.to_string()
-    } else {
-        let mut h = Sha256::new();
-        h.update(trimmed.as_bytes());
-        format!("sha256:{}", &hex::encode(h.finalize())[..24])
-    }
+    let mut h = Sha256::new();
+    h.update(trimmed.as_bytes());
+    format!("sha256:{}", hex::encode(h.finalize()))
 }
 
 /// Context carried from pre-GPU stages (1, 2, 3a) to post-GPU stages (3b, 4).
@@ -413,8 +416,9 @@ pub async fn run_pre_stages(
     let t_total = std::time::Instant::now();
     let stateful_session = session_id.map(|s| !s.trim().is_empty()).unwrap_or(false);
     let sess_key = session_id
-        .filter(|s| !s.trim().is_empty())
-        .map(canonical_session_key)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
         .unwrap_or_else(|| "stateless".to_string());
 
     let mut stages = Vec::with_capacity(4);
@@ -783,6 +787,8 @@ pub async fn run_pre_stages(
         equation_salvage_status: None,
         provenance_lock_status: None,
         diode_secrets_sealed,
+        z100_internal_rounds: 0,
+        z100_loop_status: None,
         summary_header: String::new(),
     };
     telemetry.build_header();
