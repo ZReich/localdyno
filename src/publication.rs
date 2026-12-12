@@ -28,11 +28,20 @@ use std::path::Path;
 
 pub const AUTO_STATS_START: &str = "<!-- LOCALDYNO:AUTO-STATS:START -->";
 pub const AUTO_STATS_END: &str = "<!-- LOCALDYNO:AUTO-STATS:END -->";
+pub const AUTO_MATURITY_START: &str = "<!-- LOCALDYNO:AUTO-MATURITY:START -->";
+pub const AUTO_MATURITY_END: &str = "<!-- LOCALDYNO:AUTO-MATURITY:END -->";
+pub const AUTO_KILLS_START: &str = "<!-- LOCALDYNO:AUTO-KILLS:START -->";
+pub const AUTO_KILLS_END: &str = "<!-- LOCALDYNO:AUTO-KILLS:END -->";
+pub const AUTO_LIMITS_START: &str = "<!-- LOCALDYNO:AUTO-LIMITS:START -->";
+pub const AUTO_LIMITS_END: &str = "<!-- LOCALDYNO:AUTO-LIMITS:END -->";
 
 #[derive(Debug, Clone)]
 pub struct PublicationArtifacts {
     pub registry_sha12: String,
     pub auto_stats_markdown: String,
+    pub auto_maturity_markdown: String,
+    pub auto_kills_markdown: String,
+    pub auto_limits_markdown: String,
     pub svgs: BTreeMap<String, String>,
 }
 
@@ -69,15 +78,52 @@ pub fn render_publication_artifacts(hub: &HubIndex) -> PublicationArtifacts {
         render_paired_effects_svg(hub, &sha12),
     );
     let auto_stats_markdown = render_readme_auto_stats_block(hub, &sha12);
+    let auto_maturity_markdown = render_readme_auto_maturity_block(hub);
+    let auto_kills_markdown = render_readme_auto_kills_block(hub);
+    let auto_limits_markdown = render_readme_auto_limits_block(hub);
     PublicationArtifacts {
         registry_sha12: sha12,
         auto_stats_markdown,
+        auto_maturity_markdown,
+        auto_kills_markdown,
+        auto_limits_markdown,
         svgs,
     }
 }
 
-/// Writes `docs/assets/readme/auto-*.svg` and updates the `<!-- LOCALDYNO:AUTO-STATS:START -->`
-/// block in `README.md` (if `README.md` exists and contains the markers).
+fn apply_readme_marker_blocks(existing: &str, artifacts: &PublicationArtifacts) -> Result<String> {
+    let mut updated = existing.to_string();
+    let pairs = [
+        (
+            AUTO_STATS_START,
+            AUTO_STATS_END,
+            artifacts.auto_stats_markdown.as_str(),
+        ),
+        (
+            AUTO_MATURITY_START,
+            AUTO_MATURITY_END,
+            artifacts.auto_maturity_markdown.as_str(),
+        ),
+        (
+            AUTO_KILLS_START,
+            AUTO_KILLS_END,
+            artifacts.auto_kills_markdown.as_str(),
+        ),
+        (
+            AUTO_LIMITS_START,
+            AUTO_LIMITS_END,
+            artifacts.auto_limits_markdown.as_str(),
+        ),
+    ];
+    for (start, end, body) in pairs {
+        if updated.contains(start) || updated.contains(end) {
+            updated = replace_marker_block(&updated, start, end, body)?;
+        }
+    }
+    Ok(updated)
+}
+
+/// Writes `docs/assets/readme/auto-*.svg` and updates all auto-synced marker blocks in `README.md`.
 pub fn sync_publication_artifacts(root: &Path, hub: &HubIndex) -> Result<Vec<String>> {
     let artifacts = render_publication_artifacts(hub);
     let mut changed = Vec::new();
@@ -98,23 +144,16 @@ pub fn sync_publication_artifacts(root: &Path, hub: &HubIndex) -> Result<Vec<Str
     let readme_path = root.join("README.md");
     if readme_path.exists() {
         let existing = fs::read_to_string(&readme_path)?;
-        if existing.contains(AUTO_STATS_START) || existing.contains(AUTO_STATS_END) {
-            let updated = replace_marker_block(
-                &existing,
-                AUTO_STATS_START,
-                AUTO_STATS_END,
-                &artifacts.auto_stats_markdown,
-            )?;
-            if existing.replace("\r\n", "\n") != updated.replace("\r\n", "\n") {
-                fs::write(&readme_path, updated)?;
-                changed.push("README.md".into());
-            }
+        let updated = apply_readme_marker_blocks(&existing, &artifacts)?;
+        if existing.replace("\r\n", "\n") != updated.replace("\r\n", "\n") {
+            fs::write(&readme_path, updated)?;
+            changed.push("README.md".into());
         }
     }
     Ok(changed)
 }
 
-/// Verifies byte-exact sync of all 4 `auto-*.svg` files and `README.md`'s auto-stats block
+/// Verifies byte-exact sync of all 4 `auto-*.svg` files and all `README.md` auto-synced blocks
 /// without writing anything to disk. Returns a list of drift diagnostics (empty = PASS).
 pub fn check_publication_sync(root: &Path, hub: &HubIndex) -> Result<Vec<String>> {
     let artifacts = render_publication_artifacts(hub);
@@ -140,19 +179,12 @@ pub fn check_publication_sync(root: &Path, hub: &HubIndex) -> Result<Vec<String>
     let readme_path = root.join("README.md");
     if readme_path.exists() {
         let existing = fs::read_to_string(&readme_path)?;
-        if existing.contains(AUTO_STATS_START) || existing.contains(AUTO_STATS_END) {
-            let expected = replace_marker_block(
-                &existing,
-                AUTO_STATS_START,
-                AUTO_STATS_END,
-                &artifacts.auto_stats_markdown,
-            )?;
-            if existing.replace("\r\n", "\n") != expected.replace("\r\n", "\n") {
-                drifts.push(
-                    "README.md AUTO-STATS block is out of sync with registry/; run `localdyno build-index`"
-                        .into(),
-                );
-            }
+        let expected = apply_readme_marker_blocks(&existing, &artifacts)?;
+        if existing.replace("\r\n", "\n") != expected.replace("\r\n", "\n") {
+            drifts.push(
+                "README.md auto-synced blocks are out of sync with registry/; run `localdyno build-index`"
+                    .into(),
+            );
         }
     }
     Ok(drifts)
@@ -207,6 +239,8 @@ struct RegistryBreakdown {
     inconclusive: usize,
     zombie_total: usize,
     zombie_wins: usize,
+    zombie_inconclusive: usize,
+    zombie_kills: usize,
     total_verified_tokens: u64,
     unique_submitters: usize,
 }
@@ -225,6 +259,8 @@ fn compute_breakdown(hub: &HubIndex) -> RegistryBreakdown {
         inconclusive: 0,
         zombie_total: 0,
         zombie_wins: 0,
+        zombie_inconclusive: 0,
+        zombie_kills: 0,
         total_verified_tokens: 0,
         unique_submitters: 0,
     };
@@ -232,8 +268,12 @@ fn compute_breakdown(hub: &HubIndex) -> RegistryBreakdown {
     for s in &hub.strategies {
         if s.is_zombie_synergy {
             b.zombie_total += 1;
-            if s.verdict == Verdict::VerifiedWin {
-                b.zombie_wins += 1;
+            match s.verdict {
+                Verdict::VerifiedWin => b.zombie_wins += 1,
+                Verdict::Inconclusive | Verdict::DomainSplit => b.zombie_inconclusive += 1,
+                Verdict::HonestKill | Verdict::ControlRejected | Verdict::Saturated => {
+                    b.zombie_kills += 1
+                }
             }
         }
         match s.verdict {
@@ -271,19 +311,27 @@ fn compute_breakdown(hub: &HubIndex) -> RegistryBreakdown {
     b
 }
 
+fn named_frontier_labs(hub: &HubIndex) -> Vec<String> {
+    hub.evaluated_orgs
+        .iter()
+        .filter(|o| !o.org_name.to_ascii_lowercase().starts_with("other"))
+        .map(|o| o.org_name.clone())
+        .collect()
+}
+
 fn render_readme_auto_stats_block(hub: &HubIndex, sha12: &str) -> String {
     let b = compute_breakdown(hub);
     let tok_m = b.total_verified_tokens as f64 / 1_000_000.0;
     let total_kills = b.honest_kills + b.control_rejected + b.saturated;
-    let labs: Vec<String> = hub
-        .evaluated_orgs
-        .iter()
-        .map(|o| format!("`{}`", o.org_name))
-        .collect();
-    let labs_str = if labs.is_empty() {
+    let named_labs = named_frontier_labs(hub);
+    let labs_str = if named_labs.is_empty() {
         "none yet".into()
     } else {
-        labs.join(", ")
+        named_labs
+            .iter()
+            .map(|o| format!("`{o}`"))
+            .collect::<Vec<_>>()
+            .join(", ")
     };
 
     format!(
@@ -319,9 +367,79 @@ fn render_readme_auto_stats_block(hub: &HubIndex, sha12: &str) -> String {
         b.zombie_wins,
         hub.meta.active_champions,
         hub.meta.total_slots,
-        hub.evaluated_orgs.len(),
+        named_labs.len(),
         labs_str,
         b.unique_submitters,
+    )
+}
+
+fn render_readme_auto_maturity_block(hub: &HubIndex) -> String {
+    let b = compute_breakdown(hub);
+    let total_kills = b.honest_kills + b.control_rejected + b.saturated;
+    format!(
+        "Not every verified research strategy in the registry has the same runtime status. We separate all **{} strategies** cleanly across **5 maturity levels** so you always know what runs natively in Rust today vs. what is still a research-stage blueprint:\n\
+         \n\
+         | Maturity Level | What It Means | Count / Examples |\n\
+         | :--- | :--- | :--- |\n\
+         | **1 · Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar `p`, Wilson CI, negative-control & privacy checks). | **{} Verified Wins** (+ **{} aggregate kills** archived) |\n\
+         | **2 · YAML DAG Executable** | Runs directly inside `localdyno serve` via 11 safe declarative YAML ops — no untrusted scripts. | **{} / {}** strategies (`proxy_dag` & `sampling`) |\n\
+         | **3 · Native Rust Implemented** | Compiled `<1ms` Rust engine wired into `--chain` with deterministic unit/integration tests. | `Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z65`, `Z72`, `Z92`, `Z82`, `Z57b`, `Z22b`, `Z89`, `Z100`, `Z96`, `BLOCK4-A15`, `Z97`, `Z113`, `Z114`, `Z101`, `Z106`, `Z98/Z111/Z112`, `ModelRescue` |\n\
+         | **4 · Live Proxy Certified** | End-to-end paired receipt & live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **Receipt #191** (`48/48` vs `42/48`, `2.16×` faster wall) + **`lab certify` 11/11 live GPU gates** |\n\
+         | **5 · Cross-Model Reproduced** | Independent paired receipts on models from **3 or 4 unrelated frontier labs**. | **`Z41`** (4 labs), **`Z45`** (3 labs), **`Z17d` / `Z19` / `OMEGA` / `Z16b` / `Z28a` / `Z29b` / `Z18c`** (3–4 labs) |",
+        hub.meta.total_strategies,
+        b.verified_wins,
+        total_kills,
+        hub.meta.proxy_executable_strategies,
+        hub.meta.total_strategies,
+    )
+}
+
+fn render_readme_auto_kills_block(hub: &HubIndex) -> String {
+    let b = compute_breakdown(hub);
+    let total_kills = b.honest_kills + b.control_rejected + b.saturated;
+    format!(
+        "**Registry Kill Ledger ({} aggregate kills):** `{}` honest kills · `{}` control rejections · `{}` saturated — all published with the exact same contributor credit as wins.\n\
+         \n\
+         **Zombie Synergies (`{}` experiments → `{}` Verified Wins, `{}` inconclusive/split, `{}` kill):** Kills are not the end of an idea. Multiple pairs of killed or weak solo mechanisms flipped into verified wins once composed — and `localdyno lab zombie-sweep` hunts for new pairs automatically.",
+        total_kills,
+        b.honest_kills,
+        b.control_rejected,
+        b.saturated,
+        b.zombie_total,
+        b.zombie_wins,
+        b.zombie_inconclusive,
+        b.zombie_kills,
+    )
+}
+
+fn render_readme_auto_limits_block(hub: &HubIndex) -> String {
+    let b = compute_breakdown(hub);
+    let named_labs = named_frontier_labs(hub);
+    let labs_list = if named_labs.is_empty() {
+        "none yet".into()
+    } else {
+        named_labs.join(", ")
+    };
+    let contributor_line = if b.unique_submitters <= 1 {
+        format!(
+            "- **Single contributor so far:** All {} receipts were run on Zach's hardware. Independent community reproductions on other rigs, engines, and models are the #1 thing this project needs.",
+            hub.meta.total_receipts
+        )
+    } else {
+        format!(
+            "- **Early contributor base:** {} receipts across {} contributors so far — independent community reproductions on more rigs, engines, and models remain our top priority.",
+            hub.meta.total_receipts, b.unique_submitters
+        )
+    };
+    format!(
+        "{contributor_line}\n\
+         - **{} evaluated frontier labs:** {labs_list} — broad enough to spot transfer patterns, still early for universal claims.\n\
+         - **Custom vs. public sets:** Public benchmarks (`AIME-60`, `GPQA-Diamond`, `LiveCodeBench`) and custom stress suites are explicitly separated above; custom sets test realistic failure modes but are not community-standardized leaderboards.\n\
+         - **Wall timing coverage:** `{} / {}` receipts record full per-item wall-clock timings; older legacy summaries record item pass/fail and token counts.\n\
+         - **Sandbox boundary:** `sandbox_exec` uses an AST allowlist, restricted builtins, cleared environment, temp directory, and timeout; `scripts/code_sandbox_eval.py` uses a cleared environment, temp directory, and 15 s timeout without AST filtering. Neither is an OS/VM container boundary.",
+        named_labs.len(),
+        b.timed_receipts,
+        hub.meta.total_receipts,
     )
 }
 
