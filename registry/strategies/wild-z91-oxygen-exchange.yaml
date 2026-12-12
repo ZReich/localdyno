@@ -1,0 +1,56 @@
+schema_version: localdyno-strategy-v1
+id: wild-z91-oxygen-exchange
+version: 1.0.0
+title: "WILD-Z91 (OXYGEN EXCHANGE): Adaptive 2-Short-to-1-Deep Budget Pooling on Real GPQA-78 — Honest Kill vs Hamming-6 (60/78 vs 61/78, Triggered Subset 3/13 vs 4/13, Proving Vote Diversity Beats Unpartitioned 12K Monologues on Qwen4-35B!)"
+plain_summary: >-
+  ASTRA BLOCK-3 BAND S #3 HONEST KILL #56 (REAL GPQA-DIAMOND 78-ITEM EVALUATION ON QWEN4-35B)!
+  OXYGEN EXCHANGE hypothesized that when the first two 3,072-token Hamming partition probes BOTH
+  exhaust their token budget without producing a valid answer, pooling the remaining four 3,072-token
+  probes into a single uninterrupted 12,288-token deep derivation (preserving the exact 18,432-token
+  ceiling!) would rescue synchronized reasoning spirals. Tested on 78 strictly disjoint real
+  GPQA-Diamond questions on Qwen4-35B-A3B-FP8 (DGX Spark GB10): baseline Hamming-6 scored 61/78
+  (78.2%, avg 7,366 tok, 118.5s/item); fixed 2-short+1-long control collapsed to 50/78 (64.1%,
+  +3/-14, p=0.0127, avg 10,617 tok); and adaptive WILD-Z91 OXYGEN EXCHANGE scored 60/78 (76.9%,
+  +0/-1 vs Hamming-6, avg 7,478 tok, 134.8s/item). On the 13 triggered items where both initial
+  probes exhausted 3,072 tokens, Hamming-6 rescued 4/13 while Z91's single 12,288-token derivation
+  rescued only 3/13 (+0/-1, -7.7pp triggered!). Cleanly fails Astra's >=+10pp triggered kill bar:
+  on Qwen4-35B, sacrificing 4-probe Hamming diversity for one unpartitioned 12K monologue still
+  spirals rather than converging — contrasting sharply with WILD-Z106 where multi-sample voting
+  (3x 12K) on DeepSeek-V4.1-Flash rescued +22/-0!
+engineer_summary: >-
+  Astra 6.3 Block-3 Band S #3 (WILD-Z91 OXYGEN EXCHANGE) on 78 strictly disjoint real GPQA-Diamond
+  items ([0:60]+[180:]) on Qwen4-35B-A3B-FP8 (TensorFold native --parallel 4, NVIDIA DGX Spark GB10):
+  baseline_ham6 61/78 (78.2%, avg_tok=7,366, avg_ms=118,450ms); control_fixed_2s1l 50/78 (64.1%,
+  +3/-14 vs ham6, p=0.01273, avg_tok=10,617, avg_ms=226,487ms); z91_oxygen 60/78 (76.9%, +0/-1 vs
+  ham6, p=1.0, avg_tok=7,478, avg_ms=134,837ms). Triggered subset (n=13/78 = 16.7% where first 2
+  probes both hit finish_reason=='length' or failed parse): ham6=4/13 (30.8%) -> z91_oxygen=3/13
+  (23.1%, +0/-1, -7.7pp!). Misses Astra's >=+10pp triggered kill bar AND slightly regresses aggregate
+  accuracy and latency (+13.8% wall). Honest Kill #56 recorded cleanly: single-chain budget pooling
+  cannot beat diverse Hamming-6 partition voting on Qwen4-35B!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z68-hamming-mind-gpqa60]
+  combinator: adaptive_two_short_to_one_deep_12k_budget_pooling
+  mechanism: "Replaces the remaining 4 Hamming-6 3K probes with one uninterrupted 12,288-token chain when the first 2 probes exhaust; honestly killed on 78 real GPQA-Diamond items (60/78 vs 61/78, 3/13 vs 4/13 triggered) because single-chain 12K monologues lack partition vote diversity."
+tags: [science_mcq, gpqa_diamond, budget_pooling, honest_kill, astra63, band_s, timed_ms]
+controls:
+  baseline_arm: baseline_ham6_3072
+  require_negative_control: true
+  min_paired_items: 78
+dag:
+  output: z91_oxygen_pool
+  nodes:
+    - id: z91_oxygen_pool
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.6, max_tokens: 12288 }
+declared_status: honest_kill
