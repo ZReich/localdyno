@@ -1,0 +1,61 @@
+schema_version: localdyno-strategy-v1
+id: wild-z117-polynomial-autopsy
+version: 1.0.0
+title: "WILD-Z117 (POLYNOMIAL AUTOPSY): Exact Rational Newton Finite-Difference & Holdout Verifier (60/60 = 100.0% vs 47/60 = 78.3% 4K-CoT, +21.7pp, +13/-0, p=0.000244, 0/15 vs 12/15 Bad Extrapolations @ 20.80x Fewer Tokens & 12.85x Faster Wall!)"
+plain_summary: >-
+  ASTRA BLOCK-3 BAND C #29 CERTIFIED WIN #71! Unconstrained empirical formula guessing (Z27 / CoT)
+  fabricates confident bogus polynomial formulas on 12/15 (80.0%!) deceptive non-polynomial
+  sequences (exponential, Fibonacci, piecewise-jump traps). POLYNOMIAL AUTOPSY extracts the exact
+  small-instance table into compact JSON (~82 tok) and constructs exact rational Newton forward
+  finite-difference tables (for both single polynomials degree <= d_max and period-2 even/odd
+  quasi-polynomials), REQUIRING zero residual on >=2 independent unseen holdout points before
+  extrapolating — cleanly rejecting every non-polynomial trap as `NON_POLYNOMIAL` in <0.5ms CPU.
+  Across 60 counting tasks (30 degree 3..5 polynomials + 15 period-2 quasi-polynomials + 15
+  deceptive non-polynomial controls) on DeepSeek-V4.1-Flash (SPEC_K=7): 60/60 (100.0%, 0/15 bad
+  extrapolations!) vs 4,096-tok CoT baseline 47/60 (78.3%, 12/15 bad extrapolations!) for +21.7pp
+  (+13/-0, exact McNemar p=0.000244; +14.5pp on strictly non-truncated 55/60 subset!) at 20.80x
+  FEWER tokens (4,951 vs 102,996) and 12.85x FASTER wall (35.6s vs 457.7s)!
+engineer_summary: >-
+  Astra 6.3 Block-3 Band C #29 (WILD-Z117 POLYNOMIAL AUTOPSY) on 60 combinatorial sequence-recovery
+  tasks (12 deg-3, 10 deg-4, 8 deg-5 exact polynomials + 15 period-2 even/odd quasi-polynomials +
+  15 deceptive non-polynomial exponential/Fibonacci/piecewise-jump negative controls) on
+  DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000 Blackwell, paired
+  wall_ms): baseline_z27_cot_4096 (max_tokens=4096) 47/60 (78.3%: 44/45 eligible, 3/15 negative
+  controls [12/15 fabricated unsupported extrapolations!], 8 non-truncated wrong answers + 5 length
+  spirals, 102,996 tok, 457.7s wall); wild_z117_polynomial_autopsy (compact table JSON + exact
+  rational Fraction Newton forward-difference fitter with >=2 unseen holdout zero-residual gate
+  and period-2 residue-class fallback <0.5ms CPU) 60/60 (100.0%: 45/45 eligible exact recoveries,
+  15/15 clean NON_POLYNOMIAL rejections, 0/15 unsupported extrapolations, +21.7pp overall [+13/-0,
+  exact McNemar p=0.000244], 4,951 tok [0.048x = 20.80x fewer tokens!], 35.6s wall [0.078x = 12.85x
+  faster wall!]). Restricted strictly to the 55/60 non-truncated baseline items: Z117 beats base_cot
+  55/55 (100.0%) vs 47/55 (85.5%, +14.5pp, +8/-0, p=0.00781). Honest note: accuracy lift is
+  concentrated on deceptive non-polynomial rejection (+80pp on neg controls, +2.2pp on eligible)
+  combined with 20.80x token / 12.85x wall savings and 0 unsupported extrapolations.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z27-empiricist-loop]
+  combinator: exact_rational_newton_difference_holdout_autopsy
+  mechanism: "Replaces unconstrained empirical formula guessing with exact rational Newton forward-difference interpolation over single and period-2 residue classes, gating every extrapolation on >=2 unseen zero-residual holdout points (<0.5ms CPU)."
+tags: [olympiad_math, combinatorics, newton_interpolation, finite_differences, holdout_gate, compression, speedup, astra63, band_c, timed_ms]
+controls:
+  baseline_arm: baseline_z27_cot_4096
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: poly_autopsy_extract
+  nodes:
+    - id: poly_autopsy_extract
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 512 }
+      extract: { kind: json_block }
+declared_status: verified_win

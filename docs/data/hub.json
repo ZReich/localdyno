@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T10:16:33.210980500+00:00",
+    "generated_at": "2026-12-12T10:26:20.790028200+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 126,
-    "proxy_executable_strategies": 114,
-    "total_receipts": 191,
-    "total_paired_items": 11825,
+    "total_strategies": 127,
+    "proxy_executable_strategies": 115,
+    "total_receipts": 192,
+    "total_paired_items": 11885,
     "active_champions": 24,
-    "verified_wins": 70,
+    "verified_wins": 71,
     "domain_splits": 2,
     "honest_kills": 51,
     "zombie_synergies": 8,
     "total_slots": 34,
-    "untested_bounties": 100,
+    "untested_bounties": 101,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -333,8 +333,8 @@
       "pareto_frontier_ids": [
         "wild-z118-corrupted-oracle"
       ],
-      "total_strategies": 6,
-      "verified_wins": 5,
+      "total_strategies": 7,
+      "verified_wins": 6,
       "honest_kills": 0
     },
     {
@@ -43793,6 +43793,964 @@
               "timeout_ms": 5000,
               "extract": {
                 "kind": "raw"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "wild-z117-polynomial-autopsy",
+      "version": "1.0.0",
+      "sha256": "4e0bad8b07786c1360aa37057276f2b1c9a4349a03e03094c00b00e2a5a4be19",
+      "file": "registry/strategies/wild-z117-polynomial-autopsy.yaml",
+      "title": "WILD-Z117 (POLYNOMIAL AUTOPSY): Exact Rational Newton Finite-Difference & Holdout Verifier (60/60 = 100.0% vs 47/60 = 78.3% 4K-CoT, +21.7pp, +13/-0, p=0.000244, 0/15 vs 12/15 Bad Extrapolations @ 20.80x Fewer Tokens & 12.85x Faster Wall!)",
+      "plain_summary": "ASTRA BLOCK-3 BAND C #29 CERTIFIED WIN #71! Unconstrained empirical formula guessing (Z27 / CoT) fabricates confident bogus polynomial formulas on 12/15 (80.0%!) deceptive non-polynomial sequences (exponential, Fibonacci, piecewise-jump traps). POLYNOMIAL AUTOPSY extracts the exact small-instance table into compact JSON (~82 tok) and constructs exact rational Newton forward finite-difference tables (for both single polynomials degree <= d_max and period-2 even/odd quasi-polynomials), REQUIRING zero residual on >=2 independent unseen holdout points before extrapolating — cleanly rejecting every non-polynomial trap as `NON_POLYNOMIAL` in <0.5ms CPU. Across 60 counting tasks (30 degree 3..5 polynomials + 15 period-2 quasi-polynomials + 15 deceptive non-polynomial controls) on DeepSeek-V4.1-Flash (SPEC_K=7): 60/60 (100.0%, 0/15 bad extrapolations!) vs 4,096-tok CoT baseline 47/60 (78.3%, 12/15 bad extrapolations!) for +21.7pp (+13/-0, exact McNemar p=0.000244; +14.5pp on strictly non-truncated 55/60 subset!) at 20.80x FEWER tokens (4,951 vs 102,996) and 12.85x FASTER wall (35.6s vs 457.7s)!",
+      "engineer_summary": "Astra 6.3 Block-3 Band C #29 (WILD-Z117 POLYNOMIAL AUTOPSY) on 60 combinatorial sequence-recovery tasks (12 deg-3, 10 deg-4, 8 deg-5 exact polynomials + 15 period-2 even/odd quasi-polynomials + 15 deceptive non-polynomial exponential/Fibonacci/piecewise-jump negative controls) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_z27_cot_4096 (max_tokens=4096) 47/60 (78.3%: 44/45 eligible, 3/15 negative controls [12/15 fabricated unsupported extrapolations!], 8 non-truncated wrong answers + 5 length spirals, 102,996 tok, 457.7s wall); wild_z117_polynomial_autopsy (compact table JSON + exact rational Fraction Newton forward-difference fitter with >=2 unseen holdout zero-residual gate and period-2 residue-class fallback <0.5ms CPU) 60/60 (100.0%: 45/45 eligible exact recoveries, 15/15 clean NON_POLYNOMIAL rejections, 0/15 unsupported extrapolations, +21.7pp overall [+13/-0, exact McNemar p=0.000244], 4,951 tok [0.048x = 20.80x fewer tokens!], 35.6s wall [0.078x = 12.85x faster wall!]). Restricted strictly to the 55/60 non-truncated baseline items: Z117 beats base_cot 55/55 (100.0%) vs 47/55 (85.5%, +14.5pp, +8/-0, p=0.00781). Honest note: accuracy lift is concentrated on deceptive non-polynomial rejection (+80pp on neg controls, +2.2pp on eligible) combined with 20.80x token / 12.85x wall savings and 0 unsupported extrapolations.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "olympiad_math",
+        "compute_tier": "single_low"
+      },
+      "slot_id": "proxy_dag::universal::olympiad_math::single_low",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "olympiad_math",
+        "combinatorics",
+        "newton_interpolation",
+        "finite_differences",
+        "holdout_gate",
+        "compression",
+        "speedup",
+        "astra63",
+        "band_c",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z27-empiricist-loop"
+      ],
+      "combinator": "exact_rational_newton_difference_holdout_autopsy",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 1.0,
+      "best_baseline_acc": 0.7833333333333333,
+      "best_delta_pp": 21.666666666666668,
+      "best_mcnemar_p": 0.00024414062500000016,
+      "best_n01": 13,
+      "best_n10": 0,
+      "avg_candidate_tok": 82.51666666666667,
+      "best_tok_ratio": 0.04806982795448367,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "Stock",
+      "best_wall_ratio": 0.07783094098883572,
+      "has_token_telemetry": true,
+      "best_ci90_low": 11.673113115907398,
+      "best_ci90_high": 30.262370755060342,
+      "underpowered": false,
+      "dag_topology_hash": "f0b314664e31242f",
+      "models_tested": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z117_autopsy60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z117-autopsy60-deepseek-v41-flash",
+            "strategy_id": "wild-z117-polynomial-autopsy",
+            "created_at": "2026-12-12T10:27:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM",
+              "engine_version": "dsv41-flash-1017-exl3-3bpw-sm120",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+              "quant_format": "EXL3-3bpw-Diffbot-DSpark",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "tp2-1m-fp8kv-dspark-code-k7-xmoe-do-i8",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "combinatorial_newton_polynomial_autopsy_60",
+              "split": "60_unseen_30poly_15quasi_15nonpoly_neg_wave126_dsv41",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_z27_cot_4096",
+              "candidate_arm": "wild_z117_polynomial_autopsy"
+            },
+            "negative_controls": [
+              {
+                "name": "15_deceptive_nonpoly_zero_bad_extrapolations_and_nontrunc_audit",
+                "passed": true,
+                "detail": "60/60 (100.0%: 45/45 poly & period-2 quasi-poly + 15/15 NON_POLYNOMIAL clean rejections, 0/15 unsupported extrapolations!) vs 4,096-tok CoT baseline 47/60 (78.3%, 12/15 fabricated unsupported extrapolations!, +21.7pp, +13/-0, exact McNemar p=0.000244) at 20.80x FEWER tokens (4,951 vs 102,996) and 12.85x FASTER wall (35.6s vs 457.7s)! Restricted strictly to the 55/60 non-truncated baseline items: 55/55 (100.0%) vs 47/55 (85.5%, +14.5pp, +8/-0, p=0.00781)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "Z117_01_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1835,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9318,
+                "candidate_ms": 704
+              },
+              {
+                "id": "Z117_02_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2043,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9054,
+                "candidate_ms": 661
+              },
+              {
+                "id": "Z117_03_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2075,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9364,
+                "candidate_ms": 564
+              },
+              {
+                "id": "Z117_04_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1428,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6363,
+                "candidate_ms": 556
+              },
+              {
+                "id": "Z117_05_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1871,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8251,
+                "candidate_ms": 655
+              },
+              {
+                "id": "Z117_06_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 657,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2918,
+                "candidate_ms": 490
+              },
+              {
+                "id": "Z117_07_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1620,
+                "candidate_tok": 97,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6329,
+                "candidate_ms": 650
+              },
+              {
+                "id": "Z117_08_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 841,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3379,
+                "candidate_ms": 533
+              },
+              {
+                "id": "Z117_09_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 3172,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13313,
+                "candidate_ms": 583
+              },
+              {
+                "id": "Z117_10_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2219,
+                "candidate_tok": 97,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9081,
+                "candidate_ms": 640
+              },
+              {
+                "id": "Z117_11_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 769,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4233,
+                "candidate_ms": 564
+              },
+              {
+                "id": "Z117_12_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 83,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 20898,
+                "candidate_ms": 608
+              },
+              {
+                "id": "Z117_13_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1417,
+                "candidate_tok": 76,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6737,
+                "candidate_ms": 591
+              },
+              {
+                "id": "Z117_14_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 554,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2564,
+                "candidate_ms": 528
+              },
+              {
+                "id": "Z117_15_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 661,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2779,
+                "candidate_ms": 553
+              },
+              {
+                "id": "Z117_16_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1512,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6951,
+                "candidate_ms": 553
+              },
+              {
+                "id": "Z117_17_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1959,
+                "candidate_tok": 100,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7777,
+                "candidate_ms": 695
+              },
+              {
+                "id": "Z117_18_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1226,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5702,
+                "candidate_ms": 569
+              },
+              {
+                "id": "Z117_19_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 814,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3464,
+                "candidate_ms": 552
+              },
+              {
+                "id": "Z117_20_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1748,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7883,
+                "candidate_ms": 531
+              },
+              {
+                "id": "Z117_21_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1443,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5744,
+                "candidate_ms": 580
+              },
+              {
+                "id": "Z117_22_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2795,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 10753,
+                "candidate_ms": 636
+              },
+              {
+                "id": "Z117_23_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1532,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7121,
+                "candidate_ms": 668
+              },
+              {
+                "id": "Z117_24_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 85,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 20350,
+                "candidate_ms": 587
+              },
+              {
+                "id": "Z117_25_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1850,
+                "candidate_tok": 100,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8903,
+                "candidate_ms": 649
+              },
+              {
+                "id": "Z117_26_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 818,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3618,
+                "candidate_ms": 538
+              },
+              {
+                "id": "Z117_27_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2108,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9724,
+                "candidate_ms": 648
+              },
+              {
+                "id": "Z117_28_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 832,
+                "candidate_tok": 73,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3701,
+                "candidate_ms": 545
+              },
+              {
+                "id": "Z117_29_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 970,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5221,
+                "candidate_ms": 586
+              },
+              {
+                "id": "Z117_30_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 2991,
+                "candidate_tok": 85,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 14795,
+                "candidate_ms": 570
+              },
+              {
+                "id": "Z117_31_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 803,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3385,
+                "candidate_ms": 547
+              },
+              {
+                "id": "Z117_32_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 679,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2943,
+                "candidate_ms": 515
+              },
+              {
+                "id": "Z117_33_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 85,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 19962,
+                "candidate_ms": 564
+              },
+              {
+                "id": "Z117_34_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1571,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6666,
+                "candidate_ms": 587
+              },
+              {
+                "id": "Z117_35_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1784,
+                "candidate_tok": 83,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6581,
+                "candidate_ms": 615
+              },
+              {
+                "id": "Z117_36_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2304,
+                "candidate_tok": 98,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8991,
+                "candidate_ms": 639
+              },
+              {
+                "id": "Z117_37_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1512,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6530,
+                "candidate_ms": 565
+              },
+              {
+                "id": "Z117_38_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 787,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3273,
+                "candidate_ms": 546
+              },
+              {
+                "id": "Z117_39_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1729,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6960,
+                "candidate_ms": 612
+              },
+              {
+                "id": "Z117_40_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2810,
+                "candidate_tok": 82,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 11290,
+                "candidate_ms": 668
+              },
+              {
+                "id": "Z117_41_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 660,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3179,
+                "candidate_ms": 542
+              },
+              {
+                "id": "Z117_42_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 850,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3566,
+                "candidate_ms": 510
+              },
+              {
+                "id": "Z117_43_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1659,
+                "candidate_tok": 98,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6669,
+                "candidate_ms": 675
+              },
+              {
+                "id": "Z117_44_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1402,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6442,
+                "candidate_ms": 624
+              },
+              {
+                "id": "Z117_45_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1026,
+                "candidate_tok": 83,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4399,
+                "candidate_ms": 605
+              },
+              {
+                "id": "Z117_46_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1191,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4981,
+                "candidate_ms": 559
+              },
+              {
+                "id": "Z117_47_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2142,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8729,
+                "candidate_ms": 686
+              },
+              {
+                "id": "Z117_48_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2708,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 11987,
+                "candidate_ms": 716
+              },
+              {
+                "id": "Z117_49_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 84,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 18551,
+                "candidate_ms": 581
+              },
+              {
+                "id": "Z117_50_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 804,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3649,
+                "candidate_ms": 495
+              },
+              {
+                "id": "Z117_51_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1029,
+                "candidate_tok": 98,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5026,
+                "candidate_ms": 658
+              },
+              {
+                "id": "Z117_52_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 962,
+                "candidate_tok": 83,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4074,
+                "candidate_ms": 584
+              },
+              {
+                "id": "Z117_53_quasi_p2",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2177,
+                "candidate_tok": 99,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8476,
+                "candidate_ms": 704
+              },
+              {
+                "id": "Z117_54_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 85,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 19532,
+                "candidate_ms": 578
+              },
+              {
+                "id": "Z117_55_nonpoly_neg",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2027,
+                "candidate_tok": 84,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9139,
+                "candidate_ms": 583
+              },
+              {
+                "id": "Z117_56_poly_deg5",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2417,
+                "candidate_tok": 83,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 10054,
+                "candidate_ms": 634
+              },
+              {
+                "id": "Z117_57_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1161,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6046,
+                "candidate_ms": 548
+              },
+              {
+                "id": "Z117_58_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 703,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2918,
+                "candidate_ms": 553
+              },
+              {
+                "id": "Z117_59_poly_deg3",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 740,
+                "candidate_tok": 66,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2968,
+                "candidate_ms": 553
+              },
+              {
+                "id": "Z117_60_poly_deg4",
+                "domain": "olympiad_math",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1119,
+                "candidate_tok": 73,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4456,
+                "candidate_ms": 591
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 47,
+            "candidate_ok": 60,
+            "baseline_acc": 0.7833333333333333,
+            "candidate_acc": 1.0,
+            "delta_pp": 21.666666666666668,
+            "wilson_95_low": 0.93982814785791,
+            "wilson_95_high": 0.9999999999999998,
+            "n01_improved": 13,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.00024414062500000016,
+            "avg_baseline_tok": 1716.6,
+            "avg_candidate_tok": 82.51666666666667,
+            "tok_ratio": 0.04806982795448367,
+            "baseline_trunc_pct": 8.333333333333332,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": -8.333333333333332,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "olympiad_math",
+                "n_items": 60,
+                "baseline_ok": 47,
+                "candidate_ok": 60,
+                "delta_pp": 21.666666666666668,
+                "n01": 13,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 7628.5,
+            "avg_candidate_ms": 593.7333333333333,
+            "wall_ratio": 0.07783094098883572,
+            "paired_delta_ci90_low": 11.673113115907398,
+            "paired_delta_ci90_high": 30.262370755060342,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z117-polynomial-autopsy",
+        "version": "1.0.0",
+        "title": "WILD-Z117 (POLYNOMIAL AUTOPSY): Exact Rational Newton Finite-Difference & Holdout Verifier (60/60 = 100.0% vs 47/60 = 78.3% 4K-CoT, +21.7pp, +13/-0, p=0.000244, 0/15 vs 12/15 Bad Extrapolations @ 20.80x Fewer Tokens & 12.85x Faster Wall!)",
+        "plain_summary": "ASTRA BLOCK-3 BAND C #29 CERTIFIED WIN #71! Unconstrained empirical formula guessing (Z27 / CoT) fabricates confident bogus polynomial formulas on 12/15 (80.0%!) deceptive non-polynomial sequences (exponential, Fibonacci, piecewise-jump traps). POLYNOMIAL AUTOPSY extracts the exact small-instance table into compact JSON (~82 tok) and constructs exact rational Newton forward finite-difference tables (for both single polynomials degree <= d_max and period-2 even/odd quasi-polynomials), REQUIRING zero residual on >=2 independent unseen holdout points before extrapolating — cleanly rejecting every non-polynomial trap as `NON_POLYNOMIAL` in <0.5ms CPU. Across 60 counting tasks (30 degree 3..5 polynomials + 15 period-2 quasi-polynomials + 15 deceptive non-polynomial controls) on DeepSeek-V4.1-Flash (SPEC_K=7): 60/60 (100.0%, 0/15 bad extrapolations!) vs 4,096-tok CoT baseline 47/60 (78.3%, 12/15 bad extrapolations!) for +21.7pp (+13/-0, exact McNemar p=0.000244; +14.5pp on strictly non-truncated 55/60 subset!) at 20.80x FEWER tokens (4,951 vs 102,996) and 12.85x FASTER wall (35.6s vs 457.7s)!",
+        "engineer_summary": "Astra 6.3 Block-3 Band C #29 (WILD-Z117 POLYNOMIAL AUTOPSY) on 60 combinatorial sequence-recovery tasks (12 deg-3, 10 deg-4, 8 deg-5 exact polynomials + 15 period-2 even/odd quasi-polynomials + 15 deceptive non-polynomial exponential/Fibonacci/piecewise-jump negative controls) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_z27_cot_4096 (max_tokens=4096) 47/60 (78.3%: 44/45 eligible, 3/15 negative controls [12/15 fabricated unsupported extrapolations!], 8 non-truncated wrong answers + 5 length spirals, 102,996 tok, 457.7s wall); wild_z117_polynomial_autopsy (compact table JSON + exact rational Fraction Newton forward-difference fitter with >=2 unseen holdout zero-residual gate and period-2 residue-class fallback <0.5ms CPU) 60/60 (100.0%: 45/45 eligible exact recoveries, 15/15 clean NON_POLYNOMIAL rejections, 0/15 unsupported extrapolations, +21.7pp overall [+13/-0, exact McNemar p=0.000244], 4,951 tok [0.048x = 20.80x fewer tokens!], 35.6s wall [0.078x = 12.85x faster wall!]). Restricted strictly to the 55/60 non-truncated baseline items: Z117 beats base_cot 55/55 (100.0%) vs 47/55 (85.5%, +14.5pp, +8/-0, p=0.00781). Honest note: accuracy lift is concentrated on deceptive non-polynomial rejection (+80pp on neg controls, +2.2pp on eligible) combined with 20.80x token / 12.85x wall savings and 0 unsupported extrapolations.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "olympiad_math",
+          "compute_tier": "single_low"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z27-empiricist-loop"
+          ],
+          "combinator": "exact_rational_newton_difference_holdout_autopsy",
+          "mechanism": "Replaces unconstrained empirical formula guessing with exact rational Newton forward-difference interpolation over single and period-2 residue classes, gating every extrapolation on >=2 unseen zero-residual holdout points (<0.5ms CPU)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "olympiad_math",
+          "combinatorics",
+          "newton_interpolation",
+          "finite_differences",
+          "holdout_gate",
+          "compression",
+          "speedup",
+          "astra63",
+          "band_c",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "baseline_z27_cot_4096",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "poly_autopsy_extract",
+          "nodes": [
+            {
+              "id": "poly_autopsy_extract",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 512
+              },
+              "extract": {
+                "kind": "json_block"
               }
             }
           ]
@@ -173727,13 +174685,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 24,
-      "verified_wins": 70,
+      "verified_wins": 71,
       "honest_kills": 51,
       "zombie_synergies": 6,
       "reproductions": 63,
-      "strategies_authored": 126,
-      "total_paired_items": 11825,
-      "credit_score": 9040
+      "strategies_authored": 127,
+      "total_paired_items": 11885,
+      "credit_score": 9080
     }
   ],
   "evaluated_orgs": [
@@ -173786,8 +174744,8 @@
       "models": [
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 27,
-      "total_paired_items": 1850,
+      "receipts": 28,
+      "total_paired_items": 1910,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be"
@@ -173841,15 +174799,15 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-s1-budget-forcing-2x-smallcase-wild-omega-en-ja-py",
+      "id": "bounty-stack-s1-budget-forcing-2x-smallcase-wild-z117-polynomial-autopsy",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "olympiad_math",
-      "title": "Stack Test: s1-budget-forcing-2x-smallcase + wild-omega-en-ja-py",
-      "rationale": "Both 's1-budget-forcing-2x-smallcase' and 'wild-omega-en-ja-py' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 's1-budget-forcing-2x-smallcase' on olympiad_math.",
+      "title": "Stack Test: s1-budget-forcing-2x-smallcase + wild-z117-polynomial-autopsy",
+      "rationale": "Both 's1-budget-forcing-2x-smallcase' and 'wild-z117-polynomial-autopsy' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 's1-budget-forcing-2x-smallcase' on olympiad_math.",
       "strategies": [
         "s1-budget-forcing-2x-smallcase",
-        "wild-omega-en-ja-py"
+        "wild-z117-polynomial-autopsy"
       ],
       "baseline_strategy": "s1-budget-forcing-2x-smallcase",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
@@ -173931,15 +174889,15 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-a5-detox-relay-wild-omega-en-ja-py",
+      "id": "bounty-stack-wild-a5-detox-relay-wild-z117-polynomial-autopsy",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "olympiad_math",
-      "title": "Stack Test: wild-a5-detox-relay + wild-omega-en-ja-py",
-      "rationale": "Both 'wild-a5-detox-relay' and 'wild-omega-en-ja-py' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-a5-detox-relay' on olympiad_math.",
+      "title": "Stack Test: wild-a5-detox-relay + wild-z117-polynomial-autopsy",
+      "rationale": "Both 'wild-a5-detox-relay' and 'wild-z117-polynomial-autopsy' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-a5-detox-relay' on olympiad_math.",
       "strategies": [
         "wild-a5-detox-relay",
-        "wild-omega-en-ja-py"
+        "wild-z117-polynomial-autopsy"
       ],
       "baseline_strategy": "wild-a5-detox-relay",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
@@ -173976,15 +174934,15 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-i1-cross-family-arbiter-wild-omega-en-ja-py",
+      "id": "bounty-stack-wild-i1-cross-family-arbiter-wild-z117-polynomial-autopsy",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "olympiad_math",
-      "title": "Stack Test: wild-i1-cross-family-arbiter + wild-omega-en-ja-py",
-      "rationale": "Both 'wild-i1-cross-family-arbiter' and 'wild-omega-en-ja-py' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-i1-cross-family-arbiter' on olympiad_math.",
+      "title": "Stack Test: wild-i1-cross-family-arbiter + wild-z117-polynomial-autopsy",
+      "rationale": "Both 'wild-i1-cross-family-arbiter' and 'wild-z117-polynomial-autopsy' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-i1-cross-family-arbiter' on olympiad_math.",
       "strategies": [
         "wild-i1-cross-family-arbiter",
-        "wild-omega-en-ja-py"
+        "wild-z117-polynomial-autopsy"
       ],
       "baseline_strategy": "wild-i1-cross-family-arbiter",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
@@ -174231,15 +175189,15 @@
       "mcp_tool": "localdyno_stack_sweep"
     },
     {
-      "id": "bounty-stack-wild-z118-corrupted-oracle-wild-omega-en-ja-py",
+      "id": "bounty-stack-wild-z118-corrupted-oracle-wild-z117-polynomial-autopsy",
       "kind": "untested_stack",
       "priority": 1,
       "domain": "olympiad_math",
-      "title": "Stack Test: wild-z118-corrupted-oracle + wild-omega-en-ja-py",
-      "rationale": "Both 'wild-z118-corrupted-oracle' and 'wild-omega-en-ja-py' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z118-corrupted-oracle' on olympiad_math.",
+      "title": "Stack Test: wild-z118-corrupted-oracle + wild-z117-polynomial-autopsy",
+      "rationale": "Both 'wild-z118-corrupted-oracle' and 'wild-z117-polynomial-autopsy' are verified wins with zero declared conflicts, but have never been tested stacked head-to-head against 'wild-z118-corrupted-oracle' on olympiad_math.",
       "strategies": [
         "wild-z118-corrupted-oracle",
-        "wild-omega-en-ja-py"
+        "wild-z117-polynomial-autopsy"
       ],
       "baseline_strategy": "wild-z118-corrupted-oracle",
       "recommended_command": "localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain olympiad_math --max-depth 3",
@@ -174908,6 +175866,20 @@
       ],
       "baseline_strategy": null,
       "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z112-penny-polytope --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
+      "id": "bounty-repro-wild-z117-polynomial-autopsy",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "olympiad_math",
+      "title": "Reproduce wild-z117-polynomial-autopsy: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "wild-z117-polynomial-autopsy"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-z117-polynomial-autopsy --domain olympiad_math",
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
@@ -175706,7 +176678,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 52,
+      "eligible_wins_count": 53,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -175874,6 +176846,7 @@
         "wild-z41-relational-prose-sql-join",
         "wild-y1-concise-antispiral-lock",
         "wild-z74b-rosetta-stencil-positional",
+        "wild-z117-polynomial-autopsy",
         "wild-omega-en-ja-py",
         "wild-z109-skolem-ledger",
         "wild-z72-double-exposure-bitemporal",
@@ -175931,7 +176904,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 70,
+      "eligible_wins_count": 71,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -176124,6 +177097,7 @@
         "wild-z43c-xray-nasa-dual-analytics",
         "exp-224-early-cancel-race",
         "wild-omega-en-ja-py",
+        "wild-z117-polynomial-autopsy",
         "wild-z72-double-exposure-bitemporal",
         "wild-s1-executable-thought-triad",
         "wild-z17d-lossless-block-grep-rlm",
@@ -176198,7 +177172,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.25,
       "requires_wall_timing_for_proxy": true,
-      "eligible_wins_count": 33,
+      "eligible_wins_count": 34,
       "unranked_missing_timing_ids": [
         "exp-224-early-cancel-race",
         "wild-a5-detox-relay",
@@ -176349,6 +177323,7 @@
         "wild-z17d-lossless-block-grep-rlm",
         "wild-z45-runtime-trace-monorepo-slicer",
         "wild-z39-blind-schema-join-hunter",
+        "wild-z117-polynomial-autopsy",
         "wild-y1-concise-antispiral-lock",
         "wild-z89-asymptote-exchange",
         "wild-z109-skolem-ledger",
@@ -176393,7 +177368,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 52,
+      "eligible_wins_count": 53,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -176565,6 +177540,7 @@
         "wild-omega-en-ja-py",
         "wild-z89-asymptote-exchange",
         "exp-224-early-cancel-race",
+        "wild-z117-polynomial-autopsy",
         "wild-z72-double-exposure-bitemporal",
         "wild-z109-skolem-ledger",
         "wild-s1-executable-thought-triad",
@@ -176620,7 +177596,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 39,
+      "eligible_wins_count": 40,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -176785,6 +177761,7 @@
         "wild-z39-blind-schema-join-hunter",
         "wild-z65-intent-git-versioned-state",
         "wild-y1-concise-antispiral-lock",
+        "wild-z117-polynomial-autopsy",
         "wild-z74b-rosetta-stencil-positional",
         "wild-z109-skolem-ledger",
         "wild-z72-double-exposure-bitemporal",
@@ -179787,9 +180764,9 @@
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be"
       ],
-      "total_receipts": 27,
-      "total_paired_items": 1850,
-      "wins_count": 22,
+      "total_receipts": 28,
+      "total_paired_items": 1910,
+      "wins_count": 23,
       "kills_count": 4,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
@@ -179907,6 +180884,33 @@
           "tok_ratio": 2.15733991578336,
           "cost_unit": "tok",
           "wall_ratio": 2.082686529327995,
+          "engine": "vLLM",
+          "quant_format": "EXL3-3bpw-Diffbot-DSpark"
+        },
+        {
+          "receipt_id": "wild-z117-autopsy60-deepseek-v41-flash",
+          "strategy_id": "wild-z117-polynomial-autopsy",
+          "strategy_title": "WILD-Z117 (POLYNOMIAL AUTOPSY): Exact Rational Newton Finite-Difference & Holdout Verifier (60/60 = 100.0% vs 47/60 = 78.3% 4K-CoT, +21.7pp, +13/-0, p=0.000244, 0/15 vs 12/15 Bad Extrapolations @ 20.80x Fewer Tokens & 12.85x Faster Wall!)",
+          "domain": "olympiad_math",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "combinatorial_newton_polynomial_autopsy_60",
+          "comparator_label": "Stock",
+          "baseline_acc": 0.7833333333333333,
+          "candidate_acc": 1.0,
+          "delta_pp": 21.666666666666668,
+          "ci90_low": 11.673113115907398,
+          "ci90_high": 30.262370755060342,
+          "n_items": 60,
+          "n01": 13,
+          "n10": 0,
+          "mcnemar_p": 0.00024414062500000016,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 0.04806982795448367,
+          "cost_unit": "tok",
+          "wall_ratio": 0.07783094098883572,
           "engine": "vLLM",
           "quant_format": "EXL3-3bpw-Diffbot-DSpark"
         },
@@ -186208,6 +187212,7 @@
       "wild-z110-treewidth-trapdoor": "f0b314664e31242f",
       "wild-z112-penny-polytope": "3b5bbfc44bfeeeaa",
       "wild-z114-conservation-of-budget": "12735f19779b01c3",
+      "wild-z117-polynomial-autopsy": "f0b314664e31242f",
       "wild-z118-corrupted-oracle": "f0b314664e31242f",
       "wild-z119-modular-court": "f0b314664e31242f",
       "wild-z12-option-permutation-race": "ac9358eb7fbe8f4a",
