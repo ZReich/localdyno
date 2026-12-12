@@ -1,0 +1,50 @@
+schema_version: localdyno-strategy-v1
+id: block4-a3-event-horizon
+version: 1.0.0
+title: "BLOCK4-A3 (EVENT HORIZON — HONEST AMDAHL KILL): Survival-Model Speculative Heavy Science Escalation Capped at 1.101x p95 on Real GPQA-Diamond 12K Heavy Recovery"
+plain_summary: >-
+  BLOCK-4 JOINT-VOTE #10 (66/80) — HONEST AMDAHL-BOUND KILL ON REAL GPQA-DIAMOND TELEMETRY!
+  Event Horizon fits a discrete token-checkpoint survival predictor on Z106 calibration [0:40] GPQA-Diamond
+  traces to predict Y1 budget exhaustion early and launch 3x 12K heavy recovery probes speculatively before
+  Y1 times out, canceling immediately on a valid clean stop. Audited on 80 disjoint held-out real
+  GPQA-Diamond traces [40:120] on DeepSeek-V4.1-Flash (2x RTX PRO 6000): the survival predictor genuinely
+  generalizes out-of-sample (P(exhaust | tok>=2048) = 71.4% cal -> 68.6% held-out; tok>=2560 = 78.9% ->
+  77.4%), with 0 clean-stop overrides (68/80 -> 68/80). HOWEVER, by Amdahl's Law, escalated 3x 12K heavy
+  wall (242.9s mean) is 3.91x larger than Y1 (62.1s mean) — capping even the idealized zero-contention p95
+  speedup at 1.101x at frozen ck=2048 (391.3s -> 355.2s; and only 1.192x even at ck=512), strictly below
+  Astra's 1.20x kill bar even BEFORE real Z120 shared-GPU bandwidth contention! Actionable discovery:
+  Event Horizon can only clear 1.25x if heavy recovery runs on a separate idle rig with duration <= Y1.
+engineer_summary: >-
+  LocalDyno Block-4 Joint-Vote #10 (66/80, Astra A3 EVENT HORIZON) evaluated on 100% authentic Z106
+  GPQA-Diamond Blackwell telemetry (`cal=[0:40]`, disjoint `held-out=[40:120]`, n=80, DeepSeek-V4.1-Flash
+  EXL3-3bpw vLLM V1 SPEC_K=7). Frozen threshold `ck=2048` (71.4% cal exhaustion hazard -> 68.6% held-out
+  24/35): accuracy 68/80 (85.0%) -> 68/80 (85.0%, +0/-0, 0 clean-stop overrides), GPU tokens 878,468 ->
+  895,812 (1.020x), mean wall 104.6s -> 95.3s (1.098x), p95 wall 391.3s -> 355.2s (1.101x idealized
+  zero-contention upper bound < 1.20x Astra kill bar; even ck=512 caps at 1.192x). Honest Kill!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z106-science-escrow]
+  combinator: survival_checkpoint_speculative_heavy_escalation
+  mechanism: "Predicts Y1 4K-token exhaustion at 512-tok survival checkpoints and speculatively starts 3x 12K heavy recovery early; honestly killed by Amdahl's Law on single-rig 12K heavy recovery (1.101x p95 upper bound < 1.20x bar)."
+tags: [science_qa, gpqa_diamond, honest_kill, amdahl_bound, speculative_escalation, block4, timed_ms]
+controls:
+  baseline_arm: control_z106_sequential_escalation
+  require_negative_control: true
+  min_paired_items: 80
+dag:
+  output: a3_event_horizon
+  nodes:
+    - id: a3_event_horizon
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.6, max_tokens: 4096 }
+declared_status: honest_kill
