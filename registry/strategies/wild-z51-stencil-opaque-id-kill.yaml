@@ -1,0 +1,44 @@
+schema_version: localdyno-strategy-v1
+id: wild-z51-stencil-opaque-id-kill
+version: 1.0.0
+title: "WILD-Z51 (STENCIL): Opaque [E##]/[N##] Entity-Number Compression vs WILD-Z41 on 3-Hop Audits (Honest Kill)"
+plain_summary: >-
+  Tried replacing all entity names and dollar amounts in a 356-memo financial audit with
+  short opaque IDs ([E01]..[E85], [N01]..) to slash tokens and speed up extraction. It ran
+  2.59x faster with 57% fewer tokens, but accuracy crashed from 69.4% (WILD-Z41 literal)
+  down to 27.8% (-41.7pp, +3/-18, p=0.00149) because stripping literal names destroys
+  parent/division/subsidiary semantic cues and causes ID cross-reference swaps.
+engineer_summary: >-
+  Astra 6.3 Idea #1 (STENCIL) tested on 36 paired 3-hop 356-memo messy financial audits
+  (~10K tok) on DeepSeek-V4.1-Flash EXL3-3bpw (2x RTX PRO 6000 Blackwell, paired wall_ms):
+  baseline_full_doc 0/36 (0.0%, 4,096 tok, 19,647ms); incumbent wild_z41_literal_extract
+  25/36 (69.4%, +25/-0 vs full-doc, p=5.96e-8, 3,788 tok, 12,843ms); wild_z51_stencil_zero_ver
+  10/36 (27.8%, -41.7pp vs Z41, +3/-18, exact McNemar p=0.001490) at 1,622 tok (0.43x) and
+  4,949ms (0.39x, 2.59x faster); wild_z51_stencil_verified also 10/36 (27.8%, +3/-18,
+  p=0.001490, 2,524 tok, 10,123ms). Crucially, against raw full-doc alone (0/36 -> 10/36)
+  STENCIL would look like a win; testing against incumbent WILD-Z41 exposed the -41.7pp
+  semantic collapse. Future Zombie Synergy candidate: keep literal entity names and stencil
+  ONLY numeric literals ([N##]).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, long_context, stencil, compression, negative_control, astra63, timed_ms]
+controls:
+  baseline_arm: wild_z41_literal_extract
+  require_negative_control: true
+  min_paired_items: 36
+dag:
+  output: stencil_extract
+  nodes:
+    - id: stencil_extract
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: longctx_shard_map_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+      extract: { kind: raw }
+declared_status: kill
