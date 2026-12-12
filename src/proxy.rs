@@ -1,3 +1,4 @@
+use crate::adapters::{anthropic_messages_handler, openai_responses_handler};
 use crate::composer::{build_chained_pipeline_plan, compose_model_stack_with_chain};
 use crate::dag::{execute_strategy_dag_in_registry, streamable_terminal_node};
 use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
@@ -7,6 +8,7 @@ use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
 };
+use crate::pipeline::lazy_handle::HandleQuery;
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::{run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore};
 use crate::router::{
@@ -302,8 +304,11 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/validate-upload", post(validate_upload_handler))
         .route("/dyno/slots", get(slots_handler))
         .route("/dyno/status", get(status_handler))
+        .route("/dyno/handle/query", post(handle_query_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
+        .route("/v1/messages", post(anthropic_messages_handler))
+        .route("/v1/responses", post(openai_responses_handler))
         .merge(admin);
     // The Hub UI is served from this same origin, so no CORS layer is needed unless an operator
     // explicitly allows one other browser origin with `--cors-origin`.
@@ -962,6 +967,46 @@ async fn status_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     }))
 }
 
+#[derive(Debug, Deserialize)]
+struct HandleQueryReq {
+    #[serde(default)]
+    session_id: String,
+    #[serde(flatten)]
+    query: HandleQuery,
+}
+
+async fn handle_query_handler(
+    State(state): State<ProxyState>,
+    headers: HeaderMap,
+    Json(body): Json<HandleQueryReq>,
+) -> impl IntoResponse {
+    let sid = if !body.session_id.trim().is_empty() {
+        body.session_id.trim().to_string()
+    } else {
+        headers
+            .get("x-dyno-session")
+            .or_else(|| headers.get("x-session-id"))
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .trim()
+            .to_string()
+    };
+    if sid.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "session_id (or X-Dyno-Session header) is required" })),
+        )
+            .into_response();
+    }
+    let res = state.pipeline_sessions.query_lazy_handle(&sid, &body.query).await;
+    let code = if res.ok {
+        StatusCode::OK
+    } else {
+        StatusCode::NOT_FOUND
+    };
+    (code, Json(res)).into_response()
+}
+
 async fn models_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     let upstream_models = list_all_rig_models(&state).await;
 
@@ -991,7 +1036,7 @@ async fn models_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     Json(json!({ "object": "list", "data": data }))
 }
 
-async fn chat_completions_handler(
+pub(crate) async fn chat_completions_handler(
     State(state): State<ProxyState>,
     headers: HeaderMap,
     Json(mut req): Json<ChatCompletionRequest>,
@@ -1366,10 +1411,22 @@ async fn chat_completions_handler(
             // so its deltas go to the client as they arrive (unless Stage 3b/4 needs post-processing).
             if want_stream && !post_proc_needed && streamable_terminal_node(&manifest).is_some() {
                 let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
-                let mut resp = stream_strategy_live(state, manifest, frames, manifests, req, ctx, fg_guard)
-                    .await;
+                let mut resp = stream_strategy_live(
+                    state,
+                    manifest,
+                    frames,
+                    manifests,
+                    req,
+                    ctx,
+                    fg_guard,
+                    tool_firewall,
+                )
+                .await;
                 if let Some(ref tel) = pipe_tel {
                     attach_pipeline_headers(resp.headers_mut(), tel);
+                }
+                if let Ok(v) = HeaderValue::from_str(active_workload.as_str()) {
+                    resp.headers_mut().insert("x-localdyno-workload", v);
                 }
                 return resp;
             }
@@ -1542,12 +1599,17 @@ async fn chat_completions_handler(
                 .fetch_add(1, Ordering::Relaxed);
             if want_stream && !post_proc_needed {
                 let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
-                let mut resp = stream_passthrough_live(state, req, ctx, fg_guard, rig_index).await;
+                let mut resp =
+                    stream_passthrough_live(state, req, ctx, fg_guard, rig_index, tool_firewall)
+                        .await;
                 if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
                     resp.headers_mut().insert("x-dyno-rig", v);
                 }
                 if let Some(ref tel) = pipe_tel {
                     attach_pipeline_headers(resp.headers_mut(), tel);
+                }
+                if let Ok(v) = HeaderValue::from_str(active_workload.as_str()) {
+                    resp.headers_mut().insert("x-localdyno-workload", v);
                 }
                 return resp;
             }
@@ -1768,6 +1830,11 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     }
     if tel.fanout_guard_triggered {
         headers.insert("x-localdyno-fanout-guard", HeaderValue::from_static("true"));
+    }
+    if !tel.lazy_handles.is_empty() {
+        if let Ok(v) = HeaderValue::from_str(&tel.lazy_handles.join(",")) {
+            headers.insert("x-localdyno-lazy-handles", v);
+        }
     }
     if let Some(ref reason) = tel.z89_fallback_reason {
         let clean: String = reason

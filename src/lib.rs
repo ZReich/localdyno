@@ -1,3 +1,4 @@
+pub mod adapters;
 pub mod composer;
 pub mod dag;
 pub mod evals;

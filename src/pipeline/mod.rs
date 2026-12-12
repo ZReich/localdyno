@@ -20,6 +20,7 @@
 //!   was explicitly negotiated (`carbon_paper_source`, `grain_profile`, or opt-in Z89 compiler).
 
 pub mod block_index;
+pub mod lazy_handle;
 pub mod memory_ledger;
 pub mod prefix_layout;
 pub mod stage3_decode;
@@ -32,6 +33,7 @@ use crate::schema::TaskDomain;
 use block_index::{
     auto_profile_embedded_table, auto_profile_sql_ddl, slice_long_prompt_verbatim,
 };
+use lazy_handle::{dyno_slice_handle_tool_def, HandleQuery, HandleQueryResult, LazyHandleStore};
 use memory_ledger::{run_stage2_memory, Stage2MemoryEngine};
 use prefix_layout::{optimize_prefix_layout, PrefixThermodynamicsState};
 use serde::{Deserialize, Serialize};
@@ -100,6 +102,8 @@ pub struct PipelineTelemetry {
     pub table_xray_note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_firewall_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lazy_handles: Vec<String>,
     pub summary_header: String,
 }
 
@@ -132,6 +136,9 @@ impl PipelineTelemetry {
         if self.expanded_output_bytes > 0 {
             flags.push(format!("expanded_bytes={}", self.expanded_output_bytes));
         }
+        if !self.lazy_handles.is_empty() {
+            flags.push(format!("z100_handles={}", self.lazy_handles.len()));
+        }
         if self.prompt_tokens_trimmed > 0 {
             flags.push(format!("prompt_trimmed={}tok", self.prompt_tokens_trimmed));
         }
@@ -150,6 +157,7 @@ impl PipelineTelemetry {
 pub struct PipelineSession {
     pub prefix: PrefixThermodynamicsState,
     pub memory: Stage2MemoryEngine,
+    pub handles: LazyHandleStore,
     pub requests_seen: u64,
 }
 
@@ -221,6 +229,26 @@ impl SessionStore {
 
     pub async fn session_count(&self) -> usize {
         self.inner.read().await.sessions.len()
+    }
+
+    pub async fn query_lazy_handle(&self, session_id: &str, q: &HandleQuery) -> HandleQueryResult {
+        let key = canonical_session_key(session_id);
+        let handle = { self.inner.read().await.sessions.get(&key).cloned() };
+        match handle {
+            Some(h) => {
+                let sess = h.lock().await;
+                sess.handles.query(q)
+            }
+            None => HandleQueryResult {
+                ok: false,
+                handle: q.handle.clone(),
+                op: q.op.clone(),
+                matched_count: 0,
+                total_records: 0,
+                data: serde_json::Value::Null,
+                error: Some(format!("no active Z100 session found for '{session_id}'")),
+            },
+        }
     }
 }
 
@@ -309,6 +337,37 @@ pub async fn run_pre_stages(
     let mut short_circuit_content = None;
     let mut memory_context_to_inject = None;
 
+    // ── Stage 1b: WILD-Z100 LAZY MATERIALIZATION (intercept giant `role: "tool"` payloads) ──
+    let mat_rep = if stateful_session {
+        store
+            .with_session_mut(&sess_key, |sess| {
+                sess.handles
+                    .materialize_oversized_tool_messages(&mut req.messages)
+            })
+            .await
+    } else {
+        let mut ephemeral_handles = LazyHandleStore::default();
+        ephemeral_handles.materialize_oversized_tool_messages(&mut req.messages)
+    };
+    let lazy_handles = mat_rep.handles_created;
+    let z100_trimmed_tokens = mat_rep.prompt_tokens_trimmed;
+
+    // If Z100 materialized any handle AND caller already passes OpenAI `tools[]`, expose the
+    // read-only `dyno_slice_handle` tool alongside existing tools (deduplicated by name).
+    if !lazy_handles.is_empty() {
+        if let Some(serde_json::Value::Array(ref mut arr)) = req.tools {
+            let already = arr.iter().any(|t| {
+                t.get("function")
+                    .and_then(|f| f.get("name"))
+                    .and_then(|n| n.as_str())
+                    == Some("dyno_slice_handle")
+            });
+            if !already {
+                arr.push(dyno_slice_handle_tool_def());
+            }
+        }
+    }
+
     // ── Stage 1: WILD-Z93 PREFIX THERMODYNAMICS + Stage 2: WILD-Z65/Z72/Z92 ──
     let last_user_text = req
         .messages
@@ -396,7 +455,7 @@ pub async fn run_pre_stages(
     let mut carbon_paper_source = None;
     let mut grain_profile = None;
     let mut verbatim_slice_note = None;
-    let mut prompt_tokens_trimmed = 0u64;
+    let mut prompt_tokens_trimmed = z100_trimmed_tokens;
     let mut table_xray_note = None;
     let mut user_context_notes: Vec<String> = Vec::new();
     let tool_firewall = CompiledToolRegistry::from_openai_tools(req.tools.as_ref());
@@ -479,7 +538,8 @@ pub async fn run_pre_stages(
                 let (sliced, brep) = slice_long_prompt_verbatim(&cleaned, 6_000, 8);
                 if brep.applied {
                     let trimmed_bytes = brep.original_bytes.saturating_sub(brep.sliced_bytes);
-                    prompt_tokens_trimmed = (trimmed_bytes / 4) as u64;
+                    prompt_tokens_trimmed =
+                        prompt_tokens_trimmed.saturating_add((trimmed_bytes / 4) as u64);
                     verbatim_slice_note = Some(format!(
                         "{}/{} blocks (hop1={}, hop2={}), {}->{} bytes",
                         brep.hop1_blocks + brep.hop2_alias_blocks,
@@ -560,6 +620,7 @@ pub async fn run_pre_stages(
         verbatim_slice_note,
         table_xray_note,
         tool_firewall_status: None,
+        lazy_handles,
         summary_header: String::new(),
     };
     telemetry.build_header();

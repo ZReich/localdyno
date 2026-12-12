@@ -1354,6 +1354,38 @@ async fn dispatch_pipeline_session_tool(args: &Value) -> Result<Value> {
                 "fanout_hazard": hazard
             }))
         }
+        "lazy_materialize" => {
+            let raw = payload
+                .get("raw")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.raw (string) is required"))?;
+            let (hid, fmt, records, raw_bytes, summary) = mcp_sessions()
+                .with_session_mut(session_id, |s| {
+                    let h = s.handles.ingest(raw);
+                    (
+                        h.handle_id.clone(),
+                        h.format.as_str().to_string(),
+                        h.record_count,
+                        h.raw_bytes,
+                        h.summary_text.clone(),
+                    )
+                })
+                .await;
+            Ok(json!({
+                "session_id": session_id,
+                "handle_id": hid,
+                "format": fmt,
+                "record_count": records,
+                "raw_bytes": raw_bytes,
+                "summary": summary
+            }))
+        }
+        "lazy_query" => {
+            let q: crate::pipeline::lazy_handle::HandleQuery = serde_json::from_value(payload)
+                .map_err(|e| invalid_params(format!("invalid HandleQuery payload: {e}")))?;
+            let res = mcp_sessions().query_lazy_handle(session_id, &q).await;
+            Ok(serde_json::to_value(res)?)
+        }
         _ => Err(invalid_params(format!("unknown pipeline action '{action}'"))),
     }
 }

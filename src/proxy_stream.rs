@@ -2,7 +2,10 @@
 //! live-event recording, and the two live (incremental) SSE responders.
 
 use crate::dag::{execute_strategy_dag_streaming, DagExecutionResult};
-use crate::openai::{CallOutcome, ChatCompletionRequest, StreamDelta, Usage};
+use crate::openai::{
+    indexed_tool_calls, CallOutcome, ChatCompletionRequest, ChatMessage, StreamDelta, Usage,
+};
+use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::PipelineTelemetry;
 use crate::proxy::{record_live_event, ForegroundGuard, LiveRouteEvent, ProxyState};
 use crate::schema::{CallParams, FrameCatalog, StrategyManifest};
@@ -11,11 +14,11 @@ use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use chrono::Utc;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tokio::sync::mpsc::{self, UnboundedReceiver};
+use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio_util::sync::{CancellationToken, DropGuard};
 
 /// Per-request routing facts shared by the JSON, buffered-SSE, and live-SSE response paths.
@@ -162,78 +165,315 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
     .await;
 }
 
-/// True incremental passthrough to rig `rig_index` (0 = primary): every upstream delta is forwarded the moment it arrives.
+/// Shared streaming Z22b Tool-Contract Schema Firewall finalizer:
+/// Runs after upstream completes (text/reasoning deltas already streamed live, raw `tool_calls`
+/// deltas were withheld). Validates/repairs `tool_calls`, executes at most 1 bounded repair retry
+/// on invalid schemas, and **fails closed** (strips `tool_calls`, emits diagnostic text, sets
+/// `finish_reason = "stop"`) if still invalid.
+#[allow(clippy::too_many_arguments)]
+async fn finalize_streamed_tool_firewall(
+    state: &ProxyState,
+    rig_index: usize,
+    req: &ChatCompletionRequest,
+    fw: &CompiledToolRegistry,
+    tool_calls: &mut Option<Value>,
+    content: &mut String,
+    finish_reason: &mut String,
+    prompt_tokens: &mut u32,
+    completion_tokens: &mut u32,
+    wall_ms: &mut u64,
+    client_tx: &UnboundedSender<StreamDelta>,
+    cancel: &CancellationToken,
+) -> String {
+    let rep = fw.audit_and_repair(tool_calls);
+    if rep.status != "invalid" {
+        if let Some(ref calls) = tool_calls {
+            let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+        }
+        return rep.status;
+    }
+
+    // Bounded 1-shot corrective retry with exact JSON Schema error diff.
+    let mut retry_msgs = req.messages.clone();
+    retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
+    if let Ok(retry_out) = state
+        .upstream
+        .call_chat_streaming_on(
+            state.upstream.endpoint_at(rig_index),
+            Some(&req.model),
+            retry_msgs,
+            &passthrough_params(req),
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            None,
+            cancel.clone(),
+            None,
+        )
+        .await
+    {
+        *prompt_tokens = prompt_tokens.saturating_add(retry_out.prompt_tokens);
+        *completion_tokens = completion_tokens.saturating_add(retry_out.completion_tokens);
+        *wall_ms = wall_ms.saturating_add(retry_out.wall_ms);
+        let mut retry_calls = retry_out.tool_calls;
+        let rep2 = fw.audit_and_repair(&mut retry_calls);
+        if rep2.violations.is_empty() {
+            *tool_calls = retry_calls;
+            if let Some(ref calls) = tool_calls {
+                let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+                *finish_reason = "tool_calls".into();
+                return "retried_pass".into();
+            }
+            // Retry turned into a clean text refusal — preserve it!
+            if !retry_out.content.is_empty() {
+                let _ = client_tx.send(StreamDelta::Content(retry_out.content.clone()));
+                *content = retry_out.content;
+            }
+            *finish_reason = "stop".into();
+            return "refusal_preserved".into();
+        }
+
+        // Fail closed after retry still invalid.
+        *tool_calls = None;
+        *finish_reason = "stop".into();
+        let notice = format!(
+            "[LocalDyno Z22b Tool Firewall blocked invalid tool call after bounded retry: {}]",
+            rep2.violations.join("; ")
+        );
+        let _ = client_tx.send(StreamDelta::Content(notice.clone()));
+        if content.trim().is_empty() {
+            *content = notice;
+        }
+        return "blocked_invalid".into();
+    }
+
+    // Fail closed if corrective retry call itself failed.
+    *tool_calls = None;
+    *finish_reason = "stop".into();
+    let notice = format!(
+        "[LocalDyno Z22b Tool Firewall blocked invalid tool call (repair retry failed): {}]",
+        rep.violations.join("; ")
+    );
+    let _ = client_tx.send(StreamDelta::Content(notice.clone()));
+    if content.trim().is_empty() {
+        *content = notice;
+    }
+    "blocked_invalid".into()
+}
+
+/// Spawns a lightweight filter that forwards `Reasoning` and `Content` deltas immediately for live
+/// TTFT, while withholding raw `ToolCalls` deltas until `finalize_streamed_tool_firewall` validates
+/// and releases them atomically.
+fn spawn_tool_hold_filter(
+    client_tx: UnboundedSender<StreamDelta>,
+) -> (UnboundedSender<StreamDelta>, tokio::task::JoinHandle<()>) {
+    let (up_tx, mut up_rx) = mpsc::unbounded_channel();
+    let pump = tokio::spawn(async move {
+        while let Some(delta) = up_rx.recv().await {
+            match delta {
+                StreamDelta::Reasoning(_) | StreamDelta::Content(_) => {
+                    if client_tx.send(delta).is_err() {
+                        break;
+                    }
+                }
+                StreamDelta::ToolCalls(_) => {
+                    // Withheld intentionally until Z22b validates & repairs the complete call(s).
+                }
+            }
+        }
+    });
+    (up_tx, pump)
+}
+
+/// True incremental passthrough to rig `rig_index` (0 = primary): every upstream text/reasoning
+/// delta is forwarded the moment it arrives. When `tool_firewall` is armed (`req.tools` present),
+/// raw `tool_calls` deltas are held, validated/repaired (with 1-shot retry), and released atomically
+/// or blocked fail-closed.
 pub(crate) async fn stream_passthrough_live(
     state: ProxyState,
     req: ChatCompletionRequest,
-    ctx: RouteCtx,
+    mut ctx: RouteCtx,
     fg_guard: ForegroundGuard,
     rig_index: usize,
+    tool_firewall: Option<CompiledToolRegistry>,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
-    let (tx, rx) = mpsc::unbounded_channel();
+    let (client_tx, client_rx) = mpsc::unbounded_channel();
     let meta = ctx.meta.clone();
+    let fw_armed = tool_firewall.is_some();
     let task = tokio::spawn(async move {
-        let outcome = state
-            .upstream
-            .call_chat_streaming_on(
-                state.upstream.endpoint_at(rig_index),
-                Some(&req.model),
-                req.messages.clone(),
-                &passthrough_params(&req),
-                req.tools.as_ref(),
-                req.tool_choice.as_ref(),
-                None,
-                cancel,
-                Some(&tx),
+        let mut out = if let Some(ref fw) = tool_firewall {
+            let (up_tx, pump) = spawn_tool_hold_filter(client_tx.clone());
+            let outcome = state
+                .upstream
+                .call_chat_streaming_on(
+                    state.upstream.endpoint_at(rig_index),
+                    Some(&req.model),
+                    req.messages.clone(),
+                    &passthrough_params(&req),
+                    req.tools.as_ref(),
+                    req.tool_choice.as_ref(),
+                    None,
+                    cancel.clone(),
+                    Some(&up_tx),
+                )
+                .await;
+            drop(up_tx);
+            let _ = pump.await;
+            let mut out = outcome.map_err(|e| e.to_string())?;
+            let status = finalize_streamed_tool_firewall(
+                &state,
+                rig_index,
+                &req,
+                fw,
+                &mut out.tool_calls,
+                &mut out.content,
+                &mut out.finish_reason,
+                &mut out.prompt_tokens,
+                &mut out.completion_tokens,
+                &mut out.wall_ms,
+                &client_tx,
+                &cancel,
             )
             .await;
-        drop(tx);
-        let out = outcome.map_err(|e| e.to_string())?;
+            if let Some(ref mut tel) = ctx.pipeline {
+                tel.tool_firewall_status = Some(status);
+            }
+            drop(client_tx);
+            out
+        } else {
+            let outcome = state
+                .upstream
+                .call_chat_streaming_on(
+                    state.upstream.endpoint_at(rig_index),
+                    Some(&req.model),
+                    req.messages.clone(),
+                    &passthrough_params(&req),
+                    req.tools.as_ref(),
+                    req.tool_choice.as_ref(),
+                    None,
+                    cancel,
+                    Some(&client_tx),
+                )
+                .await;
+            drop(client_tx);
+            outcome.map_err(|e| e.to_string())?
+        };
         record_passthrough_run(&state, &ctx, &out).await;
         Ok(StreamFinal {
             usage: usage_of(out.prompt_tokens, out.completion_tokens),
-            finish_reason: out.finish_reason,
+            finish_reason: std::mem::take(&mut out.finish_reason),
         })
     });
-    live_response(meta, rx, task, cancel_on_drop, fg_guard, "passthrough", "upstream_error").await
+    let mut resp = live_response(
+        meta,
+        client_rx,
+        task,
+        cancel_on_drop,
+        fg_guard,
+        "passthrough",
+        "upstream_error",
+    )
+    .await;
+    if fw_armed {
+        resp.headers_mut().insert(
+            "x-localdyno-tool-firewall",
+            HeaderValue::from_static("streaming_guarded"),
+        );
+    }
+    resp
 }
 
 /// True incremental streaming for a strategy whose output is one terminal `chat_call`.
+/// Also enforces fail-closed streaming `Z22b` Tool Schema Firewall whenever `tool_firewall` is armed.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn stream_strategy_live(
     state: ProxyState,
     manifest: StrategyManifest,
     frames: Arc<FrameCatalog>,
     manifests: Arc<BTreeMap<String, StrategyManifest>>,
     req: ChatCompletionRequest,
-    ctx: RouteCtx,
+    mut ctx: RouteCtx,
     fg_guard: ForegroundGuard,
+    tool_firewall: Option<CompiledToolRegistry>,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
-    let (tx, rx) = mpsc::unbounded_channel();
+    let (client_tx, client_rx) = mpsc::unbounded_channel();
     let meta = ctx.meta.clone();
     let strategy_id = manifest.id.clone();
+    let fw_armed = tool_firewall.is_some();
     let task = tokio::spawn(async move {
-        let res = execute_strategy_dag_streaming(
-            &manifest,
-            frames,
-            manifests,
-            state.upstream.clone(),
-            &req,
-            tx,
-            cancel,
-        )
-        .await
-        .map_err(|e| e.to_string())?;
+        let mut res = if let Some(ref fw) = tool_firewall {
+            let (up_tx, pump) = spawn_tool_hold_filter(client_tx.clone());
+            let mut res = execute_strategy_dag_streaming(
+                &manifest,
+                frames,
+                manifests,
+                state.upstream.clone(),
+                &req,
+                up_tx,
+                cancel.clone(),
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+            let _ = pump.await;
+            let status = finalize_streamed_tool_firewall(
+                &state,
+                0,
+                &req,
+                fw,
+                &mut res.tool_calls,
+                &mut res.content,
+                &mut res.finish_reason,
+                &mut res.total_prompt_tokens,
+                &mut res.total_completion_tokens,
+                &mut res.wall_ms,
+                &client_tx,
+                &cancel,
+            )
+            .await;
+            if let Some(ref mut tel) = ctx.pipeline {
+                tel.tool_firewall_status = Some(status);
+            }
+            drop(client_tx);
+            res
+        } else {
+            execute_strategy_dag_streaming(
+                &manifest,
+                frames,
+                manifests,
+                state.upstream.clone(),
+                &req,
+                client_tx,
+                cancel,
+            )
+            .await
+            .map_err(|e| e.to_string())?
+        };
         record_strategy_run(&state, &ctx, &res).await;
         Ok(StreamFinal {
             usage: usage_of(res.total_prompt_tokens, res.total_completion_tokens),
-            finish_reason: res.finish_reason,
+            finish_reason: std::mem::take(&mut res.finish_reason),
         })
     });
-    live_response(meta, rx, task, cancel_on_drop, fg_guard, &strategy_id, "dyno_dag_error").await
+    let mut resp = live_response(
+        meta,
+        client_rx,
+        task,
+        cancel_on_drop,
+        fg_guard,
+        &strategy_id,
+        "dyno_dag_error",
+    )
+    .await;
+    if fw_armed {
+        resp.headers_mut().insert(
+            "x-localdyno-tool-firewall",
+            HeaderValue::from_static("streaming_guarded"),
+        );
+    }
+    resp
 }
 
 /// Token and wall-time totals are unknown when a live stream's headers go out; they arrive in the

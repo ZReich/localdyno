@@ -490,7 +490,7 @@ fn extract_markdown_table(text: &str) -> Option<Vec<Vec<String>>> {
     (saw_sep && rows.len() >= 3).then_some(rows)
 }
 
-fn split_delimited_row(line: &str, delim: char) -> Vec<String> {
+pub fn split_delimited_row(line: &str, delim: char) -> Vec<String> {
     let mut cols = Vec::new();
     let mut cur = String::new();
     let mut in_quotes = false;
