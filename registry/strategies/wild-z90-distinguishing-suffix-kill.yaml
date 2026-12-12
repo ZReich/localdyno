@@ -1,0 +1,57 @@
+schema_version: localdyno-strategy-v1
+id: wild-z90-distinguishing-suffix-kill
+version: 1.0.0
+title: "WILD-Z90 (DISTINGUISHING SUFFIX): Myhill-Nerode DP State Collision Prover vs Direct Small-N Fuzzing (Honest Kill #48!)"
+plain_summary: >-
+  Tested Astra 6.3 Block-3 Band S #2 (WILD-Z90 DISTINGUISHING SUFFIX): before coding a state-heavy
+  DP, ask the LLM to write a hashable `state_key(history, t, data)`, exhaustively bucket all tiny
+  legal prefixes (N=5..6), append identical suffixes, and surface concrete Myhill-Nerode collision
+  witnesses `(prefix_A, prefix_B, shared_suffix)` proving missing DP state (up to 3 rounds).
+  Result across 40 unseen state-design-heavy DP problems (4 families x 10) on DeepSeek-V4.1-Flash:
+  24/40 (60.0%) vs baseline_direct 26/40 (65.0%, -5.0pp, +3/-5, p=0.727) AND losing by -12.5pp to
+  matched control_small_n_fuzz (29/40 = 72.5%, +4/-9, p=0.267) at 1.36x wall (11.58s vs 8.51s) and
+  0 collision-driven rescues! Why: even when Z90 verified a 0-collision state (32/40 sufficient),
+  9/32 downstream DP implementations STILL failed due to transition-update bugs — proving direct
+  end-to-end tiny-N DP fuzzing beats abstract state-encoder probing.
+engineer_summary: >-
+  Astra 6.3 Block-3 Band S #2 (WILD-Z90 DISTINGUISHING SUFFIX) on 40 unseen state-design DP problems
+  (4 families x 10: cooldown+last-nonidle pattern forbidden, modular-counter+trigger-surge automata,
+  sliding-window density+thermal-debt DP, delayed-pipeline surge+regime-toggle DP; N=250 hidden
+  stress tests) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000
+  Blackwell, paired wall_ms): baseline_direct 26/40 (65.0%, 1,714.8 tok, 8,512ms); matched
+  control_small_n_fuzz (up to 3 rounds of tiny-N=5..8 oracle fuzzing WITHOUT history partitioning)
+  29/40 (72.5%, +7.5pp vs base [+7/-4], 2,796.1 tok, 12,774ms); wild_z90_distinguishing_suffix
+  24/40 (60.0%, -5.0pp vs base [+3/-5, exact McNemar p=0.7266], -12.5pp vs control_small_n_fuzz
+  [+4/-9, p=0.2668], 2,400.9 tok [1.40x], 11,575ms [1.36x], verified_sufficient=32/40 with only
+  23/32 downstream DP passes, collisions_seen>0=12/40, col_rescues=0). Violates all three Astra
+  preregistered kill bars (<+10pp, <5 collision-driven rescues, >1.25x wall). Family breakdown
+  (base/fuzz/z90): cooldown_pattern 6/5/5, delayed_regime 2/5/2, mod_automata 9/9/7, window_debt 9/10/10.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, hard_coding, dynamic_programming, myhill_nerode, state_discovery, negative_control, astra63, band_s, timed_ms]
+controls:
+  baseline_arm: baseline_direct
+  require_negative_control: true
+  min_paired_items: 40
+dag:
+  output: dp_from_verified_state
+  nodes:
+    - id: propose_state_key
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+      extract: { kind: raw }
+    - id: dp_from_verified_state
+      op: sandbox_exec
+      input: propose_state_key
+      mode: stdout_verify
+      timeout_ms: 10000
+      extract: { kind: raw }
+declared_status: kill

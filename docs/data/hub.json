@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T06:20:25.103182600+00:00",
+    "generated_at": "2026-12-12T06:52:10.676214300+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 109,
-    "proxy_executable_strategies": 97,
-    "total_receipts": 174,
-    "total_paired_items": 10465,
+    "total_strategies": 110,
+    "proxy_executable_strategies": 98,
+    "total_receipts": 175,
+    "total_paired_items": 10505,
     "active_champions": 21,
     "verified_wins": 57,
     "domain_splits": 2,
-    "honest_kills": 47,
+    "honest_kills": 48,
     "zombie_synergies": 8,
     "total_slots": 32,
     "untested_bounties": 80,
@@ -210,9 +210,9 @@
         "wild-z18a-trace-diff-repair",
         "wild-z43c-xray-nasa-dual-analytics"
       ],
-      "total_strategies": 7,
+      "total_strategies": 8,
       "verified_wins": 4,
-      "honest_kills": 3
+      "honest_kills": 4
     },
     {
       "slot_id": "proxy_dag::universal::long_context::multi_call_heavy",
@@ -149567,6 +149567,726 @@
       }
     },
     {
+      "id": "wild-z90-distinguishing-suffix-kill",
+      "version": "1.0.0",
+      "sha256": "1a22b3bd447a7c334c80b90882b47991f23e9a7cf1cc1d3947dea0838512ff08",
+      "file": "registry/strategies/wild-z90-distinguishing-suffix-kill.yaml",
+      "title": "WILD-Z90 (DISTINGUISHING SUFFIX): Myhill-Nerode DP State Collision Prover vs Direct Small-N Fuzzing (Honest Kill #48!)",
+      "plain_summary": "Tested Astra 6.3 Block-3 Band S #2 (WILD-Z90 DISTINGUISHING SUFFIX): before coding a state-heavy DP, ask the LLM to write a hashable `state_key(history, t, data)`, exhaustively bucket all tiny legal prefixes (N=5..6), append identical suffixes, and surface concrete Myhill-Nerode collision witnesses `(prefix_A, prefix_B, shared_suffix)` proving missing DP state (up to 3 rounds). Result across 40 unseen state-design-heavy DP problems (4 families x 10) on DeepSeek-V4.1-Flash: 24/40 (60.0%) vs baseline_direct 26/40 (65.0%, -5.0pp, +3/-5, p=0.727) AND losing by -12.5pp to matched control_small_n_fuzz (29/40 = 72.5%, +4/-9, p=0.267) at 1.36x wall (11.58s vs 8.51s) and 0 collision-driven rescues! Why: even when Z90 verified a 0-collision state (32/40 sufficient), 9/32 downstream DP implementations STILL failed due to transition-update bugs — proving direct end-to-end tiny-N DP fuzzing beats abstract state-encoder probing.",
+      "engineer_summary": "Astra 6.3 Block-3 Band S #2 (WILD-Z90 DISTINGUISHING SUFFIX) on 40 unseen state-design DP problems (4 families x 10: cooldown+last-nonidle pattern forbidden, modular-counter+trigger-surge automata, sliding-window density+thermal-debt DP, delayed-pipeline surge+regime-toggle DP; N=250 hidden stress tests) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_direct 26/40 (65.0%, 1,714.8 tok, 8,512ms); matched control_small_n_fuzz (up to 3 rounds of tiny-N=5..8 oracle fuzzing WITHOUT history partitioning) 29/40 (72.5%, +7.5pp vs base [+7/-4], 2,796.1 tok, 12,774ms); wild_z90_distinguishing_suffix 24/40 (60.0%, -5.0pp vs base [+3/-5, exact McNemar p=0.7266], -12.5pp vs control_small_n_fuzz [+4/-9, p=0.2668], 2,400.9 tok [1.40x], 11,575ms [1.36x], verified_sufficient=32/40 with only 23/32 downstream DP passes, collisions_seen>0=12/40, col_rescues=0). Violates all three Astra preregistered kill bars (<+10pp, <5 collision-driven rescues, >1.25x wall). Family breakdown (base/fuzz/z90): cooldown_pattern 6/5/5, delayed_regime 2/5/2, mod_automata 9/9/7, window_debt 9/10/10.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "honest_kill",
+        "hard_coding",
+        "dynamic_programming",
+        "myhill_nerode",
+        "state_discovery",
+        "negative_control",
+        "astra63",
+        "band_s",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [],
+      "combinator": null,
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "control_rejected",
+      "badges": [
+        "submitted",
+        "control_rejected"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 40,
+      "total_items_tested": 40,
+      "best_acc": 0.6,
+      "best_baseline_acc": 0.65,
+      "best_delta_pp": -5.000000000000004,
+      "best_mcnemar_p": 0.7265625,
+      "best_n01": 3,
+      "best_n10": 5,
+      "avg_candidate_tok": 2400.9,
+      "best_tok_ratio": 1.4001253808808736,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "Stock",
+      "best_wall_ratio": 1.35978278108351,
+      "has_token_telemetry": true,
+      "best_ci90_low": -17.087275361081154,
+      "best_ci90_high": 7.563465837271632,
+      "underpowered": true,
+      "dag_topology_hash": "b6eadebaaa5e4077",
+      "models_tested": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/wild_z90_distinguishing_suffix40_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "wild-z90-distinguishing-suffix40-deepseek-v41-flash",
+            "strategy_id": "wild-z90-distinguishing-suffix-kill",
+            "created_at": "2026-12-12T06:52:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM",
+              "engine_version": "dsv41-flash-1017-exl3-3bpw-sm120",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+              "quant_format": "EXL3-3bpw-Diffbot-DSpark",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "tp2-1m-fp8kv-dspark-code-k7-xmoe-do-i8",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "state_design_heavy_dp40_four_families",
+              "split": "40_unseen_seed20261212_wave112_dsv41",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "baseline_direct",
+              "candidate_arm": "wild_z90_distinguishing_suffix"
+            },
+            "negative_controls": [
+              {
+                "name": "matched_small_n_oracle_fuzzing_without_history_partitioning",
+                "passed": false,
+                "detail": "HONEST KILL #48! On 40 unseen state-design DP problems: baseline_direct=26/40 (65.0%, 1,714.8 tok, 8,512ms); matched control_small_n_fuzz (up to 3 rounds of tiny-N=5..8 DP fuzzing WITHOUT Myhill-Nerode state partitioning)=29/40 (72.5%, +7.5pp vs base, +7/-4); wild_z90_distinguishing_suffix=24/40 (60.0%, -5.0pp vs base [+3/-5, p=0.7266], -12.5pp vs control_small_n_fuzz [+4/-9, p=0.2668], 2,400.9 tok [1.40x], 11,575ms [1.36x], col_rescues=0). Even when Z90 verified a 0-collision state (32/40 sufficient), 9/32 downstream DP implementations still failed on transition-update bugs — proving direct end-to-end tiny-N fuzzing beats abstract state probing."
+              }
+            ],
+            "items": [
+              {
+                "id": "Z90P04_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 415,
+                "candidate_tok": 904,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1709,
+                "candidate_ms": 3991
+              },
+              {
+                "id": "Z90P16_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1017,
+                "candidate_tok": 674,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4965,
+                "candidate_ms": 3468
+              },
+              {
+                "id": "Z90P34_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 858,
+                "candidate_tok": 1008,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3680,
+                "candidate_ms": 4534
+              },
+              {
+                "id": "Z90P36_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1978,
+                "candidate_tok": 3803,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 9302,
+                "candidate_ms": 19682
+              },
+              {
+                "id": "Z90P13_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2083,
+                "candidate_tok": 668,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 11916,
+                "candidate_ms": 3398
+              },
+              {
+                "id": "Z90P25_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 796,
+                "candidate_tok": 611,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4170,
+                "candidate_ms": 3141
+              },
+              {
+                "id": "Z90P05_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 616,
+                "candidate_tok": 1400,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2954,
+                "candidate_ms": 6433
+              },
+              {
+                "id": "Z90P09_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 1493,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 20298,
+                "candidate_ms": 7166
+              },
+              {
+                "id": "Z90P02_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 838,
+                "candidate_tok": 863,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3459,
+                "candidate_ms": 4082
+              },
+              {
+                "id": "Z90P35_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1172,
+                "candidate_tok": 2896,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5138,
+                "candidate_ms": 14368
+              },
+              {
+                "id": "Z90P37_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2137,
+                "candidate_tok": 8021,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 10475,
+                "candidate_ms": 33417
+              },
+              {
+                "id": "Z90P15_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 2828,
+                "candidate_tok": 4431,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 14941,
+                "candidate_ms": 21480
+              },
+              {
+                "id": "Z90P26_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 720,
+                "candidate_tok": 720,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3890,
+                "candidate_ms": 3791
+              },
+              {
+                "id": "Z90P24_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2576,
+                "candidate_tok": 940,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 13405,
+                "candidate_ms": 5068
+              },
+              {
+                "id": "Z90P14_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 781,
+                "candidate_tok": 706,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3821,
+                "candidate_ms": 3282
+              },
+              {
+                "id": "Z90P23_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 872,
+                "candidate_tok": 1311,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4813,
+                "candidate_ms": 7666
+              },
+              {
+                "id": "Z90P30_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 641,
+                "candidate_tok": 5149,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 3101,
+                "candidate_ms": 26367
+              },
+              {
+                "id": "Z90P33_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1708,
+                "candidate_tok": 1088,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 8458,
+                "candidate_ms": 5231
+              },
+              {
+                "id": "Z90P12_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2454,
+                "candidate_tok": 528,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12845,
+                "candidate_ms": 2818
+              },
+              {
+                "id": "Z90P07_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 4554,
+                "candidate_tok": 893,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 22865,
+                "candidate_ms": 3912
+              },
+              {
+                "id": "Z90P39_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2961,
+                "candidate_tok": 7357,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 14713,
+                "candidate_ms": 36339
+              },
+              {
+                "id": "Z90P32_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1198,
+                "candidate_tok": 7948,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 4900,
+                "candidate_ms": 39733
+              },
+              {
+                "id": "Z90P03_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 4096,
+                "candidate_tok": 1141,
+                "baseline_trunc": true,
+                "candidate_trunc": false,
+                "baseline_ms": 18922,
+                "candidate_ms": 5194
+              },
+              {
+                "id": "Z90P29_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 797,
+                "candidate_tok": 576,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3941,
+                "candidate_ms": 2996
+              },
+              {
+                "id": "Z90P17_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1060,
+                "candidate_tok": 747,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4812,
+                "candidate_ms": 3818
+              },
+              {
+                "id": "Z90P19_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 673,
+                "candidate_tok": 588,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3230,
+                "candidate_ms": 2871
+              },
+              {
+                "id": "Z90P31_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 791,
+                "candidate_tok": 8233,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 3393,
+                "candidate_ms": 38513
+              },
+              {
+                "id": "Z90P01_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 2872,
+                "candidate_tok": 1361,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 14959,
+                "candidate_ms": 6153
+              },
+              {
+                "id": "Z90P11_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2461,
+                "candidate_tok": 5181,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 12565,
+                "candidate_ms": 23037
+              },
+              {
+                "id": "Z90P40_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 2854,
+                "candidate_tok": 4728,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 14940,
+                "candidate_ms": 23586
+              },
+              {
+                "id": "Z90P27_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2465,
+                "candidate_tok": 920,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12372,
+                "candidate_ms": 4987
+              },
+              {
+                "id": "Z90P38_delayed_regime",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 3303,
+                "candidate_tok": 7976,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 15270,
+                "candidate_ms": 37177
+              },
+              {
+                "id": "Z90P21_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2389,
+                "candidate_tok": 553,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12535,
+                "candidate_ms": 2882
+              },
+              {
+                "id": "Z90P28_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1733,
+                "candidate_tok": 1749,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 9061,
+                "candidate_ms": 9668
+              },
+              {
+                "id": "Z90P18_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1017,
+                "candidate_tok": 682,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4915,
+                "candidate_ms": 3556
+              },
+              {
+                "id": "Z90P20_mod_automata",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 622,
+                "candidate_tok": 5141,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 3030,
+                "candidate_ms": 24586
+              },
+              {
+                "id": "Z90P08_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 426,
+                "candidate_tok": 892,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2181,
+                "candidate_ms": 4001
+              },
+              {
+                "id": "Z90P10_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 519,
+                "candidate_tok": 620,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1872,
+                "candidate_ms": 2811
+              },
+              {
+                "id": "Z90P22_window_debt",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 2232,
+                "candidate_tok": 706,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 12075,
+                "candidate_ms": 3845
+              },
+              {
+                "id": "Z90P06_cooldown_pattern",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 982,
+                "candidate_tok": 830,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4595,
+                "candidate_ms": 3939
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 40,
+            "baseline_ok": 26,
+            "candidate_ok": 24,
+            "baseline_acc": 0.65,
+            "candidate_acc": 0.6,
+            "delta_pp": -5.000000000000004,
+            "wilson_95_low": 0.44595893660346186,
+            "wilson_95_high": 0.7365167431570808,
+            "n01_improved": 3,
+            "n10_regressed": 5,
+            "mcnemar_p": 0.7265625,
+            "avg_baseline_tok": 1714.775,
+            "avg_candidate_tok": 2400.9,
+            "tok_ratio": 1.4001253808808736,
+            "baseline_trunc_pct": 7.5,
+            "candidate_trunc_pct": 25.0,
+            "trunc_delta_pp": 17.5,
+            "cap_guard_failed": true,
+            "negative_controls_ok": false,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 40,
+                "baseline_ok": 26,
+                "candidate_ok": 24,
+                "delta_pp": -5.0,
+                "n01": 3,
+                "n10": 5
+              }
+            ],
+            "verdict": "control_rejected",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "Stock",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 8512.15,
+            "avg_candidate_ms": 11574.675,
+            "wall_ratio": 1.35978278108351,
+            "paired_delta_ci90_low": -17.087275361081154,
+            "paired_delta_ci90_high": 7.563465837271632,
+            "is_underpowered": true
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "wild-z90-distinguishing-suffix-kill",
+        "version": "1.0.0",
+        "title": "WILD-Z90 (DISTINGUISHING SUFFIX): Myhill-Nerode DP State Collision Prover vs Direct Small-N Fuzzing (Honest Kill #48!)",
+        "plain_summary": "Tested Astra 6.3 Block-3 Band S #2 (WILD-Z90 DISTINGUISHING SUFFIX): before coding a state-heavy DP, ask the LLM to write a hashable `state_key(history, t, data)`, exhaustively bucket all tiny legal prefixes (N=5..6), append identical suffixes, and surface concrete Myhill-Nerode collision witnesses `(prefix_A, prefix_B, shared_suffix)` proving missing DP state (up to 3 rounds). Result across 40 unseen state-design-heavy DP problems (4 families x 10) on DeepSeek-V4.1-Flash: 24/40 (60.0%) vs baseline_direct 26/40 (65.0%, -5.0pp, +3/-5, p=0.727) AND losing by -12.5pp to matched control_small_n_fuzz (29/40 = 72.5%, +4/-9, p=0.267) at 1.36x wall (11.58s vs 8.51s) and 0 collision-driven rescues! Why: even when Z90 verified a 0-collision state (32/40 sufficient), 9/32 downstream DP implementations STILL failed due to transition-update bugs — proving direct end-to-end tiny-N DP fuzzing beats abstract state-encoder probing.",
+        "engineer_summary": "Astra 6.3 Block-3 Band S #2 (WILD-Z90 DISTINGUISHING SUFFIX) on 40 unseen state-design DP problems (4 families x 10: cooldown+last-nonidle pattern forbidden, modular-counter+trigger-surge automata, sliding-window density+thermal-debt DP, delayed-pipeline surge+regime-toggle DP; N=250 hidden stress tests) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7, thinking=False, 2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_direct 26/40 (65.0%, 1,714.8 tok, 8,512ms); matched control_small_n_fuzz (up to 3 rounds of tiny-N=5..8 oracle fuzzing WITHOUT history partitioning) 29/40 (72.5%, +7.5pp vs base [+7/-4], 2,796.1 tok, 12,774ms); wild_z90_distinguishing_suffix 24/40 (60.0%, -5.0pp vs base [+3/-5, exact McNemar p=0.7266], -12.5pp vs control_small_n_fuzz [+4/-9, p=0.2668], 2,400.9 tok [1.40x], 11,575ms [1.36x], verified_sufficient=32/40 with only 23/32 downstream DP passes, collisions_seen>0=12/40, col_rescues=0). Violates all three Astra preregistered kill bars (<+10pp, <5 collision-driven rescues, >1.25x wall). Family breakdown (base/fuzz/z90): cooldown_pattern 6/5/5, delayed_regime 2/5/2, mod_automata 9/9/7, window_debt 9/10/10.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": []
+        },
+        "conflicts_with": [],
+        "tags": [
+          "honest_kill",
+          "hard_coding",
+          "dynamic_programming",
+          "myhill_nerode",
+          "state_discovery",
+          "negative_control",
+          "astra63",
+          "band_s",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "baseline_direct",
+          "require_negative_control": true,
+          "min_paired_items": 40,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "dp_from_verified_state",
+          "nodes": [
+            {
+              "id": "propose_state_key",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1536
+              },
+              "extract": {
+                "kind": "raw"
+              }
+            },
+            {
+              "id": "dp_from_verified_state",
+              "op": "sandbox_exec",
+              "input": "propose_state_key",
+              "mode": "stdout_verify",
+              "timeout_ms": 10000,
+              "extract": {
+                "kind": "raw"
+              }
+            }
+          ]
+        },
+        "declared_status": "kill"
+      }
+    },
+    {
       "id": "wild-z24b-anchored-strip-antisyc-kill",
       "version": "1.0.0",
       "sha256": "7464351cec403aa49dea7f6f30e6cd1883de28ccb2e91353b2250d3c19ca6ce1",
@@ -153237,12 +153957,12 @@
       "x_handle": "@Drain29",
       "champions_held": 21,
       "verified_wins": 57,
-      "honest_kills": 47,
+      "honest_kills": 48,
       "zombie_synergies": 6,
       "reproductions": 63,
-      "strategies_authored": 109,
-      "total_paired_items": 10465,
-      "credit_score": 8120
+      "strategies_authored": 110,
+      "total_paired_items": 10505,
+      "credit_score": 8145
     }
   ],
   "evaluated_orgs": [
@@ -153295,8 +154015,8 @@
       "models": [
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 14,
-      "total_paired_items": 718,
+      "receipts": 15,
+      "total_paired_items": 758,
       "engines": [
         "vLLM"
       ]
@@ -161018,10 +161738,10 @@
       "engines": [
         "vLLM"
       ],
-      "total_receipts": 14,
-      "total_paired_items": 718,
+      "total_receipts": 15,
+      "total_paired_items": 758,
       "wins_count": 10,
-      "kills_count": 3,
+      "kills_count": 4,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
       "domains_tested": [
@@ -161351,6 +162071,33 @@
           "tok_ratio": 1.0,
           "cost_unit": "tok",
           "wall_ratio": 1.002538938284845,
+          "engine": "vLLM",
+          "quant_format": "EXL3-3bpw-Diffbot-DSpark"
+        },
+        {
+          "receipt_id": "wild-z90-distinguishing-suffix40-deepseek-v41-flash",
+          "strategy_id": "wild-z90-distinguishing-suffix-kill",
+          "strategy_title": "WILD-Z90 (DISTINGUISHING SUFFIX): Myhill-Nerode DP State Collision Prover vs Direct Small-N Fuzzing (Honest Kill #48!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "control_rejected",
+          "is_champion": false,
+          "dataset_id": "state_design_heavy_dp40_four_families",
+          "comparator_label": "Stock",
+          "baseline_acc": 0.65,
+          "candidate_acc": 0.6,
+          "delta_pp": -5.000000000000004,
+          "ci90_low": -17.087275361081154,
+          "ci90_high": 7.563465837271632,
+          "n_items": 40,
+          "n01": 3,
+          "n10": 5,
+          "mcnemar_p": 0.7265625,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 1.4001253808808736,
+          "cost_unit": "tok",
+          "wall_ratio": 1.35978278108351,
           "engine": "vLLM",
           "quant_format": "EXL3-3bpw-Diffbot-DSpark"
         },
@@ -164142,7 +164889,7 @@
       },
       {
         "domain": "hard_coding",
-        "kill_count": 6,
+        "kill_count": 7,
         "kills": [
           {
             "strategy_id": "wild-z32a-upfront-probe-patch-kill",
@@ -164163,6 +164910,16 @@
             "n10": 9,
             "n_items": 32,
             "tok_ratio": 1.0880702610392778
+          },
+          {
+            "strategy_id": "wild-z90-distinguishing-suffix-kill",
+            "title": "WILD-Z90 (DISTINGUISHING SUFFIX): Myhill-Nerode DP State Collision Prover vs Direct Small-N Fuzzing (Honest Kill #48!)",
+            "comparator": "Stock",
+            "delta_pp": -5.000000000000004,
+            "n01": 3,
+            "n10": 5,
+            "n_items": 40,
+            "tok_ratio": 1.4001253808808736
           },
           {
             "strategy_id": "wild-m1-full-cades-kill",
@@ -164722,11 +165479,12 @@
       "wild-z74b-rosetta-stencil-positional": "96dfee29791d3217",
       "wild-z89-asymptote-exchange": "b6eadebaaa5e4077",
       "wild-z8c-codeswitch-science-triad": "944807c433bc529d",
+      "wild-z90-distinguishing-suffix-kill": "b6eadebaaa5e4077",
       "wild-z9a-extract-detox-longctx-kill": "68fb5d4eb8b3261d"
     },
     "cross_llm_verified_count": 7,
     "single_family_champions_count": 14,
-    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 7 Champion(s) verified across >=2 model families vs. 14 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-cold-tool_calling] Claim Empty Frontier Slot: `tool_calling` (0 Active Proxy Champions)\n- **Budget / Gate:** balanced cap: tok_ratio <= 2.5x, wall_ratio <= 2.5x, negative-control gate required\n- **Live Evidence:** Zero live proxy_dag Champions verified for `tool_calling` — wide open frontier.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Adversarial premise-extraction pre-pass: decompose implicit assumptions before solving, then verify against original prompt\n  - Two-stage needle-anchor quote extraction + fresh-KV synthesis (avoids naive blind sharding that died in WILD-V1)\n  - Executable Python constraint solver / symbolic verifier (`sandbox_exec`) on structured facts extracted from long text\n- **Pre-Registered Falsifier:** Kill if negative-control benign items regress > 2 pp OR paired lift <= +2 pp on n >= 20.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (8 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (6 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-m1-full-cades-kill` (+0.0pp, +2/-2)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
+    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 7 Champion(s) verified across >=2 model families vs. 14 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-cold-tool_calling] Claim Empty Frontier Slot: `tool_calling` (0 Active Proxy Champions)\n- **Budget / Gate:** balanced cap: tok_ratio <= 2.5x, wall_ratio <= 2.5x, negative-control gate required\n- **Live Evidence:** Zero live proxy_dag Champions verified for `tool_calling` — wide open frontier.\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Adversarial premise-extraction pre-pass: decompose implicit assumptions before solving, then verify against original prompt\n  - Two-stage needle-anchor quote extraction + fresh-KV synthesis (avoids naive blind sharding that died in WILD-V1)\n  - Executable Python constraint solver / symbolic verifier (`sandbox_exec`) on structured facts extracted from long text\n- **Pre-Registered Falsifier:** Kill if negative-control benign items regress > 2 pp OR paired lift <= +2 pp on n >= 20.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (8 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (7 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `wild-z90-distinguishing-suffix-kill` (-5.0pp, +3/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
   },
   "agent_missions": [
     {
