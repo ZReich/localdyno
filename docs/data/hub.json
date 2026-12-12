@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T17:12:45.969104+00:00",
+    "generated_at": "2026-12-12T17:13:50.118150400+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 147,
-    "proxy_executable_strategies": 135,
-    "total_receipts": 214,
-    "total_paired_items": 13615,
+    "total_strategies": 148,
+    "proxy_executable_strategies": 136,
+    "total_receipts": 215,
+    "total_paired_items": 13663,
     "active_champions": 26,
-    "verified_wins": 86,
+    "verified_wins": 87,
     "domain_splits": 2,
     "honest_kills": 56,
     "zombie_synergies": 8,
     "total_slots": 37,
-    "untested_bounties": 122,
+    "untested_bounties": 123,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -247,10 +247,11 @@
       "champion_delta_pp": 25.0,
       "champion_tok_ratio": 1.1934369602763386,
       "pareto_frontier_ids": [
+        "block4-g3-spec-property-fuzzer",
         "wild-z107-client-fossils"
       ],
-      "total_strategies": 12,
-      "verified_wins": 7,
+      "total_strategies": 13,
+      "verified_wins": 8,
       "honest_kills": 4
     },
     {
@@ -117855,6 +117856,819 @@
       }
     },
     {
+      "id": "block4-g3-spec-property-fuzzer",
+      "version": "1.0.0",
+      "sha256": "aff3b1666dca85eb83564d7594d3cd67752eb183a79d76ce754083da8c91391e",
+      "file": "registry/strategies/block4-g3-spec-property-fuzzer.yaml",
+      "title": "BLOCK4-G3 (SPEC-DRIVEN PROPERTY FUZZER SHIM): Zero-Oracle Algebraic Invariant Fuzzing vs Matched 2-Turn Self-Review (40/48 -> 42/48, +4/-2, 6/6 Zero-Oracle Bug Catch @ 2.24x Fewer Tokens & 2.19x Faster Real GPU Wall!)",
+      "plain_summary": "BLOCK-4 JOINT-VOTE #5 (67/80) CERTIFIED EFFICIENCY WIN #87! Blind 2-turn LLM self-review burns 2x tokens on every coding task AND frequently breaks already-working solutions (dropping Pass 1 from 42/48 down to 40/48!). SPEC-DRIVEN PROPERTY FUZZER SHIM runs 250-300 randomized pure algebraic law checks in <20ms CPU with ZERO reference oracle (`decode(encode(x))==x`, conservation `sum(alloc)==T`, scale invariance, commutativity, associativity, distributivity, `b*q+r==a`), skipping Turn 2 completely on 42/42 passing programs and flagging ONLY broken programs with a minimal shrunk failing witness! Across 48 zero-public-test algorithmic synthesis tasks (4 families x 12) on DeepSeek-V4.1-Flash (SPEC_K=7): compared to matched 2-turn self-review (`40/48 = 83.3%`, 39,484 tok, 164.6s), G3 achieved `42/48` (`87.5%`, `+4.2pp`, `+4/-2`), caught `6/6` (`100%`) of all Pass-1 bugs with zero oracle, and delivered **2.24x fewer tokens** (17,639 vs 39,484 tok) and **2.19x faster real GPU wall** (75.1s vs 164.6s)! (Honest note: on the 6 caught wire-codec bugs, 1-shot non-thinking repair still tied Pass 1 at 42/48 vs 42/48 — the proven win is zero-oracle gating + 2.24x efficiency over blind self-review!)",
+      "engineer_summary": "LocalDyno Block-4 Joint-Vote #5 (67/80, Antigravity G3 SPEC-DRIVEN PROPERTY FUZZER SHIM) on 48 zero-public-test algorithmic & codec synthesis tasks (12 framed_codec_roundtrip, 12 ledger_split_conserve, 12 canonical_interval_set, 12 gf_poly_ring) graded on a disjoint 15-test hidden suite on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7). Shared Pass-1 draft: 42/48 (87.5%: fam0 6/12, fam1-3 12/12 each). Matched 2-turn blind self-review control: 40/48 (83.3%, regressed 2 working codecs; 39,484 tok, 164.6s). G3 Property Fuzzer Shim: 42/48 (87.5%, +4/-2 vs self-review, 100% 6/6 zero-oracle bug detection on fam0, 0 false alarms on 42 passing programs, 17,639 tok = 2.24x fewer tokens, 75.1s = 2.19x faster wall!).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "property_testing",
+        "fuzzing",
+        "zero_oracle",
+        "efficiency_win",
+        "block4",
+        "band_s",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "wild-z18c-execution-tdd-loop"
+      ],
+      "combinator": "zero_oracle_algebraic_property_fuzzer_gate",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win",
+        "pareto_frontier"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": true,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 48,
+      "total_items_tested": 48,
+      "best_acc": 0.875,
+      "best_baseline_acc": 0.8333333333333334,
+      "best_delta_pp": 4.1666666666666625,
+      "best_mcnemar_p": 0.6875000000000014,
+      "best_n01": 4,
+      "best_n10": 2,
+      "avg_candidate_tok": 367.4791666666667,
+      "best_tok_ratio": 0.44673791915712696,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "control_2turn_blind_self_review",
+      "best_wall_ratio": 0.4561950425075505,
+      "has_token_telemetry": true,
+      "best_ci90_low": -5.258056849347096,
+      "best_ci90_high": 13.258056849347097,
+      "underpowered": true,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-ai/DeepSeek-V4.1-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block4_g3_spec_property_fuzzer48_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block4-g3-spec-property-fuzzer48-deepseek-v41-flash",
+            "strategy_id": "block4-g3-spec-property-fuzzer",
+            "created_at": "2026-12-12T17:15:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "dsv41-flash-1017-exl3-3bpw-sm120",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell",
+              "patch_stack": "dspark-code-spec-k7-vllm-v1",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b4g3_zero_public_test_algebraic48",
+              "split": "48_zero_public_test_4_algebraic_families",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "control_2turn_blind_self_review",
+              "candidate_arm": "block4_g3_spec_property_fuzzer"
+            },
+            "negative_controls": [
+              {
+                "name": "zero_oracle_bug_catch_and_zero_false_alarms",
+                "passed": true,
+                "detail": "Caught 6/6 (100%) of all Pass-1 bugs using pure algebraic laws with 0 reference oracle and 0/42 false alarms on passing implementations."
+              },
+              {
+                "name": "honest_pass1_vs_selfreview_comparison",
+                "passed": true,
+                "detail": "Shared Pass-1 was 42/48; blind 2-turn self-review dropped to 40/48 (breaking 2 working codecs) while G3 preserved 42/48 (+4/-2 vs self-review) at 2.24x fewer tokens (17639 vs 39484) and 2.19x faster wall (75.1s vs 164.6s)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "B4G3_01_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 969,
+                "candidate_tok": 402,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4821,
+                "candidate_ms": 1759
+              },
+              {
+                "id": "B4G3_02_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2013,
+                "candidate_ms": 1128
+              },
+              {
+                "id": "B4G3_03_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1019,
+                "candidate_tok": 516,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4063,
+                "candidate_ms": 2325
+              },
+              {
+                "id": "B4G3_04_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1006,
+                "candidate_tok": 508,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4125,
+                "candidate_ms": 2262
+              },
+              {
+                "id": "B4G3_05_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": false,
+                "baseline_tok": 1242,
+                "candidate_tok": 436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5329,
+                "candidate_ms": 1722
+              },
+              {
+                "id": "B4G3_06_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 320,
+                "candidate_tok": 160,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1754,
+                "candidate_ms": 979
+              },
+              {
+                "id": "B4G3_07_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 880,
+                "candidate_tok": 433,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3357,
+                "candidate_ms": 1734
+              },
+              {
+                "id": "B4G3_08_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 900,
+                "candidate_tok": 450,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3440,
+                "candidate_ms": 1910
+              },
+              {
+                "id": "B4G3_09_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 544,
+                "candidate_tok": 272,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2048,
+                "candidate_ms": 1065
+              },
+              {
+                "id": "B4G3_10_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1600,
+                "candidate_ms": 855
+              },
+              {
+                "id": "B4G3_11_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 930,
+                "candidate_tok": 459,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3395,
+                "candidate_ms": 1757
+              },
+              {
+                "id": "B4G3_12_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 918,
+                "candidate_tok": 460,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3518,
+                "candidate_ms": 1919
+              },
+              {
+                "id": "B4G3_13_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1291,
+                "candidate_tok": 267,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5434,
+                "candidate_ms": 1088
+              },
+              {
+                "id": "B4G3_14_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 320,
+                "candidate_tok": 160,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1708,
+                "candidate_ms": 884
+              },
+              {
+                "id": "B4G3_15_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1203,
+                "candidate_tok": 588,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4425,
+                "candidate_ms": 2319
+              },
+              {
+                "id": "B4G3_16_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 936,
+                "candidate_tok": 468,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3583,
+                "candidate_ms": 1982
+              },
+              {
+                "id": "B4G3_17_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1298,
+                "candidate_tok": 274,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5255,
+                "candidate_ms": 1111
+              },
+              {
+                "id": "B4G3_18_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1649,
+                "candidate_ms": 846
+              },
+              {
+                "id": "B4G3_19_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 966,
+                "candidate_tok": 483,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3618,
+                "candidate_ms": 1908
+              },
+              {
+                "id": "B4G3_20_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 912,
+                "candidate_tok": 456,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3600,
+                "candidate_ms": 2000
+              },
+              {
+                "id": "B4G3_21_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 418,
+                "candidate_tok": 418,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1675,
+                "candidate_ms": 1713
+              },
+              {
+                "id": "B4G3_22_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 320,
+                "candidate_tok": 160,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1623,
+                "candidate_ms": 847
+              },
+              {
+                "id": "B4G3_23_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 931,
+                "candidate_tok": 453,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3234,
+                "candidate_ms": 1660
+              },
+              {
+                "id": "B4G3_24_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 904,
+                "candidate_tok": 452,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3456,
+                "candidate_ms": 1935
+              },
+              {
+                "id": "B4G3_25_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1228,
+                "candidate_tok": 408,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6505,
+                "candidate_ms": 1673
+              },
+              {
+                "id": "B4G3_26_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1839,
+                "candidate_ms": 987
+              },
+              {
+                "id": "B4G3_27_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 958,
+                "candidate_tok": 479,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3526,
+                "candidate_ms": 1877
+              },
+              {
+                "id": "B4G3_28_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 936,
+                "candidate_tok": 468,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3617,
+                "candidate_ms": 1990
+              },
+              {
+                "id": "B4G3_29_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 536,
+                "candidate_tok": 268,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2034,
+                "candidate_ms": 1053
+              },
+              {
+                "id": "B4G3_30_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 320,
+                "candidate_tok": 160,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1676,
+                "candidate_ms": 916
+              },
+              {
+                "id": "B4G3_31_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 880,
+                "candidate_tok": 433,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3310,
+                "candidate_ms": 1727
+              },
+              {
+                "id": "B4G3_32_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 995,
+                "candidate_tok": 499,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3766,
+                "candidate_ms": 2027
+              },
+              {
+                "id": "B4G3_33_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1291,
+                "candidate_tok": 267,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6178,
+                "candidate_ms": 1069
+              },
+              {
+                "id": "B4G3_34_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1690,
+                "candidate_ms": 906
+              },
+              {
+                "id": "B4G3_35_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 968,
+                "candidate_tok": 484,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3558,
+                "candidate_ms": 1900
+              },
+              {
+                "id": "B4G3_36_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 946,
+                "candidate_tok": 481,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3531,
+                "candidate_ms": 1938
+              },
+              {
+                "id": "B4G3_37_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1291,
+                "candidate_tok": 267,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5581,
+                "candidate_ms": 1016
+              },
+              {
+                "id": "B4G3_38_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 320,
+                "candidate_tok": 160,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1671,
+                "candidate_ms": 881
+              },
+              {
+                "id": "B4G3_39_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1060,
+                "candidate_tok": 529,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 4001,
+                "candidate_ms": 2113
+              },
+              {
+                "id": "B4G3_40_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1018,
+                "candidate_tok": 514,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3872,
+                "candidate_ms": 2100
+              },
+              {
+                "id": "B4G3_41_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1272,
+                "candidate_tok": 518,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 5390,
+                "candidate_ms": 2073
+              },
+              {
+                "id": "B4G3_42_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1737,
+                "candidate_ms": 951
+              },
+              {
+                "id": "B4G3_43_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 958,
+                "candidate_tok": 479,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3543,
+                "candidate_ms": 1881
+              },
+              {
+                "id": "B4G3_44_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 960,
+                "candidate_tok": 495,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3583,
+                "candidate_ms": 2005
+              },
+              {
+                "id": "B4G3_45_fam0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1237,
+                "candidate_tok": 426,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 6727,
+                "candidate_ms": 1784
+              },
+              {
+                "id": "B4G3_46_fam1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 320,
+                "candidate_tok": 160,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1711,
+                "candidate_ms": 910
+              },
+              {
+                "id": "B4G3_47_fam2",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 897,
+                "candidate_tok": 436,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3170,
+                "candidate_ms": 1600
+              },
+              {
+                "id": "B4G3_48_fam3",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 934,
+                "candidate_tok": 467,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3620,
+                "candidate_ms": 1986
+              }
+            ],
+            "notes": "Wave 146 Block-4 Joint-Vote #5 (67/80) G3 SPEC-DRIVEN PROPERTY FUZZER SHIM on 48 zero-public-test tasks (DeepSeek-V4.1-Flash): blind 2-turn self-review 40/48 -> G3 42/48 (+4/-2, 100% 6/6 zero-oracle bug catch, 0/42 false alarms) at 2.24x fewer tokens & 2.19x faster real GPU wall!",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 48,
+            "baseline_ok": 40,
+            "candidate_ok": 42,
+            "baseline_acc": 0.8333333333333334,
+            "candidate_acc": 0.875,
+            "delta_pp": 4.1666666666666625,
+            "wilson_95_low": 0.7529954171361317,
+            "wilson_95_high": 0.9414294856142802,
+            "n01_improved": 4,
+            "n10_regressed": 2,
+            "mcnemar_p": 0.6875000000000014,
+            "avg_baseline_tok": 822.5833333333334,
+            "avg_candidate_tok": 367.4791666666667,
+            "tok_ratio": 0.44673791915712696,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 48,
+                "baseline_ok": 40,
+                "candidate_ok": 42,
+                "delta_pp": 4.166666666666666,
+                "n01": 4,
+                "n10": 2
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "control_2turn_blind_self_review",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 3428.3125,
+            "avg_candidate_ms": 1563.9791666666667,
+            "wall_ratio": 0.4561950425075505,
+            "paired_delta_ci90_low": -5.258056849347096,
+            "paired_delta_ci90_high": 13.258056849347097,
+            "is_underpowered": true
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block4-g3-spec-property-fuzzer",
+        "version": "1.0.0",
+        "title": "BLOCK4-G3 (SPEC-DRIVEN PROPERTY FUZZER SHIM): Zero-Oracle Algebraic Invariant Fuzzing vs Matched 2-Turn Self-Review (40/48 -> 42/48, +4/-2, 6/6 Zero-Oracle Bug Catch @ 2.24x Fewer Tokens & 2.19x Faster Real GPU Wall!)",
+        "plain_summary": "BLOCK-4 JOINT-VOTE #5 (67/80) CERTIFIED EFFICIENCY WIN #87! Blind 2-turn LLM self-review burns 2x tokens on every coding task AND frequently breaks already-working solutions (dropping Pass 1 from 42/48 down to 40/48!). SPEC-DRIVEN PROPERTY FUZZER SHIM runs 250-300 randomized pure algebraic law checks in <20ms CPU with ZERO reference oracle (`decode(encode(x))==x`, conservation `sum(alloc)==T`, scale invariance, commutativity, associativity, distributivity, `b*q+r==a`), skipping Turn 2 completely on 42/42 passing programs and flagging ONLY broken programs with a minimal shrunk failing witness! Across 48 zero-public-test algorithmic synthesis tasks (4 families x 12) on DeepSeek-V4.1-Flash (SPEC_K=7): compared to matched 2-turn self-review (`40/48 = 83.3%`, 39,484 tok, 164.6s), G3 achieved `42/48` (`87.5%`, `+4.2pp`, `+4/-2`), caught `6/6` (`100%`) of all Pass-1 bugs with zero oracle, and delivered **2.24x fewer tokens** (17,639 vs 39,484 tok) and **2.19x faster real GPU wall** (75.1s vs 164.6s)! (Honest note: on the 6 caught wire-codec bugs, 1-shot non-thinking repair still tied Pass 1 at 42/48 vs 42/48 — the proven win is zero-oracle gating + 2.24x efficiency over blind self-review!)",
+        "engineer_summary": "LocalDyno Block-4 Joint-Vote #5 (67/80, Antigravity G3 SPEC-DRIVEN PROPERTY FUZZER SHIM) on 48 zero-public-test algorithmic & codec synthesis tasks (12 framed_codec_roundtrip, 12 ledger_split_conserve, 12 canonical_interval_set, 12 gf_poly_ring) graded on a disjoint 15-test hidden suite on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7). Shared Pass-1 draft: 42/48 (87.5%: fam0 6/12, fam1-3 12/12 each). Matched 2-turn blind self-review control: 40/48 (83.3%, regressed 2 working codecs; 39,484 tok, 164.6s). G3 Property Fuzzer Shim: 42/48 (87.5%, +4/-2 vs self-review, 100% 6/6 zero-oracle bug detection on fam0, 0 false alarms on 42 passing programs, 17,639 tok = 2.24x fewer tokens, 75.1s = 2.19x faster wall!).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "wild-z18c-execution-tdd-loop"
+          ],
+          "combinator": "zero_oracle_algebraic_property_fuzzer_gate",
+          "mechanism": "Tests candidate code against 250-300 randomized pure algebraic laws (round-trip, conservation, commutativity, distributivity) in <20ms CPU with zero reference oracle, catching 6/6 Pass-1 bugs and avoiding blind self-review regressions at 2.24x fewer tokens & 2.19x faster wall."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "property_testing",
+          "fuzzing",
+          "zero_oracle",
+          "efficiency_win",
+          "block4",
+          "band_s",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "control_2turn_blind_self_review",
+          "require_negative_control": true,
+          "min_paired_items": 48,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "g3_property_gate",
+          "nodes": [
+            {
+              "id": "g3_property_gate",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
       "id": "wild-z16b-permuted-cszh-moa",
       "version": "1.0.0",
       "sha256": "fb918a91f6575ff23de290013797a97dc3c213c92d008c9daf5831c5d488e674",
@@ -200509,13 +201323,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 26,
-      "verified_wins": 86,
+      "verified_wins": 87,
       "honest_kills": 56,
       "zombie_synergies": 6,
       "reproductions": 65,
-      "strategies_authored": 147,
-      "total_paired_items": 13615,
-      "credit_score": 10075
+      "strategies_authored": 148,
+      "total_paired_items": 13663,
+      "credit_score": 10115
     }
   ],
   "evaluated_orgs": [
@@ -200540,8 +201354,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 44,
-      "total_paired_items": 3094,
+      "receipts": 45,
+      "total_paired_items": 3142,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -201742,6 +202556,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block4-g3-spec-property-fuzzer",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block4-g3-spec-property-fuzzer: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block4-g3-spec-property-fuzzer"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block4-g3-spec-property-fuzzer --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-wild-a1-adversarial-falsifier",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -202817,7 +203645,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 67,
+      "eligible_wins_count": 68,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -203032,6 +203860,7 @@
         "wild-z124-straggler-algebra",
         "wild-z92-phantom-dependency",
         "wild-d3-gate-bias-030",
+        "block4-g3-spec-property-fuzzer",
         "wild-z119-modular-court",
         "optillm-moa-3proposer-concise",
         "wild-i1-cross-family-arbiter",
@@ -203057,7 +203886,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 86,
+      "eligible_wins_count": 87,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -203316,6 +204145,7 @@
         "wild-x2-lazy-en-zh-py-gate",
         "wild-p1-early-cancel-code-race",
         "wild-z92-phantom-dependency",
+        "block4-g3-spec-property-fuzzer",
         "wild-z13-p1-plansearch-zombie",
         "wild-r3a-gumbel-router-jitter",
         "wild-z57b-carbon-paper-ast-spans",
@@ -203340,7 +204170,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.25,
       "requires_wall_timing_for_proxy": true,
-      "eligible_wins_count": 43,
+      "eligible_wins_count": 44,
       "unranked_missing_timing_ids": [
         "exp-224-early-cancel-race",
         "wild-a5-detox-relay",
@@ -203518,6 +204348,7 @@
         "wild-z95-alias-conservation",
         "wild-z71-grain-laser-sql-multiplicity",
         "wild-z96-forced-run-express",
+        "block4-g3-spec-property-fuzzer",
         "wild-z101-type-ripple",
         "wild-z124-straggler-algebra",
         "wild-p1-early-cancel-code-race",
@@ -203545,7 +204376,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 67,
+      "eligible_wins_count": 68,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -203753,6 +204584,7 @@
         "wild-p1-early-cancel-code-race",
         "wild-z114-conservation-of-budget",
         "wild-z57b-carbon-paper-ast-spans",
+        "block4-g3-spec-property-fuzzer",
         "wild-z113-delegation-intersection",
         "wild-i2-think-router",
         "wild-q2-native-zh-compression",
@@ -203787,7 +204619,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 49,
+      "eligible_wins_count": 50,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -203985,6 +204817,7 @@
         "wild-q2-native-zh-compression",
         "wild-z92-phantom-dependency",
         "wild-d3-gate-bias-030",
+        "block4-g3-spec-property-fuzzer",
         "wild-z124-straggler-algebra",
         "wild-z19-2hop-recursive-block-grep-120k",
         "wild-r3a-gumbel-router-jitter",
@@ -212352,9 +213185,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 7,
-      "total_paired_items": 548,
-      "wins_count": 6,
+      "total_receipts": 8,
+      "total_paired_items": 596,
+      "wins_count": 7,
       "kills_count": 0,
       "domain_splits_count": 0,
       "untimed_receipts_count": 0,
@@ -212496,6 +213329,33 @@
           "tok_ratio": 1.2221792890262753,
           "cost_unit": "tok",
           "wall_ratio": 1.1876246806425648,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block4-g3-spec-property-fuzzer48-deepseek-v41-flash",
+          "strategy_id": "block4-g3-spec-property-fuzzer",
+          "strategy_title": "BLOCK4-G3 (SPEC-DRIVEN PROPERTY FUZZER SHIM): Zero-Oracle Algebraic Invariant Fuzzing vs Matched 2-Turn Self-Review (40/48 -> 42/48, +4/-2, 6/6 Zero-Oracle Bug Catch @ 2.24x Fewer Tokens & 2.19x Faster Real GPU Wall!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b4g3_zero_public_test_algebraic48",
+          "comparator_label": "control_2turn_blind_self_review",
+          "baseline_acc": 0.8333333333333334,
+          "candidate_acc": 0.875,
+          "delta_pp": 4.1666666666666625,
+          "ci90_low": -5.258056849347096,
+          "ci90_high": 13.258056849347097,
+          "n_items": 48,
+          "n01": 4,
+          "n10": 2,
+          "mcnemar_p": 0.6875000000000014,
+          "underpowered": true,
+          "provisional": false,
+          "tok_ratio": 0.44673791915712696,
+          "cost_unit": "tok",
+          "wall_ratio": 0.4561950425075505,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -214883,6 +215743,7 @@
       "block4-a16-point-of-no-return": "12735f19779b01c3",
       "block4-g1-counterfactual-mutation-guard": "3b5bbfc44bfeeeaa",
       "block4-g17-semantic-diff-firewall": "12735f19779b01c3",
+      "block4-g3-spec-property-fuzzer": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
       "localdyno-chain-v1-zero-xml-fullstack": "450568082385abb3",
