@@ -127,6 +127,9 @@ enum Commands {
         /// (defaults to $LOCALDYNO_STATE_DIR or ~/.localdyno; never written inside the git repo)
         #[arg(long)]
         state_dir: Option<PathBuf>,
+        /// Automatically open the LocalDyno Hub UI (docs/index.html) in your default browser on startup
+        #[arg(long, default_value_t = false)]
+        open: bool,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -967,6 +970,7 @@ async fn async_main() -> Result<()> {
             crunch_max_jobs,
             crunch_github,
             state_dir,
+            open,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -1142,6 +1146,23 @@ async fn async_main() -> Result<()> {
             }
 
             let addr: SocketAddr = bind.parse()?;
+            let browser_host = if addr.ip().is_unspecified() {
+                "127.0.0.1".to_string()
+            } else if addr.ip().is_ipv6() {
+                format!("[{}]", addr.ip())
+            } else {
+                addr.ip().to_string()
+            };
+            let hub_ui_url = format!("http://{browser_host}:{}/", addr.port());
+            println!("LocalDyno Hub UI:     {hub_ui_url}");
+            println!("LocalDyno OpenAI API: http://{browser_host}:{}/v1", addr.port());
+            if open {
+                let url_to_open = hub_ui_url.clone();
+                tokio::spawn(async move {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    open_url_in_browser(&url_to_open);
+                });
+            }
             serve_proxy(addr, state).await?;
         }
 
@@ -2417,4 +2438,18 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         srep.candidates_tested, crep.jobs_attempted
     );
     Ok(())
+}
+
+fn open_url_in_browser(url: &str) {
+    #[cfg(target_os = "windows")]
+    let res = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn();
+    #[cfg(target_os = "macos")]
+    let res = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let res = std::process::Command::new("xdg-open").arg(url).spawn();
+    if let Err(err) = res {
+        eprintln!("Note: could not auto-open browser ({err}); visit {url} manually.");
+    }
 }

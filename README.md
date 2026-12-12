@@ -11,6 +11,13 @@
 <p align="center"><b>Drop it over your engine. Wins get reproduced. Kills get published. Researchers get credit.</b></p>
 
 <p align="center">
+  <b><a href="https://zreich.github.io/localdyno/">&#x1F680; Open the Live Interactive Hub UI</a></b>
+  &nbsp;·&nbsp;
+  <a href="docs/index.html"><code>docs/index.html</code></a> (served live at <code>http://127.0.0.1:8080</code> when running <code>localdyno serve --open</code>)
+</p>
+
+<p align="center">
+  <a href="https://zreich.github.io/localdyno/"><b>Live Hub</b></a> ·
   <a href="#the-shim-is-the-big-deal">The shim</a> ·
   <a href="#hand-it-to-your-agent">Hand it to your agent</a> ·
   <a href="#why-this-exists">Why</a> ·
@@ -278,7 +285,15 @@ Your engine (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3)
 
 ## Run it
 
-No GPU is needed for the demo.
+### Open the Interactive Hub UI (`docs/index.html`)
+
+Pick whichever is fastest for you:
+
+1. **Instant in your browser (zero install):** Open **[https://zreich.github.io/localdyno/](https://zreich.github.io/localdyno/)** — live GitHub Pages build synced automatically on every push.
+2. **Local live cockpit (connects to your GPU, Run Shim console & Lifetime Token Odometer):** Pass `--open` to `localdyno serve` below, or visit **`http://127.0.0.1:8080`** once the proxy is running. `localdyno serve` serves [`docs/index.html`](docs/index.html) directly at `/`.
+3. **Local static preview without building Rust:** Run `python -m http.server 8080 --directory docs` and open **`http://127.0.0.1:8080`**. *(Opening `docs/index.html` directly via `file://` is blocked by browser CORS when loading `data/hub.json`.)*
+
+### Start the LocalDyno Shim (no GPU needed for the demo)
 
 ```bash
 git clone https://github.com/ZReich/localdyno.git
@@ -288,8 +303,8 @@ cargo build --release
 # Check registry schemas, streaming, the coding grader, MCP, and sweeps:
 ./target/release/localdyno self-test
 
-# Start the shim against the built-in mock server:
-./target/release/localdyno serve --upstream mock --bind 127.0.0.1:8080
+# Start the shim against the built-in mock server and open the Hub UI in your browser:
+./target/release/localdyno serve --upstream mock --bind 127.0.0.1:8080 --open
 ```
 
 Then point it at your own model server and pick a profile:
@@ -298,10 +313,11 @@ Then point it at your own model server and pick a profile:
 ./target/release/localdyno serve \
   --upstream http://127.0.0.1:8890/v1 \
   --profile balanced \
-  --bind 127.0.0.1:8080
+  --bind 127.0.0.1:8080 \
+  --open
 ```
 
-Point any OpenAI-compatible app at `http://127.0.0.1:8080/v1`. Profiles are `balanced` (default), `max-iq`, `fast-agent`, `coding-agent`, and `low-vram`. Send the header `X-Dyno-Bypass: 1` to get a clean baseline passthrough for your own A/B checks.
+Open **`http://127.0.0.1:8080`** for the Hub UI and point any OpenAI-compatible app at **`http://127.0.0.1:8080/v1`**. Profiles are `balanced` (default), `max-iq`, `fast-agent`, `coding-agent`, and `low-vram`. Send the header `X-Dyno-Bypass: 1` to get a clean baseline passthrough for your own A/B checks.
 
 ## Contribute
 
