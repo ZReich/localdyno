@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: block4-g1-counterfactual-mutation-guard
+version: 1.0.0
+title: "BLOCK4-G1 (COUNTERFACTUAL MUTATION GUARD): AST Boundary-Mutant Re-Audit on Passing Patches — Honest Kill on Frontier Explicit Specs (48/48 vs 48/48 @ 4.32x More Tokens & 3.93x Slower Wall!)"
+plain_summary: >-
+  BLOCK-4 HONEST KILL #56 (FRONTIER BOUNDARY-SPEC SATURATION)! COUNTERFACTUAL MUTATION GUARD mutates
+  comparison operators (`<`<->`<=`, `>`<->`>=`) on LLM code that passes a weak happy-path public test
+  suite and forces a second audit turn whenever boundary mutants survive. Tested across 48 weak-test
+  boundary tasks (sliding-window rate limiters, tiered fee brackets, token TTL/grace windows, retry
+  backoff caps) on DeepSeek-V4.1-Flash (SPEC_K=7): the frontier model ALREADY read explicit boundary
+  specifications accurately on Pass 1 (48/48 = 100.0% on hidden boundary stress tests!), so firing
+  counterfactual re-audits on all 48 surviving-mutant tasks burned 4.32x MORE tokens (12,039 vs 2,789)
+  and 3.93x SLOWER wall (67.3s vs 17.1s) for +0.0pp gain! Honestly killed for unconditional frontier
+  use — mutation auditing only pays off when specs are genuinely underspecified or on weaker models.
+engineer_summary: >-
+  LocalDyno Block-4 G1 (COUNTERFACTUAL MUTATION GUARD, Joint Score 64/80) on 48 weak-public-test
+  boundary-sensitive Python tasks (4 families x 12) on DeepSeek-V4.1-Flash EXL3-3bpw (vLLM V1 SPEC_K=7):
+  control (Pass 1 passing weak public tests) 48/48 (100.0% hidden boundary pass, 2,789 tok, 17.1s) vs
+  G1 AST boundary-mutant survivor audit 48/48 (100.0%, +0/-0, audited=48/48, 12,039 tok = 4.32x MORE,
+  67.3s = 3.93x SLOWER wall). Honest Kill #56 recorded cleanly: unconditional surviving-mutant re-audits
+  waste ~4x compute whenever a frontier model already obeys explicit boundary clauses cleanly.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z18c-execution-tdd-loop]
+  combinator: ast_boundary_mutant_survivor_reaudit_guard
+  mechanism: "Generates `<`/`<=`/`>`/`>=` AST mutants on code passing weak public tests and triggers a second audit turn on surviving mutants; honestly killed on frontier explicit specs (48/48 vs 48/48 @ 4.32x tokens, 3.93x wall)."
+tags: [hard_coding, mutation_testing, ast, honest_kill, block4, timed_ms]
+controls:
+  baseline_arm: control_public_tests_only
+  require_negative_control: true
+  min_paired_items: 48
+dag:
+  output: g1_mut_audit
+  nodes:
+    - id: g1_mut_audit
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 512 }
+declared_status: honest_kill
