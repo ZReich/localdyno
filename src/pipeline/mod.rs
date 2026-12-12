@@ -21,6 +21,7 @@
 
 pub mod agent_guard;
 pub mod block_index;
+pub mod exact_ops;
 pub mod forced_slot;
 pub mod lazy_handle;
 pub mod memory_ledger;
@@ -29,6 +30,7 @@ pub mod prefix_layout;
 pub mod stage3_decode;
 pub mod stage4_compilers;
 pub mod tool_firewall;
+pub mod type_ripple;
 
 use crate::openai::ChatCompletionRequest;
 use crate::router::Workload;
@@ -37,8 +39,10 @@ use agent_guard::{AgentGuardState, GuardEnforcementReport};
 use block_index::{
     auto_profile_embedded_table, auto_profile_sql_ddl, slice_long_prompt_verbatim,
 };
+use exact_ops::auto_detect_locale_tomography_hint;
 use forced_slot::{compile_forced_slot_plan, reconstruct_forced_slot_json, ForcedSlotPlan};
 use lazy_handle::{dyno_slice_handle_tool_def, HandleQuery, HandleQueryResult, LazyHandleStore};
+use type_ripple::analyze_type_ripple;
 use memory_ledger::{run_stage2_memory, Stage2MemoryEngine};
 use prefix_layout::{optimize_prefix_layout, PrefixThermodynamicsState};
 use serde::{Deserialize, Serialize};
@@ -115,6 +119,12 @@ pub struct PipelineTelemetry {
     pub agent_guard_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model_rescue_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub type_ripple_note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exact_ops_note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub escrow_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
     pub summary_header: String,
@@ -160,6 +170,15 @@ impl PipelineTelemetry {
         }
         if let Some(ref mr) = self.model_rescue_status {
             flags.push(format!("rescue={mr}"));
+        }
+        if self.type_ripple_note.is_some() {
+            flags.push("z101_ripple=1".into());
+        }
+        if self.exact_ops_note.is_some() {
+            flags.push("exact_ops=1".into());
+        }
+        if let Some(ref es) = self.escrow_status {
+            flags.push(format!("z106={es}"));
         }
         if self.diode_secrets_sealed > 0 {
             flags.push(format!("a15_sealed={}", self.diode_secrets_sealed));
@@ -511,6 +530,8 @@ pub async fn run_pre_stages(
     let mut verbatim_slice_note = None;
     let mut prompt_tokens_trimmed = z100_trimmed_tokens;
     let mut table_xray_note = None;
+    let mut type_ripple_note = None;
+    let mut exact_ops_note = None;
     let mut user_context_notes: Vec<String> = Vec::new();
     let tool_firewall = CompiledToolRegistry::from_openai_tools(req.tools.as_ref());
 
@@ -596,6 +617,24 @@ pub async fn run_pre_stages(
                 }
             }
 
+            // Native `Z101` Type Ripple broken-caller analyzer (zero XML on refactored diffs!)
+            let ripple = analyze_type_ripple(&cleaned);
+            if ripple.active {
+                type_ripple_note = Some(format!(
+                    "{} sig(s), {}/{} broken caller(s)",
+                    ripple.changes.len(),
+                    ripple.broken_call_sites.len(),
+                    ripple.total_call_sites
+                ));
+                user_context_notes.push(ripple.summary);
+            }
+
+            // Native `Z111` Locale Tomography zero-XML date disambiguator
+            if let Some(loc_hint) = auto_detect_locale_tomography_hint(&cleaned) {
+                exact_ops_note = Some(loc_hint.clone());
+                user_context_notes.push(loc_hint);
+            }
+
             // Native `Z17d/Z19` Verbatim Block Index & 2-Hop Alias Slicer for ordinary long prompts (zero XML!)
             if !s1_applied
                 && matches!(workload, Workload::TargetedDocument)
@@ -663,7 +702,8 @@ pub async fn run_pre_stages(
         || table_xray_note.is_some()
         || grain_profile.is_some()
         || carbon_paper_source.is_some()
-        || forced_slot_plan.is_some();
+        || forced_slot_plan.is_some()
+        || type_ripple_note.is_some();
 
     let total_us = t_total.elapsed().as_micros() as u64;
     let mut telemetry = PipelineTelemetry {
@@ -693,6 +733,9 @@ pub async fn run_pre_stages(
         forced_slot_status: forced_slot_plan.as_ref().map(|_| "compiled".to_string()),
         agent_guard_status: None,
         model_rescue_status: None,
+        type_ripple_note,
+        exact_ops_note,
+        escrow_status: None,
         diode_secrets_sealed,
         summary_header: String::new(),
     };

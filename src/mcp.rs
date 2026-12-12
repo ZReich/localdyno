@@ -1469,6 +1469,19 @@ async fn dispatch_pipeline_session_tool(args: &Value) -> Result<Value> {
                 .await;
             Ok(json!({ "session_id": session_id, "outcome": outcome }))
         }
+        "type_ripple_scan" => {
+            let text = payload
+                .get("text")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.text is required"))?;
+            Ok(serde_json::to_value(
+                crate::pipeline::type_ripple::analyze_type_ripple(text),
+            )?)
+        }
+        "interval_scissors" | "locale_tomography" | "penny_polytope" => {
+            crate::pipeline::exact_ops::dispatch_exact_operator(action, &payload)
+                .map_err(invalid_params)
+        }
         _ => Err(invalid_params(format!("unknown pipeline action '{action}'"))),
     }
 }

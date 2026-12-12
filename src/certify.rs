@@ -490,6 +490,158 @@ pub async fn run_live_certification(
         });
     }
 
+    // GATE 9: `WILD-Z101` Type Ripple Broken-Caller Detection (Wave 2C)
+    {
+        let t = Instant::now();
+        let diff_prompt = "We changed create_invoice:\n\
+            -def create_invoice(user_id: int, amount: int):\n\
+            +def create_invoice(account_id: int, amount: int, currency: str):\n\
+            \n\
+            Caller in routes.py:\n\
+            inv = create_invoice(42, 1000)\n\
+            \n\
+            Fix the broken call site in routes.py using currency='USD'.";
+        let res = http
+            .post(format!("{base}/v1/chat/completions"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 256,
+                "messages": [{ "role": "user", "content": diff_prompt }],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match res {
+            Ok(r) if r.status().is_success() => {
+                let hdr = r
+                    .headers()
+                    .get("x-localdyno-type-ripple")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let v: Value = r.json().await.unwrap_or_default();
+                let content = v["choices"][0]["message"]["content"].as_str().unwrap_or("");
+                let ok = hdr.contains("1/1 broken") && content.contains("USD");
+                (ok, format!("header='{hdr}', mentions_USD={}", content.contains("USD")))
+            }
+            Ok(r) => (false, format!("HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 9,
+            name: "WILD-Z101 Type Ripple Broken-Caller Detection".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 10: `WILD-Z106` Adaptive Science Escrow (Wave 2C)
+    {
+        let t = Instant::now();
+        let res = http
+            .post(format!("{base}/v1/chat/completions"))
+            .header("x-dyno-escrow", "1")
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 256,
+                "messages": [{
+                    "role": "user",
+                    "content": "Which enzymatic activity of bacterial DNA polymerase III directly excises misincorporated nucleotides during replication proofreading?\nA) 5'->3' exonuclease\nB) 3'->5' exonuclease\nC) ATP-dependent helicase\nD) DNA ligase\nFinish with ANSWER: X."
+                }],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match res {
+            Ok(r) if r.status().is_success() => {
+                let hdr = r
+                    .headers()
+                    .get("x-localdyno-escrow")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let v: Value = r.json().await.unwrap_or_default();
+                let content = v["choices"][0]["message"]["content"].as_str().unwrap_or("");
+                let ok = (hdr == "probe_accepted" || hdr == "escalated_3way")
+                    && !content.trim().is_empty();
+                (ok, format!("escrow='{hdr}', resp_len={}", content.len()))
+            }
+            Ok(r) => (false, format!("HTTP {}", r.status())),
+            Err(e) => (false, e.to_string()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 10,
+            name: "WILD-Z106 Adaptive Science Escrow".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 11: `WILD-Z98`/`Z111`/`Z112` Exact Operators (`/dyno/exact/solve` + live `--chain` locale hint)
+    {
+        let t = Instant::now();
+        let r98 = http
+            .post(format!("{base}/dyno/exact/solve"))
+            .json(&json!({
+                "op": "interval_scissors",
+                "payload": { "window_start": 540, "window_end": 720, "busy": [[540, 600], [660, 720]], "duration": 60 }
+            }))
+            .send()
+            .await;
+        let r112 = http
+            .post(format!("{base}/dyno/exact/solve"))
+            .json(&json!({
+                "op": "penny_polytope",
+                "payload": { "total_cents": 100, "weights": [1, 1, 1], "allow_tie_break_first": false }
+            }))
+            .send()
+            .await;
+        let r_live = http
+            .post(format!("{base}/v1/chat/completions"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 128,
+                "messages": [{ "role": "user", "content": "Are the dates 04/07/2026 and 05/08/2026 US or EU format? State clearly." }],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match (r98, r112, r_live) {
+            (Ok(a), Ok(b), Ok(c))
+                if a.status().is_success() && b.status().is_success() && c.status().is_success() =>
+            {
+                let exact_hdr = c
+                    .headers()
+                    .get("x-localdyno-exact-ops")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let va: Value = a.json().await.unwrap_or_default();
+                let vb: Value = b.json().await.unwrap_or_default();
+                let ok = va["result"]["status"] == "UNIQUE"
+                    && vb["result"]["status"] == "AMBIGUOUS"
+                    && exact_hdr == "active";
+                (
+                    ok,
+                    format!(
+                        "z98={}, z112={}, live_locale_hdr={exact_hdr}",
+                        va["result"]["status"], vb["result"]["status"]
+                    ),
+                )
+            }
+            _ => (false, "exact operator request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 11,
+            name: "WILD-Z98/Z111/Z112 Exact Business & Data Operators".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
     let odo_trimmed = match http.get(format!("{base}/dyno/odometer")).send().await {
         Ok(r) => r
             .json::<Value>()

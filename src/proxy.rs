@@ -8,11 +8,13 @@ use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
 };
+use crate::pipeline::exact_ops::dispatch_exact_operator;
 use crate::pipeline::lazy_handle::HandleQuery;
 use crate::pipeline::model_rescue::{
     build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
+use crate::pipeline::type_ripple::analyze_type_ripple;
 use crate::pipeline::{
     enforce_agent_guard, run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore,
 };
@@ -312,6 +314,8 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/slots", get(slots_handler))
         .route("/dyno/status", get(status_handler))
         .route("/dyno/handle/query", post(handle_query_handler))
+        .route("/dyno/exact/solve", post(exact_solve_handler))
+        .route("/dyno/ripple/scan", post(ripple_scan_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
         .route("/v1/messages", post(anthropic_messages_handler))
@@ -1014,6 +1018,29 @@ async fn handle_query_handler(
     (code, Json(res)).into_response()
 }
 
+#[derive(Debug, Deserialize)]
+struct ExactSolveReq {
+    op: String,
+    #[serde(default)]
+    payload: serde_json::Value,
+}
+
+async fn exact_solve_handler(Json(body): Json<ExactSolveReq>) -> impl IntoResponse {
+    match dispatch_exact_operator(&body.op, &body.payload) {
+        Ok(val) => (StatusCode::OK, Json(json!({ "ok": true, "op": body.op, "result": val }))).into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({ "ok": false, "error": e }))).into_response(),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct RippleScanReq {
+    text: String,
+}
+
+async fn ripple_scan_handler(Json(body): Json<RippleScanReq>) -> impl IntoResponse {
+    Json(analyze_type_ripple(&body.text))
+}
+
 #[derive(Debug, Deserialize, Default)]
 struct GuardPolicyReq {
     #[serde(default)]
@@ -1272,6 +1299,15 @@ pub(crate) async fn chat_completions_handler(
         .get("x-dyno-max-reasoning-tokens")
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.trim().parse::<u32>().ok());
+    let explicit_escrow = headers
+        .get("x-dyno-escrow")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .and_then(|s| match s.to_ascii_lowercase().as_str() {
+            "1" | "true" | "on" => Some(true),
+            "0" | "false" | "off" => Some(false),
+            _ => None,
+        });
     let include_trace = headers
         .get("x-dyno-trace")
         .and_then(|v| v.to_str().ok())
@@ -1370,6 +1406,20 @@ pub(crate) async fn chat_completions_handler(
         .as_ref()
         .map(|p| p.native_handled_single_call)
         .unwrap_or(false);
+
+    let escrow_eligible = !bypass
+        && !want_stream
+        && explicit_strategy.is_none()
+        && rig_route.is_none()
+        && !preserve_history
+        && (explicit_escrow == Some(true)
+            || (explicit_escrow != Some(false)
+                && use_chain
+                && matches!(req_profile, GoalProfile::MaxIq)
+                && matches!(
+                    domain,
+                    Some(TaskDomain::ScienceMcq | TaskDomain::OlympiadMath)
+                )));
 
     let (chosen_strategy, match_reason) = if let Some(ref route) = rig_route {
         (None, route.match_reason.to_string())
@@ -1490,6 +1540,23 @@ pub(crate) async fn chat_completions_handler(
             .unwrap_or_default(),
         pipeline: pre_stage.as_ref().map(|p| p.telemetry.clone()),
     };
+
+    // WILD-Z106 Adaptive Science Escrow: single cheap concise probe first; escalate to 3-way
+    // parallel fresh-KV vote ONLY on truncation (`length`) or missing/unextracted final answer!
+    if escrow_eligible {
+        let is_math = matches!(domain, Some(TaskDomain::OlympiadMath));
+        return run_z106_adaptive_escrow(
+            &state,
+            &req,
+            rig_index,
+            ctx,
+            pre_stage,
+            active_workload,
+            include_trace,
+            is_math,
+        )
+        .await;
+    }
 
     // Stage 2 Z92 Phantom Dependency instant `0ms` cache-hit short-circuit (zero GPU call!).
     if let Some(ref mut pre) = pre_stage {
@@ -2264,6 +2331,19 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
             headers.insert("x-localdyno-model-rescue", v);
         }
     }
+    if let Some(ref tr) = tel.type_ripple_note {
+        if let Ok(v) = HeaderValue::from_str(tr) {
+            headers.insert("x-localdyno-type-ripple", v);
+        }
+    }
+    if tel.exact_ops_note.is_some() {
+        headers.insert("x-localdyno-exact-ops", HeaderValue::from_static("active"));
+    }
+    if let Some(ref es) = tel.escrow_status {
+        if let Ok(v) = HeaderValue::from_str(es) {
+            headers.insert("x-localdyno-escrow", v);
+        }
+    }
     if let Some(ref reason) = tel.z89_fallback_reason {
         let clean: String = reason
             .chars()
@@ -2315,6 +2395,226 @@ pub fn parse_tier(s: &str) -> Option<ComputeTier> {
         "dual_rig" | "dual" => Some(ComputeTier::DualRig),
         _ => None,
     }
+}
+
+fn escrow_extract_answer(text: &str, is_math: bool) -> Option<String> {
+    if is_math {
+        if let Some(start) = text.rfind("\\boxed{") {
+            let after = &text[start + 7..];
+            let mut depth = 1i32;
+            for (i, ch) in after.char_indices() {
+                match ch {
+                    '{' => depth += 1,
+                    '}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            let inner = after[..i].trim();
+                            if !inner.is_empty() {
+                                return Some(inner.to_string());
+                            }
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        return None;
+    }
+    // Science MCQ: look for `ANSWER: X` or `Answer: (X)` or final standalone letter A-D
+    let upper = text.to_ascii_uppercase();
+    for marker in ["ANSWER:", "FINAL ANSWER:", "CHOICE:"] {
+        if let Some(pos) = upper.rfind(marker) {
+            let rest = upper[pos + marker.len()..].trim();
+            let letter = rest
+                .trim_start_matches(|c: char| matches!(c, '(' | '[' | '*' | ' '))
+                .chars()
+                .next();
+            if let Some(c @ ('A' | 'B' | 'C' | 'D')) = letter {
+                return Some(c.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Executes **WILD-Z106 Adaptive Science Escrow**:
+/// 1. Pass 1: ONE fast concise probe (`reasoning_effort: "low"`).
+/// 2. If Pass 1 finished cleanly (`finish_reason != "length"`) AND yielded a crisp extracted
+///    answer -> return immediately at 1× cost (`X-LocalDyno-Escrow: probe_accepted`)!
+/// 3. Otherwise -> escalate to a 3-way parallel orthogonal fresh-KV vote (`forward`, `falsifier`,
+///    `independent check`), majority-vote the extracted answers, and emit `escalated_3way`.
+#[allow(clippy::too_many_arguments)]
+async fn run_z106_adaptive_escrow(
+    state: &ProxyState,
+    req: &ChatCompletionRequest,
+    rig_index: usize,
+    mut ctx: RouteCtx,
+    mut pre_stage: Option<crate::pipeline::PreStageOutput>,
+    active_workload: Workload,
+    include_trace: bool,
+    is_math: bool,
+) -> Response {
+    let ep = state.upstream.endpoint_at(rig_index);
+    let mut probe_params = passthrough_params(req);
+    probe_params.reasoning_effort = Some("low".into());
+
+    let probe = match state
+        .upstream
+        .call_chat_streaming_on(
+            ep,
+            Some(&req.model),
+            req.messages.clone(),
+            &probe_params,
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            None,
+            CancellationToken::new(),
+            None,
+        )
+        .await
+    {
+        Ok(o) => o,
+        Err(e) => return gateway_error(&e.to_string(), "escrow_probe_error"),
+    };
+
+    let probe_ans = escrow_extract_answer(&probe.content, is_math);
+    let clean_probe = probe.finish_reason != "length" && probe_ans.is_some();
+
+    let (mut final_out, escalated, escrow_status) = if clean_probe {
+        (probe, false, "probe_accepted")
+    } else {
+        state
+            .metrics
+            .escalations_total
+            .fetch_add(1, Ordering::Relaxed);
+        let frames = [
+            "Solve carefully from first principles. End with `ANSWER: X` (or `\\boxed{...}` for math).",
+            "Solve by systematically falsifying each wrong option first. End with `ANSWER: X` (or `\\boxed{...}` for math).",
+            "Verify every quantitative step independently and double-check edge cases. End with `ANSWER: X` (or `\\boxed{...}` for math).",
+        ];
+        let mut vote_params = passthrough_params(req);
+        vote_params.reasoning_effort = Some("medium".into());
+
+        let futs = frames.iter().map(|frame| {
+            let mut msgs = req.messages.clone();
+            if let Some(u) = msgs.iter_mut().rev().find(|m| m.role == "user") {
+                u.content = serde_json::Value::String(format!(
+                    "{frame}\n\n{}",
+                    u.content_as_str()
+                ));
+            }
+            state.upstream.call_chat_streaming_on(
+                ep,
+                Some(&req.model),
+                msgs,
+                &vote_params,
+                req.tools.as_ref(),
+                req.tool_choice.as_ref(),
+                None,
+                CancellationToken::new(),
+                None,
+            )
+        });
+        let results = futures_util::future::join_all(futs).await;
+        let mut total_prompt = probe.prompt_tokens;
+        let mut total_comp = probe.completion_tokens;
+        let mut total_wall = probe.wall_ms;
+        let mut votes: HashMap<String, (usize, usize)> = HashMap::new(); // ans -> (count, first_idx)
+        let mut branches = Vec::new();
+
+        for r in results.into_iter().flatten() {
+            total_prompt = total_prompt.saturating_add(r.prompt_tokens);
+            total_comp = total_comp.saturating_add(r.completion_tokens);
+            total_wall = total_wall.saturating_add(r.wall_ms);
+            let idx = branches.len();
+            if let Some(ans) = escrow_extract_answer(&r.content, is_math) {
+                let entry = votes.entry(ans).or_insert((0, idx));
+                entry.0 += 1;
+            }
+            branches.push(r);
+        }
+
+        let winner_idx = votes
+            .into_values()
+            .max_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)))
+            .map(|(_, idx)| idx)
+            .unwrap_or(0);
+
+        let mut chosen = branches.into_iter().nth(winner_idx).unwrap_or(probe);
+        chosen.prompt_tokens = total_prompt;
+        chosen.completion_tokens = total_comp;
+        chosen.wall_ms = total_wall;
+        (chosen, true, "escalated_3way")
+    };
+
+    if let Some(ref mut pre) = pre_stage {
+        pre.telemetry.escrow_status = Some(escrow_status.into());
+        final_out.content = run_post_stages(
+            pre,
+            final_out.content,
+            false,
+            Some("wild-z106-science-escrow"),
+        );
+        ctx.pipeline = Some(pre.telemetry.clone());
+    }
+    ctx.match_reason = format!("z106_escrow_{escrow_status}");
+    record_passthrough_run(state, &ctx, &final_out).await;
+
+    let trace_val = if include_trace {
+        Some(json!({
+            "escrow_status": escrow_status,
+            "escalated": escalated,
+            "pipeline": ctx.pipeline
+        }))
+    } else {
+        None
+    };
+
+    let mut resp = Json(ChatCompletionResponse {
+        id: ctx.meta.id,
+        object: "chat.completion".into(),
+        created: ctx.meta.created,
+        model: if final_out.model_used.is_empty() {
+            ctx.meta.model
+        } else {
+            final_out.model_used
+        },
+        choices: vec![ResponseChoice {
+            index: 0,
+            message: ResponseMessage {
+                role: "assistant".into(),
+                content: Some(final_out.content),
+                reasoning_content: if final_out.reasoning.is_empty() {
+                    None
+                } else {
+                    Some(final_out.reasoning)
+                },
+                tool_calls: final_out.tool_calls,
+            },
+            finish_reason: Some(final_out.finish_reason),
+        }],
+        usage: usage_of(final_out.prompt_tokens, final_out.completion_tokens),
+        localdyno_trace: trace_val,
+    })
+    .into_response();
+
+    attach_dyno_headers(
+        resp.headers_mut(),
+        "wild-z106-science-escrow",
+        final_out.completion_tokens,
+        escalated,
+        0,
+        final_out.wall_ms,
+    );
+    if let Some(ref tel) = ctx.pipeline {
+        attach_pipeline_headers(resp.headers_mut(), tel);
+    } else {
+        resp.headers_mut()
+            .insert("x-localdyno-escrow", HeaderValue::from_static(escrow_status));
+    }
+    attach_workload_and_tool_headers(resp.headers_mut(), active_workload, None);
+    resp
 }
 
 #[cfg(test)]
