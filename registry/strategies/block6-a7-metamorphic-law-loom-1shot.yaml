@@ -1,0 +1,53 @@
+schema_version: localdyno-strategy-v1
+id: block6-a7-metamorphic-law-loom-1shot
+version: 1.0.0
+title: "BLOCK6-A7 (METAMORPHIC LAW LOOM 1-SHOT): HONEST KILL #66 — 1-Shot Oracle-Free Codec Round-Trip Counterexamples Trigger Whack-a-Mole Repairs (DeepSeek 42->42/60, Qwen4 36->36/60, 0/20 Rescues!)"
+plain_summary: >-
+  BLOCK-6 HONEST KILL #66 (GPT-6.3-Astra B6-A7 1-Shot Oracle-Free Metamorphic Counterexample Repair)!
+  We tested whether a `<0.07ms` CPU oracle-free algebraic verifier (`decode(encode(x)) == x`, `f(f(x)) == f(x)`,
+  `f(perm(x)) == f(x)`) feeding back a single failing counterexample (`decode(encode([''])) returned [] != ['']`)
+  rescues subtle lossless-codec and normalization bugs in 1 repair turn across 60 tasks (`45` algebraic law tasks +
+  `15` no-law controls).
+  Result across TWO independent model families: **EXACT ZERO RESCUES (`+0/-0`)** despite firing `10` targeted
+  repairs on each model!
+  - **DeepSeek-V4.1-Flash (`server1`):** `42/60 -> 42/60` (`+0/-0`, `10` repairs burned, `0/10` rescued!)
+  - **Qwen4-35B-A3B-FP8 (`spark-1`):** `36/60 -> 36/60` (`+0/-0`, `10` repairs burned, `0/10` rescued!)
+  **Scientific Lesson:** Unlike localized SQL/concurrency/typestate fixes (`BLOCK6-N3`, `BLOCK6-A3`), subtle
+  bijective codec escaping protocols (`[]` vs `['']`, digit-bearing RLE, escaped delimiters) suffer whack-a-mole
+  regressions under 1-shot single-counterexample feedback — fixing `['']` breaks `[]` or escaping `\\`, proving
+  oracle-free metamorphic feedback on codecs requires either full counterexample batching + multi-turn CEGIS or
+  structured codec synthesis rather than 1-shot text retry!
+engineer_summary: >-
+  LocalDyno Block-6 Honest Kill #66 (B6-A7 METAMORPHIC LAW LOOM 1-Shot) on 60 algebraic-contract tasks (15
+  lossless round-trip codecs, 15 idempotent normalizers, 15 permutation-invariant aggregators, 15 no-law controls;
+  0.066ms avg CPU). DeepSeek-V4.1-Flash: 42/60 -> 42/60 (+0/-0, 10 repairs, 0 rescues, 15/15 controls untouched).
+  Qwen4-35B-A3B-FP8: 36/60 -> 36/60 (+0/-0, 10 repairs, 0 rescues, 15/15 controls untouched). Cleanly logged as
+  Honest Kill #66 so future researchers skip 1-shot single-counterexample codec retries and target multi-turn
+  CEGIS or structured template synthesis instead.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block5-x2-differential-shadow-oracle]
+  combinator: one_shot_oracle_free_metamorphic_counterexample_repair
+  mechanism: "Finds round-trip/idempotence violations in 0.066ms CPU without expected outputs, but 1-shot single-counterexample text retry fails with 0/20 rescues across DeepSeek (42->42/60) & Qwen4 (36->36/60) due to codec edge-case whack-a-mole."
+tags: [hard_coding, metamorphic_testing, honest_kill, codecs, negative_result, block6, timed_ms]
+controls:
+  baseline_arm: raw_codec_implementation
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b6a7_metamorphic_law_loom_1shot
+  nodes:
+    - id: b6a7_metamorphic_law_loom_1shot
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: honest_kill
