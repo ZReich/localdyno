@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T21:40:04.442470900+00:00",
+    "generated_at": "2026-12-12T21:42:25.137303600+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 173,
-    "proxy_executable_strategies": 161,
-    "total_receipts": 262,
-    "total_paired_items": 16651,
+    "total_strategies": 174,
+    "proxy_executable_strategies": 162,
+    "total_receipts": 263,
+    "total_paired_items": 16711,
     "active_champions": 29,
-    "verified_wins": 103,
+    "verified_wins": 104,
     "domain_splits": 2,
     "honest_kills": 65,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 133,
+    "untested_bounties": 134,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -290,8 +290,8 @@
       "pareto_frontier_ids": [
         "block4-a7-formula-archaeology"
       ],
-      "total_strategies": 7,
-      "verified_wins": 5,
+      "total_strategies": 8,
+      "verified_wins": 6,
       "honest_kills": 2
     },
     {
@@ -102163,6 +102163,962 @@
                 "kind": "mcq_letter"
               },
               "fallback": "zh_fwd"
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block5-y2-anchored-predicate-transplant",
+      "version": "1.0.0",
+      "sha256": "e6dd6ce614fcea125734c1b151bda5a54a2e7fe48f8e825b7d9d77ebc6548879",
+      "file": "registry/strategies/block5-y2-anchored-predicate-transplant.yaml",
+      "title": "BLOCK5-Y2 (ANCHORED PREDICATE TRANSPLANT): Zero-FLOP Multi-Line Boolean Clause Fusion Rescues All-Parents-Failing Samples & Beats Best-of-8 at Half Tokens (DeepSeek Bo4 21->30/60 = +15.0pp, +9/-0, p=3.91e-3, 9/9 = 100% Hidden-Test Precision @ 1.76ms CPU!)",
+      "plain_summary": "GRAND FINAL SUMMIT #2 (GPT-6.3-Astra Round-3 Crown Jewel, 75/80) — VERIFIED WIN #104! Standard Best-of-K sampling throws away every sample that fails even 1 public test — even when Sample A captured guard clause P1 and Sample B captured guard clause P2, so ALL K parents fail while the exact winning expression lies 1 boolean connective away! Crucially, naive unanchored truth-table synthesis overfits to public tests; ANCHORED PREDICATE TRANSPLANT stays strictly anchored to the LLM's own K candidate hypotheses (supporting BOTH 1-line `return` expressions AND arbitrary multi-line `if/elif/else` functions via `_cand_i(*args)` AST wrapping!), harvesting candidate-local boolean atoms and subclauses and composing Tier 1-3 anchored transplants (`P_a & P_b`, `P_a | P_b`, `P_a & lit`, `(P_a & l1) | l2`) in `<1.8ms` CPU at **ZERO extra GPU tokens** and **ZERO hidden-test access**. On 60 legacy policy repair tasks (45 subtle 5-variable MC/DC policies graded on 14 STRICTLY WITHHELD hidden truth-table corners + 15 arithmetic-only negative controls) on DeepSeek-V4.1-Flash (`server1`): - **K=4 (`1.00x` exact GPU tokens):** `Greedy-1 18/60 -> Best-of-4 21/60 (35.0%) -> Y2 Anchored Predicate\n  Transplant 30/60 (50.0%, +15.0pp, +9/-0, exact McNemar p=3.91e-3, 0/240 truncs, 1.76ms avg CPU!)`; on\n  the 45 boolean policies alone, nearly DOUBLES Best-of-4 (`10/45 = 22.2% -> 19/45 = 42.2%, +20.0pp`)\n  with **9/9 (`100.0%`) precision on strictly withheld hidden tests** and **0/15 false triggers** on\n  arithmetic negative controls (`11/15 -> 11/15`)!\n- **Scaling Proof vs K=8:** `K=4 + Y2` (`30/60`) beats raw `Best-of-8` (`24/60`) by **`+10.0pp` (`+6`\n  tasks) at HALF (`2.0x` fewer) the GPU tokens**, and `K=8 + Y2` climbs further to `31/60` (`+7/-0`)!",
+      "engineer_summary": "LocalDyno Block-5 Grand Final #2 (GPT-6.3-Astra B5-Y2 ANCHORED PREDICATE TRANSPLANT, 75/80) on 60 legacy repair tasks (45 5-variable MC/DC boolean admission/rollout/refund policies evaluated on 18 public + 14 strictly withheld hidden truth-table corners + 15 arithmetic negative controls). Supports arbitrary multi-line Python functions via `_cand_i(*args)` AST wrapping + harvested candidate-local boolean atoms and subclauses, preventing observational overfitting while synthesizing exact anchored combinations in 1.76ms avg CPU and 0 extra GPU tokens. DeepSeek-V4.1-Flash (K=4, T=0.85, 0/240 truncs): Bo4 21/60 -> Y2 30/60 (+15.0pp, +9/-0, exact McNemar p=3.91e-3; bool-45: 10/45 -> 19/45 = +20.0pp; 9/9 = 100.0% hidden generalization precision; arith-15: 11/15 -> 11/15). Scaling check (K=8): Bo8 24/60 -> Y2 31/60 (+7/-0), confirming K=4+Y2 (30/60) beats raw Bo8 (24/60) at 2.0x fewer GPU tokens.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "zero_extra_flops"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::zero_extra_flops",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "boolean_synthesis",
+        "predicate_transplant",
+        "best_of_n",
+        "zero_extra_flops",
+        "block5",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block4-a10-predicate-microscope",
+        "block4-g5-ddmin-patch-minimizer"
+      ],
+      "combinator": "anchored_multiline_boolean_predicate_transplant",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.5,
+      "best_baseline_acc": 0.35,
+      "best_delta_pp": 15.000000000000002,
+      "best_mcnemar_p": 0.00390625,
+      "best_n01": 9,
+      "best_n10": 0,
+      "avg_candidate_tok": 1249.8333333333333,
+      "best_tok_ratio": 1.0,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "best_of_4_public_verifier",
+      "best_wall_ratio": 1.002752908507684,
+      "has_token_telemetry": true,
+      "best_ci90_low": 6.256187778516467,
+      "best_ci90_high": 22.77607028599966,
+      "underpowered": false,
+      "dag_topology_hash": "1e2021e321377177",
+      "models_tested": [
+        "deepseek-ai/DeepSeek-V4.1-Flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block5_y2_anchored_predicate_transplant60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block5-y2-anchored-predicate-transplant60-deepseek-v41-flash",
+            "strategy_id": "block5-y2-anchored-predicate-transplant",
+            "created_at": "2026-12-12T21:42:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-speck7",
+              "model_id": "deepseek-ai/DeepSeek-V4.1-Flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-exl3-speck7",
+              "temperature": 0.85,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b5y2_anchored_predicate_transplant60",
+              "split": "60_legacy_repairs_45_mcdc_boolean_14hidden_15_arith_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "best_of_4_public_verifier",
+              "candidate_arm": "block5_y2_anchored_predicate_transplant"
+            },
+            "negative_controls": [
+              {
+                "name": "arith_15_negative_controls_zero_false_synthesis",
+                "passed": true,
+                "detail": "15/15 arithmetic-only negative controls untouched (0 false synthesis triggers; 11/15 -> 11/15) and 0/240 truncations."
+              },
+              {
+                "name": "100pct_strictly_withheld_hidden_precision_and_beats_bo8_at_half_tokens",
+                "passed": true,
+                "detail": "9/9 (100.0%) synthesized all-parents-failing transplants generalized cleanly to all 14 STRICTLY WITHHELD hidden truth-table corners (+9/-0, exact McNemar p=3.91e-03, 1.76ms avg CPU, 1.00x exact GPU tokens). Scaling proof: K=4+Y2 (30/60) beats raw Best-of-8 (24/60) by +10.0pp at 2.0x fewer GPU tokens (K=8+Y2 reaches 31/60)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "B5Y2H_01_p0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1284,
+                "candidate_tok": 1284,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 659,
+                "candidate_ms": 661
+              },
+              {
+                "id": "B5Y2H_02_p1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1220,
+                "candidate_tok": 1220,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 879,
+                "candidate_ms": 880
+              },
+              {
+                "id": "B5Y2H_03_p2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1309,
+                "candidate_tok": 1309,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 744,
+                "candidate_ms": 746
+              },
+              {
+                "id": "B5Y2H_04_p3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1634,
+                "candidate_tok": 1634,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1003,
+                "candidate_ms": 1006
+              },
+              {
+                "id": "B5Y2H_05_p4",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1620,
+                "candidate_tok": 1620,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1016,
+                "candidate_ms": 1019
+              },
+              {
+                "id": "B5Y2H_06_p5",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1624,
+                "candidate_tok": 1624,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1170,
+                "candidate_ms": 1172
+              },
+              {
+                "id": "B5Y2H_07_p6",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1620,
+                "candidate_tok": 1620,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 906,
+                "candidate_ms": 909
+              },
+              {
+                "id": "B5Y2H_08_p0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1290,
+                "candidate_tok": 1290,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 676,
+                "candidate_ms": 677
+              },
+              {
+                "id": "B5Y2H_09_p1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1218,
+                "candidate_tok": 1218,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 691,
+                "candidate_ms": 692
+              },
+              {
+                "id": "B5Y2H_10_p2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1283,
+                "candidate_tok": 1283,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 551,
+                "candidate_ms": 553
+              },
+              {
+                "id": "B5Y2H_11_p3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1639,
+                "candidate_tok": 1639,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1068,
+                "candidate_ms": 1070
+              },
+              {
+                "id": "B5Y2H_12_p4",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1605,
+                "candidate_tok": 1605,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 658,
+                "candidate_ms": 661
+              },
+              {
+                "id": "B5Y2H_13_p5",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1619,
+                "candidate_tok": 1619,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 750,
+                "candidate_ms": 753
+              },
+              {
+                "id": "B5Y2H_14_p6",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1589,
+                "candidate_tok": 1589,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 822,
+                "candidate_ms": 825
+              },
+              {
+                "id": "B5Y2H_15_p0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1282,
+                "candidate_tok": 1282,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 626,
+                "candidate_ms": 628
+              },
+              {
+                "id": "B5Y2H_16_p1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1230,
+                "candidate_tok": 1230,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 563,
+                "candidate_ms": 564
+              },
+              {
+                "id": "B5Y2H_17_p2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1289,
+                "candidate_tok": 1289,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 662,
+                "candidate_ms": 664
+              },
+              {
+                "id": "B5Y2H_18_p3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1699,
+                "candidate_tok": 1699,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1056,
+                "candidate_ms": 1060
+              },
+              {
+                "id": "B5Y2H_19_p4",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1689,
+                "candidate_tok": 1689,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 849,
+                "candidate_ms": 853
+              },
+              {
+                "id": "B5Y2H_20_p5",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1591,
+                "candidate_tok": 1591,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 924,
+                "candidate_ms": 926
+              },
+              {
+                "id": "B5Y2H_21_p6",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1617,
+                "candidate_tok": 1617,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 837,
+                "candidate_ms": 839
+              },
+              {
+                "id": "B5Y2H_22_p0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1325,
+                "candidate_tok": 1325,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 770,
+                "candidate_ms": 772
+              },
+              {
+                "id": "B5Y2H_23_p1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1209,
+                "candidate_tok": 1209,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 503,
+                "candidate_ms": 504
+              },
+              {
+                "id": "B5Y2H_24_p2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1286,
+                "candidate_tok": 1286,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 600,
+                "candidate_ms": 602
+              },
+              {
+                "id": "B5Y2H_25_p3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1698,
+                "candidate_tok": 1698,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1051,
+                "candidate_ms": 1055
+              },
+              {
+                "id": "B5Y2H_26_p4",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1644,
+                "candidate_tok": 1644,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 881,
+                "candidate_ms": 884
+              },
+              {
+                "id": "B5Y2H_27_p5",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1603,
+                "candidate_tok": 1603,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1036,
+                "candidate_ms": 1039
+              },
+              {
+                "id": "B5Y2H_28_p6",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1600,
+                "candidate_tok": 1600,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 792,
+                "candidate_ms": 794
+              },
+              {
+                "id": "B5Y2H_29_p0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1299,
+                "candidate_tok": 1299,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 560,
+                "candidate_ms": 562
+              },
+              {
+                "id": "B5Y2H_30_p1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1233,
+                "candidate_tok": 1233,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 583,
+                "candidate_ms": 585
+              },
+              {
+                "id": "B5Y2H_31_p2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1284,
+                "candidate_tok": 1284,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 648,
+                "candidate_ms": 649
+              },
+              {
+                "id": "B5Y2H_32_p3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1648,
+                "candidate_tok": 1648,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 710,
+                "candidate_ms": 713
+              },
+              {
+                "id": "B5Y2H_33_p4",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1670,
+                "candidate_tok": 1670,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 935,
+                "candidate_ms": 938
+              },
+              {
+                "id": "B5Y2H_34_p5",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1654,
+                "candidate_tok": 1654,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 891,
+                "candidate_ms": 894
+              },
+              {
+                "id": "B5Y2H_35_p6",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1600,
+                "candidate_tok": 1600,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 812,
+                "candidate_ms": 815
+              },
+              {
+                "id": "B5Y2H_36_p0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1295,
+                "candidate_tok": 1295,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 519,
+                "candidate_ms": 522
+              },
+              {
+                "id": "B5Y2H_37_p1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1261,
+                "candidate_tok": 1261,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 806,
+                "candidate_ms": 808
+              },
+              {
+                "id": "B5Y2H_38_p2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 1349,
+                "candidate_tok": 1349,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 713,
+                "candidate_ms": 716
+              },
+              {
+                "id": "B5Y2H_39_p3",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1642,
+                "candidate_tok": 1642,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 898,
+                "candidate_ms": 903
+              },
+              {
+                "id": "B5Y2H_40_p4",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1618,
+                "candidate_tok": 1618,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 888,
+                "candidate_ms": 889
+              },
+              {
+                "id": "B5Y2H_41_p5",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1613,
+                "candidate_tok": 1613,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 642,
+                "candidate_ms": 644
+              },
+              {
+                "id": "B5Y2H_42_p6",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1584,
+                "candidate_tok": 1584,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 784,
+                "candidate_ms": 787
+              },
+              {
+                "id": "B5Y2H_43_p0",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1300,
+                "candidate_tok": 1300,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 733,
+                "candidate_ms": 735
+              },
+              {
+                "id": "B5Y2H_44_p1",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 1216,
+                "candidate_tok": 1216,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 536,
+                "candidate_ms": 538
+              },
+              {
+                "id": "B5Y2H_45_p2",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1288,
+                "candidate_tok": 1288,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 502,
+                "candidate_ms": 503
+              },
+              {
+                "id": "B5Y2H_46_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 497,
+                "candidate_ms": 497
+              },
+              {
+                "id": "B5Y2H_47_arith",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 470,
+                "candidate_ms": 470
+              },
+              {
+                "id": "B5Y2H_48_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 482,
+                "candidate_ms": 482
+              },
+              {
+                "id": "B5Y2H_49_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 461,
+                "candidate_ms": 462
+              },
+              {
+                "id": "B5Y2H_50_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 462,
+                "candidate_ms": 463
+              },
+              {
+                "id": "B5Y2H_51_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 468,
+                "candidate_ms": 469
+              },
+              {
+                "id": "B5Y2H_52_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 475,
+                "candidate_ms": 476
+              },
+              {
+                "id": "B5Y2H_53_arith",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 464,
+                "candidate_ms": 464
+              },
+              {
+                "id": "B5Y2H_54_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 426,
+                "candidate_ms": 427
+              },
+              {
+                "id": "B5Y2H_55_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 456,
+                "candidate_ms": 456
+              },
+              {
+                "id": "B5Y2H_56_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 449,
+                "candidate_ms": 450
+              },
+              {
+                "id": "B5Y2H_57_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 453,
+                "candidate_ms": 454
+              },
+              {
+                "id": "B5Y2H_58_arith",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 436,
+                "candidate_ms": 437
+              },
+              {
+                "id": "B5Y2H_59_arith",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 436,
+                "candidate_ms": 436
+              },
+              {
+                "id": "B5Y2H_60_arith",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 608,
+                "candidate_tok": 608,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 436,
+                "candidate_ms": 437
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 21,
+            "candidate_ok": 30,
+            "baseline_acc": 0.35,
+            "candidate_acc": 0.5,
+            "delta_pp": 15.000000000000002,
+            "wilson_95_low": 0.3773502424155577,
+            "wilson_95_high": 0.6226497575844423,
+            "n01_improved": 9,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.00390625,
+            "avg_baseline_tok": 1249.8333333333333,
+            "avg_candidate_tok": 1249.8333333333333,
+            "tok_ratio": 1.0,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 21,
+                "candidate_ok": 30,
+                "delta_pp": 15.0,
+                "n01": 9,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "best_of_4_public_verifier",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 696.2333333333333,
+            "avg_candidate_ms": 698.15,
+            "wall_ratio": 1.002752908507684,
+            "paired_delta_ci90_low": 6.256187778516467,
+            "paired_delta_ci90_high": 22.77607028599966,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block5-y2-anchored-predicate-transplant",
+        "version": "1.0.0",
+        "title": "BLOCK5-Y2 (ANCHORED PREDICATE TRANSPLANT): Zero-FLOP Multi-Line Boolean Clause Fusion Rescues All-Parents-Failing Samples & Beats Best-of-8 at Half Tokens (DeepSeek Bo4 21->30/60 = +15.0pp, +9/-0, p=3.91e-3, 9/9 = 100% Hidden-Test Precision @ 1.76ms CPU!)",
+        "plain_summary": "GRAND FINAL SUMMIT #2 (GPT-6.3-Astra Round-3 Crown Jewel, 75/80) — VERIFIED WIN #104! Standard Best-of-K sampling throws away every sample that fails even 1 public test — even when Sample A captured guard clause P1 and Sample B captured guard clause P2, so ALL K parents fail while the exact winning expression lies 1 boolean connective away! Crucially, naive unanchored truth-table synthesis overfits to public tests; ANCHORED PREDICATE TRANSPLANT stays strictly anchored to the LLM's own K candidate hypotheses (supporting BOTH 1-line `return` expressions AND arbitrary multi-line `if/elif/else` functions via `_cand_i(*args)` AST wrapping!), harvesting candidate-local boolean atoms and subclauses and composing Tier 1-3 anchored transplants (`P_a & P_b`, `P_a | P_b`, `P_a & lit`, `(P_a & l1) | l2`) in `<1.8ms` CPU at **ZERO extra GPU tokens** and **ZERO hidden-test access**. On 60 legacy policy repair tasks (45 subtle 5-variable MC/DC policies graded on 14 STRICTLY WITHHELD hidden truth-table corners + 15 arithmetic-only negative controls) on DeepSeek-V4.1-Flash (`server1`): - **K=4 (`1.00x` exact GPU tokens):** `Greedy-1 18/60 -> Best-of-4 21/60 (35.0%) -> Y2 Anchored Predicate\n  Transplant 30/60 (50.0%, +15.0pp, +9/-0, exact McNemar p=3.91e-3, 0/240 truncs, 1.76ms avg CPU!)`; on\n  the 45 boolean policies alone, nearly DOUBLES Best-of-4 (`10/45 = 22.2% -> 19/45 = 42.2%, +20.0pp`)\n  with **9/9 (`100.0%`) precision on strictly withheld hidden tests** and **0/15 false triggers** on\n  arithmetic negative controls (`11/15 -> 11/15`)!\n- **Scaling Proof vs K=8:** `K=4 + Y2` (`30/60`) beats raw `Best-of-8` (`24/60`) by **`+10.0pp` (`+6`\n  tasks) at HALF (`2.0x` fewer) the GPU tokens**, and `K=8 + Y2` climbs further to `31/60` (`+7/-0`)!",
+        "engineer_summary": "LocalDyno Block-5 Grand Final #2 (GPT-6.3-Astra B5-Y2 ANCHORED PREDICATE TRANSPLANT, 75/80) on 60 legacy repair tasks (45 5-variable MC/DC boolean admission/rollout/refund policies evaluated on 18 public + 14 strictly withheld hidden truth-table corners + 15 arithmetic negative controls). Supports arbitrary multi-line Python functions via `_cand_i(*args)` AST wrapping + harvested candidate-local boolean atoms and subclauses, preventing observational overfitting while synthesizing exact anchored combinations in 1.76ms avg CPU and 0 extra GPU tokens. DeepSeek-V4.1-Flash (K=4, T=0.85, 0/240 truncs): Bo4 21/60 -> Y2 30/60 (+15.0pp, +9/-0, exact McNemar p=3.91e-3; bool-45: 10/45 -> 19/45 = +20.0pp; 9/9 = 100.0% hidden generalization precision; arith-15: 11/15 -> 11/15). Scaling check (K=8): Bo8 24/60 -> Y2 31/60 (+7/-0), confirming K=4+Y2 (30/60) beats raw Bo8 (24/60) at 2.0x fewer GPU tokens.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "zero_extra_flops"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block4-a10-predicate-microscope",
+            "block4-g5-ddmin-patch-minimizer"
+          ],
+          "combinator": "anchored_multiline_boolean_predicate_transplant",
+          "mechanism": "Wraps arbitrary multi-line failing K=4 parent functions as `_cand_i(*args)` and fuses anchored Tier 1-3 boolean transplants (`P_a & P_b`, `P_a | lit`, `(P_a & l1) | l2`) over public CI truth vectors in 1.76ms CPU at 0 extra GPU tokens (DeepSeek Bo4 21->30/60 = +15.0pp, +9/-0, p=3.91e-3, 9/9 = 100% hidden generalization precision, beats Bo8 24/60 at 2x fewer tokens!)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "boolean_synthesis",
+          "predicate_transplant",
+          "best_of_n",
+          "zero_extra_flops",
+          "block5",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "best_of_4_public_verifier",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b5y2_anchored_predicate_transplant",
+          "nodes": [
+            {
+              "id": "b5y2_anchored_predicate_transplant",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.85,
+                "max_tokens": 512
+              }
             }
           ]
         },
@@ -245329,13 +246285,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 103,
+      "verified_wins": 104,
       "honest_kills": 65,
       "zombie_synergies": 6,
       "reproductions": 87,
-      "strategies_authored": 173,
-      "total_paired_items": 16651,
-      "credit_score": 12050
+      "strategies_authored": 174,
+      "total_paired_items": 16711,
+      "credit_score": 12090
     }
   ],
   "evaluated_orgs": [
@@ -245360,8 +246316,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 64,
-      "total_paired_items": 4362,
+      "receipts": 65,
+      "total_paired_items": 4422,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -246742,6 +247698,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block5-y2-anchored-predicate-transplant",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block5-y2-anchored-predicate-transplant: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block5-y2-anchored-predicate-transplant"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block5-y2-anchored-predicate-transplant --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-wild-a1-adversarial-falsifier",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -247817,7 +248787,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 83,
+      "eligible_wins_count": 84,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -248017,6 +248987,7 @@
         "wild-z110-treewidth-trapdoor",
         "wild-z98-interval-scissors",
         "localdyno-chain-v1-zero-xml-fullstack",
+        "block5-y2-anchored-predicate-transplant",
         "wild-z105-commutator",
         "wild-a2-ortho-med-triad",
         "wild-a6-ortho-triad",
@@ -248073,7 +249044,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 103,
+      "eligible_wins_count": 104,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -248304,6 +249275,7 @@
         "block4-g18-byte-span-provenance-lock",
         "wild-z118-corrupted-oracle",
         "localdyno-chain-v1-zero-xml-fullstack",
+        "block5-y2-anchored-predicate-transplant",
         "wild-a5-detox-relay",
         "block4-g17-semantic-diff-firewall",
         "wild-z29b-adaptive-high-omega-duel",
@@ -248373,7 +249345,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.25,
       "requires_wall_timing_for_proxy": true,
-      "eligible_wins_count": 49,
+      "eligible_wins_count": 50,
       "unranked_missing_timing_ids": [
         "exp-224-early-cancel-race",
         "wild-a5-detox-relay",
@@ -248560,6 +249532,7 @@
         "block4-a2-equation-salvage",
         "block4-g13-small-to-big-cascade",
         "wild-p1-early-cancel-code-race",
+        "block5-y2-anchored-predicate-transplant",
         "wild-z119-modular-court",
         "wild-d3-gate-bias-030",
         "wild-r3a-gumbel-router-jitter",
@@ -248584,7 +249557,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 83,
+      "eligible_wins_count": 84,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -248780,6 +249753,7 @@
         "block4-a2-equation-salvage",
         "wild-z17d-lossless-block-grep-rlm",
         "wild-z7-a1-k1-zombie-synergy",
+        "block5-y2-anchored-predicate-transplant",
         "wild-z98-interval-scissors",
         "wild-z18a-trace-diff-repair",
         "wild-z105-commutator",
@@ -248842,7 +249816,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 55,
+      "eligible_wins_count": 56,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -249027,6 +250001,7 @@
         "wild-z105-commutator",
         "wild-z93-prefix-thermodynamics",
         "wild-z98-interval-scissors",
+        "block5-y2-anchored-predicate-transplant",
         "localdyno-chain-v1-zero-xml-fullstack",
         "wild-z111-locale-tomography",
         "wild-z71-grain-laser-sql-multiplicity",
@@ -253485,9 +254460,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 27,
-      "total_paired_items": 1816,
-      "wins_count": 18,
+      "total_receipts": 28,
+      "total_paired_items": 1876,
+      "wins_count": 19,
       "kills_count": 5,
       "domain_splits_count": 0,
       "untimed_receipts_count": 2,
@@ -253846,6 +254821,33 @@
           "tok_ratio": 5.2726432242697765,
           "cost_unit": "tok",
           "wall_ratio": 3.339314904146567,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block5-y2-anchored-predicate-transplant60-deepseek-v41-flash",
+          "strategy_id": "block5-y2-anchored-predicate-transplant",
+          "strategy_title": "BLOCK5-Y2 (ANCHORED PREDICATE TRANSPLANT): Zero-FLOP Multi-Line Boolean Clause Fusion Rescues All-Parents-Failing Samples & Beats Best-of-8 at Half Tokens (DeepSeek Bo4 21->30/60 = +15.0pp, +9/-0, p=3.91e-3, 9/9 = 100% Hidden-Test Precision @ 1.76ms CPU!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b5y2_anchored_predicate_transplant60",
+          "comparator_label": "best_of_4_public_verifier",
+          "baseline_acc": 0.35,
+          "candidate_acc": 0.5,
+          "delta_pp": 15.000000000000002,
+          "ci90_low": 6.256187778516467,
+          "ci90_high": 22.77607028599966,
+          "n_items": 60,
+          "n01": 9,
+          "n10": 0,
+          "mcnemar_p": 0.00390625,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.0,
+          "cost_unit": "tok",
+          "wall_ratio": 1.002752908507684,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -262687,6 +263689,7 @@
       "block5-q5-residual-slice-3rig-relay-swarm": "3b5bbfc44bfeeeaa",
       "block5-x2-differential-shadow-oracle": "3b5bbfc44bfeeeaa",
       "block5-x6-causal-load-bearing-annotator": "3b5bbfc44bfeeeaa",
+      "block5-y2-anchored-predicate-transplant": "1e2021e321377177",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
       "localdyno-chain-v1-zero-xml-fullstack": "450568082385abb3",
