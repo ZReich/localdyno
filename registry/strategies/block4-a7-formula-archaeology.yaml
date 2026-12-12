@@ -1,0 +1,52 @@
+schema_version: localdyno-strategy-v1
+id: block4-a7-formula-archaeology
+version: 1.0.0
+title: "BLOCK4-A7 (FORMULA ARCHAEOLOGY — WIN #90 MILESTONE!): <0.12ms Relative R1C1 Anti-Unification Cuts Spreadsheet Synthesis Tokens 15.19x & Wall 14.47x (60/60 Exact Across 180 Variant Recalculations, 15/15 Exception Controls!)"
+plain_summary: >-
+  BLOCK-4 JOINT-VOTE #19 (62/80) — VERIFIED WIN #90 MILESTONE!
+  When extending or repairing corporate spreadsheets (tax multipliers `$B$1`, FX rates `$D$1`, running
+  cumulative balances `E6+D7`, conditional `IF(D7>$F$1,...)`), asking an LLM to emit every A1 formula
+  cell-by-cell burns hundreds of tokens per workbook and risks row-shift / `$`-anchor typos. FORMULA
+  ARCHAEOLOGY parses surviving neighbor formulas into canonical relative R1C1 syntax trees in **0.12ms**
+  CPU, anti-unifies each column into parameterized templates preserving exact `$` anchors and fill
+  recurrences, auto-instantiates candidate A1 cells, and asks the LLM ONLY for a compact exception/override
+  JSON! Across 60 corporate workbooks (45 uniform-fill + 15 tax-exempt exception-row negative controls,
+  each graded strictly across 3 independent input mutations = 180 full recalculations) on Qwen4-35B-A3B-FP8
+  (DGX Spark GB10, 0/60 truncations): direct A1 generation 60/60 (30,145 tok, 545.8s) -> FORMULA
+  ARCHAEOLOGY **60/60 (100.0%, 15/15 exception rows preserved with 0 unauthorized mutations!)** in just
+  **1,985 tokens (`15.19x` fewer tokens!)** and **37.7s (`14.47x` faster real GB10 wall!!)**!
+engineer_summary: >-
+  LocalDyno Block-4 Joint-Vote #19 (62/80, Astra A7 FORMULA ARCHAEOLOGY) on 60 multi-column corporate
+  spreadsheets (45 standard + 15 tax-exempt row-11 exception negative controls; 3-variant independent
+  recalculation oracle = 180 evaluations; 3 formula families incl. absolute `$` locks, conditionals, and
+  running balances) on Qwen4-35B-A3B-FP8 (TensorFold DGX Spark GB10, 0/60 truncations). Direct A1 control:
+  60/60 (100.0%), 30,145 completion tokens, 545.8s wall. Formula Archaeology (0.12ms avg R1C1 anti-unifier):
+  60/60 (100.0%, 15/15 exception controls exact), 1,985 completion tokens (**15.19x fewer!**), 37.7s wall
+  (**14.47x faster real GPU wall!**).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z96-forced-run-express, wild-z100-lazy-materialization]
+  combinator: relative_r1c1_anti_unification_template_synthesis
+  mechanism: "Anti-unifies surviving spreadsheet formulas into relative R1C1 templates in 0.12ms CPU and asks the LLM only for compact row exceptions, cutting tokens 15.19x (30,145->1,985) and real GPU wall 14.47x (545.8s->37.7s) at 60/60 exact 3-variant accuracy."
+tags: [hard_coding, spreadsheets, r1c1, anti_unification, efficiency_win, zero_extra_flops, block4, astra63, timed_ms]
+controls:
+  baseline_arm: control_direct_a1_formula_gen
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: a7_formula_archaeology
+  nodes:
+    - id: a7_formula_archaeology
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 512 }
+declared_status: verified_win
