@@ -7,6 +7,7 @@ pub mod mcp;
 pub mod mock_server;
 pub mod odometer;
 pub mod openai;
+pub mod pipeline;
 pub mod privacy;
 pub mod proxy;
 pub mod proxy_rigs;

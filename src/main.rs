@@ -130,6 +130,10 @@ enum Commands {
         /// Automatically open the LocalDyno Hub UI (docs/index.html) in your default browser on startup
         #[arg(long, default_value_t = false)]
         open: bool,
+        /// Enable the 4-stage Chained Multi-Stage Pipeline automatically for VerifiedSafe orthogonal stages
+        /// (Stage 1 Prefix Layout -> Stage 2 Memory/Phantom Ledger -> Stage 3 Decode/Checkmate -> Stage 4 Compilers/Guard)
+        #[arg(long, default_value_t = false)]
+        chain: bool,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -971,6 +975,7 @@ async fn async_main() -> Result<()> {
             crunch_github,
             state_dir,
             open,
+            chain,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -1012,6 +1017,7 @@ async fn async_main() -> Result<()> {
             state.active_profile = active_profile.clone();
             state.hub_url = hub_url.clone();
             state.auto_crunch_armed = auto_crunch;
+            state.chain_enabled = chain;
             state.admin_token = parse_admin_token(admin_token)?;
             state.allow_custom_sync_url = allow_custom_sync_url;
             state.cors_origin = cors_origin.as_deref().map(parse_cors_origin).transpose()?;
@@ -1040,6 +1046,11 @@ async fn async_main() -> Result<()> {
                 active_profile.label(),
                 active_profile.slug()
             );
+            if chain {
+                println!(
+                    "LocalDyno Chained 4-Stage Pipeline: ENABLED (Stage 1 Z93 -> Stage 2 Z65+Z72+Z92 -> Stage 3 Z82+Z79+Z57b+Z74b -> Stage 4 Z89+Z71)"
+                );
+            }
 
             // Optional zero-interference idle GPU `--auto-crunch` worker
             if auto_crunch {
@@ -2432,9 +2443,101 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         return Err(anyhow!("lab crunch expected >0 bounty jobs attempted"));
     }
 
+    // 6. Chained Multi-Stage Pipeline gate: live 4-stage request (Stage 1 -> 2 -> 3 -> 4)
+    //    verifying X-LocalDyno-Pipeline headers, odometer token savings, /dyno/pipeline, and SSE parity.
+    let pipe_info: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/pipeline"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if pipe_info["plan"]["stages"].as_array().map(|a| a.len()).unwrap_or(0) != 4 {
+        return Err(anyhow!("GET /dyno/pipeline expected 4 chained stages: {pipe_info}"));
+    }
+    let chained_turn_prompt = |tick: &str| {
+        format!(
+            "<context_block id=\"scratch\">{tick}</context_block>\n\
+<context_block id=\"spec\">STATIC_SPEC_BLOCK_PREFIX_THERMODYNAMICS_0123456789</context_block>\n\
+<dyno_memory>{{\"intent_commits\":[{{\"turn\":1,\"op\":\"set\",\"key\":\"mode\",\"value\":\"strict\"}}]}}</dyno_memory>\n\
+<grain_schema>{{\"tables\":[{{\"table\":\"orders\",\"join_key\":\"order_id\",\"total_rows\":100,\"distinct_keys\":100}},{{\"table\":\"order_lines\",\"join_key\":\"order_id\",\"total_rows\":350,\"distinct_keys\":100}}]}}</grain_schema>\n\
+Which enzymatic activity of bacterial DNA polymerase III directly excises misincorporated nucleotides?\nA) 5'->3' exonuclease\nB) 3'->5' exonuclease\nC) ATP-dependent helicase\nD) DNA ligase\nFinish with ANSWER: X."
+        )
+    };
+    let mut last_pipe_hdr = String::new();
+    for tick in ["scratch_v1", "scratch_v2", "scratch_v3"] {
+        let resp = http
+            .post(format!("http://{proxy_addr}/v1/chat/completions"))
+            .header("x-dyno-chain", "1")
+            .header("x-dyno-session", "selftest-chain")
+            .header("x-dyno-spec-k", "7")
+            .header("x-dyno-engine", "TensorFold DSpark")
+            .header("x-dyno-domain", "science_mcq")
+            .header("x-dyno-trace", "1")
+            .json(&serde_json::json!({
+                "model": "Mock-Local-35B",
+                "messages": [{ "role": "user", "content": chained_turn_prompt(tick) }],
+                "temperature": 0.0,
+                "max_tokens": 256,
+                "stream": false
+            }))
+            .send()
+            .await?;
+        if !resp.status().is_success() {
+            return Err(anyhow!("chained request failed: HTTP {}", resp.status()));
+        }
+        last_pipe_hdr = resp
+            .headers()
+            .get("x-localdyno-pipeline")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        if !last_pipe_hdr.contains("s1:z93=on") || !last_pipe_hdr.contains("s2:z65+z72+z92=on") {
+            return Err(anyhow!(
+                "chained request missing expected stage telemetry in X-LocalDyno-Pipeline: '{last_pipe_hdr}'"
+            ));
+        }
+        let body: serde_json::Value = resp.json().await?;
+        if body["localdyno_trace"]["pipeline"]["chained"] != true {
+            return Err(anyhow!("chained request missing localdyno_trace.pipeline: {body}"));
+        }
+    }
+    let odo_after: serde_json::Value = http
+        .get(format!("http://{proxy_addr}/dyno/odometer"))
+        .send()
+        .await?
+        .json()
+        .await?;
+    if odo_after["tokens_saved"].as_u64().unwrap_or(0) == 0 {
+        return Err(anyhow!(
+            "expected odometer tokens_saved > 0 after multi-turn Z93 chained pipeline: {odo_after}"
+        ));
+    }
+    // Verify raw passthrough SSE still works cleanly alongside chained pipeline
+    let bypass_sse = http
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .header("x-dyno-bypass", "1")
+        .json(&serde_json::json!({
+            "model": "Mock-Local-35B",
+            "messages": [{ "role": "user", "content": "Say hello." }],
+            "stream": true
+        }))
+        .send()
+        .await?;
+    if !bypass_sse.status().is_success()
+        || bypass_sse.headers().get("x-dyno-stream").and_then(|v| v.to_str().ok()) != Some("live")
+        || bypass_sse.headers().contains_key("x-localdyno-pipeline")
+    {
+        return Err(anyhow!("X-Dyno-Bypass SSE parity broken alongside chained pipeline"));
+    }
+    println!(
+        "[6/6] Chained Multi-Stage Pipeline PASS (header='{}', odometer_tokens_saved={}, bypass SSE live OK)",
+        last_pipe_hdr,
+        odo_after["tokens_saved"].as_u64().unwrap_or(0)
+    );
+
     let _ = fs::remove_dir_all(&tmp_dir);
     println!(
-        "\nALL 5 SELF-TEST GATES PASSED (+ live A+B stack, stack-sweep={}, crunch={}).",
+        "\nALL 6 SELF-TEST GATES PASSED (+ live A+B stack, stack-sweep={}, crunch={}).",
         srep.candidates_tested, crep.jobs_attempted
     );
     Ok(())

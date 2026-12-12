@@ -3,6 +3,7 @@
 
 use crate::dag::{execute_strategy_dag_streaming, DagExecutionResult};
 use crate::openai::{CallOutcome, ChatCompletionRequest, StreamDelta, Usage};
+use crate::pipeline::PipelineTelemetry;
 use crate::proxy::{record_live_event, ForegroundGuard, LiveRouteEvent, ProxyState};
 use crate::schema::{CallParams, FrameCatalog, StrategyManifest};
 use crate::sse::{live_sse_with_guard, ChunkMeta, StreamFinal, StreamTask};
@@ -26,6 +27,7 @@ pub(crate) struct RouteCtx {
     pub(crate) match_reason: String,
     pub(crate) rig_label: String,
     pub(crate) prompt_preview: String,
+    pub(crate) pipeline: Option<PipelineTelemetry>,
 }
 
 pub(crate) fn usage_of(prompt_tokens: u32, completion_tokens: u32) -> Usage {
@@ -104,6 +106,7 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
             wall_ms: res.wall_ms,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: res.content.chars().take(90).collect(),
+            pipeline: ctx.pipeline.clone(),
         },
     )
     .await;
@@ -136,6 +139,7 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
             wall_ms: out.wall_ms,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: out.content.chars().take(90).collect(),
+            pipeline: ctx.pipeline.clone(),
         },
     )
     .await;

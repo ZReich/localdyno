@@ -874,35 +874,155 @@ fn eval_node<'a>(
                 candidates,
                 fallback,
             } => {
-                let mut results = HashMap::new();
-                for cid in candidates {
-                    let out = eval_node(env, cid, cancel.clone()).await?;
-                    results.insert(cid.clone(), out);
+                // WILD-Z79 CHECKMATE: When voting over 6 Hamming-6 binary probe candidates,
+                // run probes concurrently and cancel unfinished probes the instant the
+                // precomputed 4,096-state table certifies an irrevocable winner (0 bit mismatches!).
+                if candidates.len() == 6 {
+                    let branch_cancel = cancel.child_token();
+                    let mut futs = FuturesUnordered::new();
+                    for (idx, cid) in candidates.iter().enumerate() {
+                        let env_c = env.clone();
+                        let cid_c = cid.clone();
+                        let tok_c = branch_cancel.clone();
+                        futs.push(async move {
+                            let res = eval_node(&env_c, &cid_c, tok_c).await;
+                            (idx, cid_c, res)
+                        });
+                    }
+                    let mut results: HashMap<String, NodeOutput> = HashMap::new();
+                    let mut probe_states = [crate::pipeline::stage3_decode::ProbeState::Pending; 6];
+                    let mut all_binary = true;
+                    let mut checkmate_winner: Option<u8> = None;
+                    let mut checkmate_early = false;
+                    let table = crate::pipeline::stage3_decode::CheckmateTable::global();
+
+                    while let Some((idx, cid, res)) = futs.next().await {
+                        match res {
+                            Ok(out) => {
+                                if out.cancelled {
+                                    *env.cancelled_branches.lock().await += 1;
+                                } else if all_binary {
+                                    if let Some(bit) = parse_hamming_probe_bit(out.extracted.as_deref(), &out.content) {
+                                        probe_states[idx] = bit;
+                                        if checkmate_winner.is_none() {
+                                            if let Some(w) = table.irrevocable_winner(&probe_states) {
+                                                checkmate_winner = Some(w);
+                                                if probe_states.iter().any(|&p| p == crate::pipeline::stage3_decode::ProbeState::Pending) {
+                                                    checkmate_early = true;
+                                                    branch_cancel.cancel();
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        all_binary = false;
+                                    }
+                                }
+                                results.insert(cid, out);
+                            }
+                            Err(err) => {
+                                if !branch_cancel.is_cancelled() {
+                                    return Err(err);
+                                }
+                                *env.cancelled_branches.lock().await += 1;
+                            }
+                        }
+                    }
+
+                    if all_binary {
+                        let winner_cls = checkmate_winner.unwrap_or_else(|| {
+                            for p in &mut probe_states {
+                                if *p == crate::pipeline::stage3_decode::ProbeState::Pending {
+                                    *p = crate::pipeline::stage3_decode::ProbeState::None;
+                                }
+                            }
+                            crate::pipeline::stage3_decode::decode_completed_hamming6(&probe_states)
+                        });
+                        let letter = ["A", "B", "C", "D"][(winner_cls as usize).min(3)];
+                        let base_out = results
+                            .get(fallback)
+                            .or_else(|| results.values().find(|o| !o.cancelled))
+                            .cloned()
+                            .ok_or_else(|| anyhow!("vote node '{}' had no candidates", node.id))?;
+                        let chosen = NodeOutput {
+                            content: format!("ANSWER: {letter}"),
+                            extracted: Some(letter.to_string()),
+                            aborted_early: checkmate_early,
+                            ..base_out
+                        };
+                        env.traces.lock().await.push(NodeTrace {
+                            node_id: node.id.clone(),
+                            op: "vote(z79_checkmate)".into(),
+                            prompt_tokens: 0,
+                            completion_tokens: 0,
+                            reasoning_tokens: 0,
+                            wall_ms: 0,
+                            extracted: chosen.extracted.clone(),
+                            skipped: false,
+                            cancelled: false,
+                            threshold_exceeded: false,
+                            aborted_early: checkmate_early,
+                            sandbox_passed: chosen.sandbox_passed,
+                            sandbox_stdout: None,
+                            sandbox_stderr: None,
+                        });
+                        chosen
+                    } else {
+                        let winner_id = majority_branch_id(candidates, &results)
+                            .unwrap_or_else(|| fallback.clone());
+                        let chosen = results
+                            .get(&winner_id)
+                            .or_else(|| results.get(fallback))
+                            .cloned()
+                            .ok_or_else(|| anyhow!("vote node '{}' had no candidates", node.id))?;
+                        env.traces.lock().await.push(NodeTrace {
+                            node_id: node.id.clone(),
+                            op: "vote".into(),
+                            prompt_tokens: 0,
+                            completion_tokens: 0,
+                            reasoning_tokens: 0,
+                            wall_ms: 0,
+                            extracted: chosen.extracted.clone(),
+                            skipped: false,
+                            cancelled: false,
+                            threshold_exceeded: false,
+                            aborted_early: false,
+                            sandbox_passed: chosen.sandbox_passed,
+                            sandbox_stdout: None,
+                            sandbox_stderr: None,
+                        });
+                        chosen
+                    }
+                } else {
+                    let mut results = HashMap::new();
+                    for cid in candidates {
+                        let out = eval_node(env, cid, cancel.clone()).await?;
+                        results.insert(cid.clone(), out);
+                    }
+                    let winner_id =
+                        majority_branch_id(candidates, &results).unwrap_or_else(|| fallback.clone());
+                    let chosen = results
+                        .get(&winner_id)
+                        .or_else(|| results.get(fallback))
+                        .cloned()
+                        .ok_or_else(|| anyhow!("vote node '{}' had no candidates", node.id))?;
+                    env.traces.lock().await.push(NodeTrace {
+                        node_id: node.id.clone(),
+                        op: "vote".into(),
+                        prompt_tokens: 0,
+                        completion_tokens: 0,
+                        reasoning_tokens: 0,
+                        wall_ms: 0,
+                        extracted: chosen.extracted.clone(),
+                        skipped: false,
+                        cancelled: false,
+                        threshold_exceeded: false,
+                        aborted_early: false,
+                        sandbox_passed: chosen.sandbox_passed,
+                        sandbox_stdout: None,
+                        sandbox_stderr: None,
+                    });
+                    chosen
                 }
-                let winner_id =
-                    majority_branch_id(candidates, &results).unwrap_or_else(|| fallback.clone());
-                let chosen = results
-                    .get(&winner_id)
-                    .or_else(|| results.get(fallback))
-                    .cloned()
-                    .ok_or_else(|| anyhow!("vote node '{}' had no candidates", node.id))?;
-                env.traces.lock().await.push(NodeTrace {
-                    node_id: node.id.clone(),
-                    op: "vote".into(),
-                    prompt_tokens: 0,
-                    completion_tokens: 0,
-                    reasoning_tokens: 0,
-                    wall_ms: 0,
-                    extracted: chosen.extracted.clone(),
-                    skipped: false,
-                    cancelled: false,
-                    threshold_exceeded: false,
-                    aborted_early: false,
-                    sandbox_passed: chosen.sandbox_passed,
-                    sandbox_stdout: None,
-                    sandbox_stderr: None,
-                });
-                chosen
             }
 
             DagOp::Select { source } => eval_node(env, source, cancel).await?,
@@ -1449,6 +1569,20 @@ fn deterministic_seed(input: &str) -> u64 {
     h.update(input.as_bytes());
     let digest = h.finalize();
     u64::from_le_bytes(digest[..8].try_into().unwrap_or([0; 8]))
+}
+
+fn parse_hamming_probe_bit(
+    extracted: Option<&str>,
+    content: &str,
+) -> Option<crate::pipeline::stage3_decode::ProbeState> {
+    use crate::pipeline::stage3_decode::ProbeState;
+    let raw = extracted.unwrap_or(content).trim();
+    match raw.to_ascii_lowercase().as_str() {
+        "0" | "bit0" | "false" | "no" => Some(ProbeState::Bit0),
+        "1" | "bit1" | "true" | "yes" => Some(ProbeState::Bit1),
+        "none" | "abstain" | "null" | "" => Some(ProbeState::None),
+        _ => None,
+    }
 }
 
 fn majority_branch_id(

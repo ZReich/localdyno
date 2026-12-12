@@ -1,4 +1,4 @@
-use crate::composer::compose_model_stack;
+use crate::composer::{build_chained_pipeline_plan, compose_model_stack};
 use crate::dag::{execute_strategy_dag_in_registry, streamable_terminal_node};
 use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{run_bounty_crunch_targeted, CrunchReport, LabConfig};
@@ -7,6 +7,7 @@ use crate::openai::{
     ChatCompletionRequest, ChatCompletionResponse, ChatMessage, ResponseChoice, ResponseMessage,
     UpstreamClient,
 };
+use crate::pipeline::{run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore};
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
     gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
@@ -55,6 +56,8 @@ pub struct LiveRouteEvent {
     pub wall_ms: u64,
     pub prompt_preview: String,
     pub answer_preview: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pipeline: Option<PipelineTelemetry>,
 }
 
 #[derive(Default)]
@@ -127,6 +130,10 @@ pub struct ProxyState {
     pub crunch_lock: Arc<Mutex<()>>,
     /// Persistent lifetime token odometer (prompt + completion tokens across restarts).
     pub odometer: Arc<TokenOdometer>,
+    /// Enable the 4-stage Chained Multi-Stage Pipeline automatically (`--chain` or `X-Dyno-Chain: 1`).
+    pub chain_enabled: bool,
+    /// Per-session state store for Stage 1 (Z93 Prefix Thermodynamics) & Stage 2 (Z65/Z72/Z92 Ledger).
+    pub pipeline_sessions: Arc<SessionStore>,
 }
 
 impl ProxyState {
@@ -158,6 +165,8 @@ impl ProxyState {
             allow_custom_sync_url: false,
             crunch_lock: Arc::default(),
             odometer: Arc::new(TokenOdometer::in_memory()),
+            chain_enabled: false,
+            pipeline_sessions: Arc::new(SessionStore::new()),
         }
     }
 
@@ -277,6 +286,7 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/health", get(health_handler))
         .route("/dyno/rig", get(rig_handler))
         .route("/dyno/odometer", get(odometer_handler))
+        .route("/dyno/pipeline", get(pipeline_handler))
         .route("/dyno/stack", get(stack_handler))
         .route("/dyno/profiles", get(profiles_handler))
         .route("/dyno/models", get(model_dyno_handler))
@@ -377,6 +387,29 @@ async fn readme_asset_handler(
 
 async fn odometer_handler(State(state): State<ProxyState>) -> impl IntoResponse {
     Json(state.odometer.snapshot())
+}
+
+async fn pipeline_handler(State(state): State<ProxyState>) -> impl IntoResponse {
+    let overrides = state.overrides.read().await.clone();
+    let reg = state.registry.read().await.clone();
+    let snap = build_rig_snapshot_with_profile(
+        &reg,
+        &state.upstream,
+        &state.hardware,
+        &state.active_profile,
+        &state.default_tier,
+        &overrides,
+    )
+    .await;
+    let plan = build_chained_pipeline_plan(&reg, &snap, state.chain_enabled);
+    let active_sessions = state.pipeline_sessions.session_count().await;
+    let odo = state.odometer.summary();
+    Json(json!({
+        "chain_enabled": state.chain_enabled,
+        "active_sessions": active_sessions,
+        "tokens_saved_lifetime": odo.tokens_saved,
+        "plan": plan,
+    }))
 }
 
 async fn rig_handler(State(state): State<ProxyState>) -> impl IntoResponse {
@@ -1030,6 +1063,44 @@ async fn chat_completions_handler(
         .map(|s| s == "1" || s.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
 
+    // Chained Multi-Stage Pipeline toggle: explicit `X-Dyno-Chain` header wins, else `--chain` flag.
+    let use_chain = if bypass {
+        false
+    } else if let Some(val) = headers.get("x-dyno-chain").and_then(|v| v.to_str().ok()) {
+        val == "1" || val.eq_ignore_ascii_case("true")
+    } else {
+        state.chain_enabled
+    };
+
+    let mut pre_stage = if use_chain {
+        let session_id = headers
+            .get("x-dyno-session")
+            .or_else(|| headers.get("x-session-id"))
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("default");
+        let explicit_spec_k = headers
+            .get("x-dyno-spec-k")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.trim().parse::<u32>().ok());
+        let engine_hint = headers
+            .get("x-dyno-engine")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("OpenAI-Compatible");
+        Some(
+            run_pre_stages(
+                &state.pipeline_sessions,
+                session_id,
+                &mut req,
+                domain.as_ref(),
+                engine_hint,
+                explicit_spec_k,
+            )
+            .await,
+        )
+    } else {
+        None
+    };
+
     let reg_snap = state.registry.read().await.clone();
 
     // Layer any profile-eligible `sampling` Champion preset underneath the active `proxy_dag`
@@ -1112,7 +1183,7 @@ async fn chat_completions_handler(
                 format!("rig-{}", rig_index + 1)
             }
         });
-    let ctx = RouteCtx {
+    let mut ctx = RouteCtx {
         seq,
         meta: ChunkMeta {
             id: format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
@@ -1136,7 +1207,83 @@ async fn chat_completions_handler(
             .find(|m| m.role == "user")
             .map(|m| m.content_as_str().chars().take(140).collect::<String>())
             .unwrap_or_default(),
+        pipeline: pre_stage.as_ref().map(|p| p.telemetry.clone()),
     };
+
+    // Stage 2 Z92 Phantom Dependency instant `0ms` cache-hit short-circuit (zero GPU call!).
+    if let Some(ref mut pre) = pre_stage {
+        if let Some(cached) = pre.short_circuit_content.take() {
+            state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
+            state.odometer.record(
+                0,
+                0,
+                &ctx.meta.model,
+                &ctx.rig_label,
+                Some("chained-z92-cache-hit"),
+            );
+            record_live_event(
+                &state,
+                LiveRouteEvent {
+                    seq: ctx.seq,
+                    timestamp: Utc::now().to_rfc3339(),
+                    domain: ctx.domain.clone(),
+                    strategy_id: "chained-z92-cache-hit".into(),
+                    match_reason: "stage2_phantom_cache_hit".into(),
+                    nodes_run: vec!["stage2:z92_cache_hit(0ms)".into()],
+                    escalated: false,
+                    branches_cancelled: 0,
+                    total_tokens: 0,
+                    wall_ms: pre.telemetry.total_overhead_ms,
+                    prompt_preview: ctx.prompt_preview.clone(),
+                    answer_preview: cached.chars().take(90).collect(),
+                    pipeline: Some(pre.telemetry.clone()),
+                },
+            )
+            .await;
+            let trace_val = include_trace.then(|| json!({ "pipeline": pre.telemetry }));
+            let mut resp = if want_stream {
+                mark_stream_mode(
+                    buffered_sse(&ctx.meta, cached, String::new(), None, "stop"),
+                    "buffered",
+                )
+            } else {
+                Json(ChatCompletionResponse {
+                    id: ctx.meta.id,
+                    object: "chat.completion".into(),
+                    created: ctx.meta.created,
+                    model: ctx.meta.model,
+                    choices: vec![ResponseChoice {
+                        index: 0,
+                        message: ResponseMessage {
+                            role: "assistant".into(),
+                            content: Some(cached),
+                            reasoning_content: None,
+                            tool_calls: None,
+                        },
+                        finish_reason: Some("stop".into()),
+                    }],
+                    usage: usage_of(0, 0),
+                    localdyno_trace: trace_val,
+                })
+                .into_response()
+            };
+            attach_dyno_headers(
+                resp.headers_mut(),
+                "chained-z92-cache-hit",
+                0,
+                false,
+                0,
+                pre.telemetry.total_overhead_ms,
+            );
+            attach_pipeline_headers(resp.headers_mut(), &pre.telemetry);
+            return resp;
+        }
+    }
+
+    let post_proc_needed = pre_stage
+        .as_ref()
+        .map(|p| p.requires_post_processing)
+        .unwrap_or(false);
 
     match chosen_strategy {
         Some(manifest) => {
@@ -1144,11 +1291,18 @@ async fn chat_completions_handler(
             let frames = reg_snap.frames.clone();
             let manifests = reg_snap.manifests.clone();
             // A single terminal chat_call has nothing downstream that could retract its output,
-            // so its deltas go to the client as they arrive. Judged / voted / relayed strategies
-            // stay buffered until the winner is selected.
-            if want_stream && streamable_terminal_node(&manifest).is_some() {
-                return stream_strategy_live(state, manifest, frames, manifests, req, ctx, fg_guard)
+            // so its deltas go to the client as they arrive (unless Stage 3b/4 needs post-processing).
+            if want_stream && !post_proc_needed && streamable_terminal_node(&manifest).is_some() {
+                if let Some(ref pre) = pre_stage {
+                    state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
+                }
+                let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
+                let mut resp = stream_strategy_live(state, manifest, frames, manifests, req, ctx, fg_guard)
                     .await;
+                if let Some(ref tel) = pipe_tel {
+                    attach_pipeline_headers(resp.headers_mut(), tel);
+                }
+                return resp;
             }
             match execute_strategy_dag_in_registry(
                 &manifest,
@@ -1160,10 +1314,30 @@ async fn chat_completions_handler(
             )
             .await
             {
-                Ok(res) => {
+                Ok(mut res) => {
+                    let dag_early_stop = res.branches_cancelled > 0
+                        || res.nodes.iter().any(|n| n.aborted_early);
+                    if let Some(ref mut pre) = pre_stage {
+                        res.content = run_post_stages(
+                            pre,
+                            res.content,
+                            dag_early_stop,
+                            Some(&res.strategy_id),
+                        );
+                        state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
+                        ctx.pipeline = Some(pre.telemetry.clone());
+                    }
                     record_strategy_run(&state, &ctx, &res).await;
                     let trace_val = if include_trace {
-                        serde_json::to_value(&res).ok()
+                        let mut val = serde_json::to_value(&res).ok();
+                        if let (Some(serde_json::Value::Object(ref mut map)), Some(ref tel)) =
+                            (&mut val, &ctx.pipeline)
+                        {
+                            if let Ok(pv) = serde_json::to_value(tel) {
+                                map.insert("pipeline".into(), pv);
+                            }
+                        }
+                        val
                     } else {
                         None
                     };
@@ -1215,6 +1389,9 @@ async fn chat_completions_handler(
                         res.branches_cancelled,
                         res.wall_ms,
                     );
+                    if let Some(ref tel) = ctx.pipeline {
+                        attach_pipeline_headers(resp.headers_mut(), tel);
+                    }
                     resp
                 }
                 Err(err) => gateway_error(&err.to_string(), "dyno_dag_error"),
@@ -1225,10 +1402,17 @@ async fn chat_completions_handler(
                 .metrics
                 .passthrough_total
                 .fetch_add(1, Ordering::Relaxed);
-            if want_stream {
+            if want_stream && !post_proc_needed {
+                if let Some(ref pre) = pre_stage {
+                    state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
+                }
+                let pipe_tel = pre_stage.as_ref().map(|p| p.telemetry.clone());
                 let mut resp = stream_passthrough_live(state, req, ctx, fg_guard, rig_index).await;
                 if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
                     resp.headers_mut().insert("x-dyno-rig", v);
+                }
+                if let Some(ref tel) = pipe_tel {
+                    attach_pipeline_headers(resp.headers_mut(), tel);
                 }
                 return resp;
             }
@@ -1247,31 +1431,60 @@ async fn chat_completions_handler(
                 )
                 .await
             {
-                Ok(out) => {
+                Ok(mut out) => {
+                    if let Some(ref mut pre) = pre_stage {
+                        out.content = run_post_stages(pre, out.content, false, None);
+                        state.odometer.record_tokens_saved(pre.telemetry.tokens_saved);
+                        ctx.pipeline = Some(pre.telemetry.clone());
+                    }
                     record_passthrough_run(&state, &ctx, &out).await;
-                    let body = ChatCompletionResponse {
-                        id: ctx.meta.id,
-                        object: "chat.completion".into(),
-                        created: ctx.meta.created,
-                        model: out.model_used,
-                        choices: vec![ResponseChoice {
-                            index: 0,
-                            message: ResponseMessage {
-                                role: "assistant".into(),
-                                content: Some(out.content),
-                                reasoning_content: if out.reasoning.is_empty() {
-                                    None
-                                } else {
-                                    Some(out.reasoning)
-                                },
-                                tool_calls: out.tool_calls,
-                            },
-                            finish_reason: Some(out.finish_reason),
-                        }],
-                        usage: usage_of(out.prompt_tokens, out.completion_tokens),
-                        localdyno_trace: None,
+                    let trace_val = if include_trace {
+                        ctx.pipeline
+                            .as_ref()
+                            .map(|tel| json!({ "pipeline": tel }))
+                    } else {
+                        None
                     };
-                    let mut resp = Json(body).into_response();
+                    let mut resp = if want_stream {
+                        let meta = ChunkMeta {
+                            model: out.model_used,
+                            ..ctx.meta
+                        };
+                        mark_stream_mode(
+                            buffered_sse(
+                                &meta,
+                                out.content,
+                                out.reasoning,
+                                out.tool_calls.as_ref(),
+                                &out.finish_reason,
+                            ),
+                            "buffered",
+                        )
+                    } else {
+                        let body = ChatCompletionResponse {
+                            id: ctx.meta.id,
+                            object: "chat.completion".into(),
+                            created: ctx.meta.created,
+                            model: out.model_used,
+                            choices: vec![ResponseChoice {
+                                index: 0,
+                                message: ResponseMessage {
+                                    role: "assistant".into(),
+                                    content: Some(out.content),
+                                    reasoning_content: if out.reasoning.is_empty() {
+                                        None
+                                    } else {
+                                        Some(out.reasoning)
+                                    },
+                                    tool_calls: out.tool_calls,
+                                },
+                                finish_reason: Some(out.finish_reason),
+                            }],
+                            usage: usage_of(out.prompt_tokens, out.completion_tokens),
+                            localdyno_trace: trace_val,
+                        };
+                        Json(body).into_response()
+                    };
                     attach_dyno_headers(
                         resp.headers_mut(),
                         "passthrough",
@@ -1280,6 +1493,9 @@ async fn chat_completions_handler(
                         0,
                         out.wall_ms,
                     );
+                    if let Some(ref tel) = ctx.pipeline {
+                        attach_pipeline_headers(resp.headers_mut(), tel);
+                    }
                     if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
                         resp.headers_mut().insert("x-dyno-rig", v);
                     }
@@ -1322,6 +1538,30 @@ fn attach_dyno_headers(
     }
     if let Ok(v) = HeaderValue::from_str(&wall_ms.to_string()) {
         headers.insert("x-dyno-wall-ms", v);
+    }
+}
+
+fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
+    if let Ok(v) = HeaderValue::from_str(&tel.summary_header) {
+        headers.insert("x-localdyno-pipeline", v);
+    }
+    if let Ok(v) = HeaderValue::from_str(&tel.total_overhead_ms.to_string()) {
+        headers.insert("x-localdyno-pipeline-ms", v);
+    }
+    headers.insert(
+        "x-localdyno-cache-hit",
+        HeaderValue::from_static(if tel.cache_hit { "true" } else { "false" }),
+    );
+    headers.insert(
+        "x-localdyno-early-stop",
+        HeaderValue::from_static(if tel.early_stop { "true" } else { "false" }),
+    );
+    headers.insert(
+        "x-localdyno-compiler-lowered",
+        HeaderValue::from_static(if tel.compiler_lowered { "true" } else { "false" }),
+    );
+    if let Ok(v) = HeaderValue::from_str(&tel.tokens_saved.to_string()) {
+        headers.insert("x-localdyno-tokens-saved", v);
     }
 }
 

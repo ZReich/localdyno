@@ -465,6 +465,22 @@ fn tool_definitions() -> Value {
                     "submitter_github": { "type": "string", "description": "Optional GitHub handle to credit on imported receipts/PRs" }
                 }
             }
+        },
+        {
+            "name": "localdyno_pipeline_session",
+            "description": "Invoke deterministic Rust 4-stage Chained Pipeline primitives directly from an agent session: Stage 1 Z93 prefix_layout (Smith's Rule KV sorting), Stage 2 Z65 intent_commit/intent_state + Z72 bitemporal_commit/bitemporal_query + Z92 phantom_record/phantom_mutate, Stage 3 Z57b carbon_paper_index/apply + Z74b rosetta_reduce + Z79 checkmate_probe, and Stage 4 Z89 asymptote_compile + Z71 grain_laser_check.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["action"],
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "description": "One of: prefix_layout, intent_commit, intent_state, bitemporal_commit, bitemporal_query, phantom_record, phantom_mutate, carbon_paper_index, carbon_paper_apply, rosetta_reduce, checkmate_probe, asymptote_compile, grain_laser_check"
+                    },
+                    "session_id": { "type": "string", "description": "Session identifier (defaults to 'mcp-default')" },
+                    "payload": { "type": "object", "description": "Action-specific structured arguments" }
+                }
+            }
         }
     ])
 }
@@ -1108,7 +1124,237 @@ async fn dispatch_tool(root: &Path, name: &str, args: &Value) -> Result<Value> {
             }))
         }
 
+        "localdyno_pipeline_session" => {
+            dispatch_pipeline_session_tool(args).await
+        }
+
         _ => Err(invalid_params(format!("unknown MCP tool '{name}'"))),
+    }
+}
+
+static MCP_PIPELINE_SESSIONS: std::sync::OnceLock<crate::pipeline::SessionStore> =
+    std::sync::OnceLock::new();
+
+fn mcp_sessions() -> &'static crate::pipeline::SessionStore {
+    MCP_PIPELINE_SESSIONS.get_or_init(crate::pipeline::SessionStore::new)
+}
+
+async fn dispatch_pipeline_session_tool(args: &Value) -> Result<Value> {
+    use crate::pipeline::memory_ledger::{
+        BitemporalCommit, IntentCommit, PhantomMutation, WatchPredicate,
+    };
+    use crate::pipeline::prefix_layout::optimize_prefix_layout;
+    use crate::pipeline::stage3_decode::{
+        apply_carbon_paper_patch, index_code_spans, reduce_rosetta_ops, CheckmateTable, ProbeState,
+        RosettaMemo,
+    };
+    use crate::pipeline::stage4_compilers::{
+        compile_recurrence_ir, detect_sql_fanout_hazard, profile_table_grains, RecurrenceIr,
+    };
+
+    let action = args
+        .get("action")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| invalid_params("missing required `action`"))?;
+    let session_id = args
+        .get("session_id")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("mcp-default");
+    let payload = args.get("payload").cloned().unwrap_or_else(|| json!({}));
+
+    match action {
+        "prefix_layout" => {
+            let text = payload
+                .get("text")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.text is required"))?;
+            let (rebuilt, report) = mcp_sessions()
+                .with_session_mut(session_id, |s| optimize_prefix_layout(text, &mut s.prefix))
+                .await;
+            Ok(json!({ "session_id": session_id, "rebuilt": rebuilt, "report": report }))
+        }
+        "intent_commit" => {
+            let commit: IntentCommit = serde_json::from_value(payload)
+                .map_err(|e| invalid_params(format!("invalid IntentCommit payload: {e}")))?;
+            let active = mcp_sessions()
+                .with_session_mut(session_id, |s| {
+                    s.memory.intent_git.apply(commit);
+                    s.memory.intent_git.reduce_active_state()
+                })
+                .await;
+            Ok(json!({ "session_id": session_id, "active_state": active }))
+        }
+        "intent_state" => {
+            let active = mcp_sessions()
+                .with_session_mut(session_id, |s| s.memory.intent_git.reduce_active_state())
+                .await;
+            Ok(json!({ "session_id": session_id, "active_state": active }))
+        }
+        "bitemporal_commit" => {
+            let commit: BitemporalCommit = serde_json::from_value(payload)
+                .map_err(|e| invalid_params(format!("invalid BitemporalCommit payload: {e}")))?;
+            let count = mcp_sessions()
+                .with_session_mut(session_id, |s| {
+                    s.memory.bitemporal.apply(commit);
+                    s.memory.bitemporal.commit_count()
+                })
+                .await;
+            Ok(json!({ "session_id": session_id, "bitemporal_commits": count }))
+        }
+        "bitemporal_query" => {
+            let known_day = payload
+                .get("known_day")
+                .and_then(|v| v.as_i64())
+                .ok_or_else(|| invalid_params("payload.known_day (integer) is required"))?;
+            let valid_from = payload
+                .get("valid_from")
+                .and_then(|v| v.as_i64())
+                .ok_or_else(|| invalid_params("payload.valid_from (integer) is required"))?;
+            let slice = mcp_sessions()
+                .with_session_mut(session_id, |s| s.memory.bitemporal.query(known_day, valid_from))
+                .await;
+            Ok(json!({
+                "session_id": session_id,
+                "known_day": known_day,
+                "valid_from": valid_from,
+                "state": slice
+            }))
+        }
+        "phantom_record" => {
+            let node_id = payload
+                .get("node_id")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.node_id is required"))?
+                .to_string();
+            let watches: Vec<WatchPredicate> = serde_json::from_value(
+                payload.get("watches").cloned().unwrap_or_else(|| json!([])),
+            )
+            .map_err(|e| invalid_params(format!("invalid payload.watches: {e}")))?;
+            let depends_on: Vec<String> = serde_json::from_value(
+                payload
+                    .get("depends_on")
+                    .cloned()
+                    .unwrap_or_else(|| json!([])),
+            )
+            .map_err(|e| invalid_params(format!("invalid payload.depends_on: {e}")))?;
+            let cached_output = payload
+                .get("cached_output")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            let count = mcp_sessions()
+                .with_session_mut(session_id, |s| {
+                    s.memory
+                        .phantom
+                        .record_node(node_id, watches, depends_on, cached_output);
+                    s.memory.phantom.node_count()
+                })
+                .await;
+            Ok(json!({ "session_id": session_id, "phantom_nodes": count }))
+        }
+        "phantom_mutate" => {
+            let mutations: Vec<PhantomMutation> = serde_json::from_value(
+                payload
+                    .get("mutations")
+                    .cloned()
+                    .unwrap_or_else(|| json!([])),
+            )
+            .map_err(|e| invalid_params(format!("invalid payload.mutations: {e}")))?;
+            let rep = mcp_sessions()
+                .with_session_mut(session_id, |s| s.memory.phantom.apply_mutations(&mutations))
+                .await;
+            Ok(json!({ "session_id": session_id, "invalidation": rep }))
+        }
+        "carbon_paper_index" => {
+            let source = payload
+                .get("source")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.source is required"))?;
+            Ok(serde_json::to_value(index_code_spans(source))?)
+        }
+        "carbon_paper_apply" => {
+            let source = payload
+                .get("source")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.source is required"))?;
+            let patch = payload
+                .get("patch")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.patch is required"))?;
+            let res = apply_carbon_paper_patch(source, patch).map_err(invalid_params)?;
+            Ok(serde_json::to_value(res)?)
+        }
+        "rosetta_reduce" => {
+            let memos: Vec<RosettaMemo> = serde_json::from_value(
+                payload.get("memos").cloned().unwrap_or_else(|| json!([])),
+            )
+            .map_err(|e| invalid_params(format!("invalid payload.memos: {e}")))?;
+            let ops = payload
+                .get("ops")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.ops is required"))?;
+            Ok(serde_json::to_value(reduce_rosetta_ops(&memos, ops))?)
+        }
+        "checkmate_probe" => {
+            let arr = payload
+                .get("probes")
+                .and_then(|v| v.as_array())
+                .filter(|a| a.len() == 6)
+                .ok_or_else(|| {
+                    invalid_params("payload.probes must be a 6-element array of 'pending'|'0'|'1'|'none'")
+                })?;
+            let mut states = [ProbeState::Pending; 6];
+            for (i, v) in arr.iter().enumerate() {
+                states[i] = match v.as_str().unwrap_or("pending").to_ascii_lowercase().as_str() {
+                    "0" | "bit0" => ProbeState::Bit0,
+                    "1" | "bit1" => ProbeState::Bit1,
+                    "none" | "abstain" => ProbeState::None,
+                    _ => ProbeState::Pending,
+                };
+            }
+            let tbl = CheckmateTable::global();
+            let winner = tbl.irrevocable_winner(&states);
+            Ok(json!({
+                "irrevocable_winner": winner,
+                "winner_letter": winner.map(|w| ["A", "B", "C", "D"][(w as usize).min(3)]),
+                "can_cancel_remaining": winner.is_some() && states.iter().any(|&p| p == ProbeState::Pending),
+                "table_states": 4096
+            }))
+        }
+        "asymptote_compile" => {
+            let ir: RecurrenceIr = serde_json::from_value(payload)
+                .map_err(|e| invalid_params(format!("invalid RecurrenceIr payload: {e}")))?;
+            Ok(serde_json::to_value(compile_recurrence_ir(&ir))?)
+        }
+        "grain_laser_check" => {
+            #[derive(serde::Deserialize)]
+            struct GrainTbl {
+                table: String,
+                join_key: String,
+                total_rows: usize,
+                distinct_keys: usize,
+            }
+            let tables: Vec<GrainTbl> = serde_json::from_value(
+                payload.get("tables").cloned().unwrap_or_else(|| json!([])),
+            )
+            .map_err(|e| invalid_params(format!("invalid payload.tables: {e}")))?;
+            let sql = payload.get("sql").and_then(|v| v.as_str()).unwrap_or("");
+            let tuples: Vec<(&str, &str, usize, usize)> = tables
+                .iter()
+                .map(|t| (t.table.as_str(), t.join_key.as_str(), t.total_rows, t.distinct_keys))
+                .collect();
+            let prof = profile_table_grains(&tuples);
+            let hazard = (!sql.is_empty()).then(|| detect_sql_fanout_hazard(sql, &prof)).flatten();
+            Ok(json!({
+                "profile": prof,
+                "fanout_hazard": hazard
+            }))
+        }
+        _ => Err(invalid_params(format!("unknown pipeline action '{action}'"))),
     }
 }
 
@@ -1248,10 +1494,11 @@ mod tests {
     }
 
     #[test]
-    fn inventory_is_fourteen_tools_and_two_prompts() {
+    fn inventory_is_fifteen_tools_and_two_prompts() {
         let tools = tool_names();
-        assert_eq!(tools.len(), 14, "{tools:?}");
+        assert_eq!(tools.len(), 15, "{tools:?}");
         assert!(tools.contains(&"localdyno_import_repo".to_string()));
+        assert!(tools.contains(&"localdyno_pipeline_session".to_string()));
         assert_eq!(prompt_names(), ["onboard_researcher", "import_research_repo"]);
         let agents = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("AGENTS.md")).unwrap();
         for name in tools.iter().chain(&prompt_names()) {
@@ -1328,7 +1575,7 @@ mod tests {
             "initialize instructions must guide first-connect repo import onboarding"
         );
         let list = handle_mcp_request(root, "tools/list", &json!({})).await.unwrap();
-        assert_eq!(list["tools"].as_array().unwrap().len(), 14);
+        assert_eq!(list["tools"].as_array().unwrap().len(), 15);
 
         let prompts = handle_mcp_request(root, "prompts/list", &json!({})).await.unwrap();
         let prompt_names: Vec<&str> = prompts["prompts"]

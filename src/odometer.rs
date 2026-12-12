@@ -46,6 +46,8 @@ pub struct OdometerSummary {
     pub prompt_tokens: u64,
     pub completion_tokens: u64,
     pub total_tokens: u64,
+    #[serde(default)]
+    pub tokens_saved: u64,
     pub requests: u64,
     pub started_at: String,
     pub updated_at: String,
@@ -64,6 +66,8 @@ pub struct TokenOdometerSnapshot {
     pub completion_tokens: u64,
     #[serde(default)]
     pub total_tokens: u64,
+    #[serde(default)]
+    pub tokens_saved: u64,
     #[serde(default)]
     pub requests: u64,
     #[serde(default)]
@@ -87,6 +91,7 @@ impl TokenOdometerSnapshot {
             prompt_tokens: 0,
             completion_tokens: 0,
             total_tokens: 0,
+            tokens_saved: 0,
             requests: 0,
             by_model: BTreeMap::new(),
             by_rig: BTreeMap::new(),
@@ -99,6 +104,7 @@ impl TokenOdometerSnapshot {
             prompt_tokens: self.prompt_tokens,
             completion_tokens: self.completion_tokens,
             total_tokens: self.total_tokens,
+            tokens_saved: self.tokens_saved,
             requests: self.requests,
             started_at: self.started_at.clone(),
             updated_at: self.updated_at.clone(),
@@ -230,6 +236,26 @@ impl TokenOdometer {
         if let Some(ref path) = self.path {
             if let Err(err) = persist_atomic(path, &snap) {
                 tracing::warn!("failed persisting token odometer: {err}");
+            }
+        }
+    }
+
+    /// Records verified/estimated tokens saved by the 4-stage Chained Multi-Stage Pipeline
+    /// (Z93 prefix cache reuse, Z92 phantom 0ms cache hits, Z57b span expansion, Z89 compiler lowering).
+    pub fn record_tokens_saved(&self, tokens_saved: u64) {
+        if tokens_saved == 0 {
+            return;
+        }
+        let now = Utc::now().to_rfc3339();
+        let snap = {
+            let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            guard.updated_at = now;
+            guard.tokens_saved = guard.tokens_saved.saturating_add(tokens_saved);
+            guard.clone()
+        };
+        if let Some(ref path) = self.path {
+            if let Err(err) = persist_atomic(path, &snap) {
+                tracing::warn!("failed persisting token odometer savings: {err}");
             }
         }
     }

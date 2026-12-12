@@ -155,9 +155,27 @@ fn header_badges(
     if summary.is_champion {
         x -= pill(svg, x, 30.0, "CHAMPION", PillStyle::Copper) + 6.0;
     }
+    if let Some(stage_pill) = pipeline_stage_pill(&summary.id) {
+        x -= pill(svg, x, 30.0, stage_pill, PillStyle::Outline(COPPER)) + 6.0;
+    }
     x -= pill(svg, x, 30.0, verdict_label, PillStyle::Outline(verdict_color)) + 6.0;
     if stats.map(|s| s.provisional).unwrap_or(false) {
         pill(svg, x, 30.0, "PROVISIONAL", PillStyle::Dashed(AMBER));
+    }
+}
+
+fn pipeline_stage_pill(strategy_id: &str) -> Option<&'static str> {
+    let id = strategy_id.to_ascii_lowercase();
+    if id.contains("z93") {
+        Some("STAGE 1 · PREFIX")
+    } else if id.contains("z65") || id.contains("z72") || id.contains("z92") {
+        Some("STAGE 2 · MEMORY")
+    } else if id.contains("z57b") || id.contains("z74b") || id.contains("z79") || id.contains("z82") {
+        Some("STAGE 3 · DECODE")
+    } else if id.contains("z89") || id.contains("z71") {
+        Some("STAGE 4 · COMPILER")
+    } else {
+        None
     }
 }
 
