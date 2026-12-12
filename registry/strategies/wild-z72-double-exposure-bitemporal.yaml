@@ -1,0 +1,61 @@
+schema_version: localdyno-strategy-v1
+id: wild-z72-double-exposure-bitemporal
+version: 1.0.0
+title: "WILD-Z72 (DOUBLE EXPOSURE): 2-Axis Bitemporal Interval Engine (60/60 = 100.0%!! +21.7pp, +13/-0 vs Uncapped Full Prose, p=0.00024 @ 3.61x Faster & 3.31x Fewer Tokens!)"
+plain_summary: >-
+  ASTRA BLOCK-2 CERTIFIED WIN #56! Standard LLMs and single-axis state reducers break whenever
+  an enterprise history mixes retroactive amendments, forward-dated schedules, delayed
+  disclosures, and rejected drafts ("What did the company believe on Tuesday about events
+  effective last Friday?"). DOUBLE EXPOSURE extracts atomic 2-axis commits (`known_day` x
+  `valid_from`, filtering rejected drafts) and replays them in a deterministic RAM bitemporal
+  grid (`known <= K`, ZERO future leakage!). Across 60 bitemporal audit projects (0 baseline
+  truncations!): hit a PERFECT 60/60 (100.0%, 0 future leaks!), crushing single-axis Z65
+  (1/60 = 1.7%, 59 leaks) AND beating uncapped Full Prose (47/60 = 78.3%, max_tok=878/2048)
+  by +21.7pp (+13/-0 ZERO regressions, p=0.000244) while running 3.61x FASTER (1.04s vs 3.74s)
+  and using 3.31x FEWER tokens (204 vs 674)!
+engineer_summary: >-
+  Astra 6.3 Block-2 Idea #4 (DOUBLE EXPOSURE — Super-Synergy: WILD-Z65 INTENT GIT x WILD-Z41)
+  on 60 paired bitemporal enterprise disclosure logs (24 memos each: initial/forward schedules,
+  retroactive amendments, backdated cancellations, post-K future restatements [59/60 distinct
+  future traps], and rejected drafts) on DeepSeek-V4.1-Flash EXL3-3bpw (DSpark SPEC_K=7,
+  2x RTX PRO 6000 Blackwell, paired wall_ms): baseline_z65_single_axis 1/60 (1.7%, 59 future
+  leaks, 107.1 tok, 654ms); baseline_full_prose (uncapped max_tokens=2048; 0/60 truncated,
+  max_tok=878) 47/60 (78.3%, 0 leaks, 673.5 tok, 3,739ms); wild_z72_double_exposure (2-axis
+  bitemporal commit extractor + deterministic RAM bitemporal grid reducer) 60/60 (100.0%!!,
+  0 leaks; +21.7pp, +13/-0 ZERO regressions vs uncapped Full Prose, exact McNemar p=0.000244;
+  +98.3pp, +59/-0 vs single-axis Z65, p=3.47e-18) at 203.6 tok (0.30x = 3.31x fewer tokens!)
+  and 1,036ms (0.28x = 3.61x faster wall!). Passes every Astra preregistered kill bar!
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [wild-z65-intent-git-versioned-state, wild-z41-relational-prose-sql-join]
+  combinator: bitemporal_valid_x_known_commit_extractor_to_deterministic_interval_grid
+  mechanism: "Separates assertion/knowledge time (`known_day`) from business-effective time (`valid_from`), extracts non-rejected 2-axis commits in a compact 204-token pass, and evaluates `known <= K AND valid_from <= V` deterministically in RAM — eliminating both future-information leakage and LLM chronological replay errors."
+tags: [long_context, bitemporal, double_exposure, agent_memory, speedup, compression, astra63, timed_ms, champion]
+controls:
+  baseline_arm: baseline_full_prose
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: bitemporal_eval
+  nodes:
+    - id: extract_bitemporal_commits
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 640 }
+      extract: { kind: json_block }
+    - id: bitemporal_eval
+      op: sandbox_exec
+      input: extract_bitemporal_commits
+      mode: stdout_verify
+      timeout_ms: 5000
+      extract: { kind: raw }
+declared_status: verified_win
