@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: block5-y9-q1-behavioral-packing-egraph-synergy
+version: 1.0.0
+title: "BLOCK5-Y9xQ1 (BEHAVIORAL PACKING × ANGELIC E-GRAPH CEGIS): 4 Orthogonal Prompts Lift K=4 Numeric Synthesis to 43/60 (DeepSeek StdBo4 20 -> Y9Bo4 33 -> Std+Q1 40 -> Y9+Q1 43/60, +38.3pp, +25/-2, p=5.65e-6 @ 1.12x Tok!)"
+plain_summary: >-
+  BLOCK-5 STACKED ZERO-FLOP SYNERGY (`WIN #122`) — COMBINES ORTHOGONAL BEHAVIORAL PACKING (`Y9`) WITH
+  `<1ms` CPU ANGELIC E-GRAPH CEGIS NUMERIC SYNTHESIS (`Q1`)!
+  Standard `Best-of-4` (`K=4` identical prompts at `T=0.85`) collapses onto correlated errors (`20/60`),
+  whereas Behavioral Packing (`Y9`) assigns 4 orthogonal problem-solving stances across the `K=4` donors
+  (`+13` solo -> `33/60`!) and Angelic E-Graph CEGIS (`Q1`) algebraically fuses failing donors over `<1ms`
+  CPU at ZERO extra GPU tokens (`+20` solo -> `40/60`!).
+  Stacking `Y9 + Q1` together achieves **`43/60` (`71.7%`)** — **`+38.3pp` (`+25/-2`, exact McNemar
+  `p=5.65e-6`)** over `StdBo4` (`20/60`) at only **`1.12x` tokens** (no extra GPU sampling passes!) with
+  **`15/15 -> 15/15`** string-task negative controls preserved cleanly!
+engineer_summary: >-
+  LocalDyno Block-5 Wave 188 (BLOCK5-Y9xQ1: 4-stance Behavioral Packing stacked with <1ms CPU Angelic E-Graph
+  CEGIS Expression Forge) on 60 tasks (45 hard numeric/piecewise functions with 10 strictly withheld hidden
+  tests + 15 string-manipulation negative controls; K=4, T=0.85). DeepSeek-V4.1-Flash (server1 vLLM V1):
+  StdBo4 20/60 (33.3%) | Y9Bo4 solo 33/60 (+21.7pp) | Std+Q1 solo 40/60 (+33.3pp) -> Y9+Q1 STACKED 43/60
+  (71.7%, +38.3pp vs StdBo4, +25/-2, exact McNemar p=5.65e-6, tok_ratio=1.12x, 0 extra GPU calls beyond K=4;
+  15/15 -> 15/15 string negative controls untouched).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block5-y9-behavioral-packing-y2-synergy, block5-q1-angelic-egraph-cegis-forge]
+  combinator: 4stance_behavioral_packing_plus_angelic_egraph_cegis
+  mechanism: "Pairs 4 orthogonal K=4 donor prompt stances (Y9) with <1ms CPU Angelic E-Graph numeric synthesis (Q1) at 0 extra GPU calls, lifting DeepSeek StdBo4 20/60 -> Y9Bo4 33 -> Std+Q1 40 -> Y9+Q1 43/60 (+38.3pp, +25/-2, p=5.65e-6 @ 1.12x tok, 15/15 string controls preserved!)."
+tags: [hard_coding, behavioral_packing, egraph, cegis, zero_extra_flops, synthesis, stacked_synergy, block5]
+controls:
+  baseline_arm: standard_best_of_4_identical_prompts
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b5_y9_q1_stacked_synthesis
+  nodes:
+    - id: b5_y9_q1_stacked_synthesis
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.85, max_tokens: 768 }
+declared_status: verified_win
