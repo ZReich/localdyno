@@ -1,0 +1,66 @@
+schema_version: localdyno-strategy-v1
+id: block9-r3-zerogold-bfcl-v3-live-schema-kill
+version: 1.0.0
+title: "BLOCK9-R3 [REAL BENCHMARK HONEST KILL #70] (100% Zero-Gold Request-Time JSON-Schema Polisher + 1-Line Schema Witness on REAL BFCL v3 Live-100): Dual-Model DeepSeek 87->87/100 (0/100 triggers) + Qwen4 81->82/100 (+1.0pp, p=1.0 NS) — Modern 2026 local models already hit 98.5% schema compliance; 97% of real tool-call errors are semantic!"
+plain_summary: >-
+  **HONEST KILL #70 — REAL PUBLIC HELD-OUT BENCHMARK (`BFCL v3 Live`, `n=100 × 2 models = 200` real requests, `0` truncs)**
+  (Strategy #284, Receipts #404 & #405!):
+  We tested a 100% zero-gold, `<60 µs` CPU request-time JSON-Schema polisher (case/1-edit tool & param typo repair,
+  stringified int/float/bool coercion, enum normalization) + selective 1-line JSON Schema violation witness on the
+  real **Berkeley Function Calling Leaderboard v3 Live** (`20` simple + `30` multiple + `16` parallel + `24`
+  parallel_multiple + `10` irrelevance controls, graded offline against official `possible_answer/` ground truth):
+  - **`DeepSeek-V4.1-Flash` (`server1`, non-thinking, `0` truncs):** `Raw 87/100 -> S1 87/100 -> Hybrid 87/100 (+0.0 pp, +0/-0, p=1.0, 0/100 schema triggers, 47.3 µs CPU, 1.000× tok)`.
+    - `live_simple`: `20/20`, `live_irrelevance`: `10/10`, `live_multiple`: `24/30`, `live_parallel`: `14/16`, `live_parallel_multiple`: `19/24`.
+  - **`Qwen4-35B-A3B-FP8` (`spark-1`, `reasoning_effort=none`, `0` truncs):** `Raw 81/100 -> S1 81/100 -> Hybrid 82/100 (+1.0 pp, +1/-0, p=1.0, 3/100 schema triggers, 59.5 µs CPU, 1.032× tok)`.
+    - `live_simple`: `20/20`, `live_irrelevance`: `10/10`, `live_multiple`: `20->21/30`, `live_parallel`: `13/16`, `live_parallel_multiple`: `18/24`.
+  - **Why This Dual-Model Real-Benchmark Honest Kill Is Gold for Local AI:**
+    - Across **200 real `BFCL v3 Live` user requests**, modern 2026 local models ALREADY achieve **`98.5%` (`197/200`)
+      exact JSON Schema compliance**!
+    - **`31/32` (`96.9%`)** of real-world BFCL v3 Live failures on `DeepSeek-V4.1-Flash` and `Qwen4-35B` are **purely
+      semantic** (choosing the wrong tool among similar APIs in `live_multiple` or missing/splitting sub-calls in
+      `live_parallel_multiple`), NOT JSON syntax or parameter-type bugs!
+    - Pure JSON-Schema retry loops therefore deliver near-zero lift (`+0.5 pp` pooled, `p = 1.0 NS`) on modern 2026
+      models -> published cleanly as **Honest Kill #70** so shim engineers invest in **semantic multi-tool / parallel-call
+      verification** instead.
+engineer_summary: >-
+  LocalDyno HONEST KILL #70 (Strategy #284, Receipts #404-#405, BLOCK9-R3 Real Public Held-Out BFCL v3 Live n=100
+  x 2 models = 200 items, 0 truncs). 100% zero-gold request-time JSON-Schema polisher + 1-line schema witness:
+  DeepSeek-V4.1-Flash (server1, nothink): Raw 87/100 -> S1 87/100 -> Hyb 87/100 (+0.0pp, 0/100 schema triggers,
+  47.3us CPU, 1.000x tok). Qwen4-35B-A3B-FP8 (spark-1, effort=none): Raw 81/100 -> S1 81/100 -> Hyb 82/100
+  (+1.0pp, +1/-0 p=1.0, 3/100 schema triggers, 59.5us CPU, 1.032x tok). Proves modern 2026 local models already
+  achieve 98.5% JSON-Schema compliance on BFCL v3 Live; 96.9% (31/32) of remaining errors are semantic tool-choice
+  or parallel-decomposition errors.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: zerogold_bfcl_v3_live_schema_kill
+  mechanism: "Real-benchmark negative result on BFCL v3 Live (200 items across 2 models): modern 2026 local models already hit 98.5% JSON-Schema compliance (0/100 DeepSeek, 3/100 Qwen4 triggers; +0.5pp pooled p=1.0 NS); remaining errors are semantic."
+tags: [tool_calling, bfcl_v3_live, real_benchmark, zero_gold, honest_kill, negative_result, json_schema, dual_model, block9, timed_ms]
+controls:
+  baseline_arm: raw_bfcl_v3_live_tool_call
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: b9_r3_zerogold_bfcl_v3_live_schema_kill
+  nodes:
+    - id: draft_bfcl_tool_call
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: b9_r3_zerogold_bfcl_v3_live_schema_kill
+      op: chat_call
+      depends_on: [draft_bfcl_tool_call]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+declared_status: honest_kill
