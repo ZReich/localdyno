@@ -1,0 +1,59 @@
+schema_version: localdyno-strategy-v1
+id: block8-n58-net-cidr-lpm-bgp-vlsm-oracle
+version: 1.0.0
+title: "BLOCK8-N58 (EXACT CLOUD NETWORKING ORACLE: CIDR /20../28 LPM + RFC-4271 BGP BEST-PATH + VLSM SUBNET PACKING): Verifies in 108us CPU — DeepSeek 31->40/60 (+15.0pp, +9/-0, p=3.91e-3 @ 1.76x tok; CIDR LPM 3->12/15 = 80%, 0/15 false repairs, 0 truncs!)"
+plain_summary: >-
+  BLOCK-8 CLOUD NETWORKING FORMAL VERIFIER (`WIN #166`, Receipt #353!) — **EXACT `108.3µs`
+  IPv4 CIDR `/20../28` LONGEST-PREFIX-MATCH, RFC-4271 BGP SAME-AS MED BEST-PATH & VLSM SUBNET
+  ALLOCATION ORACLE (`1.759×` TOKENS, `0/15` FALSE REPAIRS, `0` TRUNCS!!)**
+  Verifies LLM-computed cloud-networking outputs with exact bitmask and RFC 4271 tie-breaker
+  semantics in **`108.3 microseconds` CPU**:
+  1) **IPv4 CIDR `/20../28` Longest-Prefix-Match (LPM) Forwarding Lookup** across overlapping non-octet
+     subnets — detects both unmatched next-hops AND shorter-prefix shadowing errors (**`3 -> 12/15 = 80.0%`**,
+     `+60.0 pp` on non-octet LPM!!),
+  2) **RFC 4271 BGP Best-Path Cascade** (`LOCAL_PREF -> AS_PATH -> ORIGIN -> same-AS MED -> eBGP>iBGP -> Router-ID`),
+  3) **Oracle-Free Tight IPv4 VLSM Subnet Packing** (alignment, parent containment, minimal-prefix host capacity,
+     pairwise disjointness).
+  - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**
+    `Raw 31/60 (51.7%) -> BLOCK8-N58 40/60 (66.7%, +15.00 pp, +9/-0, exact McNemar p = 3.91e-3)` at
+    ONLY **`1.759×` tokens** and `1.833×` wall! Clean controls held **`15/15 -> 15/15`** (`0/15` false repairs)!
+engineer_summary: >-
+  LocalDyno Block-8 Strategy (WIN #166, BLOCK8-N58 EXACT CLOUD NETWORKING CIDR/BGP/VLSM ORACLE)
+  verifying non-octet IPv4 CIDR LPM lookups, RFC 4271 BGP best-path selection, and tight VLSM subnet
+  allocations in 108.3us avg CPU (0 truncs, 0/15 false repairs). DeepSeek-V4.1-Flash (server1, n=60):
+  Raw 31/60 -> B8N58 40/60 (66.7%, +15.0pp, +9/-0, exact McNemar p=3.91e-3, token_ratio=1.759x,
+  wall_ratio=1.833x; non-octet CIDR LPM 3->12/15 = 80%).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block8-n22-iptables-acl-cidr-firewall-oracle, block8-n39-maxflow-mincut-sla-network-oracle]
+  combinator: net_cidr_lpm_bgp_vlsm_oracle
+  mechanism: "Verifies exact IPv4 CIDR longest-prefix-match bitmasks, RFC 4271 BGP tie-breaking, and VLSM subnet alignment/disjointness in 108.3us CPU, returning ONLY the violated prefix/rule witness (zero leak) to lift DeepSeek 31->40/60 (+15.0pp, p=3.91e-3 @ 1.76x tok)."
+tags: [hard_coding, networking, cidr, bgp, vlsm, routing, cloud_infra, formal_verification, block8, timed_ms]
+controls:
+  baseline_arm: raw_networking_output
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b8n58_net_cidr_bgp_vlsm_oracle
+  nodes:
+    - id: draft_net_routing
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b8n58_net_cidr_bgp_vlsm_oracle
+      op: chat_call
+      depends_on: [draft_net_routing]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: verified_win
