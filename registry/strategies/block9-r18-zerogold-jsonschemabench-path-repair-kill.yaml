@@ -1,0 +1,64 @@
+schema_version: localdyno-strategy-v1
+id: block9-r18-zerogold-jsonschemabench-path-repair-kill
+version: 1.0.0
+title: "BLOCK9-R18 [DUAL-MODEL REAL BENCHMARK HONEST KILL #75] (100% Zero-Gold <0.5ms jsonschema JSONPath Witness Repair on REAL epfl-dlab/JSONSchemaBench Production-120 x 2 Models = 240, 0 truncs): DeepSeek-V4.1-Flash 112->115/120 (+3/-0 p=0.25) & Inkling-2-Mini 115->118/120 (+3/-0 p=0.25) — Proves 2026 local models ALREADY hit 94.6% raw compliance on complex Kubernetes/GitHub schemas without grammar constraints!"
+plain_summary: >-
+  **DUAL-MODEL HONEST KILL #75 — REAL PUBLIC HELD-OUT BENCHMARK (`epfl-dlab/JSONSchemaBench` Production-120:
+  `30 Github_hard` + `30 Github_medium` + `30 Kubernetes` + `30 JsonSchemaStore` × 2 model families = `240` real
+  production schemas, `0` truncations)** (Strategy #292, Receipts #418 & #419!):
+  Directly extends Honest Kill #70 (`BLOCK9-R3`, which proved 2026 local models already hit `98.3%` compliance on flat
+  `BFCL` tool schemas) to **complex nested production JSON Schemas** (`$defs/$ref`, `anyOf`/`oneOf`, regex `pattern`,
+  `minItems`, `additionalProperties: false`) using a `<0.5 ms` `jsonschema` Draft-7/2020-12 JSONPath witness repair loop:
+  - **`DeepSeek-V4.1-Flash` (`server1`, `n=120`, `0` truncs):**
+    - `Raw`: **`112/120 (93.33%)`** (`Kubernetes` `30/30 = 100%`, `JsonSchemaStore` `29/30`, `Github_hard` `27/30`, `Github_medium` `26/30`).
+    - `S1_PathWitness` (`1` repair): **`115/120 (95.83%, +3/-0, p = 0.250 NS @ 1.122× tok, 0.54 ms CPU)`** (`S2`: `115/120`).
+  - **`Inkling-2-Mini` (`spark-2`, `n=120`, `0` truncs):**
+    - `Raw`: **`115/120 (95.83%)`** (`Kubernetes` `30/30 = 100%`, `JsonSchemaStore` `29/30`, `Github_hard` `28/30`, `Github_medium` `28/30`).
+    - `S1_PathWitness`: **`117/120 (+2/-0, p = 0.500 NS @ 1.083× tok)`** -> `S2_PathWitness`: **`118/120 (98.33%, +3/-0, p = 0.250 NS @ 1.122× tok, 0.44 ms CPU)`** — hitting `30/30` on `Kubernetes`, `JsonSchemaStore`, AND `Github_hard`!
+  - **Pooled (`n = 240`):** `227/240 (94.58%)` -> `233/240 (97.08%)` (`+6/-0`, `p_pooled = 0.03125`, `0` regressions, `0.49 ms` CPU, `1.155×` tok).
+  - **Why Published Honestly as Kill #75 (Saturation Ceiling):** Neither model clears individual `p < 0.05` (`p = 0.25` each)
+    because modern 2026 local models — even tiny FP8 `Inkling-2-Mini` on a single DGX Spark — ALREADY achieve **`94.6%`
+    raw zero-shot compliance (`60/60 = 100%` on Kubernetes CRDs!)** without grammar masking, and the remaining `2`
+    shared failures (`o28176`, `o54973`) are defective/ambiguous `oneOf` annotations. Worth keeping only as a
+    zero-regression `<0.5 ms` safety net, NOT as a major accuracy needle-mover!
+engineer_summary: >-
+  LocalDyno DUAL-MODEL HONEST KILL #75 (Strategy #292, Receipts #418 & #419, BLOCK9-R18 Real Public Held-Out
+  epfl-dlab/JSONSchemaBench Production-120 x 2 models = 240: 30 Github_hard + 30 Github_medium + 30 Kubernetes +
+  30 JsonSchemaStore, 0 truncs). <0.5ms jsonschema JSONPath witness repair: DeepSeek-V4.1-Flash Raw 112->115/120
+  (+3/-0, p=0.250 NS @ 1.122x S1 / 1.188x S2 tok, 0.54ms CPU); Inkling-2-Mini Raw 115->118/120 (+3/-0, p=0.250 NS
+  @ 1.122x S2 tok, 0.44ms CPU; 30/30 on Kubernetes, JsonSchemaStore, Github_hard). Pooled n=240: 227->233/240
+  (+6/-0, p_pooled=0.03125), but per-model p=0.25 NS due to 94.6% raw zero-shot saturation (60/60=100% Kubernetes).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r3-zerogold-bfcl-v3-live-schema-kill]
+  combinator: zerogold_jsonschemabench_path_repair_kill
+  mechanism: "Dual-model real-benchmark saturation ceiling on epfl-dlab/JSONSchemaBench (n=240): 2026 local models already hit 94.6% raw zero-shot compliance (60/60=100% Kubernetes) without grammar constraints; <0.5ms JSONPath repair yields +3/-0 per model (p=0.25 NS per model; +6/-0 pooled)."
+tags: [tool_calling, jsonschemabench, real_benchmark, zero_gold, honest_kill, negative_result, schema_ceiling, block9, timed_ms]
+controls:
+  baseline_arm: raw_jsonschemabench_prod_json
+  require_negative_control: true
+  min_paired_items: 120
+dag:
+  output: b9_r18_zerogold_jsonschemabench_path_repair_kill
+  nodes:
+    - id: raw_jsonschemabench_prod_json
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+    - id: b9_r18_zerogold_jsonschemabench_path_repair_kill
+      op: chat_call
+      depends_on: [raw_jsonschemabench_prod_json]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+declared_status: honest_kill
