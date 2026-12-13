@@ -1,0 +1,66 @@
+schema_version: localdyno-strategy-v1
+id: community-radar-deepconf-sc3-roi-kill
+version: 1.0.0
+title: "COMMUNITY-RADAR-1B [DUAL-MODEL REAL MATH-500 L5 ROI-CAPPED HONEST KILL #82] (IINemo/thinkbooster DeepConf / Self-Consistency-3 vs Fair CoT on REAL MATH-500 Level-5, n=160 = 80x2): Genuine ZERO-REGRESSION lift (+14/-0, +8.75 pp, p=0.000122; non-trunc +6/-0, p_nt=0.03125), but flat 2.30x token cost (2.44x wall) falls below LocalDyno's 2.0–3.0x ROI gate (+15 pp)!"
+plain_summary: >-
+  **COMMUNITY RADAR ROUND 1B — DUAL-MODEL ROI-CAPPED HONEST KILL #82 (`IINemo/thinkbooster` `DeepConf / SC3`
+  3-Sample Self-Consistency on REAL Hendrycks `MATH-500 Level-5`, `n = 160 = 80 × 2` models)** (Strategy #300,
+  Receipts #437 & #438!):
+  Unlike `optillm CePO`/`MARS` (which collapsed to `p_nt = 1.0` on non-truncated items), 3-sample majority voting
+  (`SC3`, `temp=0.6` × 2 + `temp=0.0` anchor) delivered a **REAL, ZERO-REGRESSION accuracy signal** across BOTH
+  model families:
+  - **`Qwen4-35B-A3B-FP8` (`server1:8891`, `n = 80`, `raw_truncs = 8`):**
+    - `Fair CoT`: **`66/80 (82.5%)`** -> `SC3`: **`74/80 (92.5%, +10.00 pp, +8/-0 ZERO REGRESSIONS, p = 0.00781)`**
+    - Non-truncated: **`+4/-0 (p_nt = 0.125)`** @ **`2.316×` tokens**, **`2.408×` wall**
+  - **`Inkling-2-Mini` (`server1:8892`, `n = 80`, `raw_truncs = 6`):**
+    - `Fair CoT`: **`65/80 (81.25%)`** -> `SC3`: **`71/80 (88.75%, +7.50 pp, +6/-0 ZERO REGRESSIONS, p = 0.03125)`**
+    - Non-truncated: **`+2/-0 (p_nt = 0.500)`** @ **`2.283×` tokens**, **`2.473×` wall**
+  - **Pooled (`n = 160`):** **`131/160 (81.9%) -> 145/160 (90.6%, +8.75 pp, +14/-0 LITERAL ZERO REGRESSIONS, p = 0.000122; non-truncated +6/-0, p_nt = 0.03125)`** @ **`2.300×` tokens / `2.441×` wall**!
+  - **Why Candidly Held Back From Always-On Production (`honest_kill` under ROI gate):** LocalDyno's 3-tier token-cost
+    bar requires `>= +15 pp` (`p < 0.01`) for `2.0×–3.0×` token strategies, and neither model individually passed
+    non-truncation `p_nt < 0.05` (`0.125`, `0.500`). Flat 3-sample majority voting clearly beats verbal self-refinement
+    (`CePO`/`MARS`) and earns a spot ONLY as an explicit high-compute opt-in OR once gated down to `<= 1.5×` tokens via
+    early-exit confidence/agreement gating!
+engineer_summary: >-
+  LocalDyno COMMUNITY RADAR 1B DUAL-MODEL ROI-CAPPED HONEST KILL #82 (Strategy #300, Receipts #437 & #438, W371 Real
+  Hendrycks MATH-500 Level-5 n=160 = 80x2 across Qwen4-35B-A3B-FP8 and Inkling-2-Mini). Evaluates IINemo/thinkbooster
+  DeepConf / SC3 (3-sample majority vote) vs Fair CoT:
+  Qwen4-35B 66->74/80 (+8/-0, p=0.00781, nt +4/-0 p_nt=0.125 @ 2.316x tok, 2.408x wall);
+  Inkling-2-Mini 65->71/80 (+6/-0, p=0.03125, nt +2/-0 p_nt=0.500 @ 2.283x tok, 2.473x wall).
+  Pooled n=160: +14/-0 (+8.75 pp, p=0.000122, nt +6/-0 p_nt=0.03125 @ 2.300x tok, 2.441x wall).
+  Outperforms optillm CePO/MARS with zero regressions, but flat 2.30x token cost fails LocalDyno's 2.0-3.0x ROI gate
+  (+15 pp required) and per-model p_nt<0.05 bar for always-on default routing.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: community_radar_deepconf_sc3_roi_kill
+  mechanism: "Community Radar A2 head-to-head ROI-capped kill (IINemo/thinkbooster DeepConf/SC3 on REAL MATH-500 L5 n=160): genuine zero-regression lift (+14/-0 p=0.000122; nt +6/-0 p_nt=0.031) that beats optillm CePO/MARS, but flat 2.30x token cost (+8.75 pp) falls below LocalDyno's 2.0-3.0x +15 pp ROI threshold."
+tags: [math, math500, community_radar, deepconf, self_consistency, real_benchmark, zero_gold, honest_kill, roi_capped, cross_model, timed_ms]
+controls:
+  baseline_arm: fair_cot_math500_l5_80
+  require_negative_control: true
+  min_paired_items: 80
+dag:
+  output: community_radar_deepconf_sc3_roi_kill
+  nodes:
+    - id: fair_cot_math500_l5_80
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: community_radar_deepconf_sc3_roi_kill
+      op: chat_call
+      depends_on: [fair_cot_math500_l5_80]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.6, max_tokens: 2048 }
+declared_status: honest_kill

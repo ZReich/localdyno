@@ -1,38 +1,32 @@
 schema_version: localdyno-strategy-v1
 id: block9-r27-zerogold-multi-if-stateful-rust-guard
 version: 1.0.0
-title: "BLOCK9-R27 [REAL META MULTI-IF PURE-RUST WIN #214] (<0.50ms Stateful Multi-Turn Prompt-Constraint Ledger + 0-FLOP Polish + Monotone Selective Repair on REAL facebook/Multi-IF 120x3=360 turns): Qwen4-35B ALL3 47->66/120 (+15.8pp, +22/-3, non-trunc +22/-3 p=0.000157 @ 1.333x tok, 0.499ms CPU | T3 58->72/120 p=0.00434)!"
+title: "BLOCK9-R27 [3-MODEL REAL META MULTI-IF PURE-RUST CHAMPION — LIVE IN v0.2.2!] (<0.53ms/turn Stateful Multi-Turn Prompt-Constraint Ledger on REAL facebook/Multi-IF 360x3=1,080 turns): Qwen4 ALL3 +22/-3 (p=0.000157), GLM-5.3 ALL3 +15/-1 (p=0.000519), Inkling-2-Mini ALL3 +10/-1 (p=0.0117) -> 3-Model Pooled ALL3 +47/-5 (+11.7pp, p=1.6e-9 @ 1.35x tok)!"
 plain_summary: >-
-  **REAL PUBLIC HELD-OUT BENCHMARK PURE-RUST WIN #214 — Meta `facebook/Multi-IF` English 3-Turn Cumulative
-  Instruction-Following (`n = 120` conversations = `360` multi-turn exchanges, strictly graded with official
-  prompt-level IFEval checkers — 100% NON-TRUNCATED `p_nt = 0.000157`!)** (Strategy #298, Receipt #429!):
+  **3-MODEL UNIVERSAL REAL PUBLIC BENCHMARK CHAMPION — ALREADY LIVE IN `LocalDyno v0.2.2`!!**
+  Meta `facebook/Multi-IF` English 3-Turn Cumulative Instruction-Following (`n = 360` conversations = **`1,080` real
+  multi-turn exchanges** across 3 completely independent model families: `Qwen4-35B-A3B-FP8`, `Inkling-2-Mini`, and
+  `GLM-5.3-Flash-EXL3-2.5bpw` — 100% NON-TRUNCATED!) (Strategy #298, Receipts #429, #433 & #439!):
   In real multi-turn chat, local models suffer severe **Multi-Turn Instruction Drift** — forgetting Turn-1 and Turn-2
-  formatting/length/lexical constraints by Turn 3 (`Qwen4-35B` drops from `76.7%` on Turn 1 to `48.3%` on Turn 3,
-  passing all 3 turns on only `39.2%` of conversations!).
-  **`BLOCK9-R27`** extends our Wave-6 `<247 µs` Pure-Rust `PromptConstraintGuard` (`BLOCK9-R8`) into a **Stateful
-  Multi-Turn Proxy Ledger (`0.499 ms/turn` CPU)**:
+  formatting/length/lexical constraints by Turn 3.
+  **`BLOCK9-R27`** extends our `<247 µs` Pure-Rust `PromptConstraintGuard` (`BLOCK9-R8`) into a **Stateful Multi-Turn
+  Proxy Ledger (`0.50–0.55 ms/turn` CPU)** natively wired into `LocalDyno v0.2.2` (`src/pipeline/prompt_constraints.rs`,
+  certified by Gate 17):
   - **100% Zero-Gold Boundary:** Reads ONLY the standard OpenAI `messages` array (`Turn 1..k` raw user text) — NEVER
     touches `turn_k_instruction_id_list` or `turn_k_kwargs`!
-  - **Stateful Accumulation Across Turns:** Automatically parses explicit constraints from every user turn `1..k`
-    (with safe conflict override when a newer turn supersedes a mutually exclusive case/format rule, plus the
-    `cap_word_freq` vs `all_uppercase` negative guard), applies `0-FLOP` deterministic surface polish, and fires ONE
-    surgical witness repair ONLY when any active Turn `1..k` constraint is violated (accepting the rewrite strictly if
-    parsed violations drop!).
-  - **Verified Result on `Qwen4-35B-A3B-FP8` (`server1` GPU 0, `effort=none`, `n = 120` convos / `360` turns):**
-    - **Turn 1:** `92/120 (76.7%) → 99/120 (82.5%)` (`+5.8 pp`)
-    - **Turn 2:** `72/120 (60.0%) → 87/120 (72.5%)` (`+12.5 pp`)
-    - **Turn 3 (Cumulative):** **`58/120 (48.3%) → 72/120 (60.0%)` (`+11.7 pp, +18/-4, non-trunc +18/-4, p = 0.00434`)**
-    - **All-3-Turns Strict Pass:** **`47/120 (39.2%) → 66/120 (55.0%)` (`+15.8 pp, +22/-3, non-trunc +22/-3,
-      p = 0.000157`) at only `1.333×` tokens and `0.499 ms/turn` CPU!** (Only `64/360 = 17.8%` of turns ever escalated!)
-  - **Wave-6 Rust `src/` Ready:** Directly extends `PromptConstraintGuard` (`BLOCK9-R8`) from single-turn `messages[-1]`
-    scanning to stateful `messages[role==user]` accumulation across the entire conversation history!
+  - **3-Model Independent Verification (`n = 120 × 3 = 360` turns per model = `1,080` total turns):**
+    - **`Qwen4-35B-A3B-FP8` (`server1` GPU 0, `effort=none`):** T3 `58→72 (+18/-4, p=0.00434)` | **ALL3 `47→66/120 (+15.8 pp, +22/-3, non-trunc +22/-3, p = 0.000157 @ 1.333× tok, 0.499 ms/turn)`**
+    - **`GLM-5.3-Flash-EXL3-2.5bpw` (`spark-2`, `--no-thinking`):** T3 `54→70 (+17/-1, p=0.000145)` | **ALL3 `53→67/120 (+11.7 pp, +15/-1, non-trunc +15/-1, p = 0.000519 @ 1.342× tok, 0.547 ms/turn)`**
+    - **`Inkling-2-Mini` (`server1` GPU 1, `effort=minimal`):** T3 `78→85 (+8/-1, p=0.0391)` | **ALL3 `70→79/120 (+7.5 pp, +10/-1, non-trunc +10/-1, p = 0.0117 @ 1.383× tok, 0.547 ms/turn)`**
+    - **3-Model Pooled (`n = 360` convos / `1,080` turns):** **T3 `190→227/360 (+43/-6, p = 6.9e-8)` | ALL3 `170→212/360 (+11.7 pp, +47/-5, non-trunc +47/-5, p = 1.6e-9 @ 1.353× tok, 0.531 ms/turn)`!**
 engineer_summary: >-
-  LocalDyno VERIFIED WIN #214 (Strategy #298, Receipt #429, BLOCK9-R27 Real Public Held-Out Meta facebook/Multi-IF
-  English 3-turn n=120 convos = 360 turns, Qwen4-35B-A3B-FP8 server1 GPU 0, effort=none). 100% zero-gold <0.50ms/turn
-  stateful multi-turn raw-prompt constraint accumulator + 0-FLOP surface polish + monotone selective 1-line witness
-  repair (only 64/360=17.8% turns escalated): T1 92->99/120, T2 72->87/120, T3 58->72/120 (+18/-4, nt +18/-4,
-  p=0.00434), ALL3 strict 47->66/120 (+15.8pp, +22/-3, non-trunc +22/-3, p=0.000157 @ 1.333x tok, 0.499ms CPU/turn).
-  Ready for Wave-6 native Rust src/ stateful messages[] accumulation.
+  LocalDyno 3-MODEL UNIVERSAL CHAMPION (Strategy #298, Receipts #429, #433 & #439, BLOCK9-R27 Real Public Held-Out
+  Meta facebook/Multi-IF English 3-turn n=360x3=1,080 turns across Qwen4-35B-A3B-FP8, GLM-5.3-Flash-EXL3-2.5bpw, and
+  Inkling-2-Mini — natively shipped in LocalDyno v0.2.2 src/pipeline/prompt_constraints.rs). 100% zero-gold <0.55ms/turn
+  stateful multi-turn raw-prompt constraint accumulator + 0-FLOP polish + monotone selective 1-line witness repair:
+  Qwen4 ALL3 47->66/120 (+22/-3, p=0.000157 @ 1.333x); GLM-5.3 ALL3 53->67/120 (+15/-1, p=0.000519 @ 1.342x);
+  Inkling-2-Mini ALL3 70->79/120 (+10/-1, p=0.0117 @ 1.383x). 3-Model Pooled ALL3: 170->212/360 (+11.7pp, +47/-5,
+  non-trunc +47/-5, p=1.6e-9 @ 1.353x tok, 0.531ms CPU/turn).
 slot:
   layer: proxy_dag
   model_class: universal

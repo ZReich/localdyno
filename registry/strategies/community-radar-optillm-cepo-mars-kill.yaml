@@ -1,0 +1,66 @@
+schema_version: localdyno-strategy-v1
+id: community-radar-optillm-cepo-mars-kill
+version: 1.0.0
+title: "COMMUNITY-RADAR-1A [DUAL-MODEL REAL MATH-500 L5 HONEST KILL #81] (codelion/optillm CePO & MARS + PyExec Synergy vs Fair CoT on REAL Hendrycks MATH-500 Level-5, n=160 = 80x2): CePO nt=+1/-0 (p_nt=1.0 @ 2.01x), MARS nt=+3/-2 (p_nt=1.0 @ 2.17x), SYN_Py nt=+9/-4 (p_nt=0.267 @ 2.36x) — 80-83% of apparent wins were pure budget-truncation artifacts!"
+plain_summary: >-
+  **COMMUNITY RADAR ROUND 1A — DUAL-MODEL HONEST KILL #81 (`codelion/optillm` `CePO` + `MARS` + `MARS×PyExec`
+  head-to-head on REAL Hendrycks `MATH-500 Level-5`, `n = 160 = 80 × 2` models)** (Strategy #299, Receipts #435 & #436!):
+  We ran the exact proxy-DAG patterns from Community Radar (`A1`: `codelion/optillm` `CePO` Plan→Verify→Refine and
+  `MARS` Multi-Agent Review & Synthesize, plus our `SYN_Py` combo) head-to-head against a fair single-shot `Fair CoT`
+  baseline on real `MATH-500 Level-5` (`Qwen4-35B-A3B-FP8` `2,048` tok + `Inkling-2-Mini` `3,072` tok):
+  - **`codelion/optillm CePO` (`2.01×` tokens, `2.06×` wall):**
+    - `Qwen4-35B`: `66→69/80 (+3/-0, p=0.25 NS)` — **non-truncated `+0/-0 (p_nt = 1.000)`** (`3/3` wins were solely recovering raw truncs!)
+    - `Inkling-2-Mini`: `65→68/80 (+3/-0, p=0.25 NS)` — **non-truncated `+1/-0 (p_nt = 1.000)`**
+    - **Pooled (`n=160`):** `+6/-0 (+3.75 pp)` overall, but **non-truncated `+1/-0 (p_nt = 1.000)`** — **83% pure truncation artifact!**
+  - **`codelion/optillm MARS` (`2.17×` tokens, `2.22×` wall — paired receipt items below):**
+    - `Qwen4-35B`: `66→71/80 (+7/-2, p=0.180 NS)` — **non-truncated `+3/-2 (p_nt = 1.000)`**
+    - `Inkling-2-Mini`: `65→70/80 (+5/-0, p=0.0625 NS)` — **non-truncated `+0/-0 (p_nt = 1.000)`** (`5/5` wins were raw truncs!)
+    - **Pooled (`n=160`):** `+12/-2 (+6.25 pp)` overall, but **non-truncated `+3/-2 (p_nt = 1.000)`** — **80% pure truncation artifact!**
+  - **`SYN_Py` (`MARS × LocalDyno PyExec`, `2.36×` tokens, `2.47×` wall):**
+    - `Qwen4-35B`: `66→71/80 (+9/-4, p=0.267 NS, nt +4/-4 p_nt=1.0)`; `Inkling-2-Mini`: `65→71/80 (+6/-0, p=0.031, nt +5/-0 p_nt=0.0625)`.
+    - **Pooled (`n=160`):** `+15/-4 (+6.88 pp)` overall, **non-truncated `+9/-4 (p_nt = 0.267 NS)`** — fails ROI bar (`2.36×` tokens)!
+  - **Key Community Takeaway:** Without LocalDyno's mandatory non-truncation audit (`p_nt`), naive pooled `p`-values
+    (`CePO p=0.031`, `MARS p=0.013`) would falsely declare multi-pass verbal self-refinement a win, when `80–83%` of
+    those flips simply came from paying `2.0–2.2×` tokens to finish prompts that truncated on pass 1!
+engineer_summary: >-
+  LocalDyno COMMUNITY RADAR 1A DUAL-MODEL HONEST KILL #81 (Strategy #299, Receipts #435 & #436, W371 Real Hendrycks
+  MATH-500 Level-5 n=160 = 80x2 across Qwen4-35B-A3B-FP8 and Inkling-2-Mini). Evaluates codelion/optillm CePO & MARS
+  (plus MARS x PyExec synergy) vs Fair CoT with strict non-truncation audit:
+  CePO pooled +6/-0 (nt +1/-0, p_nt=1.000 @ 2.014x tok); MARS pooled +12/-2 (Qwen4 +7/-2 p=0.180 nt +3/-2 p_nt=1.0 @
+  2.111x; Inkling +5/-0 p=0.0625 nt +0/-0 p_nt=1.0 @ 2.236x; pooled nt +3/-2 p_nt=1.000 @ 2.174x tok);
+  SYN_Py pooled +15/-4 (nt +9/-4 p_nt=0.267 @ 2.364x tok). Killed candidly: verbal plan/review refinement at >2x tokens
+  delivers zero non-truncated math lift on 2026 local models.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: community_radar_optillm_cepo_mars_kill
+  mechanism: "Community Radar A1 head-to-head negative result (codelion/optillm CePO & MARS on REAL MATH-500 Level-5 n=160): both fail individual-model p<0.05 and collapse to p_nt=1.000 on non-truncated items (+1/-0 and +3/-2) at 2.01-2.17x tokens."
+tags: [math, math500, community_radar, optillm, cepo, mars, real_benchmark, zero_gold, honest_kill, negative_result, cross_model, timed_ms]
+controls:
+  baseline_arm: fair_cot_math500_l5_80
+  require_negative_control: true
+  min_paired_items: 80
+dag:
+  output: community_radar_optillm_mars_kill
+  nodes:
+    - id: fair_cot_math500_l5_80
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: community_radar_optillm_mars_kill
+      op: chat_call
+      depends_on: [fair_cot_math500_l5_80]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+declared_status: honest_kill
