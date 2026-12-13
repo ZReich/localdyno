@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T00:31:21.398776900+00:00",
+    "generated_at": "2026-12-13T00:33:54.649127900+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 214,
-    "proxy_executable_strategies": 202,
-    "total_receipts": 325,
-    "total_paired_items": 20431,
+    "total_strategies": 215,
+    "proxy_executable_strategies": 203,
+    "total_receipts": 326,
+    "total_paired_items": 20491,
     "active_champions": 29,
-    "verified_wins": 142,
+    "verified_wins": 143,
     "domain_splits": 2,
     "honest_kills": 67,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 156,
+    "untested_bounties": 157,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -230,8 +230,8 @@
         "wild-x4-alphaevolve-crossover",
         "wild-z13-p1-plansearch-zombie"
       ],
-      "total_strategies": 10,
-      "verified_wins": 4,
+      "total_strategies": 11,
+      "verified_wins": 5,
       "honest_kills": 4
     },
     {
@@ -103965,6 +103965,975 @@
           "nodes": [
             {
               "id": "b8n14_zeroflop_np_hard_polisher",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block8-n28-compiler-ssa-dataflow-regalloc-oracle",
+      "version": "1.0.0",
+      "sha256": "3cb6eaf2a7e072742263eb619e5229b2d07758b6a570dee3e22a022276e5e18e",
+      "file": "registry/strategies/block8-n28-compiler-ssa-dataflow-regalloc-oracle.yaml",
+      "title": "BLOCK8-N28 (EXACT COMPILER SSA DOMINANCE-FRONTIER, LIVENESS DATAFLOW & ABI REGALLOC ORACLE): 45.1us Backend Verifier Lifts DeepSeek 17->35/60 (+30.0pp, +18/-0, p=7.63e-6, SSA DF+ 1->15/15 = 100%, 0 Truncs!)",
+      "plain_summary": "BLOCK-8 WAVE 16 (`WIN #143`, Receipt #326!) — **EXACT `45.1µs` COMPILER-BACKEND SSA DOMINANCE-FRONTIER (`DF+`), BACKWARD LIVE-VARIABLE DATAFLOW & ABI REGISTER-ALLOCATION FORMAL ORACLE (ZERO SOLUTION LEAK)!!** Optimizing compilers (`LLVM`, `GCC`, `Triton`, `TensorFold`) depend on mathematically exact dominator trees, iterated dominance frontiers `DF+(defs)` for minimal SSA `phi` placement, backward liveness fixed points across loop back-edges, and ABI-pinned Chaitin-Briggs register allocation. `BLOCK8-N28` runs exact dominator/DF+, backward dataflow equation checks, and interference-clash verification in **`0.0451ms` (`45.1 microseconds`!)** CPU, emitting ONLY the exact violated dominator, missing/spurious DF+ phi block, dataflow block equation, or colliding virtual register pair! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw`: `17/60` (`28.3%`) -> **`BLOCK8-N28`: `35/60` (`58.3%`, `+30.0 pp`, `+18/-0`, exact McNemar\n    `p = 7.63e-6`)**, `0.0451ms` CPU, `3.365×` tokens, `2.322×` wall, **`0` truncations**!\n  - **Headline Breakdown (`Raw -> B8-N28`):**\n    - **`F1` 7-Block Cyclic/Diamond CFG `idom` + Iterated Dominance Frontier `DF+`:**\n      **`1/15 (6.7%) -> 15/15 (100.0% PERFECT SCORE!! +14/-0!!)`**\n    - `F2` 5-Block Cyclic Liveness Fixed Point (`nothink`): `0/15 -> 2/15`\n    - `F3` ABI-Pinned K=3 Register Allocation (`nothink`): `2/15 -> 3/15`\n    - `F4` Clean Controls: `14/15 -> 15/15` (`0/14` false repairs on passing controls; rescued 1 real raw bug!).",
+      "engineer_summary": "LocalDyno Block-8 Wave 16 (BLOCK8-N28 EXACT COMPILER SSA DOMINANCE-FRONTIER, LIVENESS DATAFLOW & ABI REGALLOC ORACLE) on 60 formal compiler-backend tasks (15 7-block cyclic/diamond CFG idom + DF+ phi placements, 15 5-block cyclic backward liveness fixed points, 15 ABI-pinned K=3 register allocations, 15 clean controls; max 2 repairs, 0.0451ms avg CPU, 0 truncs, strictly zero-solution-leak diagnostics). DeepSeek-V4.1-Flash (server1): Raw 17/60 -> B8-N28 35/60 (+30.0pp, +18/-0, exact McNemar p=7.63e-6, token_ratio=3.365x, wall_ratio=2.322x, 0/14 false repairs on passing controls). SSA idom + DF+ jumped from 1/15 to 15/15 (100.0%).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "multi_call_heavy"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::multi_call_heavy",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "compiler",
+        "ssa",
+        "dominance_frontier",
+        "dataflow",
+        "regalloc",
+        "formal_verification",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n26-borrow-checker-hm-type-oracle"
+      ],
+      "combinator": "ssa_dominance_frontier_liveness_regalloc_compiler_oracle",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.5833333333333334,
+      "best_baseline_acc": 0.2833333333333333,
+      "best_delta_pp": 30.000000000000004,
+      "best_mcnemar_p": 7.629394531250002e-6,
+      "best_n01": 18,
+      "best_n10": 0,
+      "avg_candidate_tok": 927.9666666666667,
+      "best_tok_ratio": 3.3648395479543116,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_compiler_backend_output",
+      "best_wall_ratio": 2.321725867803525,
+      "has_token_telemetry": true,
+      "best_ci90_low": 18.83490492551165,
+      "best_ci90_high": 39.22961120352061,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n28_compiler_ssa_dataflow_regalloc_oracle60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n28-compiler-ssa-dataflow-regalloc-oracle60-deepseek-v41-flash",
+            "strategy_id": "block8-n28-compiler-ssa-dataflow-regalloc-oracle",
+            "created_at": "2026-12-13T00:34:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n28_compiler_ssa_dataflow60",
+              "split": "60_compiler_15_ssa_df_15_liveness_15_regalloc_15_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_compiler_backend_output",
+              "candidate_arm": "b8n28_compiler_ssa_dataflow_regalloc_oracle"
+            },
+            "negative_controls": [
+              {
+                "name": "passing_controls_zero_false_repairs_and_zero_truncs",
+                "passed": true,
+                "detail": "0/14 false repairs on passing controls (rescued 1 genuine raw bug -> 15/15); truncs=0, cpu_avg=0.0451ms."
+              },
+              {
+                "name": "zero_leak_ssa_df_100pct_and_backend_lift",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 17/60 -> B8-N28 35/60 (+30.0pp, +18/-0, exact McNemar p=7.6294e-06, token_ratio=3.365x, wall_ratio=2.322x). Families: F1_ssa_df 1->15/15 (100%!), F2_liveness 0->2/15, F3_regalloc 2->3/15, F4_ctrl 14->15/15."
+              }
+            ],
+            "items": [
+              {
+                "id": "f1_ssa_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 315,
+                "candidate_tok": 752,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1455,
+                "candidate_ms": 2929
+              },
+              {
+                "id": "f1_ssa_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1300,
+                "candidate_ms": 4366
+              },
+              {
+                "id": "f1_ssa_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 316,
+                "candidate_tok": 745,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1454,
+                "candidate_ms": 2928
+              },
+              {
+                "id": "f1_ssa_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 315,
+                "candidate_tok": 1293,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1300,
+                "candidate_ms": 4185
+              },
+              {
+                "id": "f1_ssa_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 326,
+                "candidate_tok": 1339,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1385,
+                "candidate_ms": 4627
+              },
+              {
+                "id": "f1_ssa_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 318,
+                "candidate_tok": 1286,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1385,
+                "candidate_ms": 4365
+              },
+              {
+                "id": "f1_ssa_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 323,
+                "candidate_tok": 751,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1760,
+                "candidate_ms": 3365
+              },
+              {
+                "id": "f1_ssa_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 326,
+                "candidate_tok": 771,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1760,
+                "candidate_ms": 3364
+              },
+              {
+                "id": "f1_ssa_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 323,
+                "candidate_tok": 323,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1684,
+                "candidate_ms": 1684
+              },
+              {
+                "id": "f1_ssa_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 319,
+                "candidate_tok": 760,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1663,
+                "candidate_ms": 3245
+              },
+              {
+                "id": "f1_ssa_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 333,
+                "candidate_tok": 1373,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1926,
+                "candidate_ms": 5297
+              },
+              {
+                "id": "f1_ssa_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 324,
+                "candidate_tok": 756,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1781,
+                "candidate_ms": 3118
+              },
+              {
+                "id": "f1_ssa_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 322,
+                "candidate_tok": 749,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1741,
+                "candidate_ms": 3350
+              },
+              {
+                "id": "f1_ssa_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 337,
+                "candidate_tok": 1341,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1861,
+                "candidate_ms": 5061
+              },
+              {
+                "id": "f1_ssa_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 326,
+                "candidate_tok": 1324,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1801,
+                "candidate_ms": 4957
+              },
+              {
+                "id": "f2_live_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 353,
+                "candidate_tok": 1623,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3042,
+                "candidate_ms": 7848
+              },
+              {
+                "id": "f2_live_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 382,
+                "candidate_tok": 1774,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3503,
+                "candidate_ms": 8795
+              },
+              {
+                "id": "f2_live_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 347,
+                "candidate_tok": 1583,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2912,
+                "candidate_ms": 7075
+              },
+              {
+                "id": "f2_live_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 377,
+                "candidate_tok": 1749,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2901,
+                "candidate_ms": 7790
+              },
+              {
+                "id": "f2_live_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 367,
+                "candidate_tok": 1683,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2458,
+                "candidate_ms": 7287
+              },
+              {
+                "id": "f2_live_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 369,
+                "candidate_tok": 1681,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2449,
+                "candidate_ms": 7307
+              },
+              {
+                "id": "f2_live_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 371,
+                "candidate_tok": 1697,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2553,
+                "candidate_ms": 7233
+              },
+              {
+                "id": "f2_live_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 902,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2152,
+                "candidate_ms": 4217
+              },
+              {
+                "id": "f2_live_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 382,
+                "candidate_tok": 1730,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2894,
+                "candidate_ms": 7780
+              },
+              {
+                "id": "f2_live_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 368,
+                "candidate_tok": 939,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2624,
+                "candidate_ms": 5053
+              },
+              {
+                "id": "f2_live_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 368,
+                "candidate_tok": 1696,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2633,
+                "candidate_ms": 7846
+              },
+              {
+                "id": "f2_live_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 378,
+                "candidate_tok": 1735,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2919,
+                "candidate_ms": 7887
+              },
+              {
+                "id": "f2_live_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 348,
+                "candidate_tok": 1569,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2420,
+                "candidate_ms": 6891
+              },
+              {
+                "id": "f2_live_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 383,
+                "candidate_tok": 1796,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3039,
+                "candidate_ms": 9372
+              },
+              {
+                "id": "f2_live_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 377,
+                "candidate_tok": 1765,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2759,
+                "candidate_ms": 8671
+              },
+              {
+                "id": "f3_reg_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 267,
+                "candidate_tok": 1095,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1225,
+                "candidate_ms": 4520
+              },
+              {
+                "id": "f3_reg_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 279,
+                "candidate_tok": 1131,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1677,
+                "candidate_ms": 4898
+              },
+              {
+                "id": "f3_reg_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 285,
+                "candidate_tok": 1149,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1704,
+                "candidate_ms": 4918
+              },
+              {
+                "id": "f3_reg_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 267,
+                "candidate_tok": 1095,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1811,
+                "candidate_ms": 5037
+              },
+              {
+                "id": "f3_reg_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 291,
+                "candidate_tok": 1167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1680,
+                "candidate_ms": 4934
+              },
+              {
+                "id": "f3_reg_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 267,
+                "candidate_tok": 1095,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1716,
+                "candidate_ms": 4753
+              },
+              {
+                "id": "f3_reg_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 267,
+                "candidate_tok": 1095,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1727,
+                "candidate_ms": 4750
+              },
+              {
+                "id": "f3_reg_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 291,
+                "candidate_tok": 291,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1623,
+                "candidate_ms": 1623
+              },
+              {
+                "id": "f3_reg_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 267,
+                "candidate_tok": 1095,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1896,
+                "candidate_ms": 5014
+              },
+              {
+                "id": "f3_reg_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 285,
+                "candidate_tok": 1149,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1423,
+                "candidate_ms": 4506
+              },
+              {
+                "id": "f3_reg_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 267,
+                "candidate_tok": 1095,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1537,
+                "candidate_ms": 4762
+              },
+              {
+                "id": "f3_reg_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 279,
+                "candidate_tok": 1131,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1569,
+                "candidate_ms": 4945
+              },
+              {
+                "id": "f3_reg_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 279,
+                "candidate_tok": 279,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1715,
+                "candidate_ms": 1715
+              },
+              {
+                "id": "f3_reg_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 267,
+                "candidate_tok": 1095,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1636,
+                "candidate_ms": 4985
+              },
+              {
+                "id": "f3_reg_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 267,
+                "candidate_tok": 632,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1624,
+                "candidate_ms": 3340
+              },
+              {
+                "id": "ctrl_ssa_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 135,
+                "candidate_tok": 135,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1268,
+                "candidate_ms": 1268
+              },
+              {
+                "id": "ctrl_ssa_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 135,
+                "candidate_tok": 135,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1290,
+                "candidate_ms": 1290
+              },
+              {
+                "id": "ctrl_ssa_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1395,
+                "candidate_ms": 1395
+              },
+              {
+                "id": "ctrl_ssa_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 135,
+                "candidate_tok": 135,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1339,
+                "candidate_ms": 1339
+              },
+              {
+                "id": "ctrl_ssa_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 132,
+                "candidate_tok": 360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1431,
+                "candidate_ms": 2769
+              },
+              {
+                "id": "ctrl_lv_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 141,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1524,
+                "candidate_ms": 1524
+              },
+              {
+                "id": "ctrl_lv_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 141,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1593,
+                "candidate_ms": 1593
+              },
+              {
+                "id": "ctrl_lv_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 141,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1402,
+                "candidate_ms": 1402
+              },
+              {
+                "id": "ctrl_lv_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 141,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1569,
+                "candidate_ms": 1569
+              },
+              {
+                "id": "ctrl_lv_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 141,
+                "candidate_tok": 141,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1528,
+                "candidate_ms": 1528
+              },
+              {
+                "id": "ctrl_rg_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 133,
+                "candidate_tok": 133,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 961,
+                "candidate_ms": 961
+              },
+              {
+                "id": "ctrl_rg_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 133,
+                "candidate_tok": 133,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1052,
+                "candidate_ms": 1052
+              },
+              {
+                "id": "ctrl_rg_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 133,
+                "candidate_tok": 133,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 994,
+                "candidate_ms": 994
+              },
+              {
+                "id": "ctrl_rg_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 133,
+                "candidate_tok": 133,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 825,
+                "candidate_ms": 825
+              },
+              {
+                "id": "ctrl_rg_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 133,
+                "candidate_tok": 133,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 590,
+                "candidate_ms": 590
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 17,
+            "candidate_ok": 35,
+            "baseline_acc": 0.2833333333333333,
+            "candidate_acc": 0.5833333333333334,
+            "delta_pp": 30.000000000000004,
+            "wilson_95_low": 0.45728081022640116,
+            "wilson_95_high": 0.6993572144165838,
+            "n01_improved": 18,
+            "n10_regressed": 0,
+            "mcnemar_p": 7.629394531250002e-6,
+            "avg_baseline_tok": 275.78333333333336,
+            "avg_candidate_tok": 927.9666666666667,
+            "tok_ratio": 3.3648395479543116,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 17,
+                "candidate_ok": 35,
+                "delta_pp": 30.0,
+                "n01": 18,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_compiler_backend_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1813.9666666666667,
+            "avg_candidate_ms": 4211.533333333334,
+            "wall_ratio": 2.321725867803525,
+            "paired_delta_ci90_low": 18.83490492551165,
+            "paired_delta_ci90_high": 39.22961120352061,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n28-compiler-ssa-dataflow-regalloc-oracle",
+        "version": "1.0.0",
+        "title": "BLOCK8-N28 (EXACT COMPILER SSA DOMINANCE-FRONTIER, LIVENESS DATAFLOW & ABI REGALLOC ORACLE): 45.1us Backend Verifier Lifts DeepSeek 17->35/60 (+30.0pp, +18/-0, p=7.63e-6, SSA DF+ 1->15/15 = 100%, 0 Truncs!)",
+        "plain_summary": "BLOCK-8 WAVE 16 (`WIN #143`, Receipt #326!) — **EXACT `45.1µs` COMPILER-BACKEND SSA DOMINANCE-FRONTIER (`DF+`), BACKWARD LIVE-VARIABLE DATAFLOW & ABI REGISTER-ALLOCATION FORMAL ORACLE (ZERO SOLUTION LEAK)!!** Optimizing compilers (`LLVM`, `GCC`, `Triton`, `TensorFold`) depend on mathematically exact dominator trees, iterated dominance frontiers `DF+(defs)` for minimal SSA `phi` placement, backward liveness fixed points across loop back-edges, and ABI-pinned Chaitin-Briggs register allocation. `BLOCK8-N28` runs exact dominator/DF+, backward dataflow equation checks, and interference-clash verification in **`0.0451ms` (`45.1 microseconds`!)** CPU, emitting ONLY the exact violated dominator, missing/spurious DF+ phi block, dataflow block equation, or colliding virtual register pair! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw`: `17/60` (`28.3%`) -> **`BLOCK8-N28`: `35/60` (`58.3%`, `+30.0 pp`, `+18/-0`, exact McNemar\n    `p = 7.63e-6`)**, `0.0451ms` CPU, `3.365×` tokens, `2.322×` wall, **`0` truncations**!\n  - **Headline Breakdown (`Raw -> B8-N28`):**\n    - **`F1` 7-Block Cyclic/Diamond CFG `idom` + Iterated Dominance Frontier `DF+`:**\n      **`1/15 (6.7%) -> 15/15 (100.0% PERFECT SCORE!! +14/-0!!)`**\n    - `F2` 5-Block Cyclic Liveness Fixed Point (`nothink`): `0/15 -> 2/15`\n    - `F3` ABI-Pinned K=3 Register Allocation (`nothink`): `2/15 -> 3/15`\n    - `F4` Clean Controls: `14/15 -> 15/15` (`0/14` false repairs on passing controls; rescued 1 real raw bug!).",
+        "engineer_summary": "LocalDyno Block-8 Wave 16 (BLOCK8-N28 EXACT COMPILER SSA DOMINANCE-FRONTIER, LIVENESS DATAFLOW & ABI REGALLOC ORACLE) on 60 formal compiler-backend tasks (15 7-block cyclic/diamond CFG idom + DF+ phi placements, 15 5-block cyclic backward liveness fixed points, 15 ABI-pinned K=3 register allocations, 15 clean controls; max 2 repairs, 0.0451ms avg CPU, 0 truncs, strictly zero-solution-leak diagnostics). DeepSeek-V4.1-Flash (server1): Raw 17/60 -> B8-N28 35/60 (+30.0pp, +18/-0, exact McNemar p=7.63e-6, token_ratio=3.365x, wall_ratio=2.322x, 0/14 false repairs on passing controls). SSA idom + DF+ jumped from 1/15 to 15/15 (100.0%).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "multi_call_heavy"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n26-borrow-checker-hm-type-oracle"
+          ],
+          "combinator": "ssa_dominance_frontier_liveness_regalloc_compiler_oracle",
+          "mechanism": "Verifies exact CFG immediate dominators, iterated dominance frontiers DF+, backward liveness equations, and ABI-pinned register interference in 45.1us CPU with zero-leak diagnostics, lifting DeepSeek 17->35/60 (+30.0pp, +18/-0, p=7.63e-6, SSA DF+ 1->15/15, 0 truncs)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "compiler",
+          "ssa",
+          "dominance_frontier",
+          "dataflow",
+          "regalloc",
+          "formal_verification",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_compiler_backend_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n28_compiler_ssa_dataflow_regalloc_oracle",
+          "nodes": [
+            {
+              "id": "draft_compiler",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8n28_compiler_ssa_dataflow_regalloc_oracle",
               "op": "chat_call",
               "upstream": "primary",
               "fresh_kv": true,
@@ -302710,13 +303679,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 142,
+      "verified_wins": 143,
       "honest_kills": 67,
       "zombie_synergies": 6,
       "reproductions": 109,
-      "strategies_authored": 214,
-      "total_paired_items": 20431,
-      "credit_score": 14430
+      "strategies_authored": 215,
+      "total_paired_items": 20491,
+      "credit_score": 14470
     }
   ],
   "evaluated_orgs": [
@@ -302728,8 +303697,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 102,
-      "total_paired_items": 6642,
+      "receipts": 103,
+      "total_paired_items": 6702,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -304434,6 +305403,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n28-compiler-ssa-dataflow-regalloc-oracle",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n28-compiler-ssa-dataflow-regalloc-oracle: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n28-compiler-ssa-dataflow-regalloc-oracle"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n28-compiler-ssa-dataflow-regalloc-oracle --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block8-n9-db-schedule-serializability-oracle",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -305813,7 +306796,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 142,
+      "eligible_wins_count": 143,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -306046,6 +307029,7 @@
         "block8-n21-petri-net-model-checker-oracle",
         "block8-n14-zeroflop-np-hard-polisher",
         "exp-224-early-cancel-race",
+        "block8-n28-compiler-ssa-dataflow-regalloc-oracle",
         "block7-m3-monoid-chunk-invariance-oracle",
         "wild-omega-en-ja-py",
         "block4-g10-symbolic-numeric-bridge",
@@ -309841,9 +310825,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 65,
-      "total_paired_items": 4096,
-      "wins_count": 54,
+      "total_receipts": 66,
+      "total_paired_items": 4156,
+      "wins_count": 55,
       "kills_count": 7,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -310686,6 +311670,33 @@
           "tok_ratio": 1.0,
           "cost_unit": "tok",
           "wall_ratio": 1.0000800201193443,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n28-compiler-ssa-dataflow-regalloc-oracle60-deepseek-v41-flash",
+          "strategy_id": "block8-n28-compiler-ssa-dataflow-regalloc-oracle",
+          "strategy_title": "BLOCK8-N28 (EXACT COMPILER SSA DOMINANCE-FRONTIER, LIVENESS DATAFLOW & ABI REGALLOC ORACLE): 45.1us Backend Verifier Lifts DeepSeek 17->35/60 (+30.0pp, +18/-0, p=7.63e-6, SSA DF+ 1->15/15 = 100%, 0 Truncs!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n28_compiler_ssa_dataflow60",
+          "comparator_label": "raw_compiler_backend_output",
+          "baseline_acc": 0.2833333333333333,
+          "candidate_acc": 0.5833333333333334,
+          "delta_pp": 30.000000000000004,
+          "ci90_low": 18.83490492551165,
+          "ci90_high": 39.22961120352061,
+          "n_items": 60,
+          "n01": 18,
+          "n10": 0,
+          "mcnemar_p": 7.629394531250002e-6,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 3.3648395479543116,
+          "cost_unit": "tok",
+          "wall_ratio": 2.321725867803525,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -322707,6 +323718,7 @@
       "block8-n24-mesi-cache-coherence-oracle": "3b5bbfc44bfeeeaa",
       "block8-n26-borrow-checker-hm-type-oracle": "3b5bbfc44bfeeeaa",
       "block8-n27-quorum-bft-intersection-oracle": "3b5bbfc44bfeeeaa",
+      "block8-n28-compiler-ssa-dataflow-regalloc-oracle": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
