@@ -2481,6 +2481,7 @@ mod tests {
             dag: Some(crate::schema::DagSpec {
                 nodes: vec![crate::schema::DagNode {
                     id: "a".into(),
+                    depends_on: Vec::new(),
                     op: DagOp::ChatCall {
                         upstream: Default::default(),
                         fresh_kv: true,

@@ -9,7 +9,9 @@ use crate::pipeline::agent_guard::AgentGuardState;
 use crate::pipeline::model_rescue::{
     build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
 };
-use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
+use crate::pipeline::tool_firewall::{
+    build_tool_repair_prompt, CompiledToolRegistry, ToolGroundingContext,
+};
 use crate::pipeline::PipelineTelemetry;
 use crate::proxy::{record_live_event, ForegroundGuard, LiveRouteEvent, ProxyState};
 use crate::proxy_z100::{
@@ -228,6 +230,7 @@ async fn finalize_streamed_tool_firewall(
     rig_index: usize,
     req: &ChatCompletionRequest,
     fw: &CompiledToolRegistry,
+    grounding_context: Option<&ToolGroundingContext>,
     session_key: Option<&str>,
     ephemeral_guard: &mut Option<AgentGuardState>,
     tool_calls: &mut Option<Value>,
@@ -253,7 +256,7 @@ async fn finalize_streamed_tool_firewall(
         *finish_reason = "stop".into();
     }
 
-    let rep = fw.audit_and_repair(tool_calls);
+    let rep = fw.audit_and_repair_with_grounding(tool_calls, grounding_context);
     if rep.status != "invalid" {
         let guard_st = enforce_stream_agent_guard(
             state,
@@ -271,7 +274,7 @@ async fn finalize_streamed_tool_firewall(
         return (rep.status, guard_st);
     }
 
-    // Bounded 1-shot corrective retry with exact JSON Schema error diff.
+    // Bounded 1-shot corrective retry with exact schema/grounding diagnostics.
     let mut retry_msgs = req.messages.clone();
     retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
     if let Ok(retry_out) = state
@@ -293,7 +296,7 @@ async fn finalize_streamed_tool_firewall(
         *completion_tokens = completion_tokens.saturating_add(retry_out.completion_tokens);
         *wall_ms = wall_ms.saturating_add(retry_out.wall_ms);
         let mut retry_calls = retry_out.tool_calls;
-        let rep2 = fw.audit_and_repair(&mut retry_calls);
+        let rep2 = fw.audit_and_repair_with_grounding(&mut retry_calls, grounding_context);
         if rep2.violations.is_empty() {
             *tool_calls = retry_calls;
             // The retry does not see the Z100 loop's answers and may re-ask for the synthetic tool.
@@ -355,6 +358,35 @@ async fn finalize_streamed_tool_firewall(
     ("blocked_invalid".into(), None)
 }
 
+struct StreamGuardResult {
+    loop_reason: Option<String>,
+    content_emitted: bool,
+}
+
+/// Applies shared anti-loop recovery parameters across streaming and non-streaming loop retries:
+/// lowers reasoning effort, disables `chat_template_kwargs.thinking` / `enable_thinking` if enabled,
+/// and sets a mild `presence_penalty` when unset or `<= 0.0` so recovery escapes the repetition basin.
+pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
+    params.reasoning_effort = Some("low".into());
+    if let Some(Value::Object(map)) = params.extra.get_mut("chat_template_kwargs") {
+        if map.get("thinking") == Some(&Value::Bool(true)) {
+            map.insert("thinking".into(), Value::Bool(false));
+        }
+        if map.get("enable_thinking") == Some(&Value::Bool(true)) {
+            map.insert("enable_thinking".into(), Value::Bool(false));
+        }
+    }
+    let needs_penalty = params
+        .extra
+        .get("presence_penalty")
+        .and_then(|v| v.as_f64())
+        .map(|v| v <= 0.0)
+        .unwrap_or(true);
+    if needs_penalty {
+        params.extra.insert("presence_penalty".into(), json!(0.3));
+    }
+}
+
 /// Spawns a lightweight filter that forwards `Reasoning` and `Content` deltas immediately for live
 /// TTFT while:
 /// 1. Monitoring live deltas with `LoopBreaker` (DeepSeek procedural thinking loops, GLM char runs,
@@ -368,12 +400,13 @@ fn spawn_stream_guard_filter(
     max_reasoning_tokens: Option<u32>,
 ) -> (
     UnboundedSender<StreamDelta>,
-    tokio::task::JoinHandle<Option<String>>,
+    tokio::task::JoinHandle<StreamGuardResult>,
 ) {
     let (up_tx, mut up_rx) = mpsc::unbounded_channel();
     let pump = tokio::spawn(async move {
         let mut breaker = LoopBreaker::new(max_reasoning_tokens);
         let mut loop_reason: Option<String> = None;
+        let mut content_emitted = false;
         while let Some(delta) = up_rx.recv().await {
             match delta {
                 StreamDelta::Reasoning(ref s) => {
@@ -392,8 +425,12 @@ fn spawn_stream_guard_filter(
                         upstream_cancel.cancel();
                         break;
                     }
+                    let has_text = !s.is_empty();
                     if client_tx.send(delta).is_err() {
                         break;
+                    }
+                    if has_text {
+                        content_emitted = true;
                     }
                 }
                 StreamDelta::ToolCalls(_) => {
@@ -403,7 +440,10 @@ fn spawn_stream_guard_filter(
                 }
             }
         }
-        loop_reason
+        StreamGuardResult {
+            loop_reason,
+            content_emitted,
+        }
     });
     (up_tx, pump)
 }
@@ -419,7 +459,7 @@ async fn run_stream_loop_recovery(
     let mut retry_msgs = req.messages.clone();
     retry_msgs.push(ChatMessage::text("user", build_loop_recovery_prompt(reason)));
     let mut params = passthrough_params(req);
-    params.reasoning_effort = Some("low".into());
+    apply_loop_recovery_params(&mut params);
     state
         .upstream
         .call_chat_streaming_on(
@@ -438,9 +478,8 @@ async fn run_stream_loop_recovery(
 }
 
 /// True incremental passthrough to rig `rig_index` (0 = primary): every upstream text/reasoning
-/// delta is forwarded the moment it arrives. When `tool_firewall` is armed (`req.tools` present),
-/// raw `tool_calls` deltas are held, validated/repaired (with 1-shot retry), and released atomically
-/// or blocked fail-closed.
+/// delta is forwarded the moment it arrives. When `bypass == true`, all proxy stream guards
+/// (`LoopBreaker`, `Z22b`, `AgentGuard`, `Z100`) are bypassed so baseline A/B controls stay clean.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn stream_passthrough_live(
     state: ProxyState,
@@ -448,7 +487,9 @@ pub(crate) async fn stream_passthrough_live(
     mut ctx: RouteCtx,
     fg_guard: ForegroundGuard,
     rig_index: usize,
+    bypass: bool,
     tool_firewall: Option<CompiledToolRegistry>,
+    grounding_context: Option<ToolGroundingContext>,
     guard_session_key: Option<String>,
     mut ephemeral_guard: Option<AgentGuardState>,
     max_reasoning_tokens: Option<u32>,
@@ -457,9 +498,33 @@ pub(crate) async fn stream_passthrough_live(
     let cancel_on_drop = cancel.clone().drop_guard();
     let (client_tx, client_rx) = mpsc::unbounded_channel();
     let meta = ctx.meta.clone();
-    let fw_armed = tool_firewall.is_some();
-    let guard_armed = fw_armed || guard_session_key.is_some() || ephemeral_guard.is_some();
+    let fw_armed = !bypass && tool_firewall.is_some();
+    let guard_armed = !bypass && (fw_armed || guard_session_key.is_some() || ephemeral_guard.is_some());
     let task = tokio::spawn(async move {
+        if bypass {
+            let mut out = state
+                .upstream
+                .call_chat_streaming_on(
+                    state.upstream.endpoint_at(rig_index),
+                    Some(&req.model),
+                    req.messages.clone(),
+                    &passthrough_params(&req),
+                    req.tools.as_ref(),
+                    req.tool_choice.as_ref(),
+                    None,
+                    cancel,
+                    Some(&client_tx),
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+            drop(client_tx);
+            record_passthrough_run(&state, &ctx, &out).await;
+            return Ok(StreamFinal {
+                usage: usage_of(out.prompt_tokens, out.completion_tokens),
+                finish_reason: std::mem::take(&mut out.finish_reason),
+            });
+        }
+
         let up_cancel = cancel.child_token();
         let (up_tx, pump) = spawn_stream_guard_filter(
             client_tx.clone(),
@@ -482,26 +547,37 @@ pub(crate) async fn stream_passthrough_live(
             )
             .await;
         drop(up_tx);
-        let loop_reason = pump.await.ok().flatten();
+        let guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
+            loop_reason: None,
+            content_emitted: false,
+        });
         let mut out = outcome.map_err(|e| e.to_string())?;
 
-        // If DeepSeek/GLM entered a runaway repetition loop, recover cleanly with 1 bounded retry!
-        if let Some(ref reason) = loop_reason {
-            if let Some(rec) = run_stream_loop_recovery(&state, rig_index, &req, reason, cancel.clone()).await {
-                out.prompt_tokens = out.prompt_tokens.saturating_add(rec.prompt_tokens);
-                out.completion_tokens = out.completion_tokens.saturating_add(rec.completion_tokens);
-                out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
-                out.content = rec.content;
-                out.tool_calls = rec.tool_calls;
-                out.finish_reason = rec.finish_reason;
-                if !out.content.is_empty() {
-                    let _ = client_tx.send(StreamDelta::Content(format!(
-                        "\n[LocalDyno Loop Recovery]\n{}",
-                        out.content
-                    )));
+        // If a runaway repetition loop tripped BEFORE any Content delta was streamed to the client
+        // (e.g. during Reasoning), recover cleanly with 1 bounded detoxed retry.
+        // If Content was already streamed, abort cleanly without splicing a second answer onto it!
+        if let Some(ref reason) = guard_res.loop_reason {
+            if !guard_res.content_emitted {
+                if let Some(rec) =
+                    run_stream_loop_recovery(&state, rig_index, &req, reason, cancel.clone()).await
+                {
+                    out.prompt_tokens = out.prompt_tokens.saturating_add(rec.prompt_tokens);
+                    out.completion_tokens = out.completion_tokens.saturating_add(rec.completion_tokens);
+                    out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
+                    out.content = rec.content;
+                    out.tool_calls = rec.tool_calls;
+                    out.finish_reason = rec.finish_reason;
+                    if !out.content.is_empty() {
+                        let _ = client_tx.send(StreamDelta::Content(out.content.clone()));
+                    }
+                    if let Some(ref mut tel) = ctx.pipeline {
+                        tel.model_rescue_status = Some("loop_broken_retried".into());
+                    }
                 }
+            } else {
+                out.finish_reason = "stop".into();
                 if let Some(ref mut tel) = ctx.pipeline {
-                    tel.model_rescue_status = Some("loop_broken_retried".into());
+                    tel.model_rescue_status = Some("loop_broken_aborted".into());
                 }
             }
         }
@@ -536,6 +612,7 @@ pub(crate) async fn stream_passthrough_live(
                 rig_index,
                 &req,
                 fw,
+                grounding_context.as_ref(),
                 guard_session_key.as_deref(),
                 &mut ephemeral_guard,
                 &mut out.tool_calls,
@@ -620,6 +697,7 @@ pub(crate) async fn stream_strategy_live(
     mut ctx: RouteCtx,
     fg_guard: ForegroundGuard,
     tool_firewall: Option<CompiledToolRegistry>,
+    grounding_context: Option<ToolGroundingContext>,
     guard_session_key: Option<String>,
     mut ephemeral_guard: Option<AgentGuardState>,
 ) -> Response {
@@ -671,6 +749,7 @@ pub(crate) async fn stream_strategy_live(
                     0,
                     &req,
                     fw,
+                    grounding_context.as_ref(),
                     guard_session_key.as_deref(),
                     &mut ephemeral_guard,
                     &mut res.tool_calls,

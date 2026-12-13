@@ -6,10 +6,10 @@ use crate::frontier::{
 };
 use crate::privacy;
 use crate::schema::{
-    BountyItem, BountyKind, ComputedReceiptStats, ComputeTier, ContributorRef, DagOp, FrameCatalog,
-    GoalProfile, Layer, LegacyCatalogEntry, ModelClass, Receipt, SlotKey, StackMode,
-    StrategyManifest, TaskDomain, TypedMeasurement, Verdict, VerificationLevel, MEASUREMENT_KINDS,
-    RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
+    manifest_is_faithfully_executable, BountyItem, BountyKind, ComputedReceiptStats, ComputeTier,
+    ContributorRef, DagOp, FrameCatalog, GoalProfile, Layer, LegacyCatalogEntry, ModelClass,
+    Receipt, SlotKey, StackMode, StrategyManifest, TaskDomain, TypedMeasurement, Verdict,
+    VerificationLevel, MEASUREMENT_KINDS, RECEIPT_SCHEMA_VERSION, STRATEGY_SCHEMA_VERSION,
 };
 use crate::stats::{compute_receipt_stats, pareto_dominates};
 use anyhow::{Context, Result};
@@ -417,7 +417,7 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
     for (id, manifest) in &manifests {
         let recs = receipts_by_strategy.remove(id).unwrap_or_default();
         let file = manifest_files.get(id).cloned().unwrap_or_default();
-        let summary = build_strategy_summary(manifest, &file, recs);
+        let summary = build_strategy_summary(manifest, &file, recs, &manifests);
         summaries.push(summary);
     }
 
@@ -553,9 +553,38 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
             champ_delta = cs.best_delta_pp;
             champ_tok = cs.best_tok_ratio;
 
-            slot_champions.insert(slot_id.clone(), cs.manifest.clone());
+            if slot_key.layer != Layer::ProxyDag {
+                slot_champions.insert(slot_id.clone(), cs.manifest.clone());
+            }
+        }
 
-            if cs.executable_in_proxy {
+        // For live proxy dispatch (`Layer::ProxyDag`), populate the dispatch tables strictly from
+        // faithfully executable DAGs so placeholder research manifests neither execute nor shadow
+        // real executable winners in the same slot.
+        if slot_key.layer == Layer::ProxyDag {
+            let exec_champ_idx = pareto_idxs
+                .iter()
+                .copied()
+                .filter(|&i| summaries[i].executable_in_proxy)
+                .max_by(|&a, &b| {
+                    champion_utility(&summaries[a])
+                        .partial_cmp(&champion_utility(&summaries[b]))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .or_else(|| {
+                    eligible
+                        .iter()
+                        .copied()
+                        .filter(|&i| summaries[i].executable_in_proxy)
+                        .max_by(|&a, &b| {
+                            champion_utility(&summaries[a])
+                                .partial_cmp(&champion_utility(&summaries[b]))
+                                .unwrap_or(std::cmp::Ordering::Equal)
+                        })
+                });
+            if let Some(eci) = exec_champ_idx {
+                let cs = &summaries[eci];
+                slot_champions.insert(slot_id.clone(), cs.manifest.clone());
                 let score = champion_utility(cs);
                 let dt_key = (slot_key.task_domain.clone(), slot_key.compute_tier.clone());
                 let update_dt = domain_tier_champions
@@ -838,14 +867,21 @@ impl LoadedRegistry {
         model_class: Option<&ModelClass>,
     ) -> Option<StrategyManifest> {
         if explicit_id.is_some() {
-            return self.resolve_strategy_owned(explicit_id, domain, tier, model_class);
+            return self
+                .resolve_strategy_owned(explicit_id, domain, tier, model_class)
+                .filter(|m| {
+                    m.dag
+                        .as_ref()
+                        .map(crate::schema::dag_is_faithfully_executable)
+                        .unwrap_or(false)
+                });
         }
         let is_eligible = |m: &StrategyManifest| -> bool {
             self.hub
                 .strategies
                 .iter()
                 .find(|s| s.id == m.id)
-                .map(|s| check_profile_eligibility(profile, s).is_ok())
+                .map(|s| s.executable_in_proxy && check_profile_eligibility(profile, s).is_ok())
                 .unwrap_or(false)
         };
         // 1. Honor explicit tier + compatible model class FIRST among profile-eligible slot Champions
@@ -949,6 +985,7 @@ fn build_strategy_summary(
     manifest: &StrategyManifest,
     file: &str,
     mut receipts: Vec<VerifiedReceiptRecord>,
+    manifests: &BTreeMap<String, StrategyManifest>,
 ) -> StrategySummary {
     // Prefer confirmed (non-provisional), then item-verified, then larger N receipts first
     receipts.sort_by(|a, b| {
@@ -1045,7 +1082,7 @@ fn build_strategy_summary(
         is_zombie_synergy: manifest.lineage.is_zombie_synergy,
         derived_from: manifest.lineage.derived_from.clone(),
         combinator: manifest.lineage.combinator.clone(),
-        executable_in_proxy: manifest.slot.layer == Layer::ProxyDag && manifest.dag.is_some(),
+        executable_in_proxy: manifest_is_faithfully_executable(manifest, manifests),
         dag_node_count,
         verdict,
         badges,

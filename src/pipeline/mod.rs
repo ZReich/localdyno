@@ -36,7 +36,7 @@ pub mod stage4_compilers;
 pub mod tool_firewall;
 pub mod type_ripple;
 
-use crate::openai::ChatCompletionRequest;
+use crate::openai::{ChatCompletionRequest, ChatMessage};
 use crate::router::Workload;
 use crate::schema::TaskDomain;
 use agent_guard::{AgentGuardState, GuardEnforcementReport};
@@ -58,12 +58,169 @@ use stage4_compilers::{
     compile_recurrence_ir, detect_sql_fanout_hazard, parse_recurrence_ir_detailed,
     profile_table_grains, GrainProfile,
 };
-use tool_firewall::CompiledToolRegistry;
+use tool_firewall::{CompiledToolRegistry, ToolGroundingContext};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use tokio::sync::{Mutex as AsyncMutex, RwLock};
 
 const MAX_SESSIONS: usize = 256;
+
+/// Single source of truth for compiled Rust mechanisms inside the LocalDyno proxy.
+/// Used by `src/publication.rs` and `docs/how-it-works.md` so documentation never drifts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NativeMechanism {
+    pub name: &'static str,
+    pub codename: &'static str,
+    pub activation: &'static str,
+    pub source: &'static str,
+}
+
+pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
+    NativeMechanism {
+        name: "Prefix reordering for KV cache reuse",
+        codename: "WILD-Z93",
+        activation: "automatic (--chain)",
+        source: "src/pipeline/prefix_layout.rs",
+    },
+    NativeMechanism {
+        name: "Verbatim 2-hop long-document slicing",
+        codename: "WILD-Z17d/Z19",
+        activation: "automatic (--chain)",
+        source: "src/pipeline/block_index.rs",
+    },
+    NativeMechanism {
+        name: "Session memory ledger and zero-GPU cache",
+        codename: "WILD-Z65/Z72/Z92",
+        activation: "session header (--chain)",
+        source: "src/pipeline/memory_ledger.rs",
+    },
+    NativeMechanism {
+        name: "CSV and Markdown table profiler",
+        codename: "WILD-Z43b",
+        activation: "automatic (--chain)",
+        source: "src/pipeline/block_index.rs",
+    },
+    NativeMechanism {
+        name: "SQL table grain profiler and fanout guard",
+        codename: "WILD-Z71",
+        activation: "automatic (--chain)",
+        source: "src/pipeline/stage4_compilers.rs",
+    },
+    NativeMechanism {
+        name: "Drafter dialect hinting",
+        codename: "WILD-Z82",
+        activation: "automatic (--chain)",
+        source: "src/pipeline/stage3_decode.rs",
+    },
+    NativeMechanism {
+        name: "Code span patch expansion",
+        codename: "WILD-Z57b",
+        activation: "opt-in tag (--chain)",
+        source: "src/pipeline/stage3_decode.rs",
+    },
+    NativeMechanism {
+        name: "Tool-call schema and grounding firewall",
+        codename: "WILD-Z22b + BLOCK9-R6/R14",
+        activation: "automatic (tools[])",
+        source: "src/pipeline/tool_firewall.rs",
+    },
+    NativeMechanism {
+        name: "Loop detection and model-family tool rescue",
+        codename: "ModelRescue / LoopBreaker",
+        activation: "automatic",
+        source: "src/pipeline/model_rescue.rs",
+    },
+    NativeMechanism {
+        name: "Handles for oversized tool results",
+        codename: "WILD-Z100",
+        activation: "session header (--chain)",
+        source: "src/pipeline/lazy_handle.rs",
+    },
+    NativeMechanism {
+        name: "Flat JSON schema slot compiler",
+        codename: "WILD-Z96",
+        activation: "automatic (response_format, --chain)",
+        source: "src/pipeline/forced_slot.rs",
+    },
+    NativeMechanism {
+        name: "Secret sealing information diode",
+        codename: "BLOCK4-A15",
+        activation: "automatic (--chain)",
+        source: "src/pipeline/agent_guard.rs",
+    },
+    NativeMechanism {
+        name: "Idempotent tool commit receipts",
+        codename: "WILD-Z97",
+        activation: "policy opt-in",
+        source: "src/pipeline/agent_guard.rs",
+    },
+    NativeMechanism {
+        name: "Delegation scope intersection",
+        codename: "WILD-Z113",
+        activation: "policy opt-in",
+        source: "src/pipeline/agent_guard.rs",
+    },
+    NativeMechanism {
+        name: "Agent spend and call budget ledger",
+        codename: "WILD-Z114",
+        activation: "policy opt-in",
+        source: "src/pipeline/agent_guard.rs",
+    },
+    NativeMechanism {
+        name: "Point-of-no-return action guard",
+        codename: "BLOCK4-A16",
+        activation: "policy opt-in",
+        source: "src/pipeline/agent_guard.rs",
+    },
+    NativeMechanism {
+        name: "Refactored signature caller analyzer",
+        codename: "WILD-Z101",
+        activation: "automatic (--chain) / endpoint",
+        source: "src/pipeline/type_ripple.rs",
+    },
+    NativeMechanism {
+        name: "Adaptive escalating second opinion",
+        codename: "WILD-Z106",
+        activation: "header opt-in / max-iq",
+        source: "src/proxy.rs",
+    },
+    NativeMechanism {
+        name: "Exact interval, date, and matrix operators",
+        codename: "WILD-Z98/Z111/Z112",
+        activation: "automatic date hint / endpoint",
+        source: "src/pipeline/exact_ops.rs",
+    },
+    NativeMechanism {
+        name: "Truncated derivation equation salvage",
+        codename: "BLOCK4-A2",
+        activation: "automatic on truncation (--chain) / endpoint",
+        source: "src/pipeline/equation_salvage.rs",
+    },
+    NativeMechanism {
+        name: "Byte-span dossier citation lock",
+        codename: "BLOCK4-G18",
+        activation: "automatic on indexed dossiers / header / endpoint",
+        source: "src/pipeline/provenance_lock.rs",
+    },
+    NativeMechanism {
+        name: "Minimal failing diff reducer",
+        codename: "BLOCK4-G5",
+        activation: "endpoint",
+        source: "src/pipeline/patch_minimizer.rs",
+    },
+    NativeMechanism {
+        name: "Recurrence-IR dynamic programming compiler",
+        codename: "WILD-Z89",
+        activation: "header opt-in (X-Dyno-Compiler: z89)",
+        source: "src/pipeline/stage4_compilers.rs",
+    },
+    NativeMechanism {
+        name: "Zero-gold formal verifiers and SQL window guard",
+        codename: "BLOCK8-N26/N35/N36/N38/N53/N58",
+        activation: "automatic SQL guard (--chain) / endpoint",
+        source: "src/pipeline/formal_verifiers.rs",
+    },
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -382,6 +539,31 @@ pub struct PreStageOutput {
     pub provenance_source: Option<String>,
     /// Inferred target entity code (`ENT_407B`, etc.) for `BLOCK4-G18` verification & slicing.
     pub provenance_entity: Option<String>,
+    /// Secret-safe `user` + `tool` + `system`/`developer` grounding context captured strictly AFTER
+    /// `A15` sealing and BEFORE Stage 1b/1c lossy slicing for `BLOCK9-R6`/`R14` `S1_Ground` inside `Z22b`.
+    pub grounding_context: Option<ToolGroundingContext>,
+}
+
+/// Builds a secret-safe grounding context from `user`/`tool` and `system`/`developer` messages.
+pub fn build_tool_grounding_context(messages: &[ChatMessage]) -> ToolGroundingContext {
+    let user_and_tool = messages
+        .iter()
+        .filter(|m| m.role == "user" || m.role == "tool")
+        .map(|m| m.content_as_str())
+        .filter(|s| !s.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let system_and_dev = messages
+        .iter()
+        .filter(|m| m.role == "system" || m.role == "developer")
+        .map(|m| m.content_as_str())
+        .filter(|s| !s.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    ToolGroundingContext {
+        user_and_tool,
+        system_and_dev,
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -442,6 +624,13 @@ pub async fn run_pre_stages(
         (rep, Some(g))
     };
     let diode_secrets_sealed = diode_rep.secrets_sealed;
+
+    // Capture secret-safe grounding context STRICTLY AFTER A15 secret sealing and BEFORE
+    // Stage 1b Z100 lazy materialization or Stage 3 Z17d lossy slicing.
+    let grounding_context = req
+        .tools
+        .as_ref()
+        .map(|_| build_tool_grounding_context(&req.messages));
 
     // Capture immutable indexed dossier lines STRICTLY AFTER A15 secret sealing (zero raw secret
     // leakage into G18 repair calls!) and BEFORE Stage 1b/1c lossy slicing!
@@ -810,6 +999,7 @@ pub async fn run_pre_stages(
         ephemeral_guard,
         provenance_source,
         provenance_entity,
+        grounding_context,
     }
 }
 

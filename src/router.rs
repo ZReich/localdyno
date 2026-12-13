@@ -402,7 +402,8 @@ pub fn resolve_strategy_for_workload(
         registry.resolve_strategy_for_profile(profile, default_strategy, Some(&domain), tier, model_class)
     {
         if let Some(sum) = registry.hub.strategies.iter().find(|s| s.id == candidate.id) {
-            if strategy_matches_workload(sum, workload)
+            if sum.executable_in_proxy
+                && strategy_matches_workload(sum, workload)
                 && model_family_meets_profile(sum, served_model_id, profile)
             {
                 return Some((

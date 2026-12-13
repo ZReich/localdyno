@@ -40,7 +40,7 @@ use tracing_subscriber::EnvFilter;
 #[command(
     name = "localdyno",
     version,
-    about = "Community-Verified Local AI Strategy Hub, Smart Inference Proxy & Zombie-Synergy Auto-Lab"
+    about = "OpenAI-compatible proxy for local LLM servers that trims prompts, checks tool calls, and runs paired A/B tests"
 )]
 struct Cli {
     /// Path to LocalDyno repository root (containing registry/, prompts/, docs/)
@@ -650,7 +650,7 @@ async fn async_main() -> Result<()> {
                     return Err(anyhow!("{}", pub_drifts.join("\n")));
                 }
                 println!(
-                    "PASS: docs/data/hub.json, CREDITS.md, README.md AUTO-STATS, and 4 auto-*.svg charts are in sync with registry/."
+                    "PASS: docs/data/hub.json, CREDITS.md, synced markdown blocks (README.md, docs/benchmarks.md, docs/how-it-works.md), and 4 auto-*.svg charts are in sync with registry/."
                 );
             } else {
                 let out = write_hub_index(&cli.registry, &loaded.hub)?;

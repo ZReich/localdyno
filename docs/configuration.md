@@ -1,0 +1,132 @@
+# LocalDyno Configuration, CLI, Headers, and Endpoints
+
+This page lists every `localdyno serve` option, profile cap, HTTP header, `/dyno/*` endpoint, CLI command, and MCP tool.
+
+## Running the Proxy (`localdyno serve`)
+
+```sh
+./target/release/localdyno serve \
+  --upstream http://127.0.0.1:8890/v1 \
+  --rig spark1=http://127.0.0.1:8895/v1 \
+  --chain \
+  --profile balanced \
+  --bind 127.0.0.1:8080 \
+  --open
+```
+
+Key flags:
+
+| Flag | Default | Purpose |
+| :--- | :--- | :--- |
+| `--upstream <URL \| LABEL=URL>` | required | Primary OpenAI-compatible upstream server, or `mock` for the built-in zero-GPU demo |
+| `--model <id>` | none | Optional primary upstream model override |
+| `--rig <[LABEL=]URL>` | none | Repeatable additional upstream rigs for multi-machine routing (`--rig spark1=... --rig spark2=...`) |
+| `--secondary <URL>` | none | Optional secondary upstream URL for dual-rig strategies |
+| `--api-key <key>` | none | Bearer API key sent to `--upstream` only (add `--share-api-key` to forward to additional rigs) |
+| `--chain` | off | Enable the 4-stage native Rust request pipeline (`Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z100`, `Z96`, `A15`, `BLOCK8-N35`, etc.) |
+| `--profile <name>` | `balanced` | Compute and latency budget profile (see below) |
+| `--bind <addr:port>` | `127.0.0.1:8080` | Bind address for the proxy and local Hub UI |
+| `--registry <path>` | `.` | Path to the LocalDyno repo root containing `registry/`, `prompts/`, and `docs/` |
+| `--admin-token <token>` | none | Require `Authorization: Bearer <token>` or `X-Dyno-Admin-Token` on mutating admin routes |
+| `--cors-origin <origin>` | same-origin | Allow cross-origin browser access from one explicit origin |
+| `--open` | off | Open the local Hub Cockpit UI in your default browser on startup |
+| `--auto-crunch` | off | Opt-in idle GPU bounty runner (yields immediately when foreground traffic arrives) |
+
+## Goal Profiles
+
+| Profile | Default Tier | Max Token Ratio | Max Wall Ratio | Requires Wall Timing |
+| :--- | :--- | ---: | ---: | :--- |
+| `balanced` (default) | `two_to_three_x` | `2.5x` | `2.5x` | No |
+| `fast-agent` | `single_low` | `1.15x` | `1.25x` | Yes |
+| `coding-agent` | `two_to_three_x` | `2.5x` | `2.5x` | No |
+| `low-vram` | `single_low` | `1.15x` | `1.5x` | No |
+| `max-iq` | `multi_call_heavy` | uncapped | uncapped | No |
+
+## Per-Request Headers
+
+| Header | Values / Format | Effect |
+| :--- | :--- | :--- |
+| `X-Dyno-Bypass` | `1` / `true` | Clean baseline passthrough (skips `--chain`, DAGs, `LoopBreaker`, and `Z22b`) |
+| `X-Dyno-Chain` | `1` / `0` | Per-request override for `--chain` |
+| `X-Dyno-Profile` | `balanced \| fast-agent \| coding-agent \| low-vram \| max-iq` | Per-request profile override |
+| `X-Dyno-Domain` | `science_mcq \| olympiad_math \| hard_coding \| tool_calling \| anti_sycophancy \| premise_safety \| long_context \| general` | Explicit task domain override |
+| `X-Dyno-Strategy` | `<strategy_id>` or `stratA+stratB` | Explicit strategy ID or ad-hoc live stack (also via virtual model alias `model@strategy_id`) |
+| `X-Dyno-Tier` | `zero_extra_flops \| single_low \| two_to_three_x \| multi_call_heavy \| dual_rig` | Compute tier override |
+| `X-Dyno-Rig` | `<label>` | Route directly to a named `--rig` |
+| `X-Dyno-Session` | `<session_id>` | Enable stateful Stage-2 ledger and `WILD-Z100` lazy handles (omitting keeps request strictly stateless) |
+| `X-Dyno-Escrow` | `1` / `0` | Enable or disable `WILD-Z106` adaptive science escrow |
+| `X-Dyno-Compiler` | `z89` | Opt-in `WILD-Z89` recurrence-IR DP compiler lowering |
+| `X-Dyno-Provenance` | `1` | Force `BLOCK4-G18` byte-span citation verification |
+| `X-Dyno-Forced-Slot` | `1` / `0` | Override `WILD-Z96` flat `response_format` slot compilation |
+| `X-Dyno-Max-Reasoning-Tokens` | integer | Cap reasoning tokens before `LoopBreaker` trips |
+| `X-Dyno-Trace` | `1` | Attach full per-node token, latency, and pipeline telemetry (`localdyno_trace`) to JSON responses |
+
+## Response Headers
+
+- `X-Dyno-Strategy`: Active strategy ID or `passthrough`
+- `X-Dyno-Stream`: `live` (incremental SSE) or `buffered`
+- `X-Dyno-Tokens`, `X-Dyno-Escalated`, `X-Dyno-Cancelled-Branches`, `X-Dyno-Wall-Ms`
+- `X-Dyno-Rig`: Target rig label when multi-rig routing ran
+- `X-LocalDyno-Workload`: Classified workload (`plain_chat`, `tool_dispatch`, `source_edit`, `test_failure`, `algorithmic_dp`, `sql_analytics`, `tabular_analytics`, `targeted_document`, `relational_audit`, `science_mcq`, `olympiad_math`, `anti_sycophancy`, `unknown`)
+- `X-LocalDyno-Tool-Firewall`: `pass`, `repaired`, `retried_pass`, `refusal_preserved`, `blocked_invalid`, or `streaming_guarded`
+- `X-LocalDyno-Pipeline`: Compact summary of active pipeline stages and CPU overhead
+- `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Z89-Fallback`
+
+## HTTP Endpoints
+
+### Inference Protocols
+- `POST /v1/chat/completions`: OpenAI Chat Completions (JSON and SSE)
+- `POST /v1/messages`: Anthropic Messages API adapter (JSON and SSE)
+- `POST /v1/responses`: OpenAI Responses API adapter (JSON and SSE)
+- `GET /v1/models`: Aggregated models across primary upstream and attached `--rig` endpoints
+
+### Inspection, Odometer, and Deterministic Tools
+- `GET /`: Embedded Live Hub Cockpit UI (`docs/index.html`)
+- `GET /llms.txt`, `GET /data/hub.json`, `GET /schemas/strategy-v1.json`, `GET /schemas/receipt-v1.json`
+- `GET /dyno/odometer`: Lifetime token odometer persisted to `~/.localdyno/token_odometer.json`, separating measured counters (`prompt_tokens_trimmed`, `avoided_upstream_calls`, `expanded_output_bytes`) from estimated cache reuse (`estimated_prefix_tokens_reused`)
+- `GET /dyno/rig`, `GET /dyno/pipeline`, `GET /dyno/stack`, `GET /dyno/profiles`, `GET /dyno/models`, `GET /dyno/missions`, `GET /dyno/frontier`
+- `POST /dyno/guard/policy`, `GET /dyno/guard/state`: Configure and inspect `AgentGuard` (`Z97`, `Z113`, `Z114`, `A16`) policies
+- `POST /dyno/handle/query`: Query materialized `WILD-Z100` handles in slices
+- `POST /dyno/ripple/scan`: Run `WILD-Z101` refactored signature caller analysis
+- `POST /dyno/exact/solve`: Run `WILD-Z98/Z111/Z112` exact interval, date, and matrix solvers
+- `POST /dyno/salvage/extract`: Run `BLOCK4-A2` truncated derivation equation salvage
+- `POST /dyno/provenance/verify`: Run `BLOCK4-G18` byte-span citation verifier
+- `POST /dyno/patch/minimize`: Run `BLOCK4-G5` ddmin failing-diff reducer
+- `POST /dyno/verify/formal`: Run Wave-5 zero-gold formal verifiers (`N26`, `N35`, `N36`, `N38`, `N53`, `N58`)
+- `POST /dyno/validate-upload`, `POST /dyno/sync`, `POST /dyno/override`, `POST /dyno/crunch`, `GET /dyno/events`: Registry audit, hot-reload, overrides, and live event stream (admin-token gated when `--admin-token` is set)
+
+## Core CLI Commands
+
+Every inspection, lab, validation, and submission command accepts global `--json` for machine-readable stdout (logs go to stderr).
+
+```sh
+# Hardware and stack inspection
+localdyno tune --upstream http://127.0.0.1:8890/v1
+localdyno slots --profile balanced
+localdyno bounties
+localdyno agent-init
+
+# Paired reproductions and sweeps
+localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy wild-a6-ortho-triad --quick
+localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github <handle>
+localdyno lab stack-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --max-depth 6 --submitter-github <handle>
+localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github <handle>
+localdyno lab crunch --endpoint http://127.0.0.1:8890/v1 --max-jobs 3 --submitter-github <handle>
+localdyno lab certify --upstream http://127.0.0.1:8890/v1
+
+# Submit, scout, share, and verify CI gates
+localdyno submit --dir local_runs/crunch --check-only
+localdyno submit --dir local_runs/crunch --open-pr
+localdyno scout --watchlist --write
+localdyno share registry/receipts/wild_a6_gpqa198_inkling2.json --out card.svg
+localdyno sync --hub-url https://raw.githubusercontent.com/ZReich/localdyno/main
+localdyno validate --strict
+localdyno build-index
+localdyno build-index --check
+localdyno pr-check --base origin/main
+localdyno self-test
+```
+
+## Built-In Pure-Rust MCP Server (`localdyno mcp --registry .`)
+
+Exposes **15 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_list_bounties`, `localdyno_stack_sweep`, `localdyno_crunch_bounties`, `localdyno_scout_repos`, `localdyno_next_mission`, `localdyno_research_frontier`, `localdyno_import_repo`, `localdyno_pipeline_session`), **2 prompts** (`onboard_researcher`, `import_research_repo`), and **4 resources** (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).

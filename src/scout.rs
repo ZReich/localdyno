@@ -1507,6 +1507,7 @@ pub fn emit_draft_strategy(root: &Path, lead_id: &str, out_dir: &Path) -> Result
             output: "candidate".into(),
             nodes: vec![DagNode {
                 id: "candidate".into(),
+                depends_on: Vec::new(),
                 op: DagOp::ChatCall {
                     upstream: crate::schema::UpstreamSlot::Primary,
                     fresh_kv: true,

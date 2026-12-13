@@ -1,0 +1,141 @@
+# LocalDyno Benchmarks, Charts, and Published Failures
+
+This page holds the full provenance-tiered benchmark tables, live auto-generated registry charts, receipt links, and the complete published failure ledger. For a short overview and Quickstart, see [README.md](../README.md). For methodology and ranking formulas, see [testing-and-promotion.md](testing-and-promotion.md).
+
+## How to Read the Numbers
+
+| Arm | What It Is | What It Is Not |
+| :--- | :--- | :--- |
+| **Official lab card** *(hatched)* | Published lab score: full BF16 precision, 32K to 64K thinking budgets, often multi-draw. Reference ceiling only. | Not measured locally; different protocol and hardware. |
+| **Local fast baseline** *(gray)* | Same model as run locally: quantized (`EXL3`, `FP8`, `NVFP4`), single call, `low` reasoning effort (concise `wild-y1` format on math/science). | Not the model's unconstrained BF16 ceiling. |
+| **LocalDyno proxy** *(emerald/blue)* | Exact same quantized weights + `low`-effort calls, orchestrated by declarative YAML DAGs or native Rust stages. | Not free on reasoning tasks; exact token and wall multipliers are shown in every row. |
+
+## Auto-Generated Live Registry Charts
+
+These four SVGs are regenerated deterministically from `registry/` on every `localdyno build-index` and verified in CI by `localdyno build-index --check`.
+
+<p align="center"><img src="assets/readme/auto-evidence.svg" width="100%" alt="Live verdict breakdown by task domain"></p>
+<p align="center"><img src="assets/readme/auto-cost-quality.svg" width="100%" alt="Accuracy delta vs measured token cost multiplier"></p>
+<p align="center"><img src="assets/readme/auto-transfer.svg" width="100%" alt="Cross-lab transfer matrix across evaluated model families"></p>
+<p align="center"><img src="assets/readme/auto-paired-effects.svg" width="100%" alt="Paired accuracy deltas with 90 percent confidence intervals"></p>
+
+## Live Compiled Proxy Certification (`Receipt #191`)
+
+End-to-end paired certification through the compiled HTTP `localdyno serve --chain` binary against a live GPU engine: Stock Model (`X-Dyno-Bypass: 1`) vs. Compiled `localdyno serve --chain` on identical tasks.
+
+<p align="center">
+  <img src="assets/readme/chart5_live_chained_shim.svg" width="100%" alt="Live 48-Task Full-Stack Chained Proxy Certification on DeepSeek-V4.1-Flash">
+</p>
+
+| Suite (12 paired tasks each) | Trigger Mode | Stock Accuracy | Shimmed Accuracy | Real GPU Wall Time | Token Impact and Honest Note |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| **S1: `Z22b` Tool Schema Firewall** | Automatic (`tools[]`) | 12/12 | **12/12** | `11.5s -> 9.5s` | 4/4 security refusals preserved, zero schema drift |
+| **S2: `Z43b` Dirty CSV + `Z71` SQL DDL** | Automatic (`--chain`) | 12/12 | **12/12** | `16.3s -> 22.7s` | Zero regressions; `+6.4s` wall traded for injected schema/DDL telemetry |
+| **S3: `Z17d/Z19` 2-Hop LongDoc** | Automatic (`--chain`) | 12/12 | **12/12** | `3.8s -> 3.4s` | **`20.47x` fewer prompt tokens** (`38,316 -> 1,872`) via ~300us verbatim slice |
+| **S4: `Z89` Asymptote Exchange DP** | Opt-in (`X-Dyno-Compiler: z89`) | 6/12 (50%) | **12/12 (100%)** | **`55.8s -> 4.8s`** (`11.6x`) | **`+50.0pp` (`+6/-0`), `20.04x` fewer gen tokens** across all 4 DP families |
+| **Total (`n = 48`, `DeepSeek-V4.1-Flash`)** | Live HTTP Proxy | 42/48 (87.5%) | **48/48 (100.0%)** | **`87.3s -> 40.5s` (`2.16x`)** | **`+12.5pp` (`+6/-0`, `p = 0.031`) \| `3.09x` fewer prompt tok \| `2.14x` fewer gen tok** |
+
+> **Honest Scope Disclosure:** Suites S1 to S3 ran with zero custom headers on saturated 12/12 stock tasks (proving zero regressions and 20.47x prompt compression on S3, with +6.4s wall overhead on S2). All +6/-0 accuracy gains and the primary wall speedup came from the opt-in S4 (`X-Dyno-Compiler: z89`) arm. Receipt: [`localdyno_chain_v1_live48_deepseek_v41_flash.json`](../registry/receipts/localdyno_chain_v1_live48_deepseek_v41_flash.json).
+
+## Tier 1: Public Benchmarks (`AIME-60`, `GPQA-Diamond`, `LiveCodeBench`)
+
+### 1A. Olympiad Math: Full AIME-60 (2024 + 2025) Across 4 Model Families
+
+<p align="center">
+  <img src="assets/readme/chart1_aime60_math.png" width="100%" alt="AIME-60 across model families: official lab card vs local fast baseline vs LocalDyno strategies">
+</p>
+
+| Model (quant, hardware) | Local Fast Baseline | `WILD-OMEGA` (3-Frame Triad) | `WILD-Z29b` (Adaptive High-Omega Champion) |
+| :--- | ---: | :--- | :--- |
+| **Z.AI `GLM-5.3-Flash`** (`EXL3-4bpw`, 2x RTX PRO 6000) | 60.0% (36/60) | **80.0%** (48/60), `+15/-3`, `p=0.0075`, `3.0x` wall | **90.0%** (54/60), `+19/-1`, `p=0.00004`, `7.2x` wall, `12.8x` tok |
+| **Alibaba `Qwen4-35B-A3B`** (`FP8`, DGX Spark) | 61.7% (37/60) | **76.7%** (46/60), `+9/-0`, `p=0.0039`, `2.0x` wall | pending community repro |
+| **Thinking Machines `Inkling-2-Mini`** (`NVFP4`, RTX PRO 6000) | 83.3% (50/60) | 86.7% (52/60), `+3/-1`, `p=0.63`, `1.65x` wall | **90.0%** (54/60), `+4/-0`, `p=0.125`, `3.3x` wall, `7.0x` tok |
+| **DeepSeek `DeepSeek-V4.1-Flash`** (`EXL3`, 2x RTX PRO 6000) | 90.0% (54/60) | 91.7% (55/60), `+2/-1`, `1.53x` wall | **95.0%** (57/60), `+3/-0`, `p=0.25`, `2.27x` wall, `5.0x` tok |
+
+*Honest note:* On high-baseline models (`Inkling` 83.3%, `DeepSeek` 90.0%), `+4/-0` and `+3/-0` over `n = 60` move cleanly in the positive direction with zero regressions but do not clear `p < 0.05` on a single 60-item draw.
+
+Receipts: [`z29b glm`](../registry/receipts/wild_z29b_adaptive_high_omega_duel_aime60_glm53.json) | [`z29b deepseek`](../registry/receipts/repro_wild_z29b_aime60_deepseek_v41_flash.json) | [`z29b inkling`](../registry/receipts/repro_wild_z29b_aime60_inkling2_mini.json) | [`omega glm`](../registry/receipts/repro_wild_omega_aime60_wave65_glm53.json) | [`omega qwen`](../registry/receipts/repro_wild_omega_aime60_qwen4_35b.json) | [`omega deepseek`](../registry/receipts/repro_wild_omega_aime60_deepseek_v41_flash.json) | [`omega inkling`](../registry/receipts/repro_wild_omega_aime60_inkling2_mini.json)
+
+### 1B. Graduate Science: GPQA-Diamond Across 4 Model Families
+
+<p align="center">
+  <img src="assets/readme/chart2_gpqa_intelligence.png" width="100%" alt="Unseen GPQA-Diamond across model families: official lab card vs local baseline vs LocalDyno strategies">
+</p>
+
+| Model (items) | Local Fast Baseline | Lightweight Strategy | Top Champion Strategy |
+| :--- | ---: | :--- | :--- |
+| **`GLM-5.3-Flash`** (`n = 100`) | 67.0% *(verbose stock: 54.0%)* | `Z16b`: **78.0%** (`+16/-5`, `p=0.027`, `1.4x` wall) | `Z28a`: **83.0%** (`+18/-2`, `p=0.0004`, `8.9x` wall, `12.6x` tok) |
+| **`Qwen4-35B-A3B`** (`n = 60`) | 55.0% (33/60) | `Z16b`: **68.3%** (`+10/-2`, `p=0.039`, `1.6x` wall) | `Z28a`: **71.7%** (`+10/-0`, `p=0.002`, `5.0x` wall, `7.2x` tok) |
+| **`Inkling-2-Mini`** (`n = 100`) | 76.0% | `Z16b`: 80.0% (`+9/-5`, `p=0.42`, `1.7x` wall) | `Z28a`: 82.0% (`+10/-4`, `p=0.18`, `4.7x` wall, `8.1x` tok) |
+| **`DeepSeek-V4.1-Flash`** (`n = 120`) | 65.0% (78/120) | n/a | **`Z106` Science Escrow**: **83.3%** (`100/120`, `+22/-0`, `p=4.8e-7`, `3.34x` wall, `5.27x` tok)* |
+
+*\*Disclosure on `Z106`:* Escalates from a concise probe to a 3-way heavy vote only on length/parse uncertainty (`+22/-0` on `n = 120`). Because part of the 120-item pool overlaps earlier `Z94` development items, treat `Z106` as a strong `max-iq` candidate awaiting fresh unseen prospective confirmation.
+
+Receipts: [`z106 deepseek`](../registry/receipts/wild_z106_science_escrow_gpqa120_deepseek_v41_flash.json) | [`z28a glm`](../registry/receipts/wild_z28a_adaptive_high_duel_gpqa100_glm53.json) | [`z16b glm`](../registry/receipts/repro_wild_z16b_gpqa100_wave66_glm53.json) | [`z28a qwen`](../registry/receipts/repro_wild_z28a_gpqa60_qwen4_35b.json) | [`z28a inkling`](../registry/receipts/repro_wild_z28a_gpqa100_inkling2_mini.json)
+
+### 1C. Public Competitive Coding (`LiveCodeBench`)
+
+- **LiveCodeBench Hard-32 (`WILD-Z18c`):** `GLM-5.3-Flash` `59.4% -> 84.4%` (`+8/-0`, `p = 0.0078`, `1.85x` wall; repro `78.1%`, `+6/-0`). On `Inkling-2-Mini` (26.4B), the same stack reaches `56.2%` (`+1/-0`), showing that orchestration unlocks latent reasoning already in the weights while hard algorithmic coding still benefits from larger models.
+- **Zero-Test LiveCodeBench-60 (`WILD-Z38b`):** `GLM-5.3-Flash` `46.7% -> 60.0%` (`+10/-2`, `p = 0.039`, `3.3x` wall).
+
+## Tier 2: Custom Real-Model Stress Suites
+
+Apart from `AIME`, `GPQA`, and `LiveCodeBench`, the suites below are reproducible stress benchmarks created for this project and paired against strong default baselines.
+
+<p align="center">
+  <img src="assets/readme/chart3_triple_lab_longctx_120k.png" width="100%" alt="Long-context retrieval across model families at 12K and 120K tokens">
+</p>
+
+<p align="center">
+  <img src="assets/readme/chart4_localdyno_fullstack_impact.png" width="100%" alt="Paired before and after results on coding, formal verification, blind audit, dirty data, and monorepo tasks">
+</p>
+
+| Strategy and Stress Suite | Labs Tested | Baseline -> Shimmed | Paired Flips | Wall / Token Cost |
+| :--- | :--- | :--- | :--- | :--- |
+| **`WILD-Z41`**: 2-hop relational join over messy prose (`n=30`) | **4 Labs** (GLM, Inkling, Qwen, DeepSeek) | GLM `3.3%->96.7%` \| Inkling `0%->100%` \| Qwen `83.3%->100%` \| DeepSeek `63.3%->100%` | `+28/-0`, `+30/-0`, `+5/-0`, `+11/-0` | **`1.35x-1.95x` faster** |
+| **`WILD-Z45`**: 149-file monorepo dynamic dispatch (`n=36`) | **3 Labs** (GLM, Inkling, DeepSeek) | Static AST `25.0%` -> **`100.0%`** on all 3 labs | **`+27/-0`** on all 3 labs (`p=1.5e-8`) | **`1.1x-1.8x` faster**, 0 extra LLM calls |
+| **`WILD-Z17d` / `Z19`**: 12K-120K doc retrieval on 32K models | **3 Labs** (GLM, Qwen, Inkling) | 120K: `0%->68.8%` (Qwen), `0%->81.2%` (Inkling), `100%` (GLM); 2-hop Inkling `30%->90%` | `+13/-0` to `+25/-1` | **`2.5x-2.8x` faster** (12K) |
+| **`WILD-Z100`**: Lazy Materialization of huge tool outputs (`n=60`) | `Inkling-2-Mini` | `20.0%` (12/60) -> **`100.0%` (60/60)** | **`+48/-0`** | **`3.70x` faster** \| `0.40x` tokens |
+| **`WILD-Z97`**: Commit Receipt idempotent retries (`n=60`) | `Inkling-2-Mini` | `25.0%` (15/60) -> **`91.7%` (55/60)** (`0` dup side effects) | **`+45/-5`** | **`2.63x` faster** \| `0.49x` tokens |
+| **`WILD-Z101`**: Type-Ripple signature propagation (`n=48`) | `DeepSeek-V4.1-Flash` | `97.9%` (47/48) -> **`100.0%` (48/48)** | `+1/-0` (lossless efficiency win) | **`1.49x` faster** \| `0.37x` tokens |
+| **`WILD-Z113` / `Z114`**: Delegation Intersection and Budget Ledger | `Inkling` (`n=60`) / `DeepSeek` (`n=80`) | `100%->100%` (`60/60` and `80/80`) | Lossless invariant enforcement | **`2.8x-3.1x` faster** \| `0.26x-0.34x` tok |
+| **`WILD-Z43c`**: Dirty multi-table CSV analytics (`n=48`) | `GLM-5.3-Flash` | `2.1%` -> **`85.4%`** | `+40/-0` (`p=1.8e-12`) | `2.8x` slower |
+| **`WILD-Z39`**: Blind cross-doc contradiction (`n=40`) | `GLM-5.3-Flash` | `52.5%` -> **`95.0%`** | `+18/-1` (`p=0.00008`) | **`4.76x` faster** \| `0.17x` tokens |
+| **`WILD-Z35b`**: Open-SAT formal verification (`n=60`) | `GLM-5.3-Flash` | CoT `88.3%` -> **`98.3%`** | `+6/-0` (`p=0.031`) | `3.1x` slower |
+| **`BLOCK9-R6` / `R14`**: Tool grounding and abstention guard (`n=720` pooled) | **3 Labs** (`Inkling-2-Mini`, `DeepSeek-V4.1-Flash`, `Qwen4-35B-A3B`) | `S1_Ground v2`: `+9/-0` (Inkling) \| `+10/-0` (DeepSeek) \| `+9/-0` (Qwen4) | **`+28/-0`** (`p=7.45e-9`, `0/180` pos regr) | `1.06x-1.09x` tokens, `<132us` CPU |
+
+Receipts: [`z41 all 4`](../registry/receipts/repro_wild_z41_2hop_relational_messy30_deepseek_v41_flash.json) | [`z45 deepseek`](../registry/receipts/repro_wild_z45_runtime_trace36_deepseek_v41_flash.json) | [`z100`](../registry/receipts/wild_z100_lazy60_inkling2_mini.json) | [`z97`](../registry/receipts/wild_z97_commit60_inkling2_mini.json) | [`z101`](../registry/receipts/wild_z101_typeripple48_deepseek_v41_flash.json) | [`z113`](../registry/receipts/wild_z113_deleg60_inkling2_mini.json) | [`z114`](../registry/receipts/wild_z114_budget80_deepseek_v41_flash.json) | [`z43c`](../registry/receipts/wild_z43c_xray_dual48_glm53.json) | [`z39`](../registry/receipts/wild_z39_blind_contradiction40_glm53.json)
+
+## Tier 4: Systems and Prefix Thermodynamics
+
+- **`WILD-Z93` Prefix Thermodynamics (`n = 360`, `DeepSeek-V4.1-Flash`):** Reordering immutable vs. volatile prompt blocks by Smith's Rule kept accuracy at **`360/360` (100%)** while cutting total tokens to **`0.21x`** and running **`3.85x` faster wall time** (`0.26x`). Wired natively into Stage 1 of `--chain`. Receipt: [`wild_z93_prefix_thermodynamics360_deepseek_v41_flash.json`](../registry/receipts/wild_z93_prefix_thermodynamics360_deepseek_v41_flash.json).
+
+## The Clean Compute Split
+
+| Strategy Class | Typical Gain | Wall Time vs. Baseline | Goal Profile Gate |
+| :--- | :--- | ---: | :--- |
+| **Think More** (`OMEGA`, `Z29b`, `Z16b`, `Z28a`, `Z106`, `Z18c`) | `+4` to `+30 pts` | `1.4x` to `8.9x` slower | Unlocked by `balanced` (mid) and `max-iq` (heavy) |
+| **Read Less / Verify Mechanically** (`Z93`, `Z17d/Z19`, `Z39`, `Z41`, `Z45`, `Z89`, `Z100`, `Z113`, `Z114`, `Z22b+S1_Ground`) | `+12` to `+100 pts` *(or lossless)* | **`1.4x` to `11.6x` FASTER** | Always eligible, including `fast-agent` (`<=1.25x` wall cap) |
+
+## What did not work
+
+Dead ends are published with the exact same visibility and contributor credit as wins so the community stops re-burning GPU hours on traps.
+
+| Killed Idea | Receipt-Verified Outcome |
+| :--- | :--- |
+| Unsolicited LLM probing before a SWE patch (`WILD-Z32a`) | `-50 pts` (`34/36 -> 16/36`) at `6.5x` tokens |
+| One-shot unguarded Python constraint solver (`WILD-Z34a`) | `-52 pts` on GLM (`38/50 -> 12/50`), `-36 pts` on Qwen (`48/50 -> 30/50`) |
+| Always-verify pass on security tool DAGs (`WILD-G1`) | Overrode `23` correct security refusals across 2 labs |
+| Differential brute-force fuzzer over `S1` code repair (`BLOCK9-R5`) | `0` hidden-test flips (`48/64 -> 48/64` at `2.15x` tokens) |
+| Stripped-schema LLM micro-audit over `S1_Ground` (`BLOCK9-R15`) | Non-significant (`+5/-2`, `p = 0.453`) over deterministic `S1_Ground` |
+| Generic multi-branch pooling (`WILD-Z91`) | Degraded strong branches (`honest_kill`) |
+| Unconditional prompt inversion (`WILD-Z94`) | Failed without decorrelation (`honest_kill`) |
+| Semantic wrapper over fresh tool schemas (`WILD-Z103`) | Unnecessary overhead (`honest_kill`) |
+| Complex test-order scheduler (`Z104`) / global shadow-price scheduler (`Z115`) | Capped at `1.04x` Amdahl / beat by simple queue dispatch |
+| Blind one-pass document REPL on long context (`WILD-Z17a`) | `-35 pts` (`14/40 -> 0/40`) |
+
+<!-- LOCALDYNO:AUTO-KILLS:START -->
+**Registry Kill Ledger (76 published failures):** `51` honest kills | `21` control rejections | `4` saturated. All failures are published with the same contributor credit as wins.
+
+**Zombie Synergies (`8` experiments -> `6` Verified Wins, `1` inconclusive/split, `1` kill):** Failed solo ideas are not always dead ends. Several pairs of killed or weak solo mechanisms flipped into verified wins when composed, and `localdyno lab zombie-sweep` searches for new pairs automatically.
+<!-- LOCALDYNO:AUTO-KILLS:END -->

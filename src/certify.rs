@@ -308,8 +308,30 @@ pub async fn run_live_certification(
                     .unwrap_or("")
                     .to_string();
                 let body = r.text().await.unwrap_or_default();
-                let ok = fw == "streaming_guarded" && st == "live" && body.contains("[DONE]");
-                (ok, format!("stream={st}, fw={fw}, sse_bytes={}", body.len()))
+                let streamed_calls = crate::sse::tool_calls_from_sse(&body);
+                let has_valid_get_status = streamed_calls.iter().any(|c| {
+                    let fname = c["function"]["name"].as_str().unwrap_or("");
+                    let raw_args = c["function"]["arguments"].as_str().unwrap_or("{}");
+                    let parsed = serde_json::from_str::<Value>(raw_args).unwrap_or(Value::Null);
+                    fname == "get_status"
+                        && parsed
+                            .get("service")
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.eq_ignore_ascii_case("billing"))
+                            .unwrap_or(false)
+                });
+                let ok = fw == "streaming_guarded"
+                    && st == "live"
+                    && body.contains("[DONE]")
+                    && has_valid_get_status;
+                (
+                    ok,
+                    format!(
+                        "stream={st}, fw={fw}, tool_calls={}, valid_get_status={has_valid_get_status}, sse_bytes={}",
+                        streamed_calls.len(),
+                        body.len()
+                    ),
+                )
             }
             Ok(r) => (false, format!("HTTP {}", r.status())),
             Err(e) => (false, e.to_string()),
@@ -565,7 +587,9 @@ pub async fn run_live_certification(
                     .to_string();
                 let v: Value = r.json().await.unwrap_or_default();
                 let content = v["choices"][0]["message"]["content"].as_str().unwrap_or("");
-                let ok = (hdr == "probe_accepted" || hdr == "escalated_3way")
+                let ok = (hdr == "probe_accepted"
+                    || hdr == "escalated_2way_agree"
+                    || hdr == "escalated_3way")
                     && !content.trim().is_empty();
                 (ok, format!("escrow='{hdr}', resp_len={}", content.len()))
             }

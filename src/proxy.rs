@@ -27,7 +27,8 @@ use crate::pipeline::provenance_lock::{
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
 use crate::pipeline::{
-    enforce_agent_guard, run_post_stages, run_pre_stages, PipelineTelemetry, SessionStore,
+    build_tool_grounding_context, enforce_agent_guard, run_post_stages, run_pre_stages,
+    PipelineTelemetry, SessionStore,
 };
 use crate::router::{
     classify_workload, requires_history_preservation, resolve_strategy_for_workload, Workload,
@@ -38,8 +39,9 @@ use crate::proxy_z100::{
 };
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
-    gateway_error, mark_stream_mode, passthrough_params, record_passthrough_run,
-    record_strategy_run, stream_passthrough_live, stream_strategy_live, usage_of, RouteCtx,
+    apply_loop_recovery_params, gateway_error, mark_stream_mode, passthrough_params,
+    record_passthrough_run, record_strategy_run, stream_passthrough_live, stream_strategy_live,
+    usage_of, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware, HardwareProfile};
@@ -1815,11 +1817,19 @@ pub(crate) async fn chat_completions_handler(
         }
     }
 
-    // Native Z22b Tool-Contract Schema Firewall: armed automatically whenever `!bypass` and
-    // request carries OpenAI `tools[]` (zero custom XML/headers needed!).
+    // Native Z22b Tool-Contract Schema Firewall + BLOCK9-R6/R14 S1_Ground grounding check:
+    // armed automatically whenever `!bypass` and request carries OpenAI `tools[]`.
     let tool_firewall = (!bypass)
         .then(|| CompiledToolRegistry::from_openai_tools(req.tools.as_ref()))
         .flatten();
+    let tool_grounding_ctx = if tool_firewall.is_some() {
+        pre_stage
+            .as_ref()
+            .and_then(|p| p.grounding_context.clone())
+            .or_else(|| Some(build_tool_grounding_context(&req.messages)))
+    } else {
+        None
+    };
     let post_proc_needed = pre_stage
         .as_ref()
         .map(|p| p.requires_post_processing)
@@ -1848,6 +1858,7 @@ pub(crate) async fn chat_completions_handler(
                     ctx,
                     fg_guard,
                     tool_firewall,
+                    tool_grounding_ctx,
                     guard_sid,
                     ephem_guard,
                 )
@@ -1909,9 +1920,12 @@ pub(crate) async fn chat_completions_handler(
                         }
                     }
                     if let Some(ref fw) = tool_firewall {
-                        let rep = fw.audit_and_repair(&mut res.tool_calls);
+                        let rep = fw.audit_and_repair_with_grounding(
+                            &mut res.tool_calls,
+                            tool_grounding_ctx.as_ref(),
+                        );
                         if rep.status == "invalid" {
-                            // One bounded corrective retry with exact JSON Schema error diff!
+                            // One bounded corrective retry with exact schema/grounding diagnostics!
                             let mut retry_msgs = req.messages.clone();
                             retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
                             if let Ok(retry_out) = state
@@ -1930,7 +1944,10 @@ pub(crate) async fn chat_completions_handler(
                                 .await
                             {
                                 let mut retry_calls = retry_out.tool_calls;
-                                let rep2 = fw.audit_and_repair(&mut retry_calls);
+                                let rep2 = fw.audit_and_repair_with_grounding(
+                                    &mut retry_calls,
+                                    tool_grounding_ctx.as_ref(),
+                                );
                                 res.total_prompt_tokens = res.total_prompt_tokens.saturating_add(retry_out.prompt_tokens);
                                 res.total_completion_tokens = res.total_completion_tokens.saturating_add(retry_out.completion_tokens);
                                 res.wall_ms = res.wall_ms.saturating_add(retry_out.wall_ms);
@@ -1939,11 +1956,13 @@ pub(crate) async fn chat_completions_handler(
                                     if !retry_out.content.is_empty() {
                                         res.content = retry_out.content;
                                     }
-                                    tool_fw_status = Some(if rep2.status == "refusal_preserved" {
-                                        "refusal_preserved".into()
+                                    if rep2.status == "refusal_preserved" {
+                                        res.finish_reason = "stop".into();
+                                        tool_fw_status = Some("refusal_preserved".into());
                                     } else {
-                                        "retried_pass".into()
-                                    });
+                                        res.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("retried_pass".into());
+                                    }
                                 } else {
                                     // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
                                     res.tool_calls = None;
@@ -2336,7 +2355,9 @@ pub(crate) async fn chat_completions_handler(
                     ctx,
                     fg_guard,
                     rig_index,
+                    bypass,
                     tool_firewall,
+                    tool_grounding_ctx,
                     guard_sid,
                     ephem_guard,
                     max_reasoning_tokens,
@@ -2384,7 +2405,7 @@ pub(crate) async fn chat_completions_handler(
                                 build_loop_recovery_prompt(&reason),
                             ));
                             let mut params = passthrough_params(&req);
-                            params.reasoning_effort = Some("low".into());
+                            apply_loop_recovery_params(&mut params);
                             if let Ok(rec) = state
                                 .upstream
                                 .call_chat_streaming_on(
@@ -2448,7 +2469,10 @@ pub(crate) async fn chat_completions_handler(
                         }
                     }
                     if let Some(ref fw) = tool_firewall {
-                        let rep = fw.audit_and_repair(&mut out.tool_calls);
+                        let rep = fw.audit_and_repair_with_grounding(
+                            &mut out.tool_calls,
+                            tool_grounding_ctx.as_ref(),
+                        );
                         if rep.status == "invalid" {
                             let mut retry_msgs = req.messages.clone();
                             retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
@@ -2468,7 +2492,10 @@ pub(crate) async fn chat_completions_handler(
                                 .await
                             {
                                 let mut retry_calls = retry_out.tool_calls;
-                                let rep2 = fw.audit_and_repair(&mut retry_calls);
+                                let rep2 = fw.audit_and_repair_with_grounding(
+                                    &mut retry_calls,
+                                    tool_grounding_ctx.as_ref(),
+                                );
                                 out.prompt_tokens = out.prompt_tokens.saturating_add(retry_out.prompt_tokens);
                                 out.completion_tokens = out.completion_tokens.saturating_add(retry_out.completion_tokens);
                                 out.wall_ms = out.wall_ms.saturating_add(retry_out.wall_ms);
@@ -2477,11 +2504,13 @@ pub(crate) async fn chat_completions_handler(
                                     if !retry_out.content.is_empty() {
                                         out.content = retry_out.content;
                                     }
-                                    tool_fw_status = Some(if rep2.status == "refusal_preserved" {
-                                        "refusal_preserved".into()
+                                    if rep2.status == "refusal_preserved" {
+                                        out.finish_reason = "stop".into();
+                                        tool_fw_status = Some("refusal_preserved".into());
                                     } else {
-                                        "retried_pass".into()
-                                    });
+                                        out.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("retried_pass".into());
+                                    }
                                 } else {
                                     // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
                                     out.tool_calls = None;

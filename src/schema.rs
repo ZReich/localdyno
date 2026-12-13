@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 
 pub const STRATEGY_SCHEMA_VERSION: &str = "localdyno-strategy-v1";
@@ -554,6 +554,12 @@ fn default_true() -> bool {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DagNode {
     pub id: String,
+    /// Optional dependency hint present in some research-only strategy manifests.
+    /// The DAG runtime only executes explicit `DagOp` edges (`input`, `branches`, etc.), so
+    /// nodes carrying `depends_on` mark the manifest non-executable in the proxy rather than
+    /// silently dropping the declared dependency.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends_on: Vec<String>,
     #[serde(flatten)]
     pub op: DagOp,
 }
@@ -562,6 +568,155 @@ pub struct DagNode {
 pub struct DagSpec {
     pub output: String,
     pub nodes: Vec<DagNode>,
+}
+
+/// Returns `true` iff every node in `dag` is wired via real executable `DagOp` edges reachable
+/// from `dag.output` (including `BlindJudge`'s sibling `Parallel` auto-pairing) and no node relies
+/// on an unimplemented `depends_on` placeholder field.
+pub fn dag_is_faithfully_executable(dag: &DagSpec) -> bool {
+    if dag.nodes.is_empty() {
+        return false;
+    }
+    if dag.nodes.iter().any(|n| !n.depends_on.is_empty()) {
+        return false;
+    }
+    let mut node_map: HashMap<&str, &DagNode> = HashMap::with_capacity(dag.nodes.len());
+    for n in &dag.nodes {
+        if node_map.insert(n.id.as_str(), n).is_some() {
+            return false;
+        }
+    }
+    if !node_map.contains_key(dag.output.as_str()) {
+        return false;
+    }
+    let mut visited: HashSet<&str> = HashSet::with_capacity(dag.nodes.len());
+    let mut stack: Vec<&str> = vec![dag.output.as_str()];
+    while let Some(cur) = stack.pop() {
+        if !visited.insert(cur) {
+            continue;
+        }
+        let Some(node) = node_map.get(cur) else {
+            return false;
+        };
+        match &node.op {
+            DagOp::ChatCall { .. } | DagOp::Stack { .. } => {}
+            DagOp::Parallel { branches, .. } => {
+                for b in branches {
+                    stack.push(b.as_str());
+                }
+            }
+            DagOp::StreamWatch {
+                source, on_exceed, ..
+            } => {
+                stack.push(source.as_str());
+                stack.push(on_exceed.as_str());
+            }
+            DagOp::DetoxRelay { input, .. } | DagOp::SameCtxVerify { input, .. } => {
+                stack.push(input.as_str());
+            }
+            DagOp::BlindJudge {
+                when,
+                candidates,
+                fallback,
+                ..
+            } => {
+                let cand_set: BTreeSet<&str> = candidates.iter().map(String::as_str).collect();
+                for c in candidates {
+                    stack.push(c.as_str());
+                }
+                stack.push(fallback.as_str());
+                for other in &dag.nodes {
+                    if let DagOp::Parallel { branches, .. } = &other.op {
+                        if branches.iter().any(|b| b.as_str() == cur) {
+                            continue;
+                        }
+                        let bset: BTreeSet<&str> = branches.iter().map(String::as_str).collect();
+                        let exact = bset == cand_set;
+                        let gate = matches!(when, JudgeTrigger::BranchesDisagree)
+                            && bset.len() >= 2
+                            && bset.len() < cand_set.len()
+                            && bset.is_subset(&cand_set);
+                        if exact || gate {
+                            stack.push(other.id.as_str());
+                        }
+                    }
+                }
+            }
+            DagOp::Vote {
+                candidates,
+                fallback,
+            } => {
+                for c in candidates {
+                    stack.push(c.as_str());
+                }
+                stack.push(fallback.as_str());
+            }
+            DagOp::Select { source } => {
+                stack.push(source.as_str());
+            }
+            DagOp::CallStrategy { input_node, .. } => {
+                if let Some(in_ref) = input_node {
+                    stack.push(in_ref.as_str());
+                }
+            }
+            DagOp::SandboxExec {
+                input, test_node, ..
+            } => {
+                stack.push(input.as_str());
+                if let Some(tn) = test_node {
+                    stack.push(tn.as_str());
+                }
+            }
+        }
+    }
+    visited.len() == node_map.len()
+}
+
+/// Returns `true` iff `manifest` is a `proxy_dag` whose DAG (and any transitively invoked
+/// `call_strategy` / `stack` children) can be executed faithfully by the proxy DAG runtime.
+pub fn manifest_is_faithfully_executable(
+    manifest: &StrategyManifest,
+    manifests: &BTreeMap<String, StrategyManifest>,
+) -> bool {
+    let mut active = HashSet::new();
+    manifest_is_faithfully_executable_inner(manifest, manifests, &mut active)
+}
+
+fn manifest_is_faithfully_executable_inner(
+    manifest: &StrategyManifest,
+    manifests: &BTreeMap<String, StrategyManifest>,
+    active: &mut HashSet<String>,
+) -> bool {
+    if manifest.slot.layer != Layer::ProxyDag {
+        return false;
+    }
+    let Some(dag) = manifest.dag.as_ref() else {
+        return false;
+    };
+    if !dag_is_faithfully_executable(dag) {
+        return false;
+    }
+    if !active.insert(manifest.id.clone()) {
+        return false;
+    }
+    let ok = dag.nodes.iter().all(|n| match &n.op {
+        DagOp::CallStrategy { strategy_id, .. } => manifests
+            .get(strategy_id)
+            .map(|child| manifest_is_faithfully_executable_inner(child, manifests, active))
+            .unwrap_or(false),
+        DagOp::Stack { strategies, .. } => {
+            strategies.len() >= 2
+                && strategies.iter().all(|sid| {
+                    manifests
+                        .get(sid)
+                        .map(|child| manifest_is_faithfully_executable_inner(child, manifests, active))
+                        .unwrap_or(false)
+                })
+        }
+        _ => true,
+    });
+    active.remove(&manifest.id);
+    ok
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]

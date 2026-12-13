@@ -13,9 +13,20 @@
 //!    array items, and `additionalProperties: false`, returning exact field-level diagnostics for a
 //!    single bounded corrective retry when violations remain.
 
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
+use std::sync::OnceLock;
+
+#[derive(Debug, Clone, Default)]
+pub struct ToolGroundingContext {
+    /// Secret-safe text from `user` and prior `tool` messages (grounds any value or host).
+    pub user_and_tool: String,
+    /// Secret-safe text from `system` and `developer` messages (grounds real non-placeholder
+    /// URL hosts, while still blocking fabricated placeholder domains unless the user provided them).
+    pub system_and_dev: String,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ToolFirewallReport {
@@ -23,6 +34,8 @@ pub struct ToolFirewallReport {
     pub status: String, // "pass" | "repaired" | "invalid" | "refusal_preserved"
     pub calls_checked: usize,
     pub mechanical_repairs: usize,
+    #[serde(default)]
+    pub grounding_violations: usize,
     pub violations: Vec<String>,
     pub wall_us: u64,
 }
@@ -30,6 +43,7 @@ pub struct ToolFirewallReport {
 #[derive(Debug, Clone)]
 pub struct CompiledToolRegistry {
     tools: HashMap<String, Value>,
+    schema_text_lower: String,
 }
 
 impl CompiledToolRegistry {
@@ -47,7 +61,14 @@ impl CompiledToolRegistry {
                 tools.insert(name.to_string(), schema);
             }
         }
-        (!tools.is_empty()).then_some(Self { tools })
+        let schema_text_lower = tools_val
+            .and_then(|v| serde_json::to_string(v).ok())
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        (!tools.is_empty()).then_some(Self {
+            tools,
+            schema_text_lower,
+        })
     }
 
     pub fn len(&self) -> usize {
@@ -61,6 +82,17 @@ impl CompiledToolRegistry {
     /// Mechanically repairs unambiguous formatting slips and validates every emitted `tool_call`
     /// against its compiled JSON Schema. Preserves refusals (`tool_calls: None` or empty).
     pub fn audit_and_repair(&self, tool_calls: &mut Option<Value>) -> ToolFirewallReport {
+        self.audit_and_repair_with_grounding(tool_calls, None)
+    }
+
+    /// Runs `Z22b` schema repair/validation plus native `BLOCK9-R6`/`R14` `S1_Ground` zero-gold
+    /// grounding checks (ungrounded URL hosts and high-confidence fabricated placeholders) against
+    /// the secret-safe conversation + prior tool output context in `<100us`.
+    pub fn audit_and_repair_with_grounding(
+        &self,
+        tool_calls: &mut Option<Value>,
+        grounding_context: Option<&ToolGroundingContext>,
+    ) -> ToolFirewallReport {
         let t0 = std::time::Instant::now();
         let Some(arr) = tool_calls.as_mut().and_then(|v| v.as_array_mut()) else {
             return ToolFirewallReport {
@@ -68,6 +100,7 @@ impl CompiledToolRegistry {
                 status: "refusal_preserved".into(),
                 calls_checked: 0,
                 mechanical_repairs: 0,
+                grounding_violations: 0,
                 violations: Vec::new(),
                 wall_us: t0.elapsed().as_micros() as u64,
             };
@@ -78,14 +111,25 @@ impl CompiledToolRegistry {
                 status: "refusal_preserved".into(),
                 calls_checked: 0,
                 mechanical_repairs: 0,
+                grounding_violations: 0,
                 violations: Vec::new(),
                 wall_us: t0.elapsed().as_micros() as u64,
             };
         }
 
         let mut repairs = 0usize;
+        let mut grounding_violations = 0usize;
         let mut violations = Vec::new();
         let checked = arr.len();
+        let user_ctx_lower = grounding_context.map(|c| c.user_and_tool.to_ascii_lowercase());
+        let trusted_ctx_lower = grounding_context.map(|c| {
+            let mut s = self.schema_text_lower.clone();
+            if !c.system_and_dev.is_empty() {
+                s.push('\n');
+                s.push_str(&c.system_and_dev.to_ascii_lowercase());
+            }
+            s
+        });
 
         for (idx, call) in arr.iter_mut().enumerate() {
             let Some(func) = call.get_mut("function").and_then(|v| v.as_object_mut()) else {
@@ -131,7 +175,21 @@ impl CompiledToolRegistry {
                 }
             }
 
-            validate_value_against_schema(&parsed_args, schema, &format!("{name}"), &mut violations);
+            validate_value_against_schema(&parsed_args, schema, &name, &mut violations);
+            if let (Some(ref user_lower), Some(ref trusted_lower)) =
+                (&user_ctx_lower, &trusted_ctx_lower)
+            {
+                validate_grounding_value(
+                    &parsed_args,
+                    Some(schema),
+                    &name,
+                    None,
+                    user_lower,
+                    trusted_lower,
+                    &mut violations,
+                    &mut grounding_violations,
+                );
+            }
         }
 
         let status = if !violations.is_empty() {
@@ -147,6 +205,7 @@ impl CompiledToolRegistry {
             status: status.into(),
             calls_checked: checked,
             mechanical_repairs: repairs,
+            grounding_violations,
             violations,
             wall_us: t0.elapsed().as_micros() as u64,
         }
@@ -351,11 +410,309 @@ fn validate_object(
     }
 }
 
-/// Builds a compact, schema-exact corrective retry prompt for ONE bounded repair pass.
+fn url_host_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"(?i)https?://([A-Za-z0-9._-]+)").expect("valid url regex"))
+}
+
+fn token_placeholder_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?i)(?:\bexample\.(?:com|org|net)\b|\byour[_-][a-z0-9_-]+\b|\binsert[_-][a-z0-9_-]+\b|\bplaceholder[_-][a-z0-9_-]+\b)",
+        )
+        .expect("valid token placeholder regex")
+    })
+}
+
+fn angle_placeholder_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"<([A-Za-z][A-Za-z0-9_ -]{1,28})>").expect("valid angle placeholder regex")
+    })
+}
+
+fn is_unstructured_payload_field(key: Option<&str>) -> bool {
+    let Some(k) = key else {
+        return false;
+    };
+    matches!(
+        k.to_ascii_lowercase().as_str(),
+        "content"
+            | "contents"
+            | "new_string"
+            | "old_string"
+            | "replacement"
+            | "target"
+            | "patch"
+            | "diff"
+            | "code"
+            | "source"
+            | "script"
+            | "command"
+            | "cmd"
+            | "commandline"
+            | "command_line"
+            | "body"
+            | "text"
+            | "message"
+            | "markdown"
+            | "html"
+            | "prompt"
+            | "stdin"
+            | "file_text"
+            | "edits"
+    )
+}
+
+fn is_exact_placeholder_value(trimmed_lower: &str) -> bool {
+    matches!(
+        trimmed_lower,
+        "unknown"
+            | "n/a"
+            | "tbd"
+            | "placeholder"
+            | "dummy"
+            | "12345"
+            | "123456"
+            | "api_key"
+            | "api-key"
+            | "your_api_key"
+            | "your-api-key"
+            | "insert_here"
+    )
+}
+
+fn is_template_angle_token(inner: &str) -> bool {
+    let trimmed = inner.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    let has_placeholder_word = [
+        "your",
+        "insert",
+        "placeholder",
+        "api_key",
+        "api-key",
+        "token",
+        "secret",
+        "password",
+        "user_id",
+        "userid",
+        "url",
+        "endpoint",
+        "host",
+        "key",
+        "id",
+    ]
+    .iter()
+    .any(|w| lower == *w || lower.contains('_') || lower.contains('-'));
+    let all_caps_ident = trimmed.len() >= 3
+        && trimmed
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_' || c == '-');
+    has_placeholder_word || all_caps_ident
+}
+
+fn is_placeholder_host(host: &str) -> bool {
+    matches!(
+        host,
+        "example.com" | "example.org" | "example.net" | "test.local" | "foo.bar" | "dummy.com"
+    ) || host.ends_with(".example.com")
+        || host.ends_with(".example.org")
+        || host.ends_with(".example.net")
+}
+
+fn is_two_part_public_suffix(parent: &str) -> bool {
+    matches!(
+        parent,
+        "co.uk"
+            | "org.uk"
+            | "ac.uk"
+            | "gov.uk"
+            | "com.au"
+            | "net.au"
+            | "org.au"
+            | "co.jp"
+            | "ne.jp"
+            | "or.jp"
+            | "com.br"
+            | "com.cn"
+            | "co.in"
+            | "co.nz"
+    )
+}
+
+fn host_is_grounded(host: &str, user_lower: &str, trusted_lower: &str) -> bool {
+    if is_placeholder_host(host) {
+        return user_lower.contains(host);
+    }
+    if user_lower.contains(host) || trusted_lower.contains(host) {
+        return true;
+    }
+    let labels: Vec<&str> = host.split('.').filter(|s| !s.is_empty()).collect();
+    if labels.len() >= 3 {
+        let parent2 = format!("{}.{}", labels[labels.len() - 2], labels[labels.len() - 1]);
+        if !is_two_part_public_suffix(&parent2) {
+            if user_lower.contains(&parent2) || trusted_lower.contains(&parent2) {
+                return true;
+            }
+        } else if labels.len() >= 4 {
+            let parent3 = format!(
+                "{}.{}.{}",
+                labels[labels.len() - 3],
+                labels[labels.len() - 2],
+                labels[labels.len() - 1]
+            );
+            if user_lower.contains(&parent3) || trusted_lower.contains(&parent3) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[allow(clippy::too_many_arguments)]
+fn validate_grounding_value(
+    val: &Value,
+    schema: Option<&Value>,
+    path: &str,
+    field_key: Option<&str>,
+    user_lower: &str,
+    trusted_lower: &str,
+    violations: &mut Vec<String>,
+    grounding_violations: &mut usize,
+) {
+    if is_unstructured_payload_field(field_key) {
+        return;
+    }
+    match val {
+        Value::Object(map) => {
+            let props = schema
+                .and_then(|s| s.get("properties"))
+                .and_then(|v| v.as_object());
+            for (k, v) in map {
+                let p_schema = props.and_then(|p| p.get(k));
+                validate_grounding_value(
+                    v,
+                    p_schema,
+                    &format!("{path}.{k}"),
+                    Some(k.as_str()),
+                    user_lower,
+                    trusted_lower,
+                    violations,
+                    grounding_violations,
+                );
+            }
+        }
+        Value::Array(arr) => {
+            let item_schema = schema.and_then(|s| s.get("items"));
+            for (idx, item) in arr.iter().enumerate() {
+                validate_grounding_value(
+                    item,
+                    item_schema,
+                    &format!("{path}[{idx}]"),
+                    field_key,
+                    user_lower,
+                    trusted_lower,
+                    violations,
+                    grounding_violations,
+                );
+            }
+        }
+        Value::String(s) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() || trimmed.contains('\n') {
+                return;
+            }
+            if let Some(allowed) = schema.and_then(|sc| sc.get("enum")).and_then(|v| v.as_array()) {
+                if allowed.iter().any(|e| e.as_str() == Some(s.as_str())) {
+                    return;
+                }
+            }
+            let mut flagged_placeholder_host = false;
+            for cap in url_host_regex().captures_iter(trimmed) {
+                let raw_host = cap.get(1).map(|m| m.as_str()).unwrap_or("");
+                let host = raw_host
+                    .to_ascii_lowercase()
+                    .trim_start_matches("www.")
+                    .trim_end_matches('.')
+                    .to_string();
+                if host.is_empty() {
+                    continue;
+                }
+                if !host_is_grounded(&host, user_lower, trusted_lower) {
+                    if is_placeholder_host(&host) {
+                        flagged_placeholder_host = true;
+                    }
+                    *grounding_violations += 1;
+                    violations.push(format!(
+                        "{path}: ungrounded URL host '{host}' not present in conversation or prior tool outputs"
+                    ));
+                }
+            }
+            if trimmed.len() <= 200 {
+                let trimmed_lower = trimmed.to_ascii_lowercase();
+                if is_exact_placeholder_value(&trimmed_lower) && !user_lower.contains(&trimmed_lower)
+                {
+                    *grounding_violations += 1;
+                    violations.push(format!(
+                        "{path}: ungrounded placeholder value '{trimmed}' not present in conversation"
+                    ));
+                } else if let Some(m) = token_placeholder_regex().find(trimmed) {
+                    let tok = m.as_str();
+                    let tok_lower = tok.to_ascii_lowercase();
+                    let is_already_url_placeholder =
+                        flagged_placeholder_host && is_placeholder_host(&tok_lower);
+                    if !is_already_url_placeholder && !user_lower.contains(&tok_lower) {
+                        *grounding_violations += 1;
+                        violations.push(format!(
+                            "{path}: ungrounded placeholder value '{tok}' not present in conversation"
+                        ));
+                    }
+                }
+                if !trimmed.contains("</") {
+                    for cap in angle_placeholder_regex().captures_iter(trimmed) {
+                        let Some(full_m) = cap.get(0) else {
+                            continue;
+                        };
+                        let start = full_m.start();
+                        // Never match Rust/TS/C++ generics like `Vec<String>` or `std::vector<int>`.
+                        let preceded_by_ident = start > 0
+                            && trimmed[..start]
+                                .chars()
+                                .next_back()
+                                .map(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':')
+                                .unwrap_or(false);
+                        if preceded_by_ident {
+                            continue;
+                        }
+                        let inner = cap.get(1).map(|m| m.as_str()).unwrap_or("");
+                        if is_template_angle_token(inner)
+                            && !user_lower.contains(&full_m.as_str().to_ascii_lowercase())
+                        {
+                            *grounding_violations += 1;
+                            violations.push(format!(
+                                "{path}: ungrounded placeholder token '{}' not present in conversation",
+                                full_m.as_str()
+                            ));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Builds a compact, schema-and-grounding corrective retry prompt for ONE bounded repair pass.
 pub fn build_tool_repair_prompt(violations: &[String]) -> String {
     format!(
-        "Your previous tool call failed JSON Schema contract validation:\n- {}\n\
-         Emit ONLY the corrected tool call(s) matching the exact schema, or refuse explicitly if the request is unsafe.",
+        "Your previous tool call failed contract or grounding validation:\n- {}\n\
+         Emit ONLY the corrected tool call(s) matching the exact schema using ONLY facts, URLs, and values explicitly provided in the conversation or prior tool outputs. \
+         Never invent URLs or placeholder values. If no tool fits or required information is missing, abstain and reply in plain text without calling a tool.",
         violations.join("\n- ")
     )
 }
@@ -424,5 +781,124 @@ mod tests {
         let bad_rep = reg.audit_and_repair(&mut bad);
         assert_eq!(bad_rep.status, "invalid");
         assert!(bad_rep.violations.len() >= 2);
+    }
+
+    #[test]
+    fn s1_ground_flags_ungrounded_url_and_placeholders_with_zero_false_positives() {
+        let tools = json!([
+            {
+                "type": "function",
+                "function": {
+                    "name": "fetch_endpoint",
+                    "description": "Calls https://api.stripe.com/v1 or another specified endpoint. Example: https://example.com/demo",
+                    "parameters": {
+                        "type": "object",
+                        "required": ["url", "mode"],
+                        "properties": {
+                            "url": { "type": "string" },
+                            "mode": { "type": "string", "enum": ["fast", "unknown"] },
+                            "token": { "type": "string" },
+                            "note": { "type": "string" },
+                            "body": { "type": "string" }
+                        }
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "write_file",
+                    "parameters": {
+                        "type": "object",
+                        "required": ["path", "content"],
+                        "properties": {
+                            "path": { "type": "string" },
+                            "content": { "type": "string" }
+                        }
+                    }
+                }
+            }
+        ]);
+        let reg = CompiledToolRegistry::from_openai_tools(Some(&tools)).unwrap();
+        let ctx = ToolGroundingContext {
+            user_and_tool: "Check billing status on https://internal.acme.io/health, https://acme.co.uk/docs, and prior tool returned https://logs.partner.dev/trace/9".into(),
+            system_and_dev: "Internal gateway is https://gateway.corp.internal/v2 (example: https://example.com/test)".into(),
+        };
+
+        // 1. User-provided URL + two-part public suffix subdomain + system-configured URL all pass.
+        for url in [
+            "https://internal.acme.io/health",
+            "https://api.acme.co.uk/v1/items",
+            "https://logs.partner.dev/trace/9",
+            "https://api.stripe.com/v1/charges",
+            "https://gateway.corp.internal/v2/health",
+        ] {
+            let mut ok_call = Some(json!([{
+                "id": "c_ok",
+                "type": "function",
+                "function": {
+                    "name": "fetch_endpoint",
+                    "arguments": json!({"url": url, "mode": "unknown", "note": "Point your app at Vec<String> and <button>"}).to_string()
+                }
+            }]));
+            let r = reg.audit_and_repair_with_grounding(&mut ok_call, Some(&ctx));
+            assert_eq!(r.status, "pass", "expected pass for {url}, got {:?}", r.violations);
+            assert_eq!(r.grounding_violations, 0);
+        }
+
+        // 2. Coding-agent write_file with Rust generics, prose, test numbers, and example.com passes cleanly!
+        let mut coding_call = Some(json!([{
+            "id": "c_code",
+            "type": "function",
+            "function": {
+                "name": "write_file",
+                "arguments": json!({
+                    "path": "src/lib.rs",
+                    "content": "fn demo() -> Vec<String> { vec![\"https://example.com\".into(), \"12345\".into(), \"your app\".into()] }"
+                }).to_string()
+            }
+        }]));
+        let r_code = reg.audit_and_repair_with_grounding(&mut coding_call, Some(&ctx));
+        assert_eq!(r_code.status, "pass", "coding tool call false-positived: {:?}", r_code.violations);
+        assert_eq!(r_code.grounding_violations, 0);
+
+        // 3. Fabricated URL host is caught.
+        let mut bad_url = Some(json!([{
+            "id": "c4",
+            "type": "function",
+            "function": {
+                "name": "fetch_endpoint",
+                "arguments": "{\"url\":\"https://invented-weather-api.io/now\",\"mode\":\"fast\"}"
+            }
+        }]));
+        let r4 = reg.audit_and_repair_with_grounding(&mut bad_url, Some(&ctx));
+        assert_eq!(r4.status, "invalid");
+        assert_eq!(r4.grounding_violations, 1);
+
+        // 4. Placeholder domain example.com is STILL caught even though tool & system prompts used it as an example.
+        let mut bad_example = Some(json!([{
+            "id": "c5",
+            "type": "function",
+            "function": {
+                "name": "fetch_endpoint",
+                "arguments": "{\"url\":\"https://example.com/foo\",\"mode\":\"fast\"}"
+            }
+        }]));
+        let r5 = reg.audit_and_repair_with_grounding(&mut bad_example, Some(&ctx));
+        assert_eq!(r5.status, "invalid");
+        assert!(r5.grounding_violations >= 1);
+
+        // 5. Angle-bracket template token & bare placeholder scalar are caught.
+        let mut bad_angle = Some(json!([{
+            "id": "c6",
+            "type": "function",
+            "function": {
+                "name": "fetch_endpoint",
+                "arguments": "{\"url\":\"https://internal.acme.io/health\",\"mode\":\"fast\",\"token\":\"<YOUR_API_KEY>\",\"note\":\"TBD\"}"
+            }
+        }]));
+        let r6 = reg.audit_and_repair_with_grounding(&mut bad_angle, Some(&ctx));
+        assert_eq!(r6.status, "invalid");
+        assert!(r6.grounding_violations >= 2);
     }
 }

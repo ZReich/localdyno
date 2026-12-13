@@ -1108,14 +1108,17 @@ fn compose_zombie_candidates(
         nodes: vec![
             DagNode {
                 id: "branch_a".into(),
+                depends_on: Vec::new(),
                 op: with_fresh_kv_and_extract(op_a.clone(), true, ext.clone()),
             },
             DagNode {
                 id: "branch_b".into(),
+                depends_on: Vec::new(),
                 op: with_fresh_kv_and_extract(op_b.clone(), true, ext.clone()),
             },
             DagNode {
                 id: "fanout".into(),
+                depends_on: Vec::new(),
                 op: DagOp::Parallel {
                     branches: vec!["branch_a".into(), "branch_b".into()],
                     early_cancel: None,
@@ -1123,6 +1126,7 @@ fn compose_zombie_candidates(
             },
             DagNode {
                 id: "arbiter".into(),
+                depends_on: Vec::new(),
                 op: DagOp::BlindJudge {
                     when: JudgeTrigger::BranchesDisagree,
                     candidates: vec!["branch_a".into(), "branch_b".into()],
@@ -1169,10 +1173,12 @@ fn compose_zombie_candidates(
         nodes: vec![
             DagNode {
                 id: "seed".into(),
+                depends_on: Vec::new(),
                 op: with_fresh_kv_and_extract(op_a, true, ext.clone()),
             },
             DagNode {
                 id: "relay".into(),
+                depends_on: Vec::new(),
                 op: DagOp::DetoxRelay {
                     input: "seed".into(),
                     strip_reasoning: true,
@@ -1872,6 +1878,7 @@ fn build_composite_stack_manifest(
             output: "stacked".into(),
             nodes: vec![DagNode {
                 id: "stacked".into(),
+                depends_on: Vec::new(),
                 op: DagOp::Stack {
                     strategies: ids.to_vec(),
                     mode: mode.clone(),

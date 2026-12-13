@@ -2074,6 +2074,7 @@ pub fn synthesize_adhoc_stack_manifest(
             output: "stacked".into(),
             nodes: vec![DagNode {
                 id: "stacked".into(),
+                depends_on: Vec::new(),
                 op: DagOp::Stack {
                     strategies: ids.to_vec(),
                     mode,
