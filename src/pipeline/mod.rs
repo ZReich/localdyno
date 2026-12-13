@@ -30,6 +30,7 @@ pub mod memory_ledger;
 pub mod model_rescue;
 pub mod patch_minimizer;
 pub mod prefix_layout;
+pub mod prompt_constraints;
 pub mod provenance_lock;
 pub mod stage3_decode;
 pub mod stage4_compilers;
@@ -220,6 +221,12 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         activation: "automatic SQL guard (--chain) / endpoint",
         source: "src/pipeline/formal_verifiers.rs",
     },
+    NativeMechanism {
+        name: "Zero-gold prompt constraint guard and 0-FLOP polisher",
+        codename: "BLOCK9-R8 + Multi-IF",
+        activation: "automatic on explicit prompt constraints (--chain) / endpoint",
+        source: "src/pipeline/prompt_constraints.rs",
+    },
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -292,6 +299,8 @@ pub struct PipelineTelemetry {
     pub provenance_lock_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub formal_verify_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub constraint_guard_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
     /// Proxy-internal `dyno_slice_handle` rounds answered from RAM (transparent Z100 loop).
@@ -542,6 +551,8 @@ pub struct PreStageOutput {
     /// Secret-safe `user` + `tool` + `system`/`developer` grounding context captured strictly AFTER
     /// `A15` sealing and BEFORE Stage 1b/1c lossy slicing for `BLOCK9-R6`/`R14` `S1_Ground` inside `Z22b`.
     pub grounding_context: Option<ToolGroundingContext>,
+    /// Secret-safe raw-prompt verifiable constraints accumulated across user turns (`BLOCK9-R8` + `Multi-IF`).
+    pub prompt_constraints: Vec<prompt_constraints::PromptConstraint>,
 }
 
 /// Builds a secret-safe grounding context from `user`/`tool` and `system`/`developer` messages.
@@ -597,6 +608,7 @@ pub async fn run_pre_stages(
     explicit_spec_k: Option<u32>,
     explicit_compiler: Option<&str>,
     forced_slot_override: Option<bool>,
+    constraints_enabled: bool,
 ) -> PreStageOutput {
     let t_total = std::time::Instant::now();
     let stateful_session = session_id.map(|s| !s.trim().is_empty()).unwrap_or(false);
@@ -631,6 +643,38 @@ pub async fn run_pre_stages(
         .tools
         .as_ref()
         .map(|_| build_tool_grounding_context(&req.messages));
+
+    // Capture secret-safe BLOCK9-R8 + Multi-IF explicit raw-prompt constraints across user turns
+    // STRICTLY AFTER A15 secret sealing and BEFORE Stage 1b/1c lossy slicing.
+    // Opt-out (`X-Dyno-Constraints: 0`), structured outputs (`response_format`), tool requests,
+    // coding/SQL workloads, and handle-bearing conversations skip extraction entirely (zero CPU cost!).
+    let has_ld_handles_in_msgs = req
+        .messages
+        .iter()
+        .any(|m| m.content_as_str().contains("$LD_H"));
+    let prompt_constraints = if constraints_enabled
+        && req.tools.is_none()
+        && !req.extra.contains_key("response_format")
+        && !matches!(
+            workload,
+            Workload::SourceEdit
+                | Workload::TestFailure
+                | Workload::AlgorithmicDp
+                | Workload::SqlAnalytics
+        )
+        && !has_ld_handles_in_msgs
+    {
+        let user_owned: Vec<String> = req
+            .messages
+            .iter()
+            .filter(|m| m.role == "user")
+            .map(|m| m.content_as_str())
+            .collect();
+        let user_turns: Vec<&str> = user_owned.iter().map(String::as_str).collect();
+        prompt_constraints::accumulate_conversation_constraints(&user_turns)
+    } else {
+        Vec::new()
+    };
 
     // Capture immutable indexed dossier lines STRICTLY AFTER A15 secret sealing (zero raw secret
     // leakage into G18 repair calls!) and BEFORE Stage 1b/1c lossy slicing!
@@ -979,6 +1023,7 @@ pub async fn run_pre_stages(
         equation_salvage_status: None,
         provenance_lock_status: None,
         formal_verify_status: None,
+        constraint_guard_status: None,
         diode_secrets_sealed,
         z100_internal_rounds: 0,
         z100_loop_status: None,
@@ -1000,6 +1045,7 @@ pub async fn run_pre_stages(
         provenance_source,
         provenance_entity,
         grounding_context,
+        prompt_constraints,
     }
 }
 
@@ -1329,6 +1375,7 @@ mod tests {
             Some(7),
             Some("z89"),
             None,
+            true,
         )
         .await;
 
@@ -1366,12 +1413,12 @@ mod tests {
         let mut req1 = sample_req(
             "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"secret\",\"value\":\"userA\"}]}</dyno_memory>Hi",
         );
-        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None).await;
+        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None, true).await;
         assert!(!pre1.telemetry.stateful_session);
         assert_eq!(store.session_count().await, 0);
 
         let mut req2 = sample_req("Hello from anonymous user B");
-        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None).await;
+        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None, true).await;
         assert!(!req2.messages[0].content_as_str().contains("userA"));
     }
 
@@ -1389,6 +1436,7 @@ mod tests {
             None,
             None,
             None,
+            true,
         )
         .await;
         assert!(
@@ -1430,6 +1478,7 @@ mod tests {
             None,
             None,
             None,
+            true,
         )
         .await;
         assert!(pre.telemetry.cache_hit);

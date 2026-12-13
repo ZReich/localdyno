@@ -21,6 +21,10 @@ use crate::pipeline::model_rescue::{
     build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
 };
 use crate::pipeline::patch_minimizer::{minimize_patch_declarative, PatchMinimizeRequest};
+use crate::pipeline::prompt_constraints::{
+    accept_monotone_repair, check_parsed_constraints_keyed, polish_zero_flop,
+    verify_prompt_constraints_req, PromptConstraintReq,
+};
 use crate::pipeline::provenance_lock::{
     build_provenance_repair_messages, verify_provenance,
 };
@@ -338,6 +342,7 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/provenance/verify", post(provenance_verify_handler))
         .route("/dyno/patch/minimize", post(patch_minimize_handler))
         .route("/dyno/verify/formal", post(formal_verify_handler))
+        .route("/dyno/verify/constraints", post(prompt_constraints_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
         .route("/v1/messages", post(anthropic_messages_handler))
@@ -1158,6 +1163,144 @@ async fn formal_verify_handler(Json(body): Json<FormalVerifyReq>) -> impl IntoRe
     }
 }
 
+async fn prompt_constraints_handler(Json(body): Json<PromptConstraintReq>) -> impl IntoResponse {
+    let res = verify_prompt_constraints_req(&body);
+    Json(json!({ "ok": true, "result": res }))
+}
+
+fn chat_template_disables_thinking(
+    extra: &std::collections::BTreeMap<String, serde_json::Value>,
+) -> bool {
+    extra
+        .get("chat_template_kwargs")
+        .and_then(|v| v.as_object())
+        .is_some_and(|m| {
+            m.get("thinking").and_then(|v| v.as_bool()) == Some(false)
+                || m.get("enable_thinking").and_then(|v| v.as_bool()) == Some(false)
+        })
+}
+
+/// Shared live `BLOCK9-R8` + `Multi-IF` Zero-Gold Prompt Constraint Guard:
+/// - Excludes tool requests, structured `response_format` JSON, coding/SQL workloads, Z57b/Z71/G18/N35/Z100
+///   protected paths so verified code/SQL/JSON/handles are NEVER mutated or invalidated.
+/// - Stage 1 (`1.000x` Zero-FLOP): applies deterministic surface polish ONLY when strict-subset
+///   monotone and preserving JSON & opaque `$SEC_`/`$LD_H` handles.
+/// - Stage 2 (Monotone Selective Repair): fires ONE bounded repair turn ONLY when violations remain
+///   and accepts the rewrite ONLY if remaining violation keys are a strict subset of prior violations.
+#[allow(clippy::too_many_arguments)]
+async fn apply_live_prompt_constraint_guard(
+    state: &ProxyState,
+    rig_index: usize,
+    req: &ChatCompletionRequest,
+    active_workload: Workload,
+    pre: &mut crate::pipeline::PreStageOutput,
+    content: &mut String,
+    tool_calls: &Option<serde_json::Value>,
+    finish_reason: &str,
+    prompt_tokens: &mut u32,
+    completion_tokens: &mut u32,
+    wall_ms: &mut u64,
+) {
+    if req.tools.is_some()
+        || tool_calls.is_some()
+        || finish_reason != "stop"
+        || req.extra.contains_key("response_format")
+        || matches!(
+            active_workload,
+            Workload::SourceEdit
+                | Workload::TestFailure
+                | Workload::AlgorithmicDp
+                | Workload::SqlAnalytics
+        )
+        || pre.forced_slot_plan.is_some()
+        || pre.provenance_source.is_some()
+        || pre.carbon_paper_source.is_some()
+        || pre.grain_profile.is_some()
+        || pre.telemetry.formal_verify_status.is_some()
+        || !pre.telemetry.lazy_handles.is_empty()
+        || pre.prompt_constraints.is_empty()
+        || content.trim().is_empty()
+    {
+        return;
+    }
+
+    let orig_snapshot = content.clone();
+    let (polished, polish_steps) = polish_zero_flop(content, &pre.prompt_constraints);
+    let violations_keyed = check_parsed_constraints_keyed(&polished, &pre.prompt_constraints);
+    if polish_steps > 0 {
+        *content = polished;
+    }
+    if violations_keyed.is_empty() {
+        pre.telemetry.constraint_guard_status = Some(if polish_steps > 0 {
+            "polished".into()
+        } else {
+            "verified".into()
+        });
+        pre.telemetry.build_header();
+        return;
+    }
+
+    let witness = violations_keyed
+        .iter()
+        .take(5)
+        .map(|(_, msg)| format!("- {msg}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut rep_msgs = req.messages.clone();
+    rep_msgs.push(ChatMessage::text("assistant", content.clone()));
+    rep_msgs.push(ChatMessage::text(
+        "user",
+        format!(
+            "Your response violated explicit formatting/constraint requirement(s) from this conversation:\n{witness}\n\nRewrite your complete response cleanly so EVERY requirement is satisfied. Output ONLY the final response with no preamble."
+        ),
+    ));
+    let mut rep_params = passthrough_params(req);
+    if rep_params.reasoning_effort.is_none() && !chat_template_disables_thinking(&rep_params.extra) {
+        rep_params.reasoning_effort = Some("low".into());
+    }
+    if let Ok(r_out) = state
+        .upstream
+        .call_chat_streaming_on(
+            state.upstream.endpoint_at(rig_index),
+            Some(&req.model),
+            rep_msgs,
+            &rep_params,
+            None,
+            None,
+            None,
+            CancellationToken::new(),
+            None,
+        )
+        .await
+    {
+        *prompt_tokens = prompt_tokens.saturating_add(r_out.prompt_tokens);
+        *completion_tokens = completion_tokens.saturating_add(r_out.completion_tokens);
+        *wall_ms = wall_ms.saturating_add(r_out.wall_ms);
+        if r_out.finish_reason == "stop" && r_out.tool_calls.is_none() {
+            if let Some((fixed_txt, rem)) = accept_monotone_repair(
+                &pre.prompt_constraints,
+                &orig_snapshot,
+                &violations_keyed,
+                &r_out.content,
+            ) {
+                *content = fixed_txt;
+                pre.telemetry.constraint_guard_status = Some(if rem.is_empty() {
+                    "repaired".into()
+                } else {
+                    "partially_repaired".into()
+                });
+                pre.telemetry.build_header();
+                return;
+            }
+        }
+        pre.telemetry.constraint_guard_status = Some("flagged".into());
+        pre.telemetry.build_header();
+    } else {
+        pre.telemetry.constraint_guard_status = Some("flagged".into());
+        pre.telemetry.build_header();
+    }
+}
+
 /// Shared eligibility gate for live `BLOCK8-N35` SQL static guard + repair:
 /// Never interferes with tool calls, truncated outputs, forced-slot structured JSON, or provenance locks!
 fn is_live_sql_guard_eligible(
@@ -1522,6 +1665,11 @@ pub(crate) async fn chat_completions_handler(
             .and_then(|v| v.to_str().ok())
             .map(|s| s == "1" || s.eq_ignore_ascii_case("true"))
             .unwrap_or(false);
+        let constraints_disabled = headers
+            .get("x-dyno-constraints")
+            .and_then(|v| v.to_str().ok())
+            .map(|s| matches!(s.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off"))
+            .unwrap_or(false);
         let mut pre_out = run_pre_stages(
             &state.pipeline_sessions,
             session_id,
@@ -1532,6 +1680,7 @@ pub(crate) async fn chat_completions_handler(
             explicit_spec_k,
             explicit_compiler,
             forced_slot_override,
+            !constraints_disabled,
         )
         .await;
         if explicit_provenance {
@@ -1548,6 +1697,24 @@ pub(crate) async fn chat_completions_handler(
                     crate::pipeline::provenance_lock::infer_target_entity(&joined);
                 pre_out.provenance_source = Some(joined);
             }
+        }
+        if !constraints_disabled
+            && !pre_out.prompt_constraints.is_empty()
+            && pre_out.forced_slot_plan.is_none()
+            && pre_out.provenance_source.is_none()
+            && pre_out.carbon_paper_source.is_none()
+            && pre_out.grain_profile.is_none()
+            && pre_out.telemetry.lazy_handles.is_empty()
+            && !req.extra.contains_key("response_format")
+            && !matches!(
+                active_workload,
+                Workload::SourceEdit
+                    | Workload::TestFailure
+                    | Workload::AlgorithmicDp
+                    | Workload::SqlAnalytics
+            )
+        {
+            pre_out.requires_post_processing = true;
         }
         Some(pre_out)
     } else {
@@ -1743,7 +1910,18 @@ pub(crate) async fn chat_completions_handler(
     }
 
     // Stage 2 Z92 Phantom Dependency instant `0ms` cache-hit short-circuit (zero GPU call!).
+    // Reject cached response if it violates any active `BLOCK9-R8` prompt constraint on this turn!
     if let Some(ref mut pre) = pre_stage {
+        let cache_compatible = pre
+            .short_circuit_content
+            .as_deref()
+            .is_some_and(|cached| {
+                pre.prompt_constraints.is_empty()
+                    || check_parsed_constraints_keyed(cached, &pre.prompt_constraints).is_empty()
+            });
+        if !cache_compatible {
+            pre.short_circuit_content = None;
+        }
         if let Some(cached) = pre.short_circuit_content.take() {
             state.odometer.record_pipeline_metrics(
                 pre.telemetry.avoided_upstream_calls,
@@ -2211,6 +2389,21 @@ pub(crate) async fn chat_completions_handler(
                                 _ => {}
                             }
                         }
+                        // BLOCK9-R8 + Multi-IF Zero-Gold Prompt Constraint Guard in DAG path
+                        apply_live_prompt_constraint_guard(
+                            &state,
+                            rig_index,
+                            &req,
+                            active_workload,
+                            pre,
+                            &mut res.content,
+                            &res.tool_calls,
+                            &res.finish_reason,
+                            &mut res.total_prompt_tokens,
+                            &mut res.total_completion_tokens,
+                            &mut res.wall_ms,
+                        )
+                        .await;
                         // Z96 Forced-Slot lossless fallback in DAG path as well (matches passthrough)!
                         if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
                             if let Some(ref plan) = pre.forced_slot_plan {
@@ -2743,6 +2936,21 @@ pub(crate) async fn chat_completions_handler(
                                 _ => {}
                             }
                         }
+                        // BLOCK9-R8 + Multi-IF Zero-Gold Prompt Constraint Guard in passthrough path
+                        apply_live_prompt_constraint_guard(
+                            &state,
+                            rig_index,
+                            &req,
+                            active_workload,
+                            pre,
+                            &mut out.content,
+                            &out.tool_calls,
+                            &out.finish_reason,
+                            &mut out.prompt_tokens,
+                            &mut out.completion_tokens,
+                            &mut out.wall_ms,
+                        )
+                        .await;
                         // Z96 Forced-Slot lossless fallback: if compact slot parsing failed any
                         // required/enum constraint, replay once with original `response_format`!
                         if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
@@ -2981,6 +3189,11 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
             headers.insert("x-localdyno-formal-verify", v);
         }
     }
+    if let Some(ref cg) = tel.constraint_guard_status {
+        if let Ok(v) = HeaderValue::from_str(cg) {
+            headers.insert("x-localdyno-constraint-guard", v);
+        }
+    }
     if let Some(ref reason) = tel.z89_fallback_reason {
         let clean: String = reason
             .chars()
@@ -3171,7 +3384,39 @@ async fn run_z106_adaptive_escrow(
             .escalations_total
             .fetch_add(1, Ordering::Relaxed);
         let mut vote_params = passthrough_params(req);
-        vote_params.reasoning_effort = Some("medium".into());
+        let effective_cap: Option<u64> = vote_params
+            .max_tokens
+            .map(u64::from)
+            .or_else(|| {
+                vote_params
+                    .extra
+                    .get("max_completion_tokens")
+                    .and_then(|v| v.as_u64())
+            });
+        let tight_cap_truncated =
+            probe.finish_reason == "length" && effective_cap.is_some_and(|mt| mt < 2048);
+        let caller_disabled_thinking = chat_template_disables_thinking(&vote_params.extra);
+        if tight_cap_truncated || caller_disabled_thinking {
+            // Probe already exhausted a tight caller token cap inside hidden thinking tokens (or
+            // caller explicitly disabled thinking): never escalate `reasoning_effort` to `medium`.
+            vote_params.reasoning_effort = None;
+            if tight_cap_truncated {
+                match vote_params.extra.get_mut("chat_template_kwargs") {
+                    Some(serde_json::Value::Object(map)) => {
+                        map.insert("thinking".into(), json!(false));
+                        map.insert("enable_thinking".into(), json!(false));
+                    }
+                    _ => {
+                        vote_params.extra.insert(
+                            "chat_template_kwargs".into(),
+                            json!({ "thinking": false, "enable_thinking": false }),
+                        );
+                    }
+                }
+            }
+        } else {
+            vote_params.reasoning_effort = Some("medium".into());
+        }
         let vote = |frame: usize| escrow_vote(state, ep, req, &vote_params, ESCROW_FRAMES[frame]);
         let clean_answer = |o: &CallOutcome| {
             (o.finish_reason == "stop" && o.tool_calls.is_none() && !o.cancelled && !o.aborted_early)
@@ -3274,6 +3519,32 @@ async fn run_z106_adaptive_escrow(
             false,
             Some("wild-z106-science-escrow"),
         );
+        // Apply BLOCK9-R8 constraint guard on escrow exit while preserving the extracted consensus answer!
+        if !pre.prompt_constraints.is_empty() {
+            let before_ans = escrow_extract_answer(&final_out.content, is_math);
+            let before_txt = final_out.content.clone();
+            apply_live_prompt_constraint_guard(
+                state,
+                rig_index,
+                req,
+                active_workload,
+                pre,
+                &mut final_out.content,
+                &final_out.tool_calls,
+                &final_out.finish_reason,
+                &mut final_out.prompt_tokens,
+                &mut final_out.completion_tokens,
+                &mut final_out.wall_ms,
+            )
+            .await;
+            if before_ans.is_some()
+                && escrow_extract_answer(&final_out.content, is_math) != before_ans
+            {
+                final_out.content = before_txt;
+                pre.telemetry.constraint_guard_status = Some("flagged".into());
+                pre.telemetry.build_header();
+            }
+        }
         ctx.pipeline = Some(pre.telemetry.clone());
     }
     ctx.match_reason = format!("z106_escrow_{escrow_status}");

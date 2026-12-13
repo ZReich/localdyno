@@ -50,6 +50,7 @@ The table below maps every compiled Rust mechanism in `src/pipeline/mod.rs` (`NA
 | Minimal failing diff reducer | `BLOCK4-G5` | endpoint | [`src/pipeline/patch_minimizer.rs`](../src/pipeline/patch_minimizer.rs) |
 | Recurrence-IR dynamic programming compiler | `WILD-Z89` | header opt-in (X-Dyno-Compiler: z89) | [`src/pipeline/stage4_compilers.rs`](../src/pipeline/stage4_compilers.rs) |
 | Zero-gold formal verifiers and SQL window guard | `BLOCK8-N26/N35/N36/N38/N53/N58` | automatic SQL guard (--chain) / endpoint | [`src/pipeline/formal_verifiers.rs`](../src/pipeline/formal_verifiers.rs) |
+| Zero-gold prompt constraint guard and 0-FLOP polisher | `BLOCK9-R8 + Multi-IF` | automatic on explicit prompt constraints (--chain) / endpoint | [`src/pipeline/prompt_constraints.rs`](../src/pipeline/prompt_constraints.rs) |
 <!-- LOCALDYNO:AUTO-MECHANISMS:END -->
 
 ### Execution Maturity Levels
@@ -61,7 +62,7 @@ Not every strategy in the registry runs the same way. All **293 strategies** fal
 | :--- | :--- | :--- |
 | **1. Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar p, Wilson CI, negative-control and privacy checks). | **212 Verified Wins** (+ **76 published failures** archived) |
 | **2. Faithfully Wired YAML DAG** | Every declared DAG node is reachable via real executable ops in `localdyno serve` (no unimplemented `depends_on` placeholders). | **193 / 293** strategies |
-| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **24 mechanisms** (listed in the table above) |
+| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **25 mechanisms** (listed in the table above) |
 | **4. Live Proxy Certified** | End-to-end paired receipt and live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **48/48 vs 42/48** (`2.16x` faster wall) + **`lab certify` live GPU gates** |
 | **5. Cross-Model Reproduced** | Independent verified-win receipts on models from 3 or more unrelated model families. | **27 strategies** across 3+ model families |
 <!-- LOCALDYNO:AUTO-MATURITY:END -->

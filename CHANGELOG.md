@@ -3,6 +3,16 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.2.2] - 2026-12-13
+
+### Added
+- Native `BLOCK9-R8` + `Multi-IF` (`BLOCK9-R27`) Zero-Gold Raw-Prompt Constraint Guard (`src/pipeline/prompt_constraints.rs`): extracts affirmative, response-scoped formatting/length/lexical constraints across raw user turns (strictly after `A15` secret sealing and before lossy slicing, excluding structured `response_format` JSON, coding/SQL workloads, tool calls, and handle-bearing turns), runs a strict-subset-monotone Stage-1 `1.000x` Zero-FLOP surface polisher preserving valid JSON and opaque `$SEC_`/`$LD_H` handles, and fires at most ONE strict-subset-monotone witness repair turn (`X-LocalDyno-Constraint-Guard`, `X-Dyno-Constraints: 0` opt-out, `POST /dyno/verify/constraints`, and `prompt_constraints` in `POST /dyno/verify/formal` / MCP `formal_verify`).
+- Gate 17 in `localdyno lab certify` (`src/certify.rs`) verifying `BLOCK9-R8` 0-FLOP polish, `cap_word_freq` span masking, `Multi-IF` multi-turn override, and live GPU constraint enforcement end-to-end.
+
+### Fixed
+- `WILD-Z106` Adaptive Science Escrow (`src/proxy.rs`) now checks both `max_tokens` and `max_completion_tokens`, preserves caller thinking disablement, and no longer escalates `reasoning_effort` to `"medium"` when Probe 1 already truncated (`finish_reason == "length"`) under a tight caller cap `< 2048`; instead it preserves the caller's cap and disables hidden thinking (`thinking = false`, `enable_thinking = false`) so escalation branches spend budget on the final answer.
+- Fixed three incorrect gold answers in `eval_packs/olympiad_math_smoke.jsonl` (`math_02`: `100 -> 1`, `math_03`: `19 -> 12`, `math_04`: `66 -> 56`).
+
 ## [0.2.1] - 2026-12-13
 
 ### Fixed

@@ -1,7 +1,7 @@
-//! Live End-to-End Wave 2A + Wave 2B + Wave 2C + Wave 3 + Wave 5 Certification Runner (`localdyno lab certify`).
+//! Live End-to-End Wave 2A + Wave 2B + Wave 2C + Wave 3 + Wave 5 + Wave 6 Certification Runner (`localdyno lab certify`).
 //!
 //! Launches a real `localdyno` Axum HTTP proxy (`--chain` enabled, ephemeral admin token) pointed
-//! directly at a live OpenAI-compatible GPU endpoint, executes all 16 live gates over real
+//! directly at a live OpenAI-compatible GPU endpoint, executes all 17 live gates over real
 //! HTTP/SSE, checks every response header & client-visible invariant, and writes a JSON
 //! certification report. Fails hard on mock substitution when `--require-live` is set or on any
 //! failed gate!
@@ -1078,6 +1078,112 @@ L004: [FINAL_SIGNED] ENT_407B quarterly_revenue = 184500 USD\n";
         gates.push(CertifyGateResult {
             gate: 16,
             name: "Wave 5 Zero-Gold Formal Verifiers (N26/N38/N35/N58/N36/N53 + Zero-FLOP Polish)".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 17: `BLOCK9-R8` + `Multi-IF` Zero-Gold Prompt Constraint Guard (`POST /dyno/verify/constraints` + live guard)
+    {
+        let t = Instant::now();
+        let r_pol = http
+            .post(format!("{base}/dyno/verify/constraints"))
+            .json(&json!({
+                "prompt": "Answer in all lowercase and wrap your entire response in double quotation marks. Do not use any commas.",
+                "response": "Hello World"
+            }))
+            .send()
+            .await;
+        let r_cap_safe = http
+            .post(format!("{base}/dyno/verify/constraints"))
+            .json(&json!({
+                "prompt": "In your response, words in all capital letters should appear less than 5 times.",
+                "response": "Normal mixed case sentence with ONE caps word."
+            }))
+            .send()
+            .await;
+        let r_multi = http
+            .post(format!("{base}/dyno/verify/constraints"))
+            .json(&json!({
+                "user_turns": [
+                    "Answer in all uppercase. Do not use any commas.",
+                    "Actually answer in all lowercase."
+                ],
+                "response": "MARS IS RED"
+            }))
+            .send()
+            .await;
+        let r_live = http
+            .post(format!("{base}/v1/chat/completions"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 512,
+                "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
+                "messages": [{
+                    "role": "user",
+                    "content": "Name one planet in our solar system (for example Mars). Answer in all lowercase and wrap your entire response in double quotation marks. Do not use any commas."
+                }],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match (r_pol, r_cap_safe, r_multi, r_live) {
+            (Ok(a), Ok(b), Ok(m), Ok(c))
+                if a.status().is_success()
+                    && b.status().is_success()
+                    && m.status().is_success()
+                    && c.status().is_success() =>
+            {
+                let cg_hdr = c
+                    .headers()
+                    .get("x-localdyno-constraint-guard")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let va: Value = a.json().await.unwrap_or_default();
+                let vb: Value = b.json().await.unwrap_or_default();
+                let vm: Value = m.json().await.unwrap_or_default();
+                let vc: Value = c.json().await.unwrap_or_default();
+                let finish_ok = vc["choices"][0]["finish_reason"].as_str() == Some("stop");
+                let body_txt = vc["choices"][0]["message"]["content"]
+                    .as_str()
+                    .unwrap_or("")
+                    .trim();
+                let inner_lo = body_txt.trim_matches('"').to_ascii_lowercase();
+                let names_planet = [
+                    "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune",
+                ]
+                .iter()
+                .any(|p| inner_lo.contains(p));
+                let pol_ok = va["result"]["status"] == "polished_pass"
+                    && va["result"]["polished_text"] == "\"hello world\"";
+                let cap_ok = vb["result"]["status"] == "pass" && vb["result"]["passed"] == true;
+                let multi_ok = vm["result"]["status"] == "polished_pass"
+                    && vm["result"]["polished_text"] == "mars is red";
+                let live_hdr_ok = matches!(
+                    cg_hdr.as_str(),
+                    "verified" | "polished" | "repaired"
+                );
+                let live_body_ok = finish_ok
+                    && names_planet
+                    && body_txt.len() >= 4
+                    && body_txt.starts_with('"')
+                    && body_txt.ends_with('"')
+                    && !body_txt.contains(',')
+                    && !body_txt.chars().any(|ch| ch.is_uppercase());
+                (
+                    pol_ok && cap_ok && multi_ok && live_hdr_ok && live_body_ok,
+                    format!(
+                        "0flop_polish={pol_ok}, cap_freq_safe={cap_ok}, multi_if={multi_ok}, live_hdr='{cg_hdr}', planet_ok={names_planet}, finish_stop={finish_ok}"
+                    ),
+                )
+            }
+            _ => (false, "BLOCK9-R8 prompt constraint request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 17,
+            name: "BLOCK9-R8 + Multi-IF Zero-Gold Prompt Constraint Guard (0-FLOP + Multi-Turn + Live)".into(),
             passed,
             wall_ms: t.elapsed().as_millis() as u64,
             detail,

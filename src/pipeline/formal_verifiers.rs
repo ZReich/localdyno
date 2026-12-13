@@ -2827,8 +2827,35 @@ pub fn dispatch_formal_verifier(
                 .map_err(|e| format!("invalid constraint_polish payload: {e}"))?;
             Ok(polish_and_verify_constraints(&req))
         }
+        "prompt_constraints" | "r8" | "ifeval" => {
+            let req: crate::pipeline::prompt_constraints::PromptConstraintReq =
+                serde_json::from_value(payload.clone())
+                    .map_err(|e| format!("invalid prompt_constraints payload: {e}"))?;
+            let r = crate::pipeline::prompt_constraints::verify_prompt_constraints_req(&req);
+            let status = match r.status {
+                crate::pipeline::prompt_constraints::ConstraintStatus::Pass => FormalStatus::Pass,
+                crate::pipeline::prompt_constraints::ConstraintStatus::PolishedPass => {
+                    FormalStatus::PolishedPass
+                }
+                crate::pipeline::prompt_constraints::ConstraintStatus::Violation => {
+                    FormalStatus::Violation
+                }
+                crate::pipeline::prompt_constraints::ConstraintStatus::NotApplicable => {
+                    FormalStatus::NotApplicable
+                }
+            };
+            Ok(FormalVerifyResult {
+                verifier: r.verifier,
+                status,
+                passed: r.passed,
+                witness: r.witness,
+                polished_solution: r.polished_text.map(|t| json!({ "text": t })),
+                polish_steps: r.polish_steps,
+                wall_us: r.wall_us,
+            })
+        }
         other => Err(format!(
-            "unknown formal verifier '{other}'; expected one of: hm_unify, cfg_ll1, sql_guard, vlsm_cidr, semver_sat, fencing_vclock, constraint_polish"
+            "unknown formal verifier '{other}'; expected one of: hm_unify, cfg_ll1, sql_guard, vlsm_cidr, semver_sat, fencing_vclock, constraint_polish, prompt_constraints"
         )),
     }
 }

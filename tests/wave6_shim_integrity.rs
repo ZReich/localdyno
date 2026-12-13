@@ -589,3 +589,379 @@ async fn wave6_s1_ground_catches_invented_urls_preserves_abstention_and_stacks_w
         assert!(dumped.contains("$SEC_1"), "expected sealed $SEC_1 handle upstream: {dumped}");
     }
 }
+
+#[tokio::test]
+async fn wave6_z106_tight_max_tokens_truncation_disables_thinking_on_escalation() {
+    let seen_bodies: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let b_clone = seen_bodies.clone();
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen = b_clone.clone();
+            async move {
+                let idx = {
+                    let mut g = seen.lock().unwrap();
+                    g.push(body.clone());
+                    g.len()
+                };
+                if idx == 1 {
+                    return Json(json!({
+                        "id":"p1","object":"chat.completion","created":1,"model":"Qwen4-35B",
+                        "choices":[{"index":0,"message":{"role":"assistant","content":"Thinking..."},"finish_reason":"length"}],
+                        "usage":{"prompt_tokens":40,"completion_tokens":512,"total_tokens":552}
+                    }))
+                    .into_response();
+                }
+                Json(json!({
+                    "id":format!("v{idx}"),"object":"chat.completion","created":1,"model":"Qwen4-35B",
+                    "choices":[{"index":0,"message":{"role":"assistant","content":"Concise derivation. ANSWER: C"},"finish_reason":"stop"}],
+                    "usage":{"prompt_tokens":45,"completion_tokens":24,"total_tokens":69}
+                }))
+                .into_response()
+            }
+        }),
+    );
+
+    let (addr, client) = spawn_wave6_proxy(app).await;
+    let resp = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-escrow", "1")
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "max_tokens": 512,
+            "stream": false,
+            "messages": [{"role": "user", "content": "Stark effect n=2 levels?\nA) 1\nB) 2\nC) 3\nD) 4\nFinish with ANSWER: X."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(resp.status().is_success());
+    assert_eq!(
+        resp.headers().get("x-localdyno-escrow").and_then(|v| v.to_str().ok()),
+        Some("escalated_2way_agree")
+    );
+    let body: Value = resp.json().await.unwrap();
+    assert!(body["choices"][0]["message"]["content"].as_str().unwrap().contains("ANSWER: C"));
+    let bodies = seen_bodies.lock().unwrap();
+    assert_eq!(bodies.len(), 3, "1 truncated probe + 2 agreeing concise votes");
+    for vote_req in &bodies[1..] {
+        assert_eq!(vote_req["max_tokens"], 512, "caller max_tokens cap must be preserved");
+        assert!(vote_req.get("reasoning_effort").is_none(), "must not escalate reasoning_effort to medium under tight cap");
+        assert_eq!(vote_req["chat_template_kwargs"]["thinking"], false);
+        assert_eq!(vote_req["chat_template_kwargs"]["enable_thinking"], false);
+    }
+}
+
+#[tokio::test]
+async fn wave6_block9_r8_zero_flop_polish_monotone_repair_and_regression_guard() {
+    let calls = Arc::new(AtomicUsize::new(0));
+    let c = calls.clone();
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let c = c.clone();
+            async move {
+                let raw = body.to_string();
+                let n = c.fetch_add(1, Ordering::SeqCst);
+                if raw.contains("CASE_POLISH_ONLY") {
+                    // Turn 1 misses lowercase & quotes, but no commas -> Stage-1 0-FLOP fixes in 0 extra calls!
+                    return Json(json!({
+                        "id": "r8-pol", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": "Mars Is Red"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 20, "completion_tokens": 5, "total_tokens": 25}
+                    })).into_response();
+                }
+                if raw.contains("CASE_REPAIR_WIN") {
+                    if n == 0 {
+                        return Json(json!({
+                            "id": "r8-rep1", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                            "choices": [{"index": 0, "message": {"role": "assistant", "content": "Hello, world."}, "finish_reason": "stop"}],
+                            "usage": {"prompt_tokens": 25, "completion_tokens": 6, "total_tokens": 31}
+                        })).into_response();
+                    }
+                    assert!(raw.contains("NO_COMMA"), "expected NO_COMMA witness in repair call: {raw}");
+                    return Json(json!({
+                        "id": "r8-rep2", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": "hello world all done."}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 45, "completion_tokens": 8, "total_tokens": 53}
+                    })).into_response();
+                }
+                // CASE_REGRESSION_REJECT: Turn 1 has 1 violation (comma); Turn 2 regresses to 2 violations (comma + missing end phrase)
+                if n == 0 {
+                    Json(json!({
+                        "id": "r8-reg1", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": "GOOD, ALL DONE."}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 25, "completion_tokens": 6, "total_tokens": 31}
+                    })).into_response()
+                } else {
+                    Json(json!({
+                        "id": "r8-reg2", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": "still, broken without suffix"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 45, "completion_tokens": 8, "total_tokens": 53}
+                    })).into_response()
+                }
+            }
+        }),
+    );
+
+    let (addr, client) = spawn_wave6_proxy(app).await;
+
+    // 1. Stage-1 Zero-FLOP surface polish (1 upstream call, 0 extra tokens!)
+    calls.store(0, Ordering::SeqCst);
+    let r1 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": false,
+            "messages": [{"role": "user", "content": "CASE_POLISH_ONLY Answer in all lowercase and wrap your entire response in double quotation marks. Do not use any commas."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r1.headers().get("x-localdyno-constraint-guard").and_then(|v| v.to_str().ok()),
+        Some("polished")
+    );
+    let b1: Value = r1.json().await.unwrap();
+    assert_eq!(b1["choices"][0]["message"]["content"], "\"mars is red\"");
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "Stage-1 polish must spend 0 extra GPU calls");
+
+    // 2. Stage-2 monotone selective repair across multi-turn constraints (2 calls -> repaired!)
+    calls.store(0, Ordering::SeqCst);
+    let r2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": false,
+            "messages": [
+                {"role": "user", "content": "CASE_REPAIR_WIN Do not use any commas."},
+                {"role": "assistant", "content": "ok"},
+                {"role": "user", "content": "Reply in all lowercase and end your response with this exact phrase: \"all done.\""}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r2.headers().get("x-localdyno-constraint-guard").and_then(|v| v.to_str().ok()),
+        Some("repaired")
+    );
+    let b2: Value = r2.json().await.unwrap();
+    assert_eq!(b2["choices"][0]["message"]["content"], "hello world all done.");
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+
+    // 3. Monotone regression rejection: keeps Stage-1 lowercased output instead of regressed rewrite!
+    calls.store(0, Ordering::SeqCst);
+    let r3 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": false,
+            "messages": [{"role": "user", "content": "CASE_REGRESSION_REJECT Answer in all lowercase. Do not use any commas. End your response with this exact phrase: \"all done.\""}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r3.headers().get("x-localdyno-constraint-guard").and_then(|v| v.to_str().ok()),
+        Some("flagged")
+    );
+    let b3: Value = r3.json().await.unwrap();
+    assert_eq!(
+        b3["choices"][0]["message"]["content"],
+        "good, all done.",
+        "must preserve Stage-1 polished output rather than accepting a regressed rewrite"
+    );
+
+    // 4. Direct HTTP endpoint `/dyno/verify/constraints` + `X-Dyno-Constraints: 0` opt-out!
+    let ep: Value = client
+        .post(format!("http://{addr}/dyno/verify/constraints"))
+        .json(&json!({
+            "prompt": "In your response, words in all capital letters should appear less than 10 times.",
+            "response": "Just ONE caps word here."
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ep["result"]["status"], "pass");
+    assert_eq!(ep["result"]["passed"], true);
+
+    calls.store(0, Ordering::SeqCst);
+    let r_optout = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-constraints", "0")
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": false,
+            "messages": [{"role": "user", "content": "CASE_POLISH_ONLY Answer in all lowercase and wrap your entire response in double quotation marks."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        r_optout.headers().get("x-localdyno-constraint-guard").is_none(),
+        "x-dyno-constraints: 0 must skip guard completely"
+    );
+    let b_opt: Value = r_optout.json().await.unwrap();
+    assert_eq!(b_opt["choices"][0]["message"]["content"], "Mars Is Red");
+
+    // 5. Structured output (`response_format: json_object`) is NEVER mutated by R8!
+    let r_json_rf = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": false,
+            "response_format": { "type": "json_object" },
+            "messages": [{"role": "user", "content": "CASE_POLISH_ONLY Answer in all uppercase and wrap your entire response in double quotation marks."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        r_json_rf.headers().get("x-localdyno-constraint-guard").is_none(),
+        "response_format requests must bypass R8 surface mutation"
+    );
+
+    // 6. Streaming (`stream: true`) with explicit constraint buffers cleanly and emits polished SSE!
+    let r_sse = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": true,
+            "messages": [{"role": "user", "content": "CASE_POLISH_ONLY Answer in all lowercase and wrap your entire response in double quotation marks."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_sse.headers().get("x-localdyno-constraint-guard").and_then(|v| v.to_str().ok()),
+        Some("polished")
+    );
+    let sse_text = r_sse.text().await.unwrap();
+    assert!(sse_text.contains("\\\"mars is red\\\""), "expected polished SSE content: {sse_text}");
+}
+
+#[tokio::test]
+async fn wave6_astra_p0_p1_sql_n35_preserved_and_z106_max_completion_tokens_and_escrow_r8() {
+    let seen_bodies: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let b_clone = seen_bodies.clone();
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen = b_clone.clone();
+            async move {
+                let raw = body.to_string();
+                let idx = {
+                    let mut g = seen.lock().unwrap();
+                    g.push(body.clone());
+                    g.len()
+                };
+                if raw.contains("CREATE TABLE sales") {
+                    return Json(json!({
+                        "id": "sql-ok", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": "```sql\nSELECT id, LAST_VALUE(price) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) FROM sales;\n```"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 30, "completion_tokens": 25, "total_tokens": 55}
+                    })).into_response();
+                }
+                if raw.contains("ESCROW_LOWER") {
+                    return Json(json!({
+                        "id": "esc-lo", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": "ANSWER: C"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 30, "completion_tokens": 8, "total_tokens": 38}
+                    })).into_response();
+                }
+                if idx == 1 {
+                    return Json(json!({
+                        "id": "mct-1", "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                        "choices": [{"index": 0, "message": {"role": "assistant", "content": "Thinking..."}, "finish_reason": "length"}],
+                        "usage": {"prompt_tokens": 40, "completion_tokens": 512, "total_tokens": 552}
+                    })).into_response();
+                }
+                Json(json!({
+                    "id": format!("mct-{idx}"), "object": "chat.completion", "created": 1, "model": "Qwen4-35B",
+                    "choices": [{"index": 0, "message": {"role": "assistant", "content": "Done. ANSWER: B"}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 45, "completion_tokens": 12, "total_tokens": 57}
+                })).into_response()
+            }
+        }),
+    );
+
+    let (addr, client) = spawn_wave6_proxy(app).await;
+
+    // 1. P0-03: N35-verified SQL with "No commas." must NOT be rewritten by R8!
+    let r_sql = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": false,
+            "messages": [{"role": "user", "content": "Write SQL for `CREATE TABLE sales (id INT, price INT);` to return final price. No commas."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_sql.headers().get("x-localdyno-formal-verify").and_then(|v| v.to_str().ok()),
+        Some("sql_verified")
+    );
+    assert!(
+        r_sql.headers().get("x-localdyno-constraint-guard").is_none(),
+        "R8 must NEVER run on SQL workloads or invalidate N35-verified SQL"
+    );
+    let b_sql: Value = r_sql.json().await.unwrap();
+    assert!(b_sql["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap()
+        .contains("UNBOUNDED FOLLOWING"));
+
+    // 2. P1-10: `max_completion_tokens: 512` triggers tight-cap thinking disablement on Z106 escalation!
+    seen_bodies.lock().unwrap().clear();
+    let r_mct = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-escrow", "1")
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "max_completion_tokens": 512,
+            "stream": false,
+            "messages": [{"role": "user", "content": "Quantum level?\nA) 1\nB) 2\nC) 3\nD) 4\nFinish with ANSWER: X."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_mct.headers().get("x-localdyno-escrow").and_then(|v| v.to_str().ok()),
+        Some("escalated_2way_agree")
+    );
+    let bodies = seen_bodies.lock().unwrap().clone();
+    assert_eq!(bodies.len(), 3);
+    for vote_req in &bodies[1..] {
+        assert_eq!(vote_req["max_completion_tokens"], 512);
+        assert!(vote_req.get("reasoning_effort").is_none());
+        assert_eq!(vote_req["chat_template_kwargs"]["thinking"], false);
+    }
+
+    // 3. P1-11: Z106 escrow path also enforces BLOCK9-R8 while preserving extracted answer!
+    let r_esc_r8 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-escrow", "1")
+        .json(&json!({
+            "model": "Qwen4-35B",
+            "stream": false,
+            "messages": [{"role": "user", "content": "ESCROW_LOWER A) 1 B) 2 C) 3 D) 4. Answer in all lowercase."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_esc_r8.headers().get("x-localdyno-escrow").and_then(|v| v.to_str().ok()),
+        Some("probe_accepted")
+    );
+    assert_eq!(
+        r_esc_r8.headers().get("x-localdyno-constraint-guard").and_then(|v| v.to_str().ok()),
+        Some("polished")
+    );
+    let b_esc: Value = r_esc_r8.json().await.unwrap();
+    assert_eq!(b_esc["choices"][0]["message"]["content"], "answer: c");
+}
