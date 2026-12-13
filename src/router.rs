@@ -296,7 +296,8 @@ pub fn strategy_matches_workload(strategy: &StrategySummary, workload: Workload)
     let is_ast_span = id.contains("z57") || id.contains("z44") || id.contains("z45");
     let is_dp_compiler = id.contains("z89") || has_tag("recurrence_ir");
     let is_relational_audit = id.contains("z40") || id.contains("z41") || id.contains("z74");
-    let is_narrow_block3_research = id.contains("z107")
+    let is_narrow_block3_research = id.contains("z96")
+        || id.contains("z107")
         || id.contains("z108")
         || id.contains("z109")
         || id.contains("z110")
@@ -325,7 +326,7 @@ pub fn strategy_matches_workload(strategy: &StrategySummary, workload: Workload)
         Workload::AlgorithmicDp => !is_csv_xray && !is_sql_grain && !is_ast_span,
         Workload::TargetedDocument => !is_relational_audit,
         Workload::RelationalAudit => true,
-        Workload::PlainChat | Workload::Unknown => false,
+        Workload::PlainChat | Workload::ToolDispatch | Workload::Unknown => false,
         _ => !is_csv_xray && !is_sql_grain && !is_dp_compiler,
     }
 }
@@ -519,5 +520,28 @@ mod tests {
             None,
         ));
         assert_eq!(src.workload, Workload::SourceEdit);
+    }
+
+    #[test]
+    fn tool_dispatch_never_hijacks_caller_system_prompt_into_fresh_kv_dag() {
+        let (loaded, report) = crate::registry::validate_and_load(std::path::Path::new(".")).unwrap();
+        assert!(report.is_ok());
+        for prof in GoalProfile::all() {
+            let picked = resolve_strategy_for_workload(
+                &loaded,
+                &prof,
+                Workload::ToolDispatch,
+                "Qwen4-35B-A3B",
+                None,
+                None,
+                None,
+            );
+            assert!(
+                picked.is_none(),
+                "profile {} must not auto-hijack Workload::ToolDispatch into a fresh_kv DAG (got {:?})",
+                prof.slug(),
+                picked.map(|(m, _)| m.id)
+            );
+        }
     }
 }

@@ -528,7 +528,6 @@ pub async fn run_live_certification(
             .json(&json!({
                 "model": detected_model,
                 "max_tokens": 512,
-                "reasoning_effort": "low",
                 "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
                 "messages": [{ "role": "user", "content": diff_prompt }],
                 "stream": false
@@ -756,7 +755,6 @@ L004: [FINAL_SIGNED] ENT_407B quarterly_revenue = 184500 USD\n";
             .json(&json!({
                 "model": detected_model,
                 "max_tokens": 512,
-                "reasoning_effort": "low",
                 "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
                 "messages": [{
                     "role": "user",
@@ -1016,7 +1014,6 @@ L004: [FINAL_SIGNED] ENT_407B quarterly_revenue = 184500 USD\n";
             .json(&json!({
                 "model": detected_model,
                 "max_tokens": 512,
-                "reasoning_effort": "low",
                 "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
                 "messages": [{
                     "role": "user",

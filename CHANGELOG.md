@@ -17,6 +17,8 @@ Strategy registry experiments and receipts live in `registry/` and follow their 
 - Live SSE `LoopBreaker` now tracks `content_emitted`: loops tripped during reasoning recover cleanly with `reasoning_effort: "low"`, `chat_template_kwargs.thinking = false`, `enable_thinking = false`, and `presence_penalty = 0.3`; loops tripped mid-content abort cleanly without splicing duplicate text onto partial output.
 - `src/certify.rs` Gate 4 now parses streamed SSE `tool_calls` payloads (`get_status` with `service = "billing"`), and Gate 10 accepts `escalated_2way_agree`.
 - `Z22b` retry abstentions on buffered/DAG paths now consistently set `finish_reason = "stop"`.
+- Upstream payload builder (`src/openai.rs`) and `apply_loop_recovery_params` (`src/proxy_stream.rs`) now omit conflicting `reasoning_effort` whenever `chat_template_kwargs.thinking` or `enable_thinking` is `false`, fixing HTTP 400 rejections on TensorFold.
+- Automatic workload routing (`src/router.rs`) no longer hijacks single-turn `Workload::ToolDispatch` (`tools[]`) requests into `fresh_kv: true` YAML DAGs (such as `wild-z96-forced-run-express`), preserving caller system prompts and `max_tokens` while running the full native tool stack (`A15 -> Z100 -> Z93 -> LoopBreaker -> ModelRescue -> Z22b+S1_Ground -> AgentGuard`).
 
 ## [0.1.0] - 2026-12-12
 

@@ -364,17 +364,30 @@ struct StreamGuardResult {
 }
 
 /// Applies shared anti-loop recovery parameters across streaming and non-streaming loop retries:
-/// lowers reasoning effort, disables `chat_template_kwargs.thinking` / `enable_thinking` if enabled,
-/// and sets a mild `presence_penalty` when unset or `<= 0.0` so recovery escapes the repetition basin.
+/// disables `chat_template_kwargs.thinking` / `enable_thinking` when explicitly enabled (omitting
+/// conflicting `reasoning_effort` so TensorFold never returns HTTP 400), otherwise lowers
+/// `reasoning_effort` to `"low"`, and ensures `presence_penalty` is at least `0.3`.
 pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
-    params.reasoning_effort = Some("low".into());
+    let mut disabled_ctk_thinking = false;
     if let Some(Value::Object(map)) = params.extra.get_mut("chat_template_kwargs") {
         if map.get("thinking") == Some(&Value::Bool(true)) {
             map.insert("thinking".into(), Value::Bool(false));
+            disabled_ctk_thinking = true;
         }
         if map.get("enable_thinking") == Some(&Value::Bool(true)) {
             map.insert("enable_thinking".into(), Value::Bool(false));
+            disabled_ctk_thinking = true;
         }
+        if map.get("thinking") == Some(&Value::Bool(false))
+            || map.get("enable_thinking") == Some(&Value::Bool(false))
+        {
+            disabled_ctk_thinking = true;
+        }
+    }
+    if disabled_ctk_thinking {
+        params.reasoning_effort = None;
+    } else {
+        params.reasoning_effort = Some("low".into());
     }
     let needs_penalty = params
         .extra

@@ -328,7 +328,10 @@ async fn wave6_streaming_bypass_skips_loop_breaker_and_mid_content_aborts_withou
     );
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     let retry_req = seen_bodies.lock().unwrap()[1].clone();
-    assert_eq!(retry_req["reasoning_effort"], "low");
+    assert!(
+        retry_req.get("reasoning_effort").is_none(),
+        "must omit conflicting reasoning_effort when chat_template_kwargs disables thinking: {retry_req}"
+    );
     assert_eq!(retry_req["chat_template_kwargs"]["thinking"], false);
     assert_eq!(retry_req["chat_template_kwargs"]["enable_thinking"], false);
     assert!(retry_req["presence_penalty"].as_f64().unwrap_or(0.0) > 0.0);

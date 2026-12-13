@@ -535,7 +535,19 @@ impl UpstreamClient {
                 obj.insert("seed".into(), json!(s));
             }
             if let Some(ref re) = params.reasoning_effort {
-                obj.insert("reasoning_effort".into(), json!(re));
+                // TensorFold rejects conflicting `enable_thinking: false` / `thinking: false` paired
+                // with `reasoning_effort`; omit `reasoning_effort` whenever thinking is already disabled.
+                let thinking_disabled = obj
+                    .get("chat_template_kwargs")
+                    .and_then(|v| v.as_object())
+                    .map(|m| {
+                        m.get("enable_thinking") == Some(&Value::Bool(false))
+                            || m.get("thinking") == Some(&Value::Bool(false))
+                    })
+                    .unwrap_or(false);
+                if !thinking_disabled {
+                    obj.insert("reasoning_effort".into(), json!(re));
+                }
             }
             if let Some(tools) = passthrough_tools {
                 obj.insert("tools".into(), tools.clone());
