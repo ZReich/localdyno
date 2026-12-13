@@ -56,12 +56,12 @@ The table below maps every compiled Rust mechanism in `src/pipeline/mod.rs` (`NA
 ### Execution Maturity Levels
 
 <!-- LOCALDYNO:AUTO-MATURITY:START -->
-Not every strategy in the registry runs the same way. All **301 strategies** fall across **5 maturity levels** so you can separate compiled proxy code from research-stage blueprints:
+Not every strategy in the registry runs the same way. All **302 strategies** fall across **5 maturity levels** so you can separate compiled proxy code from research-stage blueprints:
 
 | Maturity Level | What It Means | Current Count |
 | :--- | :--- | :--- |
-| **1. Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar p, Wilson CI, negative-control and privacy checks). | **213 Verified Wins** (+ **83 published failures** archived) |
-| **2. Faithfully Wired YAML DAG** | Every declared DAG node is reachable via real executable ops in `localdyno serve` (no unimplemented `depends_on` placeholders). | **193 / 301** strategies |
+| **1. Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar p, Wilson CI, negative-control and privacy checks). | **214 Verified Wins** (+ **83 published failures** archived) |
+| **2. Faithfully Wired YAML DAG** | Every declared DAG node is reachable via real executable ops in `localdyno serve` (no unimplemented `depends_on` placeholders). | **193 / 302** strategies |
 | **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **25 mechanisms** (listed in the table above) |
 | **4. Live Proxy Certified** | End-to-end paired receipt and live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **48/48 vs 42/48** (`2.16x` faster wall) + **`lab certify` live GPU gates** |
 | **5. Cross-Model Reproduced** | Independent verified-win receipts on models from 3 or more unrelated model families. | **29 strategies** across 3+ model families |
