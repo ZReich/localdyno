@@ -1,0 +1,66 @@
+schema_version: localdyno-strategy-v1
+id: block9-r24-zerogold-musr360-agnostic-pysim-kill
+version: 1.0.0
+title: "BLOCK9-R24 [DUAL-MODEL REAL BENCHMARK HONEST KILL #78] (100% Domain-Agnostic Single-Pass Python Simulation vs Fair Full Prose CoT on REAL TAUR-Lab/MuSR-360, 0 baseline truncs): DeepSeek +17/-8 (p=0.108 NS @ 1.56x) & Inkling +20/-12 (p=0.215 NS @ 1.99x) — Pooled +37/-20 (p=0.033) on state-tracking, but killed for production due to per-model NS, 20 regressions, and 1.72–2.69x latency!"
+plain_summary: >-
+  **DUAL-MODEL HONEST KILL #78 — REAL PUBLIC HELD-OUT BENCHMARK (`TAUR-Lab/MuSR` Long-Narrative Reasoning,
+  `n = 360 = 180 × 2` models across all 3 splits: `object_placements`, `team_allocation`, `murder_mysteries`;
+  `0 / 360` baseline truncations!)** (Strategy #296, Receipts #426 & #427!):
+  We tested whether a **100% Zero-Gold, 100% Domain-Agnostic Single-Pass Python State-Simulation Offload (`AgnosticPySim`,
+  with 1-shot syntax/runtime repair)** could beat a **Fair Full Step-by-Step Prose CoT** baseline across long-narrative
+  multi-step reasoning without any task-name leakage or benchmark-specific prompt hints:
+  - **`DeepSeek-V4.1-Flash` (`server1`, `n = 180`, `0` baseline truncs, `179/180` clean execs):**
+    - `Fair CoT`: **`114/180 (63.33%)`** -> `AgnosticPySim`: **`123/180 (68.33%, +5.00 pp, +17/-8, non-trunc +17/-8, p = 0.1078 NS @ 1.562× tok, 1.719× wall)`**
+    - Split breakdown: `object_placements 22->28/60 (+6)`, `team_allocation 48->50/60 (+2)`, `murder_mysteries 44->45/60 (+1)`.
+  - **`Inkling-2-Mini` (`spark-2`, `n = 180`, `0` baseline truncs, `175/180` clean execs):**
+    - `Fair CoT`: **`101/180 (56.11%)`** -> `AgnosticPySim`: **`109/180 (60.56%, +4.44 pp, +20/-12, non-trunc +20/-12, p = 0.2153 NS @ 1.988× tok, 2.688× wall)`**
+    - Split breakdown: `object_placements 22->26/60 (+4)`, `team_allocation 41->44/60 (+3)`, `murder_mysteries 38->39/60 (+1)`.
+  - **Pooled (`n = 360`, `0` baseline truncs):** `215/360 (59.72%) -> 232/360 (64.44%, +4.72 pp, +37/-20, p = 0.0331)` —
+    a genuine modest pooled signal concentrated on discrete state tracking (`object_placements 44->54/120`, `+10` net),
+    while open-ended narrative inference (`murder_mysteries 82->84/120`) stayed completely flat!
+  - **Why Killed Candidly Under LocalDyno's Production Bar:** Neither model individually cleared `p < 0.05` (`0.108`,
+    `0.215`), forcing narrative stories into unrouted Python scripts introduced **`20` regressions (`5.6%`)**, and the
+    `1.56×–1.99×` token / `1.72×–2.69×` latency overhead fails ROI for an unrouted always-on shim. Save Python offload
+    for genuinely algorithmic/tabular/symbolic workloads (`BBEH` / `MATH`), NOT free-form narrative deduction!
+engineer_summary: >-
+  LocalDyno DUAL-MODEL HONEST KILL #78 (Strategy #296, Receipts #426 & #427, BLOCK9-R24 Real Public Held-Out
+  TAUR-Lab/MuSR-360 = 180 x 2 models across object_placements/team_allocation/murder_mysteries, 0 baseline truncs).
+  100% zero-gold, domain-agnostic single-pass PySim (+ 1-shot runtime repair) vs Fair Full Prose CoT:
+  DeepSeek-V4.1-Flash 114->123/180 (+17/-8, p=0.1078 NS @ 1.562x tok, 1.719x wall, 179/180 exec);
+  Inkling-2-Mini 101->109/180 (+20/-12, p=0.2153 NS @ 1.988x tok, 2.688x wall, 175/180 exec).
+  Pooled n=360: +37/-20 (p=0.0331) concentrated in object_placements (+10/120), flat on murder_mysteries (+2/120).
+  Killed for production deployment due to per-model NS, 20 regressions, and 1.72-2.69x latency cost.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: long_context
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: zerogold_musr360_agnostic_pysim_kill
+  mechanism: "Dual-model real-benchmark negative result on TAUR-Lab/MuSR-360 (0 truncs): unrouted domain-agnostic PySim over fair prose CoT yields modest pooled state-tracking lift (+37/-20, p=0.033) but fails individual-model p<0.05 (p=0.108, p=0.215) with 20 regressions at 1.56-1.99x tokens."
+tags: [long_context, musr, real_benchmark, zero_gold, honest_kill, negative_result, cross_model, block9, timed_ms]
+controls:
+  baseline_arm: fair_prose_cot_musr180
+  require_negative_control: true
+  min_paired_items: 180
+dag:
+  output: b9_r24_zerogold_musr360_agnostic_pysim_kill
+  nodes:
+    - id: fair_prose_cot_musr180
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+    - id: b9_r24_zerogold_musr360_agnostic_pysim_kill
+      op: chat_call
+      depends_on: [fair_prose_cot_musr180]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+declared_status: honest_kill
