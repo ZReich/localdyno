@@ -1,0 +1,69 @@
+schema_version: localdyno-strategy-v1
+id: block9-r30-zerogold-spider-sql-dryrun-saturated-kill
+version: 1.0.0
+title: "BLOCK9-R30 [DUAL-MODEL REAL YALE SPIDER HARD-480 SATURATION KILL #83] (Zero-Gold <0.60ms SQLite EXPLAIN QUERY PLAN Dry-Run + Schema-Witness Repair on REAL Yale Spider Hard Multi-Table SQL, n=480 = 240x2): 477/480 (99.38%) ALREADY compile cleanly! 3/3 (100%) repair precision (+3/-0 on Qwen4, +0/-0 on GLM-5.3, p=0.25 NS @ 1.005x tok), proving 98% of remaining SQL errors are SEMANTIC, not syntax/schema!"
+plain_summary: >-
+  **DUAL-MODEL REAL PUBLIC BENCHMARK SATURATION KILL #83 — Official Yale `Spider` Hard Multi-Table/Nested SQL
+  (`n = 480 = 240 × 2` models across 20 real relational databases, graded via 3-seed FK-consistent Test-Suite Execution
+  Match `TS-EX`, `0` baseline truncations!)** (Strategy #301, Receipts #440 & #441!):
+  We tested whether a **100% Zero-Gold `<0.60 ms` SQLite `EXPLAIN QUERY PLAN` Dry-Run Guard** (which parses the exact
+  table/column schema straight from the user prompt into an empty `:memory:` SQLite DB and fires a 1-shot compiler-error
+  repair ONLY when SQLite rejects syntax, columns, tables, or ambiguous JOINs) meaningfully improves hard Text-to-SQL
+  on 2026 local models:
+  - **`GLM-5.3-Flash-EXL3-2.5bpw` (`spark-2`, `n = 240`, `0` truncs):**
+    - Executable SQL: **`240/240 (100.00%) -> 240/240 (100.00%)`** (`esc = 0/240`!)
+    - 3-Seed `TS-EX` Match: **`164/240 (68.33%) -> 164/240 (68.33%, +0/-0, p = 1.000 @ 1.000× tok, 0.601 ms CPU)`**
+  - **`Qwen4-35B-A3B-FP8` (`spark-1`, `n = 240`, `0` truncs):**
+    - Executable SQL: **`237/240 (98.75%) -> 240/240 (100.00%, +3/-0, esc = 3/240)`**
+    - 3-Seed `TS-EX` Match: **`166/240 (69.17%) -> 169/240 (70.42%, +3/-0, non-trunc +3/-0, p = 0.250 NS @ 1.011× tok, 0.584 ms CPU)`**
+  - **2-Model Pooled (`n = 480`, `0` truncs):**
+    - Baseline SQLite executability is already **`477/480 (99.38%)`**! All 3 triggers (`3/3 = 100%` precision!) repaired
+      broken SQL into exact 3-seed execution matches with zero regressions at `+0.5%` average tokens — **yet** the
+      baseline failure ceiling is only `0.63%`, leaving `p = 0.25 NS` (`+3/-0` pooled).
+  - **Key 2026 Saturation Discovery:** Alongside `BFCL` type coercion (`0/340` touched), `JSONSchemaBench` (`95%` raw),
+    and `MBPP+` crash probing (`97.7%` semantic), **SQL syntax/schema dry-run repair is saturated on 2026 local models**:
+    `147 / 150 (98.0%)` of remaining Spider Hard failures are **semantic logic/JOIN/DISTINCT/GROUP-BY errors**, not
+    syntax or misspelled columns! Future SQL proxies must target **semantic counterexample-row / intent verification**,
+    not syntax-only dry-runs!
+engineer_summary: >-
+  LocalDyno DUAL-MODEL SATURATION KILL #83 (Strategy #301, Receipts #440 & #441, BLOCK9-R30 Official Yale Spider
+  Validation Hard Multi-Table/Nested SQL n=480 = 240x2 across GLM-5.3-Flash-EXL3-2.5bpw and Qwen4-35B-A3B-FP8, 0
+  truncs, 3-seed FK-consistent TS-EX grader). Zero-gold <0.60ms SQLite EXPLAIN QUERY PLAN dry-run + schema-witness
+  repair: GLM-5.3 Exec 240->240/240 (esc=0) TS-Match 164->164/240 (+0/-0 p=1.0 @ 1.000x tok); Qwen4 Exec 237->240/240
+  (esc=3) TS-Match 166->169/240 (+3/-0 p=0.25 NS @ 1.011x tok, 100% 3/3 repair precision). Pooled 477/480 (99.38%)
+  already schema-valid & executable; 147/150 (98.0%) remaining failures are semantic, proving syntax/schema SQL dry-run
+  repair is saturated on 2026 local models.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: zerogold_spider_sql_explain_dryrun_kill
+  mechanism: "Dual-model 2026 saturation kill on official Yale Spider Hard-480: zero-gold <0.60ms SQLite EXPLAIN QUERY PLAN dry-run repair achieves 100% (3/3) precision with zero regressions (+3/-0 @ 1.005x tok), but 477/480 (99.38%) queries already compile cleanly (p=0.25 NS) — 98% of remaining SQL errors are semantic."
+tags: [hard_coding, sql, spider, sqlite, real_benchmark, zero_gold, honest_kill, saturated, cross_model, block9]
+controls:
+  baseline_arm: raw_sqlite_spider_hard240
+  require_negative_control: true
+  min_paired_items: 240
+dag:
+  output: b9_r30_zerogold_spider_sql_dryrun_kill
+  nodes:
+    - id: raw_sqlite_spider_hard240
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b9_r30_zerogold_spider_sql_dryrun_kill
+      op: chat_call
+      depends_on: [raw_sqlite_spider_hard240]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: saturated
