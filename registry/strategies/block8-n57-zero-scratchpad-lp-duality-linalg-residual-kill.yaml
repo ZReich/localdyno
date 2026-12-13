@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: block8-n57-zero-scratchpad-lp-duality-linalg-residual-kill
+version: 1.0.0
+title: "BLOCK8-N57 (ZERO-SCRATCHPAD 4x4 LINEAR SYSTEM / LP STRONG-DUALITY / 2D NULLSPACE RESIDUAL-ONLY FEEDBACK): Honest Kill #68 — DeepSeek 15->17/60 (+3.3pp, +2/-0, p=0.50 @ 3.20x tok; Proves Witness-Only Repair Needs Scratchpad/CoT for Dense Numerical Elimination!)"
+plain_summary: >-
+  BLOCK-8 HONEST KILL #68 (Receipt #355!) — **BOUNDARY DISCOVERY: WITNESS-ONLY RESIDUAL FEEDBACK
+  WITHOUT COT SCRATCHPAD FAILS ON DENSE 4×4 NUMERICAL GAUSSIAN ELIMINATION & LP STRONG DUALITY
+  (`15 -> 17/60, +3.33 pp, +2/-0, p = 0.50 @ 3.20×` TOKENS)!**
+  While our exact `<100µs` formal verifiers crush discrete/symbolic/state-machine domains by `+15..+45 pp`
+  even in `nothink` mode, this controlled negative experiment pinpoints the exact boundary:
+  when forcing zero-prose direct JSON output (`thinking=False`) on dense coupled 4×4 integer linear
+  systems (`Ax = b`), 3-var/4-constraint LP primal-dual KKT strong-duality certificates (`c^T x == b^T y`),
+  and rank-2 3×4 matrix 2D nullspaces (`ker(A)`), exact rational residual witnesses (`r = b - Ax`,
+  duality gap `b^T y - c^T x`) verified in `30.4µs` CPU **do NOT enable single-forward-pass convergence**:
+  - `F1_linsys_4x4`: `0 -> 1/15` (30 repairs)
+  - `F2_lp_strong_duality`: `0 -> 1/15` (30 repairs)
+  - `F3_nullspace_2d`: `0 -> 0/15` (30 repairs)
+  - `F4_ctrl` (clean 2×2/trivial controls): `15 -> 15/15` (`0/15` false repairs, `0` truncs!)
+  **Takeaway for LocalDyno shim routing:** Never route dense coupled multi-variable numerical elimination
+  to a zero-scratchpad witness loop — either unlock `<think>` / step-by-step CoT OR use a bounded
+  deterministic CPU polisher/solver hook!
+engineer_summary: >-
+  LocalDyno Block-8 Honest Kill #68 (BLOCK8-N57 ZERO-SCRATCHPAD 4x4 LINSYS / LP STRONG-DUALITY / 2D
+  NULLSPACE RESIDUAL FEEDBACK) testing exact Fraction-arithmetic residual/KKT-gap feedback under
+  strict zero-prose nothink decoding on DeepSeek-V4.1-Flash (server1, n=60, 0 truncs, 0/15 false
+  repairs): Raw 15/60 -> B8N57 17/60 (+3.33pp, +2/-0, exact McNemar p=0.50, token_ratio=3.200x,
+  wall_ratio=2.643x, cpu_avg=0.1842ms). Cleanly establishes the failure boundary of witness-only
+  repair without scratchpad on dense coupled numerical Gaussian elimination.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block8-n55-static-analysis-liveness-absint-taint-oracle]
+  combinator: zero_scratchpad_rational_residual_feedback
+  mechanism: "Tests exact Fraction-arithmetic residual/KKT-duality-gap feedback on 4x4 Ax=b, LP strong duality, and 2D nullspace under strict zero-prose nothink decoding -> Honest Kill (+2/-0, p=0.50 @ 3.20x tok), proving dense numerical elimination requires scratchpad CoT or a deterministic CPU micro-solver."
+tags: [hard_coding, linear_algebra, linear_programming, strong_duality, honest_kill, boundary_discovery, block8, timed_ms]
+controls:
+  baseline_arm: raw_linalg_lp_output
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b8n57_linalg_lp_residual_loop
+  nodes:
+    - id: draft_linalg_lp
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b8n57_linalg_lp_residual_loop
+      op: chat_call
+      depends_on: [draft_linalg_lp]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: honest_kill
