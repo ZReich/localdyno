@@ -1,0 +1,64 @@
+schema_version: localdyno-strategy-v1
+id: block9-r15-zerogold-bfcl-stripped-schema-microaudit-kill
+version: 1.0.0
+title: "BLOCK9-R15 [REAL BENCHMARK HONEST KILL #73] (Stripped-Schema Single-Tool S2 MicroAudit Ablation vs S1_Ground on REAL BFCL v3 Live n=240, 0 truncs): Inkling-2-Mini S1 194 -> MicroAudit 197/240 (+1.25pp over S1, +5/-2, p=0.453 NS @ 1.238x tok over S1 / 1.345x over Raw) — Proves you CANNOT strip sibling tool schemas when compressing S2_Audit!"
+plain_summary: >-
+  **HONEST KILL #73 — REAL PUBLIC HELD-OUT BENCHMARK (`BFCL v3 Live n=240`: `180` `live_irrelevance` + `30`
+  `live_simple` + `30` `live_multiple`, `0` truncations)**
+  (Strategy #290, Receipt #415!):
+  Following our 3-model `BFCL v3 Live` Champion `BLOCK9-R6` (`S1_Ground + Full-Schema S2_Audit`, `+46/-1 p=6.82e-13 @ 1.54× tok`)
+  and pure `<132 µs` `BLOCK9-R14` (`S1_Ground v2` alone, `+9/-0 p=0.0039 @ 1.086× tok`), we tested whether we could cut
+  `S2_Audit`'s prompt-token cost from `1.52×` down to `~1.25–1.34×` by **stripping sibling tool schemas** from the `S2`
+  abstention auditor (`MicroAudit`):
+  - **Variant 1 (`W356` — 1-line tool summary, parameter descriptions stripped, `Inkling-2-Mini`, `n=240`, `0` truncs):**
+    - `S1_Ground`: `194/240` -> `MicroAudit v1`: `203/240` (`+16/-7` vs `S1`, `p = 0.0931` NS @ `1.153×` over `S1` / `1.253×` over Raw).
+      Caught `+16` irrelevance hallucinations, **but caused `7/60 (11.7%)` false abstentions on valid positive tasks** (`live_simple` / `live_multiple`)!
+  - **Variant 2 (`W356b` — selected tool's FULL JSON schema retained, sibling tools stripped, `Inkling-2-Mini`, `n=240`, `0` truncs):**
+    - `S1_Ground`: **`194/240 (80.83%)`** -> `MicroAudit v2`: **`197/240 (82.08%, +1.25 pp over S1, +5/-2, p = 0.4531 NS @ 1.238× tok over S1 / 1.345× over Raw)`**!
+    - Eliminated `live_simple` false abstentions (`26 -> 26/30`), kept `live_multiple` at `24 -> 22/30 (-2)`, **but recall on `live_irrelevance` collapsed from `+10` (`BLOCK9-R6` full-schema) to `+5` (`144 -> 149/180`)**, failing to beat `S1_Ground` significantly (`p = 0.453` NS).
+  - **Why This Honest Kill Matters for Wave-6 Rust `src/`:** Proves a clean Pareto frontier for tool-hallucination guards:
+    either run **pure `<132 µs` `S1_Ground` (`BLOCK9-R14`, `1.086×` tokens, ZERO regressions)** OR **full-schema `S2_Audit`
+    (`BLOCK9-R6`, `1.52×` tokens, `+10/-1 p=0.0117` over `S1` and `+46/-1` across 3 models)** — stripping sibling tools
+    from `S2_Audit` is strictly Pareto-dominated!
+engineer_summary: >-
+  LocalDyno HONEST KILL #73 (Strategy #290, Receipt #415, BLOCK9-R15 Real Public Held-Out BFCL v3 Live n=240:
+  180 live_irrelevance + 30 live_simple + 30 live_multiple, Inkling-2-Mini spark-2, 0 truncs).
+  Ablation testing stripped-schema S2 MicroAudit over S1_Ground (194/240): v1 (1-line summary) hit +16/-7 vs S1
+  (p=0.0931 NS, 7/60 false positive abstentions); v2 (selected tool full schema, sibling tools stripped) hit
+  194->197/240 (+1.25pp over S1, +5/-2, p=0.4531 NS @ 1.238x tok over S1 / 1.345x over Raw; live_irrelevance
+  144->149/180, live_simple 26->26/30, live_multiple 24->22/30). Strictly Pareto-dominated by BLOCK9-R14 (pure S1_Ground)
+  and BLOCK9-R6 (full-schema S2_Audit).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r6-zerogold-bfcl-v3-live-grounding-abstention-guard, block9-r14-zerogold-bfcl-s1-ground-v2-pure-rust]
+  combinator: zerogold_bfcl_stripped_schema_microaudit_kill
+  mechanism: "Real-benchmark ablation negative result on BFCL v3 Live n=240: stripping sibling tool schemas from S2_Audit collapses recall to +5/-2 over S1_Ground (p=0.453 NS @ 1.238x extra tok), while stripping parameter descriptions causes 7/60 false positive abstentions (+16/-7, p=0.093 NS)."
+tags: [tool_calling, bfcl_v3_live, real_benchmark, zero_gold, honest_kill, negative_result, ablation, micro_audit, block9, timed_ms]
+controls:
+  baseline_arm: s1_ground_zerogold_bfcl_guard
+  require_negative_control: true
+  min_paired_items: 240
+dag:
+  output: b9_r15_zerogold_bfcl_stripped_schema_microaudit_kill
+  nodes:
+    - id: s1_ground_zerogold_bfcl_guard
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+    - id: b9_r15_zerogold_bfcl_stripped_schema_microaudit_kill
+      op: chat_call
+      depends_on: [s1_ground_zerogold_bfcl_guard]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 512 }
+declared_status: honest_kill
