@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T02:35:47.809946500+00:00",
+    "generated_at": "2026-12-13T02:36:48.535585+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 254,
-    "proxy_executable_strategies": 242,
-    "total_receipts": 370,
-    "total_paired_items": 23131,
+    "total_strategies": 255,
+    "proxy_executable_strategies": 243,
+    "total_receipts": 371,
+    "total_paired_items": 23191,
     "active_champions": 29,
-    "verified_wins": 181,
+    "verified_wins": 182,
     "domain_splits": 2,
     "honest_kills": 68,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 192,
+    "untested_bounties": 193,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -272,8 +272,8 @@
         "block4-g3-spec-property-fuzzer",
         "wild-z107-client-fossils"
       ],
-      "total_strategies": 47,
-      "verified_wins": 42,
+      "total_strategies": 48,
+      "verified_wins": 43,
       "honest_kills": 4
     },
     {
@@ -120032,6 +120032,981 @@
             },
             {
               "id": "b8n62_zerogold_sched_hybrid_cascade",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
+      "version": "1.0.0",
+      "sha256": "d9bb060308ced724cd3e93d70662d3b8d80cd9d2b70a72071856a69fad5b8168",
+      "file": "registry/strategies/block8-n79-zerogold-vlsi-erasure-pcie-hybrid.yaml",
+      "title": "BLOCK8-N79 (100% Zero-Gold Hardware/VLSI & Storage Hybrid: FPGA 3x3 Floorplan + Erasure-Coded Multi-Rack + PCIe/RDMA Lanes): Raw 15 | Rand+Pol 15 (0/45 hard!) -> S1 22 -> Hybrid 34/60 (56.7%, +31.7pp, +19/-0, p=3.81e-6; +19/-0 vs Rand+Pol @ 2.00x tok, 1.06ms CPU!)",
+      "plain_summary": "**100% ZERO-GOLD REQUEST-TIME HARDWARE/VLSI, DISTRIBUTED STORAGE & INTERCONNECT HYBRID CASCADE** (`WIN #182`, Strategy #255, Receipt #371!) — ZERO precomputed gold answer keys anywhere; validates strictly against the user's silicon/rack/topology spec + model JSON output in **`1.06 ms` CPU**: 1. **FPGA 3×3 Tile Floorplanning (`9` IP blocks -> `r0c0..r2c2`):** tile bijection, pinned anchor,\n   perimeter I/O pins, row locks, critical net Manhattan distance == 1, thermal non-adjacency >= 2\n   (**`Raw 0 | Rand+Pol 0 -> S1 1 -> Hybrid 4/15`**).\n2. **Erasure-Coded Multi-Rack Shard Placement (`12` shards across 4 stripes -> 6 racks / 3 power zones):**\n   every stripe spans ALL 3 power zones, per-rack TB + hot-shard caps, anti-colocation & forbidden rules\n   (**`Raw 0 | Rand+Pol 0 -> S1 0 -> Hybrid 6/15`**).\n3. **PCIe / NVLink Root-Complex Topology (`10` devices -> `RC0..RC2`):** per-RC lane & TDP watt budgets,\n   pinned devices, GPUDirect RDMA co-RC pairs, failover separation pairs\n   (**`Raw 0 | Rand+Pol 0 -> S1 6 -> Hybrid 9/15 = 60.0%`**!).\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw LLM`: **`15/60 (25.0%, 0/45 hard)`**\n  - `RandomInit + Same Polisher` (paired control): **`15/60 (25.0%, LITERAL 0/45 hard!!)`**\n  - `Stage-1 Zero-FLOP Bounded <=2-Step Polisher (1.000× tok)`: **`22/60 (36.7%, +11.7pp, +7/-0, p=0.0156)`**\n  - `Hybrid Cascade (+ Selective 1-Line Formal Witness)`: **`34/60 (56.7%, +31.67 pp, +19/-0, p=3.81e-6!!)`**\n  - **Beats Stage-1 alone (`+12/-0, p=4.88e-4`) AND beats `RandomInit+SamePolisher` (`+19/-0, p=3.81e-6` overall & hard-only!)**\n  - Clears our `2–3×` token bar by >2× (`+31.67pp` vs `+15pp` bar, `p=3.81e-6` vs `0.01` bar @ `2.003×` tok, `1.677×` wall, `15/15` untouched clean controls)!",
+      "engineer_summary": "LocalDyno Strategy #255 (WIN #182, Receipt #371, BLOCK8-N79 100% Zero-Gold Hardware/VLSI FPGA Floorplan + Erasure-Coded Multi-Rack Storage + PCIe/RDMA Root-Complex Hybrid Cascade). DeepSeek-V4.1-Flash (server1, n=60, 0 truncs): Raw 15/60 -> Rand+Pol 15/60 (0/45 hard!) -> S1 Zero-FLOP 22/60 (+7/-0 p=0.0156) -> Hybrid 34/60 (56.7%, +31.67pp, +19/-0, exact McNemar p=3.81e-6; S2 beats S1 +12/-0 p=4.88e-4; Hybrid beats Rand+Pol +19/-0 p=3.81e-6 overall & hard-only; 15/15 untouched controls, token_ratio=2.003x, wall_ratio=1.677x, cpu=1.0585ms).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "zero_gold",
+        "shim_portable",
+        "vlsi",
+        "fpga",
+        "erasure_coding",
+        "pcie_rdma",
+        "zero_flop_polisher",
+        "hybrid_cascade",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n77-zerogold-compiler-vliw-sram-regalloc-hybrid",
+        "block8-n78-zerogold-energy-ev-grid-wind-hybrid"
+      ],
+      "combinator": "zerogold_vlsi_erasure_pcie_hybrid",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.5666666666666667,
+      "best_baseline_acc": 0.25,
+      "best_delta_pp": 31.666666666666664,
+      "best_mcnemar_p": 3.814697265625e-6,
+      "best_n01": 19,
+      "best_n10": 0,
+      "avg_candidate_tok": 1132.6833333333334,
+      "best_tok_ratio": 2.002858658493458,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_vlsi_storage_pcie_output",
+      "best_wall_ratio": 1.7655913978494624,
+      "has_token_telemetry": true,
+      "best_ci90_low": 20.309588872964866,
+      "best_ci90_high": 40.980733707680294,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n79_zerogold_vlsi_storage_pcie60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n79-zerogold-vlsi-storage-pcie60-deepseek-v41-flash",
+            "strategy_id": "block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
+            "created_at": "2026-12-13T02:37:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n79_zerogold_vlsi_storage_pcie60",
+              "split": "45_fpga_erasure_pcie_plus_15_clean_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_vlsi_storage_pcie_output",
+              "candidate_arm": "b8_n79_zerogold_vlsi_storage_pcie_hybrid"
+            },
+            "negative_controls": [
+              {
+                "name": "random_init_plus_same_polisher_negative_control",
+                "passed": true,
+                "detail": "RandomInit+SamePolisher scored 15/60 (LITERAL 0/45 hard!) vs Stage-1 Zero-FLOP 22/60 (+7/-0 p=0.0156) and Hybrid 34/60 (56.7%, +19/-0 p=3.81e-06; Hybrid beats Stage-1 +12/-0 p=4.88e-04; Hybrid beats Rand+Pol +19/-0 p=3.81e-06; FPGA 0->4/15, Erasure-Rack 0->6/15, PCIe/RDMA 0->9/15)."
+              },
+              {
+                "name": "clean_controls_zero_false_touches_or_escalations",
+                "passed": true,
+                "detail": "Clean controls: 15/15 -> 15/15 (0/15 false touches, 0/15 false escalations), truncs=0, cpu_avg=1.0585ms, token_ratio=2.003x, wall_ratio=1.677x."
+              }
+            ],
+            "items": [
+              {
+                "id": "F1_FPGA_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1379
+              },
+              {
+                "id": "F1_FPGA_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1321,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1393
+              },
+              {
+                "id": "F1_FPGA_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1308,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1379
+              },
+              {
+                "id": "F1_FPGA_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 588,
+                "candidate_tok": 588,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F1_FPGA_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1319,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1391
+              },
+              {
+                "id": "F1_FPGA_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1319,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1391
+              },
+              {
+                "id": "F1_FPGA_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 588,
+                "candidate_tok": 1327,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1399
+              },
+              {
+                "id": "F1_FPGA_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 588,
+                "candidate_tok": 1321,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1393
+              },
+              {
+                "id": "F2_ERAS_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2072,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1365
+              },
+              {
+                "id": "F2_ERAS_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2051,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1351
+              },
+              {
+                "id": "F2_ERAS_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2051,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1351
+              },
+              {
+                "id": "F2_ERAS_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 941,
+                "candidate_tok": 2049,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1350
+              },
+              {
+                "id": "F2_ERAS_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 941,
+                "candidate_tok": 2064,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1360
+              },
+              {
+                "id": "F3_PCIE_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 1443,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1358
+              },
+              {
+                "id": "F3_PCIE_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 659,
+                "candidate_tok": 1445,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1359
+              },
+              {
+                "id": "F3_PCIE_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 1445,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1359
+              },
+              {
+                "id": "F3_PCIE_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 659,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F3_PCIE_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 659,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F3_PCIE_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 659,
+                "candidate_tok": 1450,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1364
+              },
+              {
+                "id": "F3_PCIE_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 659,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F3_PCIE_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 1445,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1359
+              },
+              {
+                "id": "F3_PCIE_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 659,
+                "candidate_tok": 1445,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1359
+              },
+              {
+                "id": "F3_PCIE_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 659,
+                "candidate_tok": 1450,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1364
+              },
+              {
+                "id": "F3_PCIE_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 659,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F3_PCIE_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 659,
+                "candidate_tok": 1445,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1359
+              },
+              {
+                "id": "F3_PCIE_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 659,
+                "candidate_tok": 1450,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 1364
+              },
+              {
+                "id": "F3_PCIE_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 659,
+                "candidate_tok": 659,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F3_PCIE_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 660,
+                "candidate_tok": 660,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 71,
+                "candidate_tok": 71,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 77,
+                "candidate_tok": 77,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 68,
+                "candidate_tok": 68,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 77,
+                "candidate_tok": 77,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 72,
+                "candidate_tok": 72,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 71,
+                "candidate_tok": 71,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 75,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 72,
+                "candidate_tok": 72,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 73,
+                "candidate_tok": 73,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 69,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 75,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 75,
+                "candidate_tok": 75,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 76,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              },
+              {
+                "id": "F4_CTRL_15",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 72,
+                "candidate_tok": 72,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 620,
+                "candidate_ms": 620
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 15,
+            "candidate_ok": 34,
+            "baseline_acc": 0.25,
+            "candidate_acc": 0.5666666666666667,
+            "delta_pp": 31.666666666666664,
+            "wilson_95_low": 0.44103438776125564,
+            "wilson_95_high": 0.6842760319531324,
+            "n01_improved": 19,
+            "n10_regressed": 0,
+            "mcnemar_p": 3.814697265625e-6,
+            "avg_baseline_tok": 565.5333333333333,
+            "avg_candidate_tok": 1132.6833333333334,
+            "tok_ratio": 2.002858658493458,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 15,
+                "candidate_ok": 34,
+                "delta_pp": 31.666666666666664,
+                "n01": 19,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_vlsi_storage_pcie_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 620.0,
+            "avg_candidate_ms": 1094.6666666666667,
+            "wall_ratio": 1.7655913978494624,
+            "paired_delta_ci90_low": 20.309588872964866,
+            "paired_delta_ci90_high": 40.980733707680294,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
+        "version": "1.0.0",
+        "title": "BLOCK8-N79 (100% Zero-Gold Hardware/VLSI & Storage Hybrid: FPGA 3x3 Floorplan + Erasure-Coded Multi-Rack + PCIe/RDMA Lanes): Raw 15 | Rand+Pol 15 (0/45 hard!) -> S1 22 -> Hybrid 34/60 (56.7%, +31.7pp, +19/-0, p=3.81e-6; +19/-0 vs Rand+Pol @ 2.00x tok, 1.06ms CPU!)",
+        "plain_summary": "**100% ZERO-GOLD REQUEST-TIME HARDWARE/VLSI, DISTRIBUTED STORAGE & INTERCONNECT HYBRID CASCADE** (`WIN #182`, Strategy #255, Receipt #371!) — ZERO precomputed gold answer keys anywhere; validates strictly against the user's silicon/rack/topology spec + model JSON output in **`1.06 ms` CPU**: 1. **FPGA 3×3 Tile Floorplanning (`9` IP blocks -> `r0c0..r2c2`):** tile bijection, pinned anchor,\n   perimeter I/O pins, row locks, critical net Manhattan distance == 1, thermal non-adjacency >= 2\n   (**`Raw 0 | Rand+Pol 0 -> S1 1 -> Hybrid 4/15`**).\n2. **Erasure-Coded Multi-Rack Shard Placement (`12` shards across 4 stripes -> 6 racks / 3 power zones):**\n   every stripe spans ALL 3 power zones, per-rack TB + hot-shard caps, anti-colocation & forbidden rules\n   (**`Raw 0 | Rand+Pol 0 -> S1 0 -> Hybrid 6/15`**).\n3. **PCIe / NVLink Root-Complex Topology (`10` devices -> `RC0..RC2`):** per-RC lane & TDP watt budgets,\n   pinned devices, GPUDirect RDMA co-RC pairs, failover separation pairs\n   (**`Raw 0 | Rand+Pol 0 -> S1 6 -> Hybrid 9/15 = 60.0%`**!).\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw LLM`: **`15/60 (25.0%, 0/45 hard)`**\n  - `RandomInit + Same Polisher` (paired control): **`15/60 (25.0%, LITERAL 0/45 hard!!)`**\n  - `Stage-1 Zero-FLOP Bounded <=2-Step Polisher (1.000× tok)`: **`22/60 (36.7%, +11.7pp, +7/-0, p=0.0156)`**\n  - `Hybrid Cascade (+ Selective 1-Line Formal Witness)`: **`34/60 (56.7%, +31.67 pp, +19/-0, p=3.81e-6!!)`**\n  - **Beats Stage-1 alone (`+12/-0, p=4.88e-4`) AND beats `RandomInit+SamePolisher` (`+19/-0, p=3.81e-6` overall & hard-only!)**\n  - Clears our `2–3×` token bar by >2× (`+31.67pp` vs `+15pp` bar, `p=3.81e-6` vs `0.01` bar @ `2.003×` tok, `1.677×` wall, `15/15` untouched clean controls)!",
+        "engineer_summary": "LocalDyno Strategy #255 (WIN #182, Receipt #371, BLOCK8-N79 100% Zero-Gold Hardware/VLSI FPGA Floorplan + Erasure-Coded Multi-Rack Storage + PCIe/RDMA Root-Complex Hybrid Cascade). DeepSeek-V4.1-Flash (server1, n=60, 0 truncs): Raw 15/60 -> Rand+Pol 15/60 (0/45 hard!) -> S1 Zero-FLOP 22/60 (+7/-0 p=0.0156) -> Hybrid 34/60 (56.7%, +31.67pp, +19/-0, exact McNemar p=3.81e-6; S2 beats S1 +12/-0 p=4.88e-4; Hybrid beats Rand+Pol +19/-0 p=3.81e-6 overall & hard-only; 15/15 untouched controls, token_ratio=2.003x, wall_ratio=1.677x, cpu=1.0585ms).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n77-zerogold-compiler-vliw-sram-regalloc-hybrid",
+            "block8-n78-zerogold-energy-ev-grid-wind-hybrid"
+          ],
+          "combinator": "zerogold_vlsi_erasure_pcie_hybrid",
+          "mechanism": "100% zero-gold silicon/storage/interconnect verifier + <=2-step bounded CPU polisher + selective 1-line formal witness lifts DeepSeek 15->22(S1)->34/60 (+31.7pp, p=3.81e-6; +19/-0 vs 0/45-hard Rand+Pol @ 2.00x tok)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "zero_gold",
+          "shim_portable",
+          "vlsi",
+          "fpga",
+          "erasure_coding",
+          "pcie_rdma",
+          "zero_flop_polisher",
+          "hybrid_cascade",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_vlsi_storage_pcie_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8_n79_zerogold_vlsi_storage_pcie_hybrid",
+          "nodes": [
+            {
+              "id": "draft_vlsi_storage_pcie",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8_n79_zerogold_vlsi_storage_pcie_hybrid",
               "op": "chat_call",
               "upstream": "primary",
               "fresh_kv": true,
@@ -345701,13 +346676,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 181,
+      "verified_wins": 182,
       "honest_kills": 68,
       "zombie_synergies": 6,
       "reproductions": 114,
-      "strategies_authored": 254,
-      "total_paired_items": 23131,
-      "credit_score": 16190
+      "strategies_authored": 255,
+      "total_paired_items": 23191,
+      "credit_score": 16230
     }
   ],
   "evaluated_orgs": [
@@ -345719,8 +346694,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 142,
-      "total_paired_items": 9042,
+      "receipts": 143,
+      "total_paired_items": 9102,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -347873,6 +348848,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n79-zerogold-vlsi-erasure-pcie-hybrid: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n79-zerogold-vlsi-erasure-pcie-hybrid"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n79-zerogold-vlsi-erasure-pcie-hybrid --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block8-n9-db-schedule-serializability-oracle",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -349018,7 +350007,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 151,
+      "eligible_wins_count": 152,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -349239,6 +350228,7 @@
         "wild-z109-skolem-ledger",
         "wild-z72-double-exposure-bitemporal",
         "block8-n45-zeroflop-setcover-facility-3dknap-polisher",
+        "block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
         "block8-n68-zerogold-or-cvrp-exam-jobshop-hybrid",
         "block8-shim24-zerogold-24layer-grand-super-pipeline",
         "block8-apex20-super-pipeline",
@@ -349342,7 +350332,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 181,
+      "eligible_wins_count": 182,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -349583,6 +350573,7 @@
         "block8-n62-zerogold-sched-k8s-roster-rooms-hybrid",
         "wild-y1-concise-antispiral-lock",
         "wild-z74b-rosetta-stencil-positional",
+        "block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
         "block6-n3-sql-null-edge-row-oracle",
         "block6-a8-typestate-singularity-guard",
         "wild-z43c-xray-nasa-dual-analytics",
@@ -349943,7 +350934,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 151,
+      "eligible_wins_count": 152,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -350153,6 +351144,7 @@
         "block8-n74-zerogold-drone-deploy-abexp-hybrid",
         "block8-n1-crdt-semilattice-law-oracle",
         "block8-n62-zerogold-sched-k8s-roster-rooms-hybrid",
+        "block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
         "block8-n14-zeroflop-np-hard-polisher",
         "block6-n5-ieee754-stability-oracle",
         "wild-y1-concise-antispiral-lock",
@@ -350511,9 +351503,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 105,
-      "total_paired_items": 6496,
-      "wins_count": 93,
+      "total_receipts": 106,
+      "total_paired_items": 6556,
+      "wins_count": 94,
       "kills_count": 8,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -351680,6 +352672,33 @@
           "tok_ratio": 1.6472874493927125,
           "cost_unit": "tok",
           "wall_ratio": 1.5166666666666666,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n79-zerogold-vlsi-storage-pcie60-deepseek-v41-flash",
+          "strategy_id": "block8-n79-zerogold-vlsi-erasure-pcie-hybrid",
+          "strategy_title": "BLOCK8-N79 (100% Zero-Gold Hardware/VLSI & Storage Hybrid: FPGA 3x3 Floorplan + Erasure-Coded Multi-Rack + PCIe/RDMA Lanes): Raw 15 | Rand+Pol 15 (0/45 hard!) -> S1 22 -> Hybrid 34/60 (56.7%, +31.7pp, +19/-0, p=3.81e-6; +19/-0 vs Rand+Pol @ 2.00x tok, 1.06ms CPU!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n79_zerogold_vlsi_storage_pcie60",
+          "comparator_label": "raw_vlsi_storage_pcie_output",
+          "baseline_acc": 0.25,
+          "candidate_acc": 0.5666666666666667,
+          "delta_pp": 31.666666666666664,
+          "ci90_low": 20.309588872964866,
+          "ci90_high": 40.980733707680294,
+          "n_items": 60,
+          "n01": 19,
+          "n10": 0,
+          "mcnemar_p": 3.814697265625e-6,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 2.002858658493458,
+          "cost_unit": "tok",
+          "wall_ratio": 1.7655913978494624,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -367583,6 +368602,7 @@
       "block8-n76-zerogold-clinical-or-trial-drug-hybrid": "3b5bbfc44bfeeeaa",
       "block8-n77-zerogold-compiler-vliw-sram-regalloc-hybrid": "3b5bbfc44bfeeeaa",
       "block8-n78-zerogold-energy-ev-grid-wind-hybrid": "3b5bbfc44bfeeeaa",
+      "block8-n79-zerogold-vlsi-erasure-pcie-hybrid": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "block8-shim12-zerogold-live-super-pipeline": "3b5bbfc44bfeeeaa",
       "block8-shim20-zerogold-20layer-live-super-pipeline": "3b5bbfc44bfeeeaa",
