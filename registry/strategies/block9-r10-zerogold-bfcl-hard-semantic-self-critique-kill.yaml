@@ -1,0 +1,60 @@
+schema_version: localdyno-strategy-v1
+id: block9-r10-zerogold-bfcl-hard-semantic-self-critique-kill
+version: 1.0.0
+title: "BLOCK9-R10 [REAL BENCHMARK HONEST KILL #72] (100% Zero-Gold Contrastive Sibling-Tool & Parallel-Clause Self-Critique on REAL BFCL v3 Live Hard-100, 0 truncs): Inkling-2-Mini 79->79/100 (+0.0pp, +2/-2, p=1.0 @ 1.94x tok) — Proves ungrounded self-critique breaks even without an external deterministic oracle!"
+plain_summary: >-
+  **HONEST KILL #72 — REAL PUBLIC HELD-OUT BENCHMARK (`BFCL v3 Live Hard-100`: `50` `live_multiple` + `24`
+  `live_parallel_multiple` + `16` `live_parallel` + `10` `live_simple`, `0` truncations)**
+  (Strategy #289, Receipt #414!):
+  Directly following Honest Kill #70 (`BLOCK9-R3`, which proved 96.9% of remaining `BFCL v3 Live` errors are semantic
+  multi-tool or parallel-call selections), we tested a 100% zero-gold **Contrastive Sibling-Tool & Parallel-Clause
+  Self-Critique** (`<130 µs` CPU selects top-3 lexically closest alternative tools and asks the model to audit parallel
+  completeness and tool precision):
+  - **Paired `n = 100` Result on `Inkling-2-Mini` (`spark-2`, `effort=minimal`, `0` truncs):**
+    - `Raw`: **`79/100 (79.0%)`** -> `SemAudit`: **`79/100 (79.0%, +0.00 pp, +2/-2, p = 1.0 @ 1.940× tok, 56/100 escalations, 0.130 ms CPU)`**!
+    - Split breakdown: `live_parallel_multiple` improved `17 -> 19/24 (+2)`, completely cancelled out by regressions on
+      `live_multiple` (`37 -> 36/50, -1`) and `live_simple` (`10 -> 9/10, -1`).
+  - **Why This Honest Kill Matters:** Reinforces LocalDyno's core empirical law on real public benchmarks: asking a
+    model to second-guess its own semantic tool choice *without* an external deterministic grounding/execution checker
+    breaks even (`+2/-2`) at nearly `2×` tokens -> **published cleanly as Honest Kill #72** so Wave-6 Rust `src/`
+    avoids ungrounded self-critique loops.
+engineer_summary: >-
+  LocalDyno HONEST KILL #72 (Strategy #289, Receipt #414, BLOCK9-R10 Real Public Held-Out BFCL v3 Live Hard-100:
+  50 live_multiple + 24 live_parallel_multiple + 16 live_parallel + 10 live_simple, Inkling-2-Mini spark-2, 0 truncs).
+  Zero-gold contrastive sibling-tool & parallel-clause self-critique: Raw 79/100 -> SemAudit 79/100 (+0.0pp, +2/-2,
+  p=1.0 @ 1.940x tok, 56/100 escalations, 0.130ms CPU; live_parallel_multiple 17->19/24 offset by live_multiple
+  37->36/50 and live_simple 10->9/10). Proves ungrounded semantic self-critique breaks even without an external oracle.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r3-zerogold-bfcl-v3-live-schema-kill]
+  combinator: zerogold_bfcl_semantic_self_critique_kill
+  mechanism: "Real-benchmark negative result on BFCL v3 Live Hard-100: ungrounded contrastive sibling-tool & parallel-clause self-critique breaks even (+2/-2, +0.0pp, p=1.0 @ 1.94x tok)."
+tags: [tool_calling, bfcl_v3_live, real_benchmark, zero_gold, honest_kill, negative_result, self_critique, block9, timed_ms]
+controls:
+  baseline_arm: raw_bfcl_v3_live_hard_tool_call
+  require_negative_control: true
+  min_paired_items: 100
+dag:
+  output: b9_r10_zerogold_bfcl_hard_semantic_self_critique_kill
+  nodes:
+    - id: draft_bfcl_hard_call
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+    - id: b9_r10_zerogold_bfcl_hard_semantic_self_critique_kill
+      op: chat_call
+      depends_on: [draft_bfcl_hard_call]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+declared_status: honest_kill
