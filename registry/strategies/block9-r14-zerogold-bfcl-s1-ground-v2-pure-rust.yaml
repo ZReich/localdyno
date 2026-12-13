@@ -1,32 +1,33 @@
 schema_version: localdyno-strategy-v1
 id: block9-r14-zerogold-bfcl-s1-ground-v2-pure-rust
 version: 1.0.0
-title: "BLOCK9-R14 [3-MODEL PURE <132us RUST-READY REAL BFCL v3 LIVE CHAMPION] (100% Zero-Gold Deterministic S1_Ground v2, ZERO S2 LLM Auditor, n=720 across 3 models, 0 truncs): DeepSeek-V4.1 +10/-0 (p=0.00195), Qwen4-35B +9/-0 (p=0.00391), Inkling-2-Mini +9/-0 (p=0.00391) — Pooled +28/-0 ZERO REGRESSIONS (p=7.45e-9 @ 1.079x tok, 0/180 pos regressions, 130us CPU)!"
+title: "BLOCK9-R14 [4-MODEL UNIVERSAL PURE <162us RUST REAL BFCL v3 LIVE CHAMPION] (100% Zero-Gold Deterministic S1_Ground v2, ZERO S2 LLM Auditor, n=960 across 4 models, 0 truncs): GLM-5.3 +13/-0 (p=0.000244), DeepSeek-V4.1 +10/-0 (p=0.00195), Qwen4-35B +9/-0 (p=0.00391), Inkling-2-Mini +9/-0 (p=0.00391) — Pooled +41/-0 LITERAL ZERO REGRESSIONS (p=9.09e-13 @ 1.084x tok, 0/240 pos FP, 138us CPU)!"
 plain_summary: >-
-  **3-MODEL PURE DETERMINISTIC ZERO-AUDITOR REAL PUBLIC BENCHMARK CHAMPION (`BFCL v3 Live`, `n = 720` across ALL 3
-  model families, `0` truncations, `<132 µs` CPU, Wave-6 Rust `src/` blueprint!)** (Strategy #288, Verified Win #212,
-  Receipts #413, #416 & #422!):
+  **4-MODEL UNIVERSAL PURE DETERMINISTIC ZERO-AUDITOR REAL PUBLIC BENCHMARK CHAMPION (`BFCL v3 Live`, `n = 960`
+  across ALL 4 model families, `0` truncations, `138 µs` mean CPU — ALREADY SHIPPED LIVE IN `LocalDyno v0.2.0`
+  Rust `src/`!)** (Strategy #288, Verified Win #212, Receipts #413, #416, #422 & #430!):
   Isolates and validates the pure deterministic **`S1_Ground`** layer with **ZERO per-call `S2_Audit` LLM overhead**
-  (`1.063×–1.087×` total tokens — only `7.9%` mean overhead!) across `240` real `BFCL v3 Live` tasks per model (`180`
+  (`1.063×–1.100×` total tokens — only `8.4%` mean overhead!) across `240` real `BFCL v3 Live` tasks per model (`180`
   stratified `live_irrelevance` + `30` `live_simple` + `30` `live_multiple`, graded offline against official `possible_answer/`):
-  - **100% Zero-Gold `<132 µs` CPU Rules (Sees ONLY raw user prompt + JSON tool schema + model draft):**
+  - **100% Zero-Gold `<162 µs` CPU Rules (Sees ONLY raw user prompt + JSON tool schema + model draft):**
     - Rule A (`SCHEMA`), Rule B (`PLACEHOLDER`), Rule C (`UNGROUNDED_URL/EMAIL/ID`), Rule D (`UNGROUNDED_DATE/TIME`),
       and Rule E (`UNGROUNDED_REQ_ARG` — required non-enum entity with 0 lexical overlap with user prompt/tool docs).
-  - **3-Model Paired `n = 720` Results (`0` truncs across all 3 models & 2 engines!):**
+  - **4-Model Paired `n = 960` Results (`0` truncs across all 4 model families & 2 engines!):**
+    - **`GLM-5.3-Flash` (`spark-2`, `TensorFold EXL3-2.5bpw`, `n=240`):** `Raw 180/240 (75.00%)` -> **`S1_Ground v2`: `193/240 (80.42%, +5.42 pp, +13/-0 ZERO REGRESSIONS, p = 0.000244 @ 1.100× tok, 0.162 ms CPU, 0/60 pos regressions)`**!
     - **`DeepSeek-V4.1-Flash` (`server1`, `vLLM V1 EXL3`, `n=240`):** `Raw 192/240 (80.00%)` -> **`S1_Ground v2`: `202/240 (84.17%, +4.17 pp, +10/-0 ZERO REGRESSIONS, p = 0.00195 @ 1.063× tok, 0.130 ms CPU, 0/60 pos regressions)`**!
     - **`Qwen4-35B-A3B-FP8` (`spark-1`, `TensorFold FP8`, `n=240`):** `Raw 184/240 (76.67%)` -> **`S1_Ground v2`: `193/240 (80.42%, +3.75 pp, +9/-0 ZERO REGRESSIONS, p = 0.00391 @ 1.087× tok, 0.129 ms CPU, 0/60 pos regressions)`**!
     - **`Inkling-2-Mini` (`spark-2`, `TensorFold FP8`, `n=240`):** `Raw 184/240 (76.67%)` -> **`S1_Ground v2`: `193/240 (80.42%, +3.75 pp, +9/-0 ZERO REGRESSIONS, p = 0.00391 @ 1.086× tok, 0.132 ms CPU, 0/60 pos regressions)`**!
-    - **Pooled (`n = 720`):** **`560/720 (77.78%) -> 588/720 (81.67%): +28 / -0` ZERO REGRESSIONS (`p = 7.45e-9`), `0 / 180 (0.00%)` regressions on positive tasks, `1.079×` mean tokens, `130 µs` CPU**!
-  - **Key Engineering Takeaway for Wave-6 Rust `src/`:** Individually statistically significant (`p <= 0.0039`) with
-    **ZERO REGRESSIONS on EVERY SINGLE ONE OF ALL 3 MODEL FAMILIES** (`DeepSeek-V4.1-Flash`, `Qwen4-35B-A3B-FP8`,
-    `Inkling-2-Mini`) at `<9%` token overhead and `130 µs` CPU with ZERO `S2` LLM auditor!
+    - **Pooled (`n = 960`):** **`740/960 (77.08%) -> 781/960 (81.35%): +41 / -0` LITERAL ZERO REGRESSIONS (`p = 9.09e-13`), `0 / 240 (0.00%)` false positives on positive tasks, `1.084×` mean tokens, `138 µs` CPU**!
+  - **Key Engineering Takeaway:** Individually statistically significant (`p <= 0.0039`) with **ZERO REGRESSIONS on
+    ALL FOUR MODEL FAMILIES** (`GLM-5.3-Flash`, `DeepSeek-V4.1-Flash`, `Qwen4-35B-A3B-FP8`, `Inkling-2-Mini`) at `<10%`
+    token overhead and `138 µs` CPU with ZERO `S2` LLM auditor — already shipped natively in `LocalDyno v0.2.0`!
 engineer_summary: >-
-  LocalDyno 3-MODEL VERIFIED CHAMPION #212 (Strategy #288, Receipts #413, #416 & #422, BLOCK9-R14 Real Public Held-Out
-  BFCL v3 Live n=720 = 240x3 models, 0 truncs). Pure deterministic <132us S1_Ground v2 (no S2 LLM auditor):
-  DeepSeek-V4.1-Flash 192->202/240 (+10/-0, p=0.00195 @ 1.063x tok, 0.130ms CPU), Qwen4-35B-A3B-FP8 184->193/240
-  (+9/-0, p=0.00391 @ 1.087x tok, 0.129ms CPU), Inkling-2-Mini 184->193/240 (+9/-0, p=0.00391 @ 1.086x tok,
-  0.132ms CPU). Pooled n=720: +28/-0 ZERO REGRESSIONS (p=7.45e-9 @ 1.079x tok, 0/180 pos regressions, 130us CPU).
-  Gold-standard Wave-6 Rust src/ S1_Ground module.
+  LocalDyno 4-MODEL UNIVERSAL VERIFIED CHAMPION #212 (Strategy #288, Receipts #413, #416, #422 & #430, BLOCK9-R14
+  Real Public Held-Out BFCL v3 Live n=960 = 240x4 models, 0 truncs). Pure deterministic <162us S1_Ground v2 (no S2
+  LLM auditor): GLM-5.3-Flash 180->193/240 (+13/-0, p=0.000244 @ 1.100x tok, 0.162ms CPU), DeepSeek-V4.1-Flash
+  192->202/240 (+10/-0, p=0.00195 @ 1.063x tok, 0.130ms CPU), Qwen4-35B-A3B-FP8 184->193/240 (+9/-0, p=0.00391 @
+  1.087x tok, 0.129ms CPU), Inkling-2-Mini 184->193/240 (+9/-0, p=0.00391 @ 1.086x tok, 0.132ms CPU). Pooled n=960:
+  +41/-0 LITERAL ZERO REGRESSIONS (p=9.09e-13 @ 1.084x tok, 0/240 pos FP, 138us CPU). Native in LocalDyno v0.2.0.
 slot:
   layer: proxy_dag
   model_class: universal
