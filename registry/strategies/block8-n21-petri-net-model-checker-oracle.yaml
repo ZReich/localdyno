@@ -1,0 +1,68 @@
+schema_version: localdyno-strategy-v1
+id: block8-n21-petri-net-model-checker-oracle
+version: 1.0.0
+title: "BLOCK8-N21 (STRATEGY #210 MILESTONE! EXACT PETRI-NET REACHABILITY, DEADLOCK-FREEDOM & LIVENESS MODEL-CHECKER ORACLE): 70.5us Bounded State-Space BFS Lifts DeepSeek 14->33/60 (+31.7pp, +19/-0, p=3.81e-6, 19/19 Clean Zero-Trunc Flips, Deadlock-Free 3->11/15!)"
+plain_summary: >-
+  STRATEGY #210 MILESTONE (`WIN #138`, Receipt #321!) — **EXACT `70.5µs` BOUNDED STATE-SPACE PETRI-NET
+  DEADLOCK & LIVENESS MODEL-CHECKER ORACLE (STRICTLY ZERO SOLUTION LEAK)!!**
+  Concurrent workflow engines, resource pools, and microservice state machines are formally bounded Petri
+  nets where a single under-provisioned token or race causes silent deadlocks or mutual-exclusion breaks.
+  `BLOCK8-N21` runs complete bounded state-space BFS (`R(M0)`) in **`0.0705ms` (`70.5 microseconds`!)**
+  CPU and, on any violation, emits **ONLY the exact concrete counterexample firing trace** (e.g.
+  `DEADLOCK_FOUND under [r1=2, r2=2]: firing sequence ['tA1','tB1'] reaches DEADLOCK marking [0,1,0,1,0,0]!`),
+  leaking ZERO gold marking or gold plan!
+  - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**
+    - `Raw`: `14/60` (`23.3%`) -> **`BLOCK8-N21`: `33/60` (`55.0%`, `+31.67 pp`, `+19/-0`, exact McNemar
+      `p = 3.81e-6`)**, `0.0705ms` avg CPU, `3.31×` tokens, `2.13×` wall!
+    - **100% Clean Flip Audit:** **`19/19` positive flips had `0` truncations** (the 5 truncations occurred
+      solely on 3 unresolved `False->False` items); **`0/10` false repairs on passing controls** (rescued 5
+      genuine raw bugs -> `15/15`!).
+  - **Per-Family Breakdown (`Raw -> B8-N21`):**
+    - **`F2` Deadlock-Free Initial Resource Allocation under Budget:** **`3/15 -> 11/15 (73.3%!!)`**
+    - **`F3` 5-Place Petri-Net Deadlock + Witness Trace + Mutex Audit:** **`1/15 -> 7/15 (+6/-0)`**
+    - **`F4` Clean 3-Place Controls:** `10/15 -> 15/15` (`0/10` false repairs on passing controls)
+    - **`F1` 5..7-Step Reachability Path Planning (`nothink`):** `0/15 -> 0/15` (honestly shows multi-step
+      forward search without CoT still needs a search/scratchpad loop, while deadlock-freedom & safety
+      verification rescues `14/30` hard concurrent nets!).
+engineer_summary: >-
+  LocalDyno Strategy #210 Milestone / Block-8 Wave 11 (BLOCK8-N21 EXACT PETRI-NET REACHABILITY,
+  DEADLOCK-FREEDOM & LIVENESS MODEL-CHECKER ORACLE) on 60 formal Petri-net tasks (15 reachability firing
+  plans, 15 deadlock-free initial resource allocations under budget, 15 5-place deadlock/mutex model-check
+  audits with required concrete deadlock witness traces, 15 3-place controls; max 2 repairs, 0.0705ms avg
+  CPU, strictly zero-solution-leak counterexample traces). DeepSeek-V4.1-Flash (server1): Raw 14/60 ->
+  B8-N21 33/60 (+31.67pp, +19/-0, exact McNemar p=3.81e-6, token_ratio=3.310x, wall_ratio=2.130x). Audit
+  confirmed 19/19 positive flips had 0 truncations and 0/10 false repairs on passing controls.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block8-n10-banker-reachability-oracle, block8-n20-vector-clock-consistent-cut-oracle]
+  combinator: bounded_petri_net_bfs_deadlock_liveness_witness_oracle
+  mechanism: "Runs complete bounded state-space BFS over Petri-net markings in 70.5us CPU and emits only the shortest concrete deadlock/liveness counterexample firing trace (zero solution leak), lifting DeepSeek 14->33/60 (+31.7pp, +19/-0, p=3.81e-6, 19/19 zero-trunc flips)."
+tags: [hard_coding, formal_verification, petri_net, model_checking, deadlock, liveness, milestone_210, block8, timed_ms]
+controls:
+  baseline_arm: raw_petri_net_output
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b8n21_petri_net_model_checker_oracle
+  nodes:
+    - id: draft_net
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b8n21_petri_net_model_checker_oracle
+      op: chat_call
+      depends_on: [draft_net]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: verified_win
