@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-12T23:58:36.880203700+00:00",
+    "generated_at": "2026-12-13T00:03:54.035666600+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 203,
-    "proxy_executable_strategies": 191,
-    "total_receipts": 314,
-    "total_paired_items": 19771,
+    "total_strategies": 205,
+    "proxy_executable_strategies": 193,
+    "total_receipts": 316,
+    "total_paired_items": 19891,
     "active_champions": 29,
-    "verified_wins": 132,
+    "verified_wins": 134,
     "domain_splits": 2,
     "honest_kills": 66,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 146,
+    "untested_bounties": 148,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -271,8 +271,8 @@
         "block4-g3-spec-property-fuzzer",
         "wild-z107-client-fossils"
       ],
-      "total_strategies": 20,
-      "verified_wins": 15,
+      "total_strategies": 21,
+      "verified_wins": 16,
       "honest_kills": 4
     },
     {
@@ -291,8 +291,8 @@
       "pareto_frontier_ids": [
         "block4-a7-formula-archaeology"
       ],
-      "total_strategies": 10,
-      "verified_wins": 8,
+      "total_strategies": 11,
+      "verified_wins": 9,
       "honest_kills": 2
     },
     {
@@ -82653,6 +82653,979 @@
       }
     },
     {
+      "id": "block8-n13-hybrid-polish-cdcl",
+      "version": "1.0.0",
+      "sha256": "4547189843bdc5ff0437698415b2a0c23ee5773cec7775f225e488af9c4d2553",
+      "file": "registry/strategies/block8-n13-hybrid-polish-cdcl.yaml",
+      "title": "BLOCK8-N13 (HYBRID ZERO-FLOP POLISH x SELECTIVE CDCL WITNESS): Stage-1 B8-N12 (1.00x) -> Selective B8-N11 Witness on Residuals Only -> Polish Lifts DeepSeek 20->49/60 (+48.3pp vs Raw p=3.73e-9; +11.7pp vs B8-N12 p=0.0156 @ 1.56x tok!)",
+      "plain_summary": "BLOCK-8 WAVE 5 (`WIN #133`, Receipt #315!) — **SUPER-ADDITIVE 2-STAGE HYBRID: ZERO-FLOP MICRO-POLISHER (`B8-N12`) CHAINED WITH SELECTIVE ZERO-LEAK CDCL CONFLICT WITNESS (`B8-N11`)!!** Why burn 2.5–3.5× tokens escalating EVERY combinatorial failure to an extra GPU round when `B8-N12` already fixes 55% of raw failures in `0.20ms` CPU at `1.000×` tokens? `BLOCK8-N13` runs a surgical two-stage proxy cascade: 1. **Stage 1 (`1.00×` tokens, `0` extra GPU calls):** Run `B8-N12` 6-step deterministic Min-Conflict\n   micro-polisher on the LLM's raw CSP JSON (`20 -> 42/60`, solving 22/40 failures for FREE!).\n2. **Stage 2 (Selective Escalation on ONLY the `18/60` residual conflicts):** Emit ONLY the minimal\n   zero-solution-leak violated constraint witness (`B8-N11`, never reveals any solution!) for ONE\n   targeted LLM re-plan, then apply `B8-N12` polish to the refined draft (`42 -> 49/60`!).\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**\n  - `Raw`: `20/60` (`33.3%`)\n  - `Stage-1 Only (B8-N12)`: `42/60` (`70.0%`, `+22/-0`)\n  - **`B8-N13 Hybrid`: `49/60` (`81.7%`)** — beats **Raw by `+48.33 pp` (`+29/-0`, `p=3.73e-9`)** AND\n    statistically beats **Stage-1 `B8-N12` alone by `+11.67 pp` (`+7/-0`, `p=0.0156`)** at just\n    **`1.56×` total tokens** (`1.387×` wall, `0.278ms` CPU, **`0/15` false escalations**, `0` truncs)!\n- Per-family lift (`Raw -> S1 -> Hybrid`): 3-Coloring `3 -> 13 -> 13/15` (`2` esc), Job-Shop\n  `1 -> 5 -> 9/15` (`10` esc), Pinned 7-Queens `1 -> 9 -> 12/15` (`6` esc), Clean Controls\n  `15 -> 15 -> 15/15` (`0` esc)!",
+      "engineer_summary": "LocalDyno Block-8 Wave 5 (BLOCK8-N13 HYBRID ZERO-FLOP POLISH x SELECTIVE CDCL WITNESS) on 60 CSP tasks (15 9-vertex 3-coloring, 15 6-job 2-machine precedence scheduling, 15 pinned 7-Queens, 15 clean controls; 0.278ms avg CPU, 18/60 selective escalations, token_ratio=1.560x, wall_ratio=1.387x, 0 truncs). DeepSeek-V4.1-Flash (server1): Raw 20/60 -> Stage-1 B8-N12 42/60 -> B8-N13 Hybrid 49/60 (+48.33pp vs Raw, +29/-0, p=3.73e-9; AND +11.67pp over Stage-1 B8-N12 alone, +7/-0, exact McNemar p=0.0156; 0/15 clean control false escalations). Proves super-additive synergy between zero-FLOP local polish and selective zero-leak conflict-witness LLM escalation at 1.56x tokens.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "csp",
+        "scheduling",
+        "min_conflict",
+        "micro_polisher",
+        "cdcl",
+        "hybrid",
+        "selective_escalation",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n12-zeroflop-minconflict-polisher",
+        "block8-n11-csp-conflict-witness-oracle"
+      ],
+      "combinator": "two_stage_zeroflop_polish_selective_cdcl_witness_cascade",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.8166666666666667,
+      "best_baseline_acc": 0.3333333333333333,
+      "best_delta_pp": 48.333333333333336,
+      "best_mcnemar_p": 3.725290298461911e-9,
+      "best_n01": 29,
+      "best_n10": 0,
+      "avg_candidate_tok": 349.1,
+      "best_tok_ratio": 1.560223463687151,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_csp_solver_output",
+      "best_wall_ratio": 1.3866312898570963,
+      "has_token_telemetry": true,
+      "best_ci90_low": 35.69641779462769,
+      "best_ci90_high": 57.851969302146514,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n13_hybrid_polish_cdcl60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n13-hybrid-polish-cdcl60-deepseek-v41-flash",
+            "strategy_id": "block8-n13-hybrid-polish-cdcl",
+            "created_at": "2026-12-13T00:05:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n13_hybrid_polish_cdcl60",
+              "split": "60_csp_45_3color_jobshop_nqueens_15_clean_triangle_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_csp_solver_output",
+              "candidate_arm": "b8n13_hybrid_polish_cdcl"
+            },
+            "negative_controls": [
+              {
+                "name": "clean_15_controls_zero_false_escalations",
+                "passed": true,
+                "detail": "15/15 clean controls untouched (ctrl_false_repairs=0, escalated=18/60, token_ratio=1.560x, wall_ratio=1.387x, truncs=0)."
+              },
+              {
+                "name": "super_additive_lift_over_stage1_b8n12_alone",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 20/60 -> Stage1 B8-N12 42/60 -> B8-N13 Hybrid 49/60 (+48.33pp vs Raw, +29/-0, p=3.73e-09; AND +11.67pp vs Stage1 B8-N12 alone, +7/-0, p=0.0156 @ 1.56x tokens, 0.2783ms CPU)!"
+              }
+            ],
+            "items": [
+              {
+                "id": "f1_col_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 366,
+                "candidate_ms": 366
+              },
+              {
+                "id": "f1_col_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 367,
+                "candidate_ms": 367
+              },
+              {
+                "id": "f1_col_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 380,
+                "candidate_ms": 380
+              },
+              {
+                "id": "f1_col_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 266,
+                "candidate_tok": 634,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 388,
+                "candidate_ms": 710
+              },
+              {
+                "id": "f1_col_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 354,
+                "candidate_ms": 354
+              },
+              {
+                "id": "f1_col_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 266,
+                "candidate_tok": 634,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 380,
+                "candidate_ms": 823
+              },
+              {
+                "id": "f1_col_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 341,
+                "candidate_ms": 341
+              },
+              {
+                "id": "f1_col_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 380,
+                "candidate_ms": 380
+              },
+              {
+                "id": "f1_col_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 324,
+                "candidate_ms": 324
+              },
+              {
+                "id": "f1_col_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 323,
+                "candidate_ms": 323
+              },
+              {
+                "id": "f1_col_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 359,
+                "candidate_ms": 360
+              },
+              {
+                "id": "f1_col_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 388,
+                "candidate_ms": 388
+              },
+              {
+                "id": "f1_col_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 328,
+                "candidate_ms": 328
+              },
+              {
+                "id": "f1_col_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 346,
+                "candidate_ms": 346
+              },
+              {
+                "id": "f1_col_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 266,
+                "candidate_tok": 266,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 359,
+                "candidate_ms": 359
+              },
+              {
+                "id": "f2_sched_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 865,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 523,
+                "candidate_ms": 1121
+              },
+              {
+                "id": "f2_sched_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 873,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 518,
+                "candidate_ms": 1061
+              },
+              {
+                "id": "f2_sched_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 500,
+                "candidate_ms": 501
+              },
+              {
+                "id": "f2_sched_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 467,
+                "candidate_ms": 467
+              },
+              {
+                "id": "f2_sched_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 458,
+                "candidate_ms": 458
+              },
+              {
+                "id": "f2_sched_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 874,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 455,
+                "candidate_ms": 1024
+              },
+              {
+                "id": "f2_sched_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 874,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 455,
+                "candidate_ms": 1004
+              },
+              {
+                "id": "f2_sched_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 461,
+                "candidate_ms": 461
+              },
+              {
+                "id": "f2_sched_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 874,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 479,
+                "candidate_ms": 979
+              },
+              {
+                "id": "f2_sched_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 873,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 470,
+                "candidate_ms": 989
+              },
+              {
+                "id": "f2_sched_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 900,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 431,
+                "candidate_ms": 972
+              },
+              {
+                "id": "f2_sched_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 357,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 427,
+                "candidate_ms": 428
+              },
+              {
+                "id": "f2_sched_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 899,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 442,
+                "candidate_ms": 942
+              },
+              {
+                "id": "f2_sched_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 357,
+                "candidate_tok": 874,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 464,
+                "candidate_ms": 957
+              },
+              {
+                "id": "f2_sched_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 357,
+                "candidate_tok": 873,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 447,
+                "candidate_ms": 977
+              },
+              {
+                "id": "f3_nq_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 429,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 411,
+                "candidate_ms": 818
+              },
+              {
+                "id": "f3_nq_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 412,
+                "candidate_ms": 412
+              },
+              {
+                "id": "f3_nq_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 438,
+                "candidate_ms": 438
+              },
+              {
+                "id": "f3_nq_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 350,
+                "candidate_ms": 350
+              },
+              {
+                "id": "f3_nq_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 168,
+                "candidate_tok": 421,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 407,
+                "candidate_ms": 749
+              },
+              {
+                "id": "f3_nq_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 168,
+                "candidate_tok": 447,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 344,
+                "candidate_ms": 718
+              },
+              {
+                "id": "f3_nq_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 354,
+                "candidate_ms": 354
+              },
+              {
+                "id": "f3_nq_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 387,
+                "candidate_ms": 387
+              },
+              {
+                "id": "f3_nq_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 168,
+                "candidate_tok": 429,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 371,
+                "candidate_ms": 714
+              },
+              {
+                "id": "f3_nq_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 386,
+                "candidate_ms": 386
+              },
+              {
+                "id": "f3_nq_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 343,
+                "candidate_ms": 343
+              },
+              {
+                "id": "f3_nq_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 429,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 340,
+                "candidate_ms": 711
+              },
+              {
+                "id": "f3_nq_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 339,
+                "candidate_ms": 339
+              },
+              {
+                "id": "f3_nq_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 369,
+                "candidate_ms": 369
+              },
+              {
+                "id": "f3_nq_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 168,
+                "candidate_tok": 429,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 383,
+                "candidate_ms": 741
+              },
+              {
+                "id": "f4_ctrl_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 228,
+                "candidate_ms": 228
+              },
+              {
+                "id": "f4_ctrl_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 234,
+                "candidate_ms": 234
+              },
+              {
+                "id": "f4_ctrl_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 243,
+                "candidate_ms": 244
+              },
+              {
+                "id": "f4_ctrl_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 229,
+                "candidate_ms": 229
+              },
+              {
+                "id": "f4_ctrl_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 246,
+                "candidate_ms": 246
+              },
+              {
+                "id": "f4_ctrl_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 224,
+                "candidate_ms": 224
+              },
+              {
+                "id": "f4_ctrl_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 239,
+                "candidate_ms": 239
+              },
+              {
+                "id": "f4_ctrl_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 236,
+                "candidate_ms": 236
+              },
+              {
+                "id": "f4_ctrl_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 230,
+                "candidate_ms": 230
+              },
+              {
+                "id": "f4_ctrl_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 222,
+                "candidate_ms": 222
+              },
+              {
+                "id": "f4_ctrl_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 232,
+                "candidate_ms": 232
+              },
+              {
+                "id": "f4_ctrl_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 227,
+                "candidate_ms": 227
+              },
+              {
+                "id": "f4_ctrl_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 216,
+                "candidate_ms": 216
+              },
+              {
+                "id": "f4_ctrl_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 218,
+                "candidate_ms": 218
+              },
+              {
+                "id": "f4_ctrl_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 104,
+                "candidate_tok": 104,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 245,
+                "candidate_ms": 245
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 20,
+            "candidate_ok": 49,
+            "baseline_acc": 0.3333333333333333,
+            "candidate_acc": 0.8166666666666667,
+            "delta_pp": 48.333333333333336,
+            "wilson_95_low": 0.7008024625353194,
+            "wilson_95_high": 0.8944220311080237,
+            "n01_improved": 29,
+            "n10_regressed": 0,
+            "mcnemar_p": 3.725290298461911e-9,
+            "avg_baseline_tok": 223.75,
+            "avg_candidate_tok": 349.1,
+            "tok_ratio": 1.560223463687151,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 20,
+                "candidate_ok": 49,
+                "delta_pp": 48.333333333333336,
+                "n01": 29,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_csp_solver_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 358.05,
+            "avg_candidate_ms": 496.48333333333335,
+            "wall_ratio": 1.3866312898570963,
+            "paired_delta_ci90_low": 35.69641779462769,
+            "paired_delta_ci90_high": 57.851969302146514,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n13-hybrid-polish-cdcl",
+        "version": "1.0.0",
+        "title": "BLOCK8-N13 (HYBRID ZERO-FLOP POLISH x SELECTIVE CDCL WITNESS): Stage-1 B8-N12 (1.00x) -> Selective B8-N11 Witness on Residuals Only -> Polish Lifts DeepSeek 20->49/60 (+48.3pp vs Raw p=3.73e-9; +11.7pp vs B8-N12 p=0.0156 @ 1.56x tok!)",
+        "plain_summary": "BLOCK-8 WAVE 5 (`WIN #133`, Receipt #315!) — **SUPER-ADDITIVE 2-STAGE HYBRID: ZERO-FLOP MICRO-POLISHER (`B8-N12`) CHAINED WITH SELECTIVE ZERO-LEAK CDCL CONFLICT WITNESS (`B8-N11`)!!** Why burn 2.5–3.5× tokens escalating EVERY combinatorial failure to an extra GPU round when `B8-N12` already fixes 55% of raw failures in `0.20ms` CPU at `1.000×` tokens? `BLOCK8-N13` runs a surgical two-stage proxy cascade: 1. **Stage 1 (`1.00×` tokens, `0` extra GPU calls):** Run `B8-N12` 6-step deterministic Min-Conflict\n   micro-polisher on the LLM's raw CSP JSON (`20 -> 42/60`, solving 22/40 failures for FREE!).\n2. **Stage 2 (Selective Escalation on ONLY the `18/60` residual conflicts):** Emit ONLY the minimal\n   zero-solution-leak violated constraint witness (`B8-N11`, never reveals any solution!) for ONE\n   targeted LLM re-plan, then apply `B8-N12` polish to the refined draft (`42 -> 49/60`!).\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**\n  - `Raw`: `20/60` (`33.3%`)\n  - `Stage-1 Only (B8-N12)`: `42/60` (`70.0%`, `+22/-0`)\n  - **`B8-N13 Hybrid`: `49/60` (`81.7%`)** — beats **Raw by `+48.33 pp` (`+29/-0`, `p=3.73e-9`)** AND\n    statistically beats **Stage-1 `B8-N12` alone by `+11.67 pp` (`+7/-0`, `p=0.0156`)** at just\n    **`1.56×` total tokens** (`1.387×` wall, `0.278ms` CPU, **`0/15` false escalations**, `0` truncs)!\n- Per-family lift (`Raw -> S1 -> Hybrid`): 3-Coloring `3 -> 13 -> 13/15` (`2` esc), Job-Shop\n  `1 -> 5 -> 9/15` (`10` esc), Pinned 7-Queens `1 -> 9 -> 12/15` (`6` esc), Clean Controls\n  `15 -> 15 -> 15/15` (`0` esc)!",
+        "engineer_summary": "LocalDyno Block-8 Wave 5 (BLOCK8-N13 HYBRID ZERO-FLOP POLISH x SELECTIVE CDCL WITNESS) on 60 CSP tasks (15 9-vertex 3-coloring, 15 6-job 2-machine precedence scheduling, 15 pinned 7-Queens, 15 clean controls; 0.278ms avg CPU, 18/60 selective escalations, token_ratio=1.560x, wall_ratio=1.387x, 0 truncs). DeepSeek-V4.1-Flash (server1): Raw 20/60 -> Stage-1 B8-N12 42/60 -> B8-N13 Hybrid 49/60 (+48.33pp vs Raw, +29/-0, p=3.73e-9; AND +11.67pp over Stage-1 B8-N12 alone, +7/-0, exact McNemar p=0.0156; 0/15 clean control false escalations). Proves super-additive synergy between zero-FLOP local polish and selective zero-leak conflict-witness LLM escalation at 1.56x tokens.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n12-zeroflop-minconflict-polisher",
+            "block8-n11-csp-conflict-witness-oracle"
+          ],
+          "combinator": "two_stage_zeroflop_polish_selective_cdcl_witness_cascade",
+          "mechanism": "Chains zero-FLOP 6-step Min-Conflict micro-polishing (B8-N12) before selectively escalating ONLY residual conflicted CSPs to one zero-leak conflict-witness LLM repair (B8-N11) followed by final micro-polishing, lifting DeepSeek 20->49/60 (+48.3pp vs Raw p=3.73e-9, +11.7pp vs B8-N12 p=0.0156) at 1.56x tokens and 0.28ms CPU."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "csp",
+          "scheduling",
+          "min_conflict",
+          "micro_polisher",
+          "cdcl",
+          "hybrid",
+          "selective_escalation",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_csp_solver_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n13_hybrid_polish_cdcl",
+          "nodes": [
+            {
+              "id": "draft_polish",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8n13_hybrid_polish_cdcl",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
       "id": "block4-a15-information-diode",
       "version": "1.0.0",
       "sha256": "9b1c2e5a0c0c7c3008d2c76b8fb89ca723ed97da22f950de7d009b3d47261c5f",
@@ -99115,6 +100088,966 @@
           "nodes": [
             {
               "id": "b8n1_crdt_semilattice_law_oracle",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block8-n14-zeroflop-np-hard-polisher",
+      "version": "1.0.0",
+      "sha256": "465fd19382b5090394596547d8e968c52b15055d30fd0d6cd317265c830cae15",
+      "file": "registry/strategies/block8-n14-zeroflop-np-hard-polisher.yaml",
+      "title": "BLOCK8-N14 (ZERO-FLOP NP-HARD MICRO-POLISHER: 3-SAT / BIN-PACK / 12-CITY TSP 2-OPT): 1.000x Tokens, 0.11ms CPU Beats Raw (+30.0pp, p=7.63e-6) AND Random+Polish (+18.3pp, p=0.0266) — TSP 0/15 Rand -> 11/15 LLM+3-Step-2Opt!",
+      "plain_summary": "BLOCK-8 WAVE 6 (`WIN #134`, Receipt #316!) — **GENERALIZING ZERO-FLOP NEURAL-PRIOR × MICRO-POLISHER SYNERGY TO CLASSIC NP-HARD OPTIMIZATION (3-SAT, EXACT 3-BIN PARTITION, AND 12-CITY METRIC TSP)!!** Does zero-FLOP (`1.000×` tokens, `0` extra GPU calls, `0.109ms` CPU) bounded micro-polishing generalize beyond CSPs to NP-hard satisfaction and geometric optimization? `BLOCK8-N14` applies strictly bounded, strictly oracle-free deterministic micro-polishing directly to the LLM's single-pass JSON output: - **14-Var 58-Clause 3-SAT:** `<=6` greedy 1-bit min-conflict flips (`0` touches if SAT). - **12-Item Exact 3-Bin Partition (`0` slack):** `<=5` greedy 1-move / 2-swap overflow reducers. - **12-City Metric TSP (budget `<= 1.03×` Held-Karp OPT):** `<=3` pure greedy 2-opt uncrossings\n  (**strictly oracle-free** — NEVER sees the budget or optimal tour!).\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**\n  - `Raw DeepSeek`: `21/60` (`35.0%`)\n  - `RandomInit + Exact Same Polisher` (negative control): `28/60` (`46.7%`)\n  - **`DeepSeek + B8-N14`: `39/60` (`65.0%`)** — beats **Raw by `+30.0 pp` (`+18/-0`, `p=7.63e-6`)**\n    AND beats **RandomInit+Polish by `+18.33 pp` (`+16/-5`, `p=0.0266`)** at **`1.000×` tokens, `0` extra\n    GPU calls, `0.109ms` CPU, `0/15` false regressions, `0` truncs**!\n- **Headline Discovery (Geometric Prior × 2-Opt):** On 12-city Metric TSP, `RandomInit + 3-Step 2-Opt`\n  scores **`0/15` (`0.0%`)** and Raw DeepSeek scores `5/15`, yet **`DeepSeek + 3-Step 2-Opt` explodes\n  to `11/15` (`73.3%`, `+40.0 pp` vs Raw, `+73.3 pp` vs Random+2Opt!)** because the LLM outputs a\n  globally coherent spatial tour with only 1–3 local edge crossings! Honest family nuance: on 0-slack\n  bin-packing (`Raw 0/15`), LLM+Polish (`7/15`) does not beat Random+Polish (`9/15`), proving synergy\n  requires a real neural prior (like TSP geometry & SAT/CSP structure).",
+      "engineer_summary": "LocalDyno Block-8 Wave 6 (BLOCK8-N14 ZERO-FLOP NP-HARD MICRO-POLISHER) across 60 tasks (15 14-var 58-clause 3-SAT, 15 12-item 0-slack 3-bin partition, 15 12-city metric TSP with tight 1.03x Held-Karp budget, 15 clean controls; 0.109ms avg CPU, 0 extra GPU calls, token_ratio=1.000x, 0 truncs). DeepSeek-V4.1-Flash (server1): Raw 21/60 | RandomInit+Polish 28/60 -> LLM+B8-N14 39/60 (+30.0pp vs Raw, +18/-0, p=7.63e-6; AND +18.33pp vs RandomInit+Polish, +16/-5, p=0.0266). Dramatic geometric synergy on 12-city TSP (Raw 5/15 | Rand+3-step-2opt 0/15 -> LLM+3-step-2opt 11/15) and 3-SAT (1 | 4 -> 6/15), while honestly documenting zero neural-prior edge on 0-slack bin-packing (0 | 9 -> 7/15). 0/15 control regressions.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "zero_extra_flops"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::zero_extra_flops",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "zero_extra_flops",
+        "tsp",
+        "2opt",
+        "3sat",
+        "bin_packing",
+        "micro_polisher",
+        "synergy",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n12-zeroflop-minconflict-polisher"
+      ],
+      "combinator": "zero_flop_bounded_3sat_binpack_tsp2opt_micro_polisher",
+      "executable_in_proxy": true,
+      "dag_node_count": 1,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.65,
+      "best_baseline_acc": 0.35,
+      "best_delta_pp": 30.000000000000004,
+      "best_mcnemar_p": 7.629394531250002e-6,
+      "best_n01": 18,
+      "best_n10": 0,
+      "avg_candidate_tok": 381.81666666666666,
+      "best_tok_ratio": 1.0,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_np_hard_solver_output",
+      "best_wall_ratio": 1.0000800201193443,
+      "has_token_telemetry": true,
+      "best_ci90_low": 18.83490492551165,
+      "best_ci90_high": 39.22961120352061,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n14_zeroflop_np_hard_polisher60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n14-zeroflop-np-hard-polisher60-deepseek-v41-flash",
+            "strategy_id": "block8-n14-zeroflop-np-hard-polisher",
+            "created_at": "2026-12-13T00:06:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n14_zeroflop_np_hard60",
+              "split": "60_nphard_15_3sat14_15_binpack3x12_15_tsp12_15_clean_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_np_hard_solver_output",
+              "candidate_arm": "b8n14_zeroflop_np_hard_polisher"
+            },
+            "negative_controls": [
+              {
+                "name": "clean_15_controls_zero_regressions",
+                "passed": true,
+                "detail": "15/15 clean controls passed untouched/non-regressing (F4_ctrl raw=15/15 -> pol=15/15, false_reg=0, token_ratio=1.000x, truncs=0)."
+              },
+              {
+                "name": "paired_random_init_plus_micro_polish_synergy_proof",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 21/60 | RandomInit+Polish 28/60 -> LLM+B8-N14 39/60 (+30.0pp vs Raw, +18/-0, p=7.63e-06; AND +18.33pp vs Random+Polish, +16/-5, p=0.0266 @ 1.000x tokens, 0.1092ms CPU). TSP-12 headline: Raw 5/15 | Rand+3step2opt 0/15 -> LLM+3step2opt 11/15! Honest binpack note: Raw 0/15 | Rand+Pol 9/15 -> LLM+Pol 7/15."
+              }
+            ],
+            "items": [
+              {
+                "id": "f1_3sat_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 980,
+                "candidate_tok": 980,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1628,
+                "candidate_ms": 1628
+              },
+              {
+                "id": "f1_3sat_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 999,
+                "candidate_tok": 999,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2087,
+                "candidate_ms": 2087
+              },
+              {
+                "id": "f1_3sat_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1002,
+                "candidate_tok": 1002,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1811,
+                "candidate_ms": 1811
+              },
+              {
+                "id": "f1_3sat_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 991,
+                "candidate_tok": 991,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1812,
+                "candidate_ms": 1812
+              },
+              {
+                "id": "f1_3sat_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 986,
+                "candidate_tok": 986,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1708,
+                "candidate_ms": 1709
+              },
+              {
+                "id": "f1_3sat_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 998,
+                "candidate_tok": 998,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1811,
+                "candidate_ms": 1811
+              },
+              {
+                "id": "f1_3sat_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 988,
+                "candidate_tok": 988,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1920,
+                "candidate_ms": 1920
+              },
+              {
+                "id": "f1_3sat_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 989,
+                "candidate_tok": 989,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1935,
+                "candidate_ms": 1935
+              },
+              {
+                "id": "f1_3sat_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1001,
+                "candidate_tok": 1001,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1834,
+                "candidate_ms": 1834
+              },
+              {
+                "id": "f1_3sat_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 988,
+                "candidate_tok": 988,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2582,
+                "candidate_ms": 2582
+              },
+              {
+                "id": "f1_3sat_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 993,
+                "candidate_tok": 993,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2217,
+                "candidate_ms": 2217
+              },
+              {
+                "id": "f1_3sat_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 985,
+                "candidate_tok": 985,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1943,
+                "candidate_ms": 1943
+              },
+              {
+                "id": "f1_3sat_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 976,
+                "candidate_tok": 976,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2215,
+                "candidate_ms": 2216
+              },
+              {
+                "id": "f1_3sat_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 989,
+                "candidate_tok": 989,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2121,
+                "candidate_ms": 2121
+              },
+              {
+                "id": "f1_3sat_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 995,
+                "candidate_tok": 995,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2241,
+                "candidate_ms": 2241
+              },
+              {
+                "id": "f2_pack_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1252,
+                "candidate_ms": 1252
+              },
+              {
+                "id": "f2_pack_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1735,
+                "candidate_ms": 1736
+              },
+              {
+                "id": "f2_pack_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1294,
+                "candidate_ms": 1294
+              },
+              {
+                "id": "f2_pack_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1526,
+                "candidate_ms": 1526
+              },
+              {
+                "id": "f2_pack_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1121,
+                "candidate_ms": 1121
+              },
+              {
+                "id": "f2_pack_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1162,
+                "candidate_ms": 1163
+              },
+              {
+                "id": "f2_pack_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1044,
+                "candidate_ms": 1044
+              },
+              {
+                "id": "f2_pack_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1110,
+                "candidate_ms": 1111
+              },
+              {
+                "id": "f2_pack_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1042,
+                "candidate_ms": 1042
+              },
+              {
+                "id": "f2_pack_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1187,
+                "candidate_ms": 1187
+              },
+              {
+                "id": "f2_pack_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1242,
+                "candidate_ms": 1243
+              },
+              {
+                "id": "f2_pack_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1344,
+                "candidate_ms": 1344
+              },
+              {
+                "id": "f2_pack_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1175,
+                "candidate_ms": 1175
+              },
+              {
+                "id": "f2_pack_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1226,
+                "candidate_ms": 1226
+              },
+              {
+                "id": "f2_pack_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1124,
+                "candidate_ms": 1124
+              },
+              {
+                "id": "f3_tsp_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1287,
+                "candidate_ms": 1287
+              },
+              {
+                "id": "f3_tsp_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1383,
+                "candidate_ms": 1383
+              },
+              {
+                "id": "f3_tsp_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1316,
+                "candidate_ms": 1316
+              },
+              {
+                "id": "f3_tsp_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1229,
+                "candidate_ms": 1230
+              },
+              {
+                "id": "f3_tsp_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1281,
+                "candidate_ms": 1281
+              },
+              {
+                "id": "f3_tsp_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2073,
+                "candidate_ms": 2073
+              },
+              {
+                "id": "f3_tsp_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1597,
+                "candidate_ms": 1597
+              },
+              {
+                "id": "f3_tsp_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1510,
+                "candidate_ms": 1510
+              },
+              {
+                "id": "f3_tsp_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1511,
+                "candidate_ms": 1511
+              },
+              {
+                "id": "f3_tsp_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1758,
+                "candidate_ms": 1758
+              },
+              {
+                "id": "f3_tsp_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1757,
+                "candidate_ms": 1757
+              },
+              {
+                "id": "f3_tsp_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1316,
+                "candidate_ms": 1316
+              },
+              {
+                "id": "f3_tsp_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1638,
+                "candidate_ms": 1638
+              },
+              {
+                "id": "f3_tsp_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1552,
+                "candidate_ms": 1552
+              },
+              {
+                "id": "f3_tsp_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 201,
+                "candidate_tok": 201,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1738,
+                "candidate_ms": 1738
+              },
+              {
+                "id": "ctrl_sat_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 194,
+                "candidate_tok": 194,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1044,
+                "candidate_ms": 1044
+              },
+              {
+                "id": "ctrl_sat_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 197,
+                "candidate_tok": 197,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1119,
+                "candidate_ms": 1119
+              },
+              {
+                "id": "ctrl_sat_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 192,
+                "candidate_tok": 192,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 887,
+                "candidate_ms": 887
+              },
+              {
+                "id": "ctrl_sat_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 195,
+                "candidate_tok": 195,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1099,
+                "candidate_ms": 1099
+              },
+              {
+                "id": "ctrl_sat_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 196,
+                "candidate_tok": 196,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1371,
+                "candidate_ms": 1371
+              },
+              {
+                "id": "ctrl_pack_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1252,
+                "candidate_ms": 1252
+              },
+              {
+                "id": "ctrl_pack_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 973,
+                "candidate_ms": 973
+              },
+              {
+                "id": "ctrl_pack_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1054,
+                "candidate_ms": 1054
+              },
+              {
+                "id": "ctrl_pack_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1065,
+                "candidate_ms": 1065
+              },
+              {
+                "id": "ctrl_pack_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1101,
+                "candidate_ms": 1101
+              },
+              {
+                "id": "ctrl_tsp_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 138,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1106,
+                "candidate_ms": 1106
+              },
+              {
+                "id": "ctrl_tsp_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 138,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1173,
+                "candidate_ms": 1173
+              },
+              {
+                "id": "ctrl_tsp_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 138,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 827,
+                "candidate_ms": 827
+              },
+              {
+                "id": "ctrl_tsp_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 138,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 976,
+                "candidate_ms": 976
+              },
+              {
+                "id": "ctrl_tsp_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 138,
+                "candidate_tok": 138,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1036,
+                "candidate_ms": 1036
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 21,
+            "candidate_ok": 39,
+            "baseline_acc": 0.35,
+            "candidate_acc": 0.65,
+            "delta_pp": 30.000000000000004,
+            "wilson_95_low": 0.5236261884175486,
+            "wilson_95_high": 0.7583222559398244,
+            "n01_improved": 18,
+            "n10_regressed": 0,
+            "mcnemar_p": 7.629394531250002e-6,
+            "avg_baseline_tok": 381.81666666666666,
+            "avg_candidate_tok": 381.81666666666666,
+            "tok_ratio": 1.0,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 21,
+                "candidate_ok": 39,
+                "delta_pp": 30.0,
+                "n01": 18,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_np_hard_solver_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1457.9666666666667,
+            "avg_candidate_ms": 1458.0833333333333,
+            "wall_ratio": 1.0000800201193443,
+            "paired_delta_ci90_low": 18.83490492551165,
+            "paired_delta_ci90_high": 39.22961120352061,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n14-zeroflop-np-hard-polisher",
+        "version": "1.0.0",
+        "title": "BLOCK8-N14 (ZERO-FLOP NP-HARD MICRO-POLISHER: 3-SAT / BIN-PACK / 12-CITY TSP 2-OPT): 1.000x Tokens, 0.11ms CPU Beats Raw (+30.0pp, p=7.63e-6) AND Random+Polish (+18.3pp, p=0.0266) — TSP 0/15 Rand -> 11/15 LLM+3-Step-2Opt!",
+        "plain_summary": "BLOCK-8 WAVE 6 (`WIN #134`, Receipt #316!) — **GENERALIZING ZERO-FLOP NEURAL-PRIOR × MICRO-POLISHER SYNERGY TO CLASSIC NP-HARD OPTIMIZATION (3-SAT, EXACT 3-BIN PARTITION, AND 12-CITY METRIC TSP)!!** Does zero-FLOP (`1.000×` tokens, `0` extra GPU calls, `0.109ms` CPU) bounded micro-polishing generalize beyond CSPs to NP-hard satisfaction and geometric optimization? `BLOCK8-N14` applies strictly bounded, strictly oracle-free deterministic micro-polishing directly to the LLM's single-pass JSON output: - **14-Var 58-Clause 3-SAT:** `<=6` greedy 1-bit min-conflict flips (`0` touches if SAT). - **12-Item Exact 3-Bin Partition (`0` slack):** `<=5` greedy 1-move / 2-swap overflow reducers. - **12-City Metric TSP (budget `<= 1.03×` Held-Karp OPT):** `<=3` pure greedy 2-opt uncrossings\n  (**strictly oracle-free** — NEVER sees the budget or optimal tour!).\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**\n  - `Raw DeepSeek`: `21/60` (`35.0%`)\n  - `RandomInit + Exact Same Polisher` (negative control): `28/60` (`46.7%`)\n  - **`DeepSeek + B8-N14`: `39/60` (`65.0%`)** — beats **Raw by `+30.0 pp` (`+18/-0`, `p=7.63e-6`)**\n    AND beats **RandomInit+Polish by `+18.33 pp` (`+16/-5`, `p=0.0266`)** at **`1.000×` tokens, `0` extra\n    GPU calls, `0.109ms` CPU, `0/15` false regressions, `0` truncs**!\n- **Headline Discovery (Geometric Prior × 2-Opt):** On 12-city Metric TSP, `RandomInit + 3-Step 2-Opt`\n  scores **`0/15` (`0.0%`)** and Raw DeepSeek scores `5/15`, yet **`DeepSeek + 3-Step 2-Opt` explodes\n  to `11/15` (`73.3%`, `+40.0 pp` vs Raw, `+73.3 pp` vs Random+2Opt!)** because the LLM outputs a\n  globally coherent spatial tour with only 1–3 local edge crossings! Honest family nuance: on 0-slack\n  bin-packing (`Raw 0/15`), LLM+Polish (`7/15`) does not beat Random+Polish (`9/15`), proving synergy\n  requires a real neural prior (like TSP geometry & SAT/CSP structure).",
+        "engineer_summary": "LocalDyno Block-8 Wave 6 (BLOCK8-N14 ZERO-FLOP NP-HARD MICRO-POLISHER) across 60 tasks (15 14-var 58-clause 3-SAT, 15 12-item 0-slack 3-bin partition, 15 12-city metric TSP with tight 1.03x Held-Karp budget, 15 clean controls; 0.109ms avg CPU, 0 extra GPU calls, token_ratio=1.000x, 0 truncs). DeepSeek-V4.1-Flash (server1): Raw 21/60 | RandomInit+Polish 28/60 -> LLM+B8-N14 39/60 (+30.0pp vs Raw, +18/-0, p=7.63e-6; AND +18.33pp vs RandomInit+Polish, +16/-5, p=0.0266). Dramatic geometric synergy on 12-city TSP (Raw 5/15 | Rand+3-step-2opt 0/15 -> LLM+3-step-2opt 11/15) and 3-SAT (1 | 4 -> 6/15), while honestly documenting zero neural-prior edge on 0-slack bin-packing (0 | 9 -> 7/15). 0/15 control regressions.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "zero_extra_flops"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n12-zeroflop-minconflict-polisher"
+          ],
+          "combinator": "zero_flop_bounded_3sat_binpack_tsp2opt_micro_polisher",
+          "mechanism": "Applies <=3..6 deterministic oracle-free local polish steps (1-bit WalkSAT, 1-move/2-swap overflow, pure 2-opt uncrossing) to LLM NP-hard drafts in 0.11ms CPU (1.000x tokens), beating Raw (+30.0pp p=7.63e-6) and Random+Polish (+18.3pp p=0.0266), with 12-city TSP jumping 5->11/15 vs 0/15 Random+2Opt."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "zero_extra_flops",
+          "tsp",
+          "2opt",
+          "3sat",
+          "bin_packing",
+          "micro_polisher",
+          "synergy",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_np_hard_solver_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n14_zeroflop_np_hard_polisher",
+          "nodes": [
+            {
+              "id": "b8n14_zeroflop_np_hard_polisher",
               "op": "chat_call",
               "upstream": "primary",
               "fresh_kv": true,
@@ -292049,16 +293982,32 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 132,
+      "verified_wins": 134,
       "honest_kills": 66,
       "zombie_synergies": 6,
       "reproductions": 109,
-      "strategies_authored": 203,
-      "total_paired_items": 19771,
-      "credit_score": 14005
+      "strategies_authored": 205,
+      "total_paired_items": 19891,
+      "credit_score": 14085
     }
   ],
   "evaluated_orgs": [
+    {
+      "org_slug": "deepseek-ai",
+      "org_name": "DeepSeek",
+      "org_url": "https://huggingface.co/deepseek-ai",
+      "models": [
+        "deepseek-ai/DeepSeek-V4.1-Flash",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "receipts": 93,
+      "total_paired_items": 6102,
+      "engines": [
+        "vLLM",
+        "vLLM+LocalDyno-Chain-6e502be",
+        "vLLM-V1"
+      ]
+    },
     {
       "org_slug": "zai-org",
       "org_name": "Z.AI",
@@ -292070,22 +294019,6 @@
       "total_paired_items": 5500,
       "engines": [
         "TensorFold"
-      ]
-    },
-    {
-      "org_slug": "deepseek-ai",
-      "org_name": "DeepSeek",
-      "org_url": "https://huggingface.co/deepseek-ai",
-      "models": [
-        "deepseek-ai/DeepSeek-V4.1-Flash",
-        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
-      ],
-      "receipts": 91,
-      "total_paired_items": 5982,
-      "engines": [
-        "vLLM",
-        "vLLM+LocalDyno-Chain-6e502be",
-        "vLLM-V1"
       ]
     },
     {
@@ -293633,6 +295566,34 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n13-hybrid-polish-cdcl",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n13-hybrid-polish-cdcl: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n13-hybrid-polish-cdcl"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n13-hybrid-polish-cdcl --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
+      "id": "bounty-repro-block8-n14-zeroflop-np-hard-polisher",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n14-zeroflop-np-hard-polisher: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n14-zeroflop-np-hard-polisher"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n14-zeroflop-np-hard-polisher --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block8-n9-db-schedule-serializability-oracle",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -294722,7 +296683,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 110,
+      "eligible_wins_count": 112,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -294904,6 +296865,7 @@
         "block4-a19-join-cartography",
         "block5-q8-daikon-lite-invariant-miner",
         "block8-n10-banker-reachability-oracle",
+        "block8-n13-hybrid-polish-cdcl",
         "block7-apex10-10layer-super-pipeline",
         "wild-z39-blind-schema-join-hunter",
         "wild-z65-intent-git-versioned-state",
@@ -294919,6 +296881,7 @@
         "block5-q5-residual-slice-3rig-relay-swarm",
         "wild-z74b-rosetta-stencil-positional",
         "block7-a5-weak-memory-publication-crucible",
+        "block8-n14-zeroflop-np-hard-polisher",
         "wild-z117-polynomial-autopsy",
         "block8-n1-crdt-semilattice-law-oracle",
         "block6-n5-ieee754-stability-oracle",
@@ -295005,7 +296968,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 132,
+      "eligible_wins_count": 134,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -295211,6 +297174,7 @@
         "block4-a15-information-diode",
         "wild-z89-asymptote-exchange",
         "block7-apex10-10layer-super-pipeline",
+        "block8-n13-hybrid-polish-cdcl",
         "block5-x6-causal-load-bearing-annotator",
         "wild-z65-intent-git-versioned-state",
         "wild-z39-blind-schema-join-hunter",
@@ -295231,6 +297195,7 @@
         "block6-n3-sql-null-edge-row-oracle",
         "block6-a8-typestate-singularity-guard",
         "wild-z43c-xray-nasa-dual-analytics",
+        "block8-n14-zeroflop-np-hard-polisher",
         "exp-224-early-cancel-race",
         "block7-m3-monoid-chunk-invariance-oracle",
         "wild-omega-en-ja-py",
@@ -295333,7 +297298,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.25,
       "requires_wall_timing_for_proxy": true,
-      "eligible_wins_count": 53,
+      "eligible_wins_count": 54,
       "unranked_missing_timing_ids": [
         "block5-y9-q1-behavioral-packing-egraph-synergy",
         "exp-224-early-cancel-race",
@@ -295513,6 +297478,7 @@
         "wild-z113-delegation-intersection",
         "wild-z114-conservation-of-budget",
         "localdyno-chain-v1-zero-xml-fullstack",
+        "block8-n14-zeroflop-np-hard-polisher",
         "wild-z92-phantom-dependency",
         "block4-a16-point-of-no-return",
         "wild-z95-alias-conservation",
@@ -295549,7 +297515,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 110,
+      "eligible_wins_count": 112,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -295732,6 +297698,7 @@
         "block5-q8-daikon-lite-invariant-miner",
         "block8-n10-banker-reachability-oracle",
         "block7-apex10-10layer-super-pipeline",
+        "block8-n13-hybrid-polish-cdcl",
         "block5-x6-causal-load-bearing-annotator",
         "wild-z39-blind-schema-join-hunter",
         "wild-z40-parallel-map-extract-join",
@@ -295745,6 +297712,7 @@
         "wild-z41-relational-prose-sql-join",
         "block7-a5-weak-memory-publication-crucible",
         "block8-n1-crdt-semilattice-law-oracle",
+        "block8-n14-zeroflop-np-hard-polisher",
         "block6-n5-ieee754-stability-oracle",
         "wild-y1-concise-antispiral-lock",
         "block7-m2-pep495-dst-utc-commutativity-oracle",
@@ -295834,7 +297802,7 @@
       "max_tok_ratio": 1.15,
       "max_wall_ratio": 1.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 61,
+      "eligible_wins_count": 62,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -296009,6 +297977,7 @@
         "wild-y1-concise-antispiral-lock",
         "block5-y9-q1-behavioral-packing-egraph-synergy",
         "wild-z117-polynomial-autopsy",
+        "block8-n14-zeroflop-np-hard-polisher",
         "wild-z74b-rosetta-stencil-positional",
         "wild-z109-skolem-ledger",
         "block4-a16-point-of-no-return",
@@ -299012,9 +300981,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 54,
-      "total_paired_items": 3436,
-      "wins_count": 44,
+      "total_receipts": 56,
+      "total_paired_items": 3556,
+      "wins_count": 46,
       "kills_count": 6,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -299511,6 +301480,33 @@
           "quant_format": "EXL3-3bpw"
         },
         {
+          "receipt_id": "block8-n13-hybrid-polish-cdcl60-deepseek-v41-flash",
+          "strategy_id": "block8-n13-hybrid-polish-cdcl",
+          "strategy_title": "BLOCK8-N13 (HYBRID ZERO-FLOP POLISH x SELECTIVE CDCL WITNESS): Stage-1 B8-N12 (1.00x) -> Selective B8-N11 Witness on Residuals Only -> Polish Lifts DeepSeek 20->49/60 (+48.3pp vs Raw p=3.73e-9; +11.7pp vs B8-N12 p=0.0156 @ 1.56x tok!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n13_hybrid_polish_cdcl60",
+          "comparator_label": "raw_csp_solver_output",
+          "baseline_acc": 0.3333333333333333,
+          "candidate_acc": 0.8166666666666667,
+          "delta_pp": 48.333333333333336,
+          "ci90_low": 35.69641779462769,
+          "ci90_high": 57.851969302146514,
+          "n_items": 60,
+          "n01": 29,
+          "n10": 0,
+          "mcnemar_p": 3.725290298461911e-9,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.560223463687151,
+          "cost_unit": "tok",
+          "wall_ratio": 1.3866312898570963,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
           "receipt_id": "block4-a15-information-diode80-deepseek-v41-flash",
           "strategy_id": "block4-a15-information-diode",
           "strategy_title": "BLOCK4-A15 (INFORMATION DIODE): Provenance-Handle Sealing & Preauthorized Sink Non-Interference Firewall (43/80 -> 79/80 = 98.8%, +45.0pp, +36/-0, p=2.91e-11, 0 Secret Leaks & 40/40 Benign Utility!)",
@@ -299722,6 +301718,33 @@
           "tok_ratio": 1.6658280760150173,
           "cost_unit": "tok",
           "wall_ratio": 1.4220796034623067,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n14-zeroflop-np-hard-polisher60-deepseek-v41-flash",
+          "strategy_id": "block8-n14-zeroflop-np-hard-polisher",
+          "strategy_title": "BLOCK8-N14 (ZERO-FLOP NP-HARD MICRO-POLISHER: 3-SAT / BIN-PACK / 12-CITY TSP 2-OPT): 1.000x Tokens, 0.11ms CPU Beats Raw (+30.0pp, p=7.63e-6) AND Random+Polish (+18.3pp, p=0.0266) — TSP 0/15 Rand -> 11/15 LLM+3-Step-2Opt!",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n14_zeroflop_np_hard60",
+          "comparator_label": "raw_np_hard_solver_output",
+          "baseline_acc": 0.35,
+          "candidate_acc": 0.65,
+          "delta_pp": 30.000000000000004,
+          "ci90_low": 18.83490492551165,
+          "ci90_high": 39.22961120352061,
+          "n_items": 60,
+          "n01": 18,
+          "n10": 0,
+          "mcnemar_p": 7.629394531250002e-6,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.0,
+          "cost_unit": "tok",
+          "wall_ratio": 1.0000800201193443,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -311560,6 +313583,8 @@
       "block8-n10-banker-reachability-oracle": "3b5bbfc44bfeeeaa",
       "block8-n11-csp-conflict-witness-oracle": "3b5bbfc44bfeeeaa",
       "block8-n12-zeroflop-minconflict-polisher": "3b5bbfc44bfeeeaa",
+      "block8-n13-hybrid-polish-cdcl": "3b5bbfc44bfeeeaa",
+      "block8-n14-zeroflop-np-hard-polisher": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
