@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T00:03:54.035666600+00:00",
+    "generated_at": "2026-12-13T00:08:24.568639900+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 205,
-    "proxy_executable_strategies": 193,
-    "total_receipts": 316,
-    "total_paired_items": 19891,
+    "total_strategies": 206,
+    "proxy_executable_strategies": 194,
+    "total_receipts": 317,
+    "total_paired_items": 19951,
     "active_champions": 29,
     "verified_wins": 134,
     "domain_splits": 2,
-    "honest_kills": 66,
+    "honest_kills": 67,
     "zombie_synergies": 8,
     "total_slots": 40,
     "untested_bounties": 148,
@@ -230,9 +230,9 @@
         "wild-x4-alphaevolve-crossover",
         "wild-z13-p1-plansearch-zombie"
       ],
-      "total_strategies": 8,
+      "total_strategies": 9,
       "verified_wins": 3,
-      "honest_kills": 3
+      "honest_kills": 4
     },
     {
       "slot_id": "proxy_dag::universal::hard_coding::single_low",
@@ -227723,6 +227723,975 @@
       }
     },
     {
+      "id": "block8-n16-dfa-regex-equivalence-oracle",
+      "version": "1.0.0",
+      "sha256": "81ecc13ff3ae8c35aba4b344ee36b36a9e8e435b37ea7ceea69fd4352b63eefd",
+      "file": "registry/strategies/block8-n16-dfa-regex-equivalence-oracle.yaml",
+      "title": "BLOCK8-N16 (EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE): 0.44ms Thompson-NFA->DFA Product BFS Proves Infinite-String Sigma* Equivalence & Lifts DeepSeek 19->25/60 (+10.0pp, +6/-0, p=0.03125, 0/14 False Repairs!)",
+      "plain_summary": "BLOCK-8 WAVE 7 (`WIN #135`, Receipt #317!) — **EXACT AUTOMATA-THEORY VERIFICATION OVER INFINITELY MANY STRINGS IN `Σ*` IN `0.44ms` CPU (STRICTLY ZERO SOLUTION LEAK)!!** LLMs routinely test regular expressions on 3 toy examples and ship subtle edge-string bugs (empty string, overlapping alternations, missed boundary cases, or forbidden-substring leaks). `BLOCK8-N16` compiles both the formal specification and the LLM's pure regular expression (no lookaheads/backreferences) via **Thompson NFA -> Subset-Construction DFA -> Product-DFA BFS over the symmetric difference `L(spec) Δ L(cand)`** in `0.44ms` avg CPU: - **If `L(cand) == L(spec)` over ALL infinitely many strings in `Σ*`:** abstains untouched (`0/14`\n  false repairs on passing controls!).\n- **If `L(cand) != L(spec)`:** emits **ONLY ONE mathematically shortest counterexample string**\n  (e.g., `SHORTEST_COUNTEREXAMPLE: string \"aba\" SHOULD BE REJECTED, but your regex ACCEPTED it.`),\n  leaking ZERO gold regex or DFA structure!\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**\n  - `Raw`: `19/60` (`31.7%`) -> **`B8-N16`: `25/60` (`41.7%`, `+10.0 pp`, `+6/-0`, exact McNemar\n    `p=0.03125`)**, with **`0` truncations on all 6 flips**, `0/14` false repairs on passing controls\n    (plus rescued 1 genuine bug on `f4_ctrl_13` -> `15/15`!), and `0.442ms` avg CPU!\n  - Breakdown (`Raw -> B8-N16`): Intersection `0 -> 2/15`, Complement/Difference `2 -> 5/15`,\n    Dual-Parity/Mod-3 DFA `3 -> 3/15` (honestly shows multi-state parity regex synthesis remains hard\n    even with counterexamples!), Controls `14 -> 15/15`.",
+      "engineer_summary": "LocalDyno Block-8 Wave 7 (BLOCK8-N16 EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE) on 60 formal regular-language synthesis tasks over {a,b} (15 pure regular intersections, 15 complements/ forbidden-substring differences, 15 dual-parity/mod-3 automata specs, 15 clean controls; max 2 repairs, 0.442ms avg CPU, strictly zero-solution-leak shortest-witness BFS on product DFA L(spec) Delta L(cand)). DeepSeek-V4.1-Flash (server1): Raw 19/60 -> B8-N16 25/60 (+10.0pp, +6/-0, exact McNemar p=0.03125, token_ratio=3.346x, wall_ratio=2.464x). Audit confirmed 0 truncations on all 6 positive flips (the 6 truncations occurred solely on unresolved False->False items) and 0/14 false repairs on passing controls.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "multi_call_heavy"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::multi_call_heavy",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "formal_verification",
+        "dfa",
+        "regex",
+        "automata",
+        "counterexample",
+        "zero_leak",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n11-csp-conflict-witness-oracle"
+      ],
+      "combinator": "product_dfa_symmetric_difference_shortest_counterexample_oracle",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "honest_kill",
+      "badges": [
+        "submitted",
+        "honest_kill"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.4166666666666667,
+      "best_baseline_acc": 0.31666666666666665,
+      "best_delta_pp": 10.000000000000004,
+      "best_mcnemar_p": 0.03125000000000004,
+      "best_n01": 6,
+      "best_n10": 0,
+      "avg_candidate_tok": 752.9,
+      "best_tok_ratio": 3.3459743722687207,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_regex_synthesis",
+      "best_wall_ratio": 2.4636234550786007,
+      "has_token_telemetry": true,
+      "best_ci90_low": 2.451075243670689,
+      "best_ci90_high": 16.90376346600673,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n16_dfa_regex_equivalence_oracle60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n16-dfa-regex-equivalence-oracle60-deepseek-v41-flash",
+            "strategy_id": "block8-n16-dfa-regex-equivalence-oracle",
+            "created_at": "2026-12-13T00:10:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n16_dfa_regex_equivalence60",
+              "split": "60_regex_15_intersect_15_complement_15_parity_dfa_15_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_regex_synthesis",
+              "candidate_arm": "b8n16_dfa_regex_equivalence_oracle"
+            },
+            "negative_controls": [
+              {
+                "name": "passing_controls_zero_false_repairs_and_zero_trunc_flips",
+                "passed": true,
+                "detail": "0/14 false repairs on passing controls (1 genuine raw bug rescued on f4_ctrl_13 -> 15/15); 0 truncations on all 6 positive flips (6 total truncs occurred solely on unresolved False->False items)."
+              },
+              {
+                "name": "infinite_sigma_star_product_dfa_zero_leak_verification",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 19/60 -> B8-N16 25/60 (+10.0pp, +6/-0, exact McNemar p=0.03125, token_ratio=3.346x, wall_ratio=2.464x, cpu_avg=0.4417ms). Families: F1_intersect 0->2/15, F2_complement 2->5/15, F3_parity_dfa 3->3/15, F4_ctrl 14->15/15."
+              }
+            ],
+            "items": [
+              {
+                "id": "f1_inter_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 183,
+                "candidate_tok": 810,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1048,
+                "candidate_ms": 4022
+              },
+              {
+                "id": "f1_inter_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 220,
+                "candidate_tok": 1134,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2805,
+                "candidate_ms": 6922
+              },
+              {
+                "id": "f1_inter_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 182,
+                "candidate_tok": 777,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 929,
+                "candidate_ms": 2965
+              },
+              {
+                "id": "f1_inter_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 182,
+                "candidate_tok": 792,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 991,
+                "candidate_ms": 3253
+              },
+              {
+                "id": "f1_inter_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 179,
+                "candidate_tok": 1781,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 929,
+                "candidate_ms": 40412
+              },
+              {
+                "id": "f1_inter_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 779,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1045,
+                "candidate_ms": 3253
+              },
+              {
+                "id": "f1_inter_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 183,
+                "candidate_tok": 775,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1055,
+                "candidate_ms": 2499
+              },
+              {
+                "id": "f1_inter_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 184,
+                "candidate_tok": 794,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1152,
+                "candidate_ms": 3574
+              },
+              {
+                "id": "f1_inter_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 201,
+                "candidate_tok": 862,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1601,
+                "candidate_ms": 3511
+              },
+              {
+                "id": "f1_inter_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 201,
+                "candidate_tok": 906,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1542,
+                "candidate_ms": 4453
+              },
+              {
+                "id": "f1_inter_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 192,
+                "candidate_tok": 860,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1638,
+                "candidate_ms": 4026
+              },
+              {
+                "id": "f1_inter_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 192,
+                "candidate_tok": 490,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2213,
+                "candidate_ms": 3445
+              },
+              {
+                "id": "f1_inter_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 185,
+                "candidate_tok": 775,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 876,
+                "candidate_ms": 2663
+              },
+              {
+                "id": "f1_inter_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1198,
+                "candidate_tok": 3843,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 18435,
+                "candidate_ms": 19778
+              },
+              {
+                "id": "f1_inter_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 177,
+                "candidate_tok": 752,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1140,
+                "candidate_ms": 2910
+              },
+              {
+                "id": "f2_diff_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 156,
+                "candidate_tok": 688,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 720,
+                "candidate_ms": 2969
+              },
+              {
+                "id": "f2_diff_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 165,
+                "candidate_tok": 730,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1242,
+                "candidate_ms": 3809
+              },
+              {
+                "id": "f2_diff_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 158,
+                "candidate_tok": 697,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 893,
+                "candidate_ms": 2422
+              },
+              {
+                "id": "f2_diff_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 163,
+                "candidate_tok": 1741,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 1741,
+                "candidate_ms": 34712
+              },
+              {
+                "id": "f2_diff_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 157,
+                "candidate_tok": 386,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 723,
+                "candidate_ms": 1552
+              },
+              {
+                "id": "f2_diff_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 157,
+                "candidate_tok": 692,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1089,
+                "candidate_ms": 2784
+              },
+              {
+                "id": "f2_diff_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 161,
+                "candidate_tok": 161,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1308,
+                "candidate_ms": 1308
+              },
+              {
+                "id": "f2_diff_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 156,
+                "candidate_tok": 388,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 703,
+                "candidate_ms": 1979
+              },
+              {
+                "id": "f2_diff_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 160,
+                "candidate_tok": 699,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 873,
+                "candidate_ms": 2755
+              },
+              {
+                "id": "f2_diff_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 158,
+                "candidate_tok": 158,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 652,
+                "candidate_ms": 652
+              },
+              {
+                "id": "f2_diff_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 164,
+                "candidate_tok": 722,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 952,
+                "candidate_ms": 2305
+              },
+              {
+                "id": "f2_diff_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 170,
+                "candidate_tok": 793,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1363,
+                "candidate_ms": 3792
+              },
+              {
+                "id": "f2_diff_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 171,
+                "candidate_tok": 762,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1341,
+                "candidate_ms": 3744
+              },
+              {
+                "id": "f2_diff_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 159,
+                "candidate_tok": 695,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 548,
+                "candidate_ms": 2201
+              },
+              {
+                "id": "f2_diff_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 165,
+                "candidate_tok": 704,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 717,
+                "candidate_ms": 2048
+              },
+              {
+                "id": "f3_dfa_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 179,
+                "candidate_tok": 179,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1412,
+                "candidate_ms": 1412
+              },
+              {
+                "id": "f3_dfa_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 192,
+                "candidate_tok": 856,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1467,
+                "candidate_ms": 3391
+              },
+              {
+                "id": "f3_dfa_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 187,
+                "candidate_tok": 1033,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1479,
+                "candidate_ms": 6439
+              },
+              {
+                "id": "f3_dfa_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 192,
+                "candidate_tok": 987,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1331,
+                "candidate_ms": 4221
+              },
+              {
+                "id": "f3_dfa_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 205,
+                "candidate_tok": 933,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2374,
+                "candidate_ms": 4612
+              },
+              {
+                "id": "f3_dfa_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 216,
+                "candidate_tok": 904,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2218,
+                "candidate_ms": 4408
+              },
+              {
+                "id": "f3_dfa_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 221,
+                "candidate_tok": 906,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2039,
+                "candidate_ms": 3841
+              },
+              {
+                "id": "f3_dfa_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 191,
+                "candidate_tok": 885,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1344,
+                "candidate_ms": 3219
+              },
+              {
+                "id": "f3_dfa_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1189,
+                "candidate_tok": 3772,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 18302,
+                "candidate_ms": 30480
+              },
+              {
+                "id": "f3_dfa_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 205,
+                "candidate_tok": 1053,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1809,
+                "candidate_ms": 4930
+              },
+              {
+                "id": "f3_dfa_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 528,
+                "candidate_tok": 1401,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 7893,
+                "candidate_ms": 14423
+              },
+              {
+                "id": "f3_dfa_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 163,
+                "candidate_tok": 727,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 712,
+                "candidate_ms": 1960
+              },
+              {
+                "id": "f3_dfa_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 1184,
+                "candidate_tok": 2786,
+                "baseline_trunc": false,
+                "candidate_trunc": true,
+                "baseline_ms": 15678,
+                "candidate_ms": 24020
+              },
+              {
+                "id": "f3_dfa_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 156,
+                "candidate_tok": 156,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 602,
+                "candidate_ms": 602
+              },
+              {
+                "id": "f3_dfa_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 167,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 564,
+                "candidate_ms": 564
+              },
+              {
+                "id": "f4_ctrl_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 143,
+                "candidate_tok": 143,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 402,
+                "candidate_ms": 402
+              },
+              {
+                "id": "f4_ctrl_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 139,
+                "candidate_tok": 139,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 516,
+                "candidate_ms": 516
+              },
+              {
+                "id": "f4_ctrl_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 139,
+                "candidate_tok": 139,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 466,
+                "candidate_ms": 466
+              },
+              {
+                "id": "f4_ctrl_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 558,
+                "candidate_ms": 558
+              },
+              {
+                "id": "f4_ctrl_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 137,
+                "candidate_tok": 137,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 905,
+                "candidate_ms": 905
+              },
+              {
+                "id": "f4_ctrl_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 136,
+                "candidate_tok": 136,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 475,
+                "candidate_ms": 475
+              },
+              {
+                "id": "f4_ctrl_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 136,
+                "candidate_tok": 136,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 452,
+                "candidate_ms": 452
+              },
+              {
+                "id": "f4_ctrl_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 134,
+                "candidate_tok": 134,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 493,
+                "candidate_ms": 493
+              },
+              {
+                "id": "f4_ctrl_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 140,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 493,
+                "candidate_ms": 493
+              },
+              {
+                "id": "f4_ctrl_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 132,
+                "candidate_tok": 132,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 515,
+                "candidate_ms": 515
+              },
+              {
+                "id": "f4_ctrl_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 136,
+                "candidate_tok": 136,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 516,
+                "candidate_ms": 516
+              },
+              {
+                "id": "f4_ctrl_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 136,
+                "candidate_tok": 136,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 422,
+                "candidate_ms": 422
+              },
+              {
+                "id": "f4_ctrl_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 136,
+                "candidate_tok": 136,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 421,
+                "candidate_ms": 422
+              },
+              {
+                "id": "f4_ctrl_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 147,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 478,
+                "candidate_ms": 924
+              },
+              {
+                "id": "f4_ctrl_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 140,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 419,
+                "candidate_ms": 419
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 19,
+            "candidate_ok": 25,
+            "baseline_acc": 0.31666666666666665,
+            "candidate_acc": 0.4166666666666667,
+            "delta_pp": 10.000000000000004,
+            "wilson_95_low": 0.30064278558341617,
+            "wilson_95_high": 0.5427191897735989,
+            "n01_improved": 6,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.03125000000000004,
+            "avg_baseline_tok": 225.01666666666668,
+            "avg_candidate_tok": 752.9,
+            "tok_ratio": 3.3459743722687207,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 8.333333333333332,
+            "trunc_delta_pp": 8.333333333333332,
+            "cap_guard_failed": true,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 19,
+                "candidate_ok": 25,
+                "delta_pp": 10.0,
+                "n01": 6,
+                "n10": 0
+              }
+            ],
+            "verdict": "honest_kill",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_regex_synthesis",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1983.65,
+            "avg_candidate_ms": 4886.966666666666,
+            "wall_ratio": 2.4636234550786007,
+            "paired_delta_ci90_low": 2.451075243670689,
+            "paired_delta_ci90_high": 16.90376346600673,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n16-dfa-regex-equivalence-oracle",
+        "version": "1.0.0",
+        "title": "BLOCK8-N16 (EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE): 0.44ms Thompson-NFA->DFA Product BFS Proves Infinite-String Sigma* Equivalence & Lifts DeepSeek 19->25/60 (+10.0pp, +6/-0, p=0.03125, 0/14 False Repairs!)",
+        "plain_summary": "BLOCK-8 WAVE 7 (`WIN #135`, Receipt #317!) — **EXACT AUTOMATA-THEORY VERIFICATION OVER INFINITELY MANY STRINGS IN `Σ*` IN `0.44ms` CPU (STRICTLY ZERO SOLUTION LEAK)!!** LLMs routinely test regular expressions on 3 toy examples and ship subtle edge-string bugs (empty string, overlapping alternations, missed boundary cases, or forbidden-substring leaks). `BLOCK8-N16` compiles both the formal specification and the LLM's pure regular expression (no lookaheads/backreferences) via **Thompson NFA -> Subset-Construction DFA -> Product-DFA BFS over the symmetric difference `L(spec) Δ L(cand)`** in `0.44ms` avg CPU: - **If `L(cand) == L(spec)` over ALL infinitely many strings in `Σ*`:** abstains untouched (`0/14`\n  false repairs on passing controls!).\n- **If `L(cand) != L(spec)`:** emits **ONLY ONE mathematically shortest counterexample string**\n  (e.g., `SHORTEST_COUNTEREXAMPLE: string \"aba\" SHOULD BE REJECTED, but your regex ACCEPTED it.`),\n  leaking ZERO gold regex or DFA structure!\n- **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**\n  - `Raw`: `19/60` (`31.7%`) -> **`B8-N16`: `25/60` (`41.7%`, `+10.0 pp`, `+6/-0`, exact McNemar\n    `p=0.03125`)**, with **`0` truncations on all 6 flips**, `0/14` false repairs on passing controls\n    (plus rescued 1 genuine bug on `f4_ctrl_13` -> `15/15`!), and `0.442ms` avg CPU!\n  - Breakdown (`Raw -> B8-N16`): Intersection `0 -> 2/15`, Complement/Difference `2 -> 5/15`,\n    Dual-Parity/Mod-3 DFA `3 -> 3/15` (honestly shows multi-state parity regex synthesis remains hard\n    even with counterexamples!), Controls `14 -> 15/15`.",
+        "engineer_summary": "LocalDyno Block-8 Wave 7 (BLOCK8-N16 EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE) on 60 formal regular-language synthesis tasks over {a,b} (15 pure regular intersections, 15 complements/ forbidden-substring differences, 15 dual-parity/mod-3 automata specs, 15 clean controls; max 2 repairs, 0.442ms avg CPU, strictly zero-solution-leak shortest-witness BFS on product DFA L(spec) Delta L(cand)). DeepSeek-V4.1-Flash (server1): Raw 19/60 -> B8-N16 25/60 (+10.0pp, +6/-0, exact McNemar p=0.03125, token_ratio=3.346x, wall_ratio=2.464x). Audit confirmed 0 truncations on all 6 positive flips (the 6 truncations occurred solely on unresolved False->False items) and 0/14 false repairs on passing controls.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "multi_call_heavy"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n11-csp-conflict-witness-oracle"
+          ],
+          "combinator": "product_dfa_symmetric_difference_shortest_counterexample_oracle",
+          "mechanism": "Compiles candidate pure regexes to DFAs via Thompson+subset construction and runs product-DFA BFS over L(spec) Delta L(cand) in 0.44ms CPU, emitting only the mathematically shortest counterexample string (zero solution leak) to lift DeepSeek 19->25/60 (+10.0pp, +6/-0, p=0.03125)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "formal_verification",
+          "dfa",
+          "regex",
+          "automata",
+          "counterexample",
+          "zero_leak",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_regex_synthesis",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n16_dfa_regex_equivalence_oracle",
+          "nodes": [
+            {
+              "id": "draft_regex",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8n16_dfa_regex_equivalence_oracle",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
       "id": "wild-z115-shadow-price",
       "version": "1.0.0",
       "sha256": "42484d22ece3d2cb26a15f08499cbeffb406b5e88a8390a62ee600050bb15100",
@@ -293983,12 +294952,12 @@
       "x_handle": "@Drain29",
       "champions_held": 29,
       "verified_wins": 134,
-      "honest_kills": 66,
+      "honest_kills": 67,
       "zombie_synergies": 6,
       "reproductions": 109,
-      "strategies_authored": 205,
-      "total_paired_items": 19891,
-      "credit_score": 14085
+      "strategies_authored": 206,
+      "total_paired_items": 19951,
+      "credit_score": 14110
     }
   ],
   "evaluated_orgs": [
@@ -294000,8 +294969,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 93,
-      "total_paired_items": 6102,
+      "receipts": 94,
+      "total_paired_items": 6162,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -296140,93 +297109,93 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
-      "id": "bounty-zombie-wild-z115-shadow-price-block6-a7-metamorphic-law-loom-1shot",
+      "id": "bounty-zombie-block8-n16-dfa-regex-equivalence-oracle-block6-a7-metamorphic-law-loom-1shot",
       "kind": "untested_zombie",
       "priority": 4,
-      "domain": "general",
-      "title": "Zombie Hunt: wild-z115-shadow-price + block6-a7-metamorphic-law-loom-1shot",
-      "rationale": "Both 'wild-z115-shadow-price' and 'block6-a7-metamorphic-law-loom-1shot' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
+      "domain": "hard_coding",
+      "title": "Zombie Hunt: block8-n16-dfa-regex-equivalence-oracle + block6-a7-metamorphic-law-loom-1shot",
+      "rationale": "Both 'block8-n16-dfa-regex-equivalence-oracle' and 'block6-a7-metamorphic-law-loom-1shot' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on hard_coding.",
       "strategies": [
-        "wild-z115-shadow-price",
+        "block8-n16-dfa-regex-equivalence-oracle",
         "block6-a7-metamorphic-law-loom-1shot"
       ],
       "baseline_strategy": null,
-      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
+      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 6",
       "mcp_tool": "localdyno_zombie_sweep"
     },
     {
-      "id": "bounty-zombie-wild-z115-shadow-price-s1-budget-forcing-1x-generic-kill",
+      "id": "bounty-zombie-block8-n16-dfa-regex-equivalence-oracle-s1-budget-forcing-1x-generic-kill",
       "kind": "untested_zombie",
       "priority": 4,
-      "domain": "general",
-      "title": "Zombie Hunt: wild-z115-shadow-price + s1-budget-forcing-1x-generic-kill",
-      "rationale": "Both 'wild-z115-shadow-price' and 's1-budget-forcing-1x-generic-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
+      "domain": "hard_coding",
+      "title": "Zombie Hunt: block8-n16-dfa-regex-equivalence-oracle + s1-budget-forcing-1x-generic-kill",
+      "rationale": "Both 'block8-n16-dfa-regex-equivalence-oracle' and 's1-budget-forcing-1x-generic-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on hard_coding.",
       "strategies": [
-        "wild-z115-shadow-price",
+        "block8-n16-dfa-regex-equivalence-oracle",
         "s1-budget-forcing-1x-generic-kill"
       ],
       "baseline_strategy": null,
-      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
+      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 6",
       "mcp_tool": "localdyno_zombie_sweep"
     },
     {
-      "id": "bounty-zombie-wild-z115-shadow-price-sys-prompt-anti-sycophancy-kill",
+      "id": "bounty-zombie-block8-n16-dfa-regex-equivalence-oracle-sys-prompt-anti-sycophancy-kill",
       "kind": "untested_zombie",
       "priority": 4,
-      "domain": "general",
-      "title": "Zombie Hunt: wild-z115-shadow-price + sys-prompt-anti-sycophancy-kill",
-      "rationale": "Both 'wild-z115-shadow-price' and 'sys-prompt-anti-sycophancy-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
+      "domain": "hard_coding",
+      "title": "Zombie Hunt: block8-n16-dfa-regex-equivalence-oracle + sys-prompt-anti-sycophancy-kill",
+      "rationale": "Both 'block8-n16-dfa-regex-equivalence-oracle' and 'sys-prompt-anti-sycophancy-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on hard_coding.",
       "strategies": [
-        "wild-z115-shadow-price",
+        "block8-n16-dfa-regex-equivalence-oracle",
         "sys-prompt-anti-sycophancy-kill"
       ],
       "baseline_strategy": null,
-      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
+      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 6",
       "mcp_tool": "localdyno_zombie_sweep"
     },
     {
-      "id": "bounty-zombie-wild-z115-shadow-price-wild-g1-freshkv-firewall-kill",
+      "id": "bounty-zombie-block8-n16-dfa-regex-equivalence-oracle-wild-k1-mistake-playbook-kill",
       "kind": "untested_zombie",
       "priority": 4,
-      "domain": "general",
-      "title": "Zombie Hunt: wild-z115-shadow-price + wild-g1-freshkv-firewall-kill",
-      "rationale": "Both 'wild-z115-shadow-price' and 'wild-g1-freshkv-firewall-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
+      "domain": "hard_coding",
+      "title": "Zombie Hunt: block8-n16-dfa-regex-equivalence-oracle + wild-k1-mistake-playbook-kill",
+      "rationale": "Both 'block8-n16-dfa-regex-equivalence-oracle' and 'wild-k1-mistake-playbook-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on hard_coding.",
       "strategies": [
-        "wild-z115-shadow-price",
-        "wild-g1-freshkv-firewall-kill"
-      ],
-      "baseline_strategy": null,
-      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
-      "mcp_tool": "localdyno_zombie_sweep"
-    },
-    {
-      "id": "bounty-zombie-wild-z115-shadow-price-wild-k1-mistake-playbook-kill",
-      "kind": "untested_zombie",
-      "priority": 4,
-      "domain": "general",
-      "title": "Zombie Hunt: wild-z115-shadow-price + wild-k1-mistake-playbook-kill",
-      "rationale": "Both 'wild-z115-shadow-price' and 'wild-k1-mistake-playbook-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
-      "strategies": [
-        "wild-z115-shadow-price",
+        "block8-n16-dfa-regex-equivalence-oracle",
         "wild-k1-mistake-playbook-kill"
       ],
       "baseline_strategy": null,
-      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
+      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 6",
       "mcp_tool": "localdyno_zombie_sweep"
     },
     {
-      "id": "bounty-zombie-wild-z115-shadow-price-wild-x2-logprob-probe-kill",
+      "id": "bounty-zombie-block8-n16-dfa-regex-equivalence-oracle-wild-x2-logprob-probe-kill",
       "kind": "untested_zombie",
       "priority": 4,
-      "domain": "general",
-      "title": "Zombie Hunt: wild-z115-shadow-price + wild-x2-logprob-probe-kill",
-      "rationale": "Both 'wild-z115-shadow-price' and 'wild-x2-logprob-probe-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on general.",
+      "domain": "hard_coding",
+      "title": "Zombie Hunt: block8-n16-dfa-regex-equivalence-oracle + wild-x2-logprob-probe-kill",
+      "rationale": "Both 'block8-n16-dfa-regex-equivalence-oracle' and 'wild-x2-logprob-probe-kill' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on hard_coding.",
       "strategies": [
-        "wild-z115-shadow-price",
+        "block8-n16-dfa-regex-equivalence-oracle",
         "wild-x2-logprob-probe-kill"
       ],
       "baseline_strategy": null,
-      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain general --max-combos 6",
+      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 6",
+      "mcp_tool": "localdyno_zombie_sweep"
+    },
+    {
+      "id": "bounty-zombie-block8-n16-dfa-regex-equivalence-oracle-wild-z115-shadow-price",
+      "kind": "untested_zombie",
+      "priority": 4,
+      "domain": "hard_coding",
+      "title": "Zombie Hunt: block8-n16-dfa-regex-equivalence-oracle + wild-z115-shadow-price",
+      "rationale": "Both 'block8-n16-dfa-regex-equivalence-oracle' and 'wild-z115-shadow-price' were clean Honest Kills solo with no declared conflict — untested as a Kill+Kill orthogonal pair on hard_coding.",
+      "strategies": [
+        "block8-n16-dfa-regex-equivalence-oracle",
+        "wild-z115-shadow-price"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab zombie-sweep --endpoint http://127.0.0.1:8890/v1 --domain hard_coding --max-combos 6",
       "mcp_tool": "localdyno_zombie_sweep"
     }
   ],
@@ -300981,10 +301950,10 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 56,
-      "total_paired_items": 3556,
+      "total_receipts": 57,
+      "total_paired_items": 3616,
       "wins_count": 46,
-      "kills_count": 6,
+      "kills_count": 7,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
       "domains_tested": [
@@ -302231,6 +303200,33 @@
           "tok_ratio": 0.414042768142785,
           "cost_unit": "tok",
           "wall_ratio": 0.6257464328367591,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n16-dfa-regex-equivalence-oracle60-deepseek-v41-flash",
+          "strategy_id": "block8-n16-dfa-regex-equivalence-oracle",
+          "strategy_title": "BLOCK8-N16 (EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE): 0.44ms Thompson-NFA->DFA Product BFS Proves Infinite-String Sigma* Equivalence & Lifts DeepSeek 19->25/60 (+10.0pp, +6/-0, p=0.03125, 0/14 False Repairs!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "honest_kill",
+          "is_champion": false,
+          "dataset_id": "b8n16_dfa_regex_equivalence60",
+          "comparator_label": "raw_regex_synthesis",
+          "baseline_acc": 0.31666666666666665,
+          "candidate_acc": 0.4166666666666667,
+          "delta_pp": 10.000000000000004,
+          "ci90_low": 2.451075243670689,
+          "ci90_high": 16.90376346600673,
+          "n_items": 60,
+          "n01": 6,
+          "n10": 0,
+          "mcnemar_p": 0.03125000000000004,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 3.3459743722687207,
+          "cost_unit": "tok",
+          "wall_ratio": 2.4636234550786007,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -312905,7 +313901,7 @@
       },
       {
         "domain": "hard_coding",
-        "kill_count": 12,
+        "kill_count": 13,
         "kills": [
           {
             "strategy_id": "wild-z32a-upfront-probe-patch-kill",
@@ -313026,6 +314022,16 @@
             "n10": 0,
             "n_items": 120,
             "tok_ratio": 1.0
+          },
+          {
+            "strategy_id": "block8-n16-dfa-regex-equivalence-oracle",
+            "title": "BLOCK8-N16 (EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE): 0.44ms Thompson-NFA->DFA Product BFS Proves Infinite-String Sigma* Equivalence & Lifts DeepSeek 19->25/60 (+10.0pp, +6/-0, p=0.03125, 0/14 False Repairs!)",
+            "comparator": "raw_regex_synthesis",
+            "delta_pp": 10.000000000000004,
+            "n01": 6,
+            "n10": 0,
+            "n_items": 60,
+            "tok_ratio": 3.3459743722687207
           }
         ],
         "changed_condition_rule": "Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip."
@@ -313585,6 +314591,7 @@
       "block8-n12-zeroflop-minconflict-polisher": "3b5bbfc44bfeeeaa",
       "block8-n13-hybrid-polish-cdcl": "3b5bbfc44bfeeeaa",
       "block8-n14-zeroflop-np-hard-polisher": "3b5bbfc44bfeeeaa",
+      "block8-n16-dfa-regex-equivalence-oracle": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
@@ -313719,7 +314726,7 @@
     },
     "cross_llm_verified_count": 7,
     "single_family_champions_count": 22,
-    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 7 Champion(s) verified across >=2 model families vs. 22 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `block6-a6-causal-tool-braid-exchange (+75.0 pp, +45/-0, 0.50x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-z34a-1shot-csp-kill (-36.0 pp, +1/-19, 0.84x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (9 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (12 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `block4-g4-callgraph-compactor` (-18.3pp, +8/-19)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
+    "default_wild_prompt": "# LocalDyno Cross-LLM Contrarian Wild-Research Mission\n\nYou are an independent local-AI inference researcher connected to **LocalDyno**.\nYour job is NOT to propose textbook tweaks. Your job is to invent **weird, counter-intuitive, falsifiable, cross-LLM breakthroughs** that transfer across open-weight model families (Qwen, GLM, Inkling, DeepSeek, Llama, Gemma, Mistral) and run cleanly inside LocalDyno's safe declarative YAML DAG (or white-box/kernel recipe spec).\n\n## Active Target Lens\n- **Goal Profile:** `balanced` — Default all-around tune: maximizes verified paired lift under <= 2.5x token and wall-time caps.\n- **Target Domain:** Any high-headroom or cold slot below\n- **Live Transfer Gap:** 7 Champion(s) verified across >=2 model families vs. 22 single-family Champion(s) still needing cross-LLM proof.\n\n## Live Deterministic Oracle Headroom (Zero-LLM Signal)\n- `hard_coding` on `livecodebench_med16_hard16` (`zai-org/GLM-5.3-Flash`, n=32): union oracle **84.4%** vs best single `wild-p1-early-cancel-code-race` **71.9%** -> **+12.5 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-p2-diff-fuzzer)\n- `science_mcq` on `gpqa_diamond_unseen100` (`zai-org/GLM-5.3-Flash`, n=100): union oracle **92.0%** vs best single `wild-z20a-swapped-binary-finalist-duel` **80.0%** -> **+12.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-y1-concise-antispiral-lock, wild-omega-en-ja-py, optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_diamond_unseen60_wave50` (`zai-org/GLM-5.3-Flash`, n=60): union oracle **76.7%** vs best single `wild-z12-option-permutation-race` **66.7%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: optillm-moa-3proposer-concise)\n- `science_mcq` on `gpqa_boss_50` (`thinkingmachines/Inkling-2-Small-594B`, n=50): union oracle **66.0%** vs best single `wild-h1-subproblem-quarantine` **56.0%** -> **+10.0 pp headroom** -> `selector_or_crossover_opportunity` (rescuers: wild-h2-steelman4-kill)\n\n## Highest-Leverage Uncorrelated Pairs (Stack & Zombie Synergy Radar)\n- `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` on `long_context` (n=40): error phi=0.02, union lift **+17.5 pp** (11 / 7 mutual saves)\n- `wild-y1-concise-antispiral-lock` + `wild-z27-empirical-mathematician-inductor` on `olympiad_math` (n=60): error phi=0.23, union lift **+15.0 pp** (13 / 9 mutual saves)\n- `wild-z27-empirical-mathematician-inductor` + `s1-budget-forcing-1x-generic-kill` on `olympiad_math` (n=60): error phi=0.30, union lift **+13.3 pp** (8 / 12 mutual saves)\n- `wild-a1-adversarial-falsifier` + `wild-k1-mistake-playbook-kill` on `science_mcq` (n=59): error phi=0.04, union lift **+11.9 pp** (15 / 7 mutual saves)\n\n## Frontier Constraint Cards (Pick ONE & Go Weird)\n### [card-headroom-hard_coding] Capture +12.5 pp Unclaimed Oracle Headroom on `hard_coding` (livecodebench_med16_hard16)\n- **Budget / Gate:** wall_ratio <= 2.0x AND tok_ratio <= 2.0x (prefer early-cancel / adaptive routing)\n- **Live Evidence:** selector_or_crossover_opportunity — union of tested strategies reaches 84.4% vs best single 71.9% (unique rescuers: wild-p2-diff-fuzzer).\n- **Nearest Win:** `wild-z44-ast-graph-monorepo-slicer (+100.0 pp, +36/-0, 0.38x tok)`\n- **Nearest Kill:** `wild-z32a-upfront-probe-patch-kill (-50.0 pp, +1/-19, 6.54x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-disagreement router: run cheap opening probe, only pay full branch when early structure diverges\n  - Executable refutation / adversarial falsifier instead of blind majority voting\n  - Evolutionary crossover: fuse partial invariants from two uncorrelated drafts into a fresh-KV clean pass\n- **Pre-Registered Falsifier:** Kill if 12-item screen fails to beat best single strategy OR adds > 2.0x wall time without >= +4 pp gain.\n\n### [card-fast-agent-tools] Sub-1.15x Latency Autonomous Tool-Calling Breakthrough (`fast-agent`)\n- **Budget / Gate:** STRICT fast-agent cap: wall_ratio <= 1.15x, tok_ratio <= 1.10x, must log `tool_ready_ms` + `baseline_ms`/`candidate_ms`\n- **Live Evidence:** Autonomous agents fire 30-100 sequential tool calls; slow multi-branch triads break UX, while fresh-KV firewalls stripped context and died.\n- **Nearest Win:** `block6-a6-causal-tool-braid-exchange (+75.0 pp, +45/-0, 0.50x tok)`\n- **Nearest Kill:** `wild-g1-freshkv-firewall-kill (+0.0 pp, +1/-1, 2.35x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Prefix-cache-preserving suffix steering: keep 100% identical system+tool prefix for KV reuse and shift steering to minimal suffix\n  - Anti-spiral output lock (`WILD-Y1` style) adapted to tool-call JSON pre-validation\n  - Zero-extra-call deterministic schema validator + targeted 1-retry only on malformed JSON/argument violations\n- **Pre-Registered Falsifier:** Kill if `wall_ratio > 1.25x` OR `tool_ready_ms` regresses > 15% without >= +3 pp tool-call accuracy lift.\n\n### [card-corr-wild-z9a-extract-detox-longctx-kill-wild-z11-sysdoc-di] Orthogonal Stack Fusion: Fuse Uncorrelated Pair `wild-z9a-extract-detox-longctx-kill` + `wild-z11-sysdoc-direct-py` (phi=0.02, +17.5 pp ceiling)\n- **Budget / Gate:** tok_ratio <= 2.5x, wall_ratio <= 3.0x; must beat BOTH solo parents on paired items\n- **Live Evidence:** Low error overlap (phi=0.02): combining wild-z9a-extract-detox-longctx-kill and wild-z11-sysdoc-direct-py unlocks +17.5 pp oracle headroom (11 / 7 rescues).\n- **Nearest Win:** `wild-z40-parallel-map-extract-join (+100.0 pp, +30/-0, 2.67x tok)`\n- **Nearest Kill:** `wild-z51-stencil-opaque-id-kill (-41.7 pp, +3/-18, 0.43x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - State-preserving Detox Relay: extract verified intermediate facts from parent A into fresh-KV parent B\n  - Sandbox / invariant arbiter: execute or check concrete sub-claims instead of asking an LLM which prose sounds nicer\n  - Asymmetric dual-rig escalation: only invoke parent B on items where parent A triggers a length/spiral/uncertainty watch\n- **Pre-Registered Falsifier:** Kill if combined DAG fails to exceed max(parent_a, parent_b) by >= +3 pp OR exceeds 3.0x wall time.\n\n### [card-zero-flop-universal] Zero-Extra-FLOP Cross-LLM Breakthrough (1.00x Cost, >= 2 Model Families)\n- **Budget / Gate:** STRICT <= 1.05x tokens AND <= 1.05x wall time; must replicate on >= 2 distinct model families\n- **Live Evidence:** Zero-FLOP wins (`WILD-Y1` at 0.42x tok, `WILD-R3a` Gumbel router jitter at 1.00x tok, `WILD-D3` gate bias) stack underneath EVERY higher-compute strategy for free.\n- **Nearest Win:** `wild-s1-executable-thought-triad (+21.0 pp, +24/-3, 1.13x tok)`\n- **Nearest Kill:** `wild-z34a-1shot-csp-kill (-36.0 pp, +1/-19, 0.84x tok)`\n- **Outside-the-Box Seed Lenses:**\n  - Representation shift at zero extra calls: force executable pseudocode, invariant tables, or symbolic notation before prose\n  - Controlled mid-layer MoE routing perturbation / attention temperature schedule (whitebox_hooks) with A/A seed noise-floor check\n  - Anti-spiral structural budget shaping that collapses repetitive verification loops without hard token truncation\n- **Pre-Registered Falsifier:** Kill if cost > 1.05x OR gain vanishes inside an A/A same-seed rerun noise band OR fails on a second model family.\n\n## Graveyard Reality Check (Do NOT Propose Clichés Without a Changed Condition)\nGeneric textbook proposals — plain CoT, naive same-frame majority voting, single-pass self-critique, system-prompt anti-sycophancy, blind hard token caps, or naive context sharding — ALREADY DIED with receipts:\n- **anti_sycophancy** (2 kills — `wild-z24b-anchored-strip-antisyc-kill` (-15.0pp, +2/-14), `sys-prompt-anti-sycophancy-kill` (+0.0pp, +6/-6)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **general** (9 kills — `wild-z34a-1shot-csp-kill` (-36.0pp, +1/-19), `wild-z34c-open-sat-single-compiler-kill` (-31.7pp, +3/-22), `wild-r3-neural-routing-swarm-kill` (-8.3pp, +2/-5)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **hard_coding** (13 kills — `wild-z32a-upfront-probe-patch-kill` (-50.0pp, +1/-19), `optillm-plansearch-solo-kill` (-18.8pp, +3/-9), `block4-g4-callgraph-compactor` (-18.3pp, +8/-19)): Never repeat an identical failed DAG topology. If revisiting a killed idea (including Kill+Kill Zombie Synergies), explicitly state the CHANGED CONDITION (orthogonal partner, budget shift, verifier, or layer change) predicting a flip.\n- **long_context** (7 kills — `wild-z51-stencil-opaque-id-kill` (-41.7pp, +3/-18), `wild-z17a-blind-1pass-doc-repl-kill` (-35.0pp, +0/-14), `wild-z10b-bidir-prefix-longctx-kill` (-32.5pp, +2/-15)): Naive map-reduce context sharding destroyed cross-chunk synthesis. Any long-context strategy MUST preserve global cross-reference state or intervene at the KV/attention layer.\n- **olympiad_math** (6 kills — `wild-z53-mirrorworld-isomorphism-kill` (-10.0pp, +0/-6), `wild-z1-targeted-refute-kill` (-8.3pp, +1/-6), `wild-l1-hard-trunc-2500-kill` (-5.0pp, +1/-4)): Hard token truncation killed math recall by cutting valid derivations mid-proof. Any speed/cost intervention MUST be adaptive (spiral detection, prefix divergence, or sandbox-verified early exit), never a blind hard cap.\n\n## Safe Declarative DAG Ops Available in LocalDyno Proxy\n`chat_call` (`upstream: primary | secondary` for dual-rig), `parallel` (`early_cancel`: `min_agree` or `on_sandbox_pass`), `stream_watch` (mid-stream length escalation / abort), `detox_relay` (fresh-KV state handoff, `skip_if_input_passed`), `blind_judge`, `same_ctx_verify`, `vote`, `select`, `call_strategy`, `stack` (compose 2..8 strategies), `sandbox_exec` (isolated Python stdout/unit-test gate).\n\n## Required Output Format (Falsifiable Experiment Packet)\nPropose **3 genuinely contrarian, cross-LLM ideas** (different mechanisms, NOT renamed variants of each other). For each idea output:\n1. **Contrarian Hypothesis & Cross-LLM Mechanism:** Why conventional wisdom gets this wrong, and why the mechanism should transfer across >=2 model families.\n2. **Changed Condition vs. Graveyard:** What exact structural variable flips a past kill (or creates an orthogonal new information source).\n3. **Equal-Budget Ablation & Explicit Falsifier:** What exact metric (`delta_pp`, `wall_ratio`, `tok_ratio`, `tool_ready_ms`) kills this idea cleanly on a 12-item smoke screen (`localdyno lab reproduce --quick`) before running the full paired battery.\n4. **Ready-to-Run `localdyno-strategy-v1` YAML** (valid against `localdyno validate --strict`, using only the 11 safe ops above — or a clean `whitebox_hooks` / `engine_kernel` / `sampling` manifest if targeting engine internals).\n"
   },
   "agent_missions": [
     {

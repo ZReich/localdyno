@@ -1,0 +1,66 @@
+schema_version: localdyno-strategy-v1
+id: block8-n16-dfa-regex-equivalence-oracle
+version: 1.0.0
+title: "BLOCK8-N16 (EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE): 0.44ms Thompson-NFA->DFA Product BFS Proves Infinite-String Sigma* Equivalence & Lifts DeepSeek 19->25/60 (+10.0pp, +6/-0, p=0.03125, 0/14 False Repairs!)"
+plain_summary: >-
+  BLOCK-8 WAVE 7 (`WIN #135`, Receipt #317!) — **EXACT AUTOMATA-THEORY VERIFICATION OVER INFINITELY
+  MANY STRINGS IN `Σ*` IN `0.44ms` CPU (STRICTLY ZERO SOLUTION LEAK)!!**
+  LLMs routinely test regular expressions on 3 toy examples and ship subtle edge-string bugs (empty
+  string, overlapping alternations, missed boundary cases, or forbidden-substring leaks).
+  `BLOCK8-N16` compiles both the formal specification and the LLM's pure regular expression (no
+  lookaheads/backreferences) via **Thompson NFA -> Subset-Construction DFA -> Product-DFA BFS over
+  the symmetric difference `L(spec) Δ L(cand)`** in `0.44ms` avg CPU:
+  - **If `L(cand) == L(spec)` over ALL infinitely many strings in `Σ*`:** abstains untouched (`0/14`
+    false repairs on passing controls!).
+  - **If `L(cand) != L(spec)`:** emits **ONLY ONE mathematically shortest counterexample string**
+    (e.g., `SHORTEST_COUNTEREXAMPLE: string "aba" SHOULD BE REJECTED, but your regex ACCEPTED it.`),
+    leaking ZERO gold regex or DFA structure!
+  - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`):**
+    - `Raw`: `19/60` (`31.7%`) -> **`B8-N16`: `25/60` (`41.7%`, `+10.0 pp`, `+6/-0`, exact McNemar
+      `p=0.03125`)**, with **`0` truncations on all 6 flips**, `0/14` false repairs on passing controls
+      (plus rescued 1 genuine bug on `f4_ctrl_13` -> `15/15`!), and `0.442ms` avg CPU!
+    - Breakdown (`Raw -> B8-N16`): Intersection `0 -> 2/15`, Complement/Difference `2 -> 5/15`,
+      Dual-Parity/Mod-3 DFA `3 -> 3/15` (honestly shows multi-state parity regex synthesis remains hard
+      even with counterexamples!), Controls `14 -> 15/15`.
+engineer_summary: >-
+  LocalDyno Block-8 Wave 7 (BLOCK8-N16 EXACT DFA REGEX-EQUIVALENCE & SHORTEST COUNTEREXAMPLE ORACLE) on
+  60 formal regular-language synthesis tasks over {a,b} (15 pure regular intersections, 15 complements/
+  forbidden-substring differences, 15 dual-parity/mod-3 automata specs, 15 clean controls; max 2 repairs,
+  0.442ms avg CPU, strictly zero-solution-leak shortest-witness BFS on product DFA L(spec) Delta L(cand)).
+  DeepSeek-V4.1-Flash (server1): Raw 19/60 -> B8-N16 25/60 (+10.0pp, +6/-0, exact McNemar p=0.03125,
+  token_ratio=3.346x, wall_ratio=2.464x). Audit confirmed 0 truncations on all 6 positive flips (the 6
+  truncations occurred solely on unresolved False->False items) and 0/14 false repairs on passing controls.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block8-n11-csp-conflict-witness-oracle]
+  combinator: product_dfa_symmetric_difference_shortest_counterexample_oracle
+  mechanism: "Compiles candidate pure regexes to DFAs via Thompson+subset construction and runs product-DFA BFS over L(spec) Delta L(cand) in 0.44ms CPU, emitting only the mathematically shortest counterexample string (zero solution leak) to lift DeepSeek 19->25/60 (+10.0pp, +6/-0, p=0.03125)."
+tags: [hard_coding, formal_verification, dfa, regex, automata, counterexample, zero_leak, block8, timed_ms]
+controls:
+  baseline_arm: raw_regex_synthesis
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b8n16_dfa_regex_equivalence_oracle
+  nodes:
+    - id: draft_regex
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b8n16_dfa_regex_equivalence_oracle
+      op: chat_call
+      depends_on: [draft_regex]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: verified_win
