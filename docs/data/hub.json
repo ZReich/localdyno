@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T00:39:16.175054600+00:00",
+    "generated_at": "2026-12-13T00:43:07.220478200+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 217,
-    "proxy_executable_strategies": 205,
-    "total_receipts": 328,
-    "total_paired_items": 20611,
+    "total_strategies": 218,
+    "proxy_executable_strategies": 206,
+    "total_receipts": 329,
+    "total_paired_items": 20671,
     "active_champions": 29,
-    "verified_wins": 145,
+    "verified_wins": 146,
     "domain_splits": 2,
     "honest_kills": 67,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 159,
+    "untested_bounties": 160,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -271,8 +271,8 @@
         "block4-g3-spec-property-fuzzer",
         "wild-z107-client-fossils"
       ],
-      "total_strategies": 29,
-      "verified_wins": 24,
+      "total_strategies": 30,
+      "verified_wins": 25,
       "honest_kills": 4
     },
     {
@@ -133300,6 +133300,977 @@
             },
             {
               "id": "b8n24_mesi_cache_coherence_oracle",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block8-n33-paxos-raft-fig8-2pc-oracle",
+      "version": "1.0.0",
+      "sha256": "eff9418b605cc82e82ea0ce71f543ffa7bf9769a5fb1e5bf611f3f4dbf8e445b",
+      "file": "registry/strategies/block8-n33-paxos-raft-fig8-2pc-oracle.yaml",
+      "title": "BLOCK8-N33 (EXACT PAXOS P2c, RAFT FIGURE-8 COMMIT & 2PC CRASH-RECOVERY ORACLE): 14.7us Consensus Verifier Lifts DeepSeek 35->47/60 (+20.0pp, +12/-0, p=4.88e-4, Paxos 15/15, 2PC 9->15/15 = 100%, 0 Truncs!)",
+      "plain_summary": "BLOCK-8 WAVE 19 (`WIN #146`, Receipt #329!) — **EXACT `14.7µs` DISTRIBUTED-CONSENSUS PAXOS P2c, RAFT FIGURE-8 COMMIT & TWO-PHASE COMMIT (2PC) CRASH-RECOVERY FORMAL ORACLE (ZERO SOLUTION LEAK)!!** Three of the most famous consensus safety pitfalls in distributed systems — Paxos P2c highest-ballot value selection (vs naive majority count!), Raft Section 5.4.2 Figure-8 indirect commit safety, and 2PC Presumed-Abort coordinator-crash blocking windows — are verified in **`0.0147ms` (`14.7 microseconds`!)** CPU, emitting ONLY the exact violated consensus safety theorem! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw`: `35/60` (`58.3%`) -> **`BLOCK8-N33`: `47/60` (`78.3%`, `+20.0 pp`, `+12/-0`, exact McNemar\n    `p = 4.88e-4`)**, `2.089×` tokens, `1.675×` wall, `0.0147ms` CPU!\n  - **Per-Family Breakdown (`Raw -> B8-N33`):**\n    - `F1` Paxos Phase-1b/2a P2c Highest-Ballot Safety: **`13/15 -> 15/15 (100.0%!)`**\n    - `F2` Raft Section 5.4.2 Figure-8 Commit & 5.4.1 Election: **`1/15 -> 5/15 (+4/-0)`**\n    - `F3` 2-Phase Commit Coordinator-Crash Recovery: **`9/15 -> 15/15 (100.0% PERFECT SCORE!! +6/-0)`**\n    - `F4` Clean Controls: `12/15 -> 12/15` (`0/12` false repairs on passing controls!).",
+      "engineer_summary": "LocalDyno Block-8 Wave 19 (BLOCK8-N33 EXACT PAXOS P2c, RAFT FIGURE-8 COMMIT & 2PC CRASH-RECOVERY ORACLE) on 60 formal distributed-consensus tasks (15 Paxos P2c quorum/value traps, 15 Raft Section 5.4.1/5.4.2 Figure-8 commit/election audits, 15 2PC coordinator-crash recovery audits, 15 clean controls; max 2 repairs, 0.0147ms avg CPU, 0 truncs, strictly zero-solution-leak safety-theorem witnesses). DeepSeek-V4.1-Flash (server1): Raw 35/60 -> B8-N33 47/60 (+20.0pp, +12/-0, exact McNemar p=4.88e-4, token_ratio=2.089x, wall_ratio=1.675x, 0/12 false repairs on passing controls).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "consensus",
+        "paxos",
+        "raft",
+        "2pc",
+        "distributed_systems",
+        "formal_verification",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n20-vector-clock-consistent-cut-oracle",
+        "block8-n27-quorum-bft-intersection-oracle"
+      ],
+      "combinator": "paxos_p2c_raft_fig8_and_twopc_consensus_safety_oracle",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.7833333333333333,
+      "best_baseline_acc": 0.5833333333333334,
+      "best_delta_pp": 19.999999999999996,
+      "best_mcnemar_p": 0.0004882812500000003,
+      "best_n01": 12,
+      "best_n10": 0,
+      "avg_candidate_tok": 628.35,
+      "best_tok_ratio": 2.0886980609418284,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_consensus_safety_output",
+      "best_wall_ratio": 1.6750201172548569,
+      "has_token_telemetry": true,
+      "best_ci90_low": 10.288978762191055,
+      "best_ci90_high": 28.42069865716378,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n33_paxos_raft_fig8_2pc_oracle60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n33-paxos-raft-fig8-2pc-oracle60-deepseek-v41-flash",
+            "strategy_id": "block8-n33-paxos-raft-fig8-2pc-oracle",
+            "created_at": "2026-12-13T00:42:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n33_paxos_raft_fig8_2pc60",
+              "split": "60_consensus_15_paxos_p2c_15_raft_fig8_15_2pc_15_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_consensus_safety_output",
+              "candidate_arm": "b8n33_paxos_raft_fig8_2pc_oracle"
+            },
+            "negative_controls": [
+              {
+                "name": "passing_controls_zero_false_repairs_and_zero_truncs",
+                "passed": true,
+                "detail": "0/12 false repairs on raw-passing controls; truncs=0, cpu_avg=0.0147ms."
+              },
+              {
+                "name": "zero_leak_paxos_raft_2pc_safety_lift",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 35/60 -> B8-N33 47/60 (+20.0pp, +12/-0, exact McNemar p=4.8828e-04, token_ratio=2.089x, wall_ratio=1.675x). Families: F1_paxos 13->15/15 (100%!), F2_raft_fig8 1->5/15, F3_2pc 9->15/15 (100%!), F4_ctrl 12->12/15."
+              }
+            ],
+            "items": [
+              {
+                "id": "f1_pax_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 362,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1234,
+                "candidate_ms": 1234
+              },
+              {
+                "id": "f1_pax_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 362,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1537,
+                "candidate_ms": 1537
+              },
+              {
+                "id": "f1_pax_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 362,
+                "candidate_tok": 828,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1060,
+                "candidate_ms": 2422
+              },
+              {
+                "id": "f1_pax_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 362,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1234,
+                "candidate_ms": 1234
+              },
+              {
+                "id": "f1_pax_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1535,
+                "candidate_ms": 1535
+              },
+              {
+                "id": "f1_pax_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1535,
+                "candidate_ms": 1535
+              },
+              {
+                "id": "f1_pax_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1379,
+                "candidate_ms": 1379
+              },
+              {
+                "id": "f1_pax_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1659,
+                "candidate_ms": 1659
+              },
+              {
+                "id": "f1_pax_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 362,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1480,
+                "candidate_ms": 1480
+              },
+              {
+                "id": "f1_pax_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 364,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1480,
+                "candidate_ms": 1480
+              },
+              {
+                "id": "f1_pax_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 361,
+                "candidate_tok": 361,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1480,
+                "candidate_ms": 1480
+              },
+              {
+                "id": "f1_pax_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 362,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1666,
+                "candidate_ms": 1666
+              },
+              {
+                "id": "f1_pax_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 834,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1696,
+                "candidate_ms": 3292
+              },
+              {
+                "id": "f1_pax_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 362,
+                "candidate_tok": 362,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1416,
+                "candidate_ms": 1416
+              },
+              {
+                "id": "f1_pax_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1624,
+                "candidate_ms": 1624
+              },
+              {
+                "id": "f2_raft_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 847,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1704,
+                "candidate_ms": 3552
+              },
+              {
+                "id": "f2_raft_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1704,
+                "candidate_ms": 5162
+              },
+              {
+                "id": "f2_raft_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1726,
+                "candidate_ms": 4949
+              },
+              {
+                "id": "f2_raft_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 364,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1727,
+                "candidate_ms": 1727
+              },
+              {
+                "id": "f2_raft_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1417,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1703,
+                "candidate_ms": 4485
+              },
+              {
+                "id": "f2_raft_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1695,
+                "candidate_ms": 4713
+              },
+              {
+                "id": "f2_raft_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 847,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1661,
+                "candidate_ms": 3199
+              },
+              {
+                "id": "f2_raft_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1218,
+                "candidate_ms": 4395
+              },
+              {
+                "id": "f2_raft_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1490,
+                "candidate_ms": 4541
+              },
+              {
+                "id": "f2_raft_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 847,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1498,
+                "candidate_ms": 2913
+              },
+              {
+                "id": "f2_raft_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1493,
+                "candidate_ms": 4637
+              },
+              {
+                "id": "f2_raft_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1511,
+                "candidate_ms": 4639
+              },
+              {
+                "id": "f2_raft_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 847,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1543,
+                "candidate_ms": 3144
+              },
+              {
+                "id": "f2_raft_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1535,
+                "candidate_ms": 4885
+              },
+              {
+                "id": "f2_raft_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 360,
+                "candidate_tok": 1413,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1717,
+                "candidate_ms": 5071
+              },
+              {
+                "id": "f3_2pc_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 367,
+                "candidate_tok": 367,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1361,
+                "candidate_ms": 1361
+              },
+              {
+                "id": "f3_2pc_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 364,
+                "candidate_tok": 867,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1562,
+                "candidate_ms": 2823
+              },
+              {
+                "id": "f3_2pc_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 365,
+                "candidate_tok": 1520,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1562,
+                "candidate_ms": 4673
+              },
+              {
+                "id": "f3_2pc_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 365,
+                "candidate_tok": 869,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1529,
+                "candidate_ms": 3032
+              },
+              {
+                "id": "f3_2pc_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 363,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1386,
+                "candidate_ms": 1386
+              },
+              {
+                "id": "f3_2pc_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 359,
+                "candidate_tok": 359,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1555,
+                "candidate_ms": 1555
+              },
+              {
+                "id": "f3_2pc_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 360,
+                "candidate_tok": 360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1466,
+                "candidate_ms": 1466
+              },
+              {
+                "id": "f3_2pc_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 359,
+                "candidate_tok": 359,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1534,
+                "candidate_ms": 1534
+              },
+              {
+                "id": "f3_2pc_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 363,
+                "candidate_tok": 864,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1529,
+                "candidate_ms": 2840
+              },
+              {
+                "id": "f3_2pc_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 365,
+                "candidate_tok": 869,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1822,
+                "candidate_ms": 3419
+              },
+              {
+                "id": "f3_2pc_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 367,
+                "candidate_tok": 367,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1821,
+                "candidate_ms": 1821
+              },
+              {
+                "id": "f3_2pc_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 365,
+                "candidate_tok": 1520,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1966,
+                "candidate_ms": 4083
+              },
+              {
+                "id": "f3_2pc_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 360,
+                "candidate_tok": 360,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1226,
+                "candidate_ms": 1226
+              },
+              {
+                "id": "f3_2pc_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 359,
+                "candidate_tok": 359,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1311,
+                "candidate_ms": 1311
+              },
+              {
+                "id": "f3_2pc_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 365,
+                "candidate_tok": 365,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1596,
+                "candidate_ms": 1596
+              },
+              {
+                "id": "ctrl_px_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 124,
+                "candidate_tok": 124,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1410,
+                "candidate_ms": 1410
+              },
+              {
+                "id": "ctrl_px_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 124,
+                "candidate_tok": 124,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1303,
+                "candidate_ms": 1303
+              },
+              {
+                "id": "ctrl_px_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 124,
+                "candidate_tok": 124,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1303,
+                "candidate_ms": 1303
+              },
+              {
+                "id": "ctrl_px_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 124,
+                "candidate_tok": 124,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1204,
+                "candidate_ms": 1204
+              },
+              {
+                "id": "ctrl_px_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 124,
+                "candidate_tok": 124,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1204,
+                "candidate_ms": 1204
+              },
+              {
+                "id": "ctrl_rf_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 134,
+                "candidate_tok": 134,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1483,
+                "candidate_ms": 1483
+              },
+              {
+                "id": "ctrl_rf_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 134,
+                "candidate_tok": 783,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1281,
+                "candidate_ms": 3648
+              },
+              {
+                "id": "ctrl_rf_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 130,
+                "candidate_tok": 759,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1189,
+                "candidate_ms": 3552
+              },
+              {
+                "id": "ctrl_rf_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 134,
+                "candidate_tok": 783,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1325,
+                "candidate_ms": 3370
+              },
+              {
+                "id": "ctrl_rf_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 134,
+                "candidate_tok": 134,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1533,
+                "candidate_ms": 1533
+              },
+              {
+                "id": "ctrl_2p_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 92,
+                "candidate_tok": 92,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 686,
+                "candidate_ms": 686
+              },
+              {
+                "id": "ctrl_2p_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 92,
+                "candidate_tok": 92,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 939,
+                "candidate_ms": 939
+              },
+              {
+                "id": "ctrl_2p_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 92,
+                "candidate_tok": 92,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1151,
+                "candidate_ms": 1151
+              },
+              {
+                "id": "ctrl_2p_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 92,
+                "candidate_tok": 92,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 907,
+                "candidate_ms": 907
+              },
+              {
+                "id": "ctrl_2p_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 92,
+                "candidate_tok": 92,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 906,
+                "candidate_ms": 906
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 35,
+            "candidate_ok": 47,
+            "baseline_acc": 0.5833333333333334,
+            "candidate_acc": 0.7833333333333333,
+            "delta_pp": 19.999999999999996,
+            "wilson_95_low": 0.6637997242680521,
+            "wilson_95_high": 0.868769559518097,
+            "n01_improved": 12,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.0004882812500000003,
+            "avg_baseline_tok": 300.8333333333333,
+            "avg_candidate_tok": 628.35,
+            "tok_ratio": 2.0886980609418284,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 35,
+                "candidate_ok": 47,
+                "delta_pp": 20.0,
+                "n01": 12,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_consensus_safety_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1449.8333333333333,
+            "avg_candidate_ms": 2428.5,
+            "wall_ratio": 1.6750201172548569,
+            "paired_delta_ci90_low": 10.288978762191055,
+            "paired_delta_ci90_high": 28.42069865716378,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n33-paxos-raft-fig8-2pc-oracle",
+        "version": "1.0.0",
+        "title": "BLOCK8-N33 (EXACT PAXOS P2c, RAFT FIGURE-8 COMMIT & 2PC CRASH-RECOVERY ORACLE): 14.7us Consensus Verifier Lifts DeepSeek 35->47/60 (+20.0pp, +12/-0, p=4.88e-4, Paxos 15/15, 2PC 9->15/15 = 100%, 0 Truncs!)",
+        "plain_summary": "BLOCK-8 WAVE 19 (`WIN #146`, Receipt #329!) — **EXACT `14.7µs` DISTRIBUTED-CONSENSUS PAXOS P2c, RAFT FIGURE-8 COMMIT & TWO-PHASE COMMIT (2PC) CRASH-RECOVERY FORMAL ORACLE (ZERO SOLUTION LEAK)!!** Three of the most famous consensus safety pitfalls in distributed systems — Paxos P2c highest-ballot value selection (vs naive majority count!), Raft Section 5.4.2 Figure-8 indirect commit safety, and 2PC Presumed-Abort coordinator-crash blocking windows — are verified in **`0.0147ms` (`14.7 microseconds`!)** CPU, emitting ONLY the exact violated consensus safety theorem! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw`: `35/60` (`58.3%`) -> **`BLOCK8-N33`: `47/60` (`78.3%`, `+20.0 pp`, `+12/-0`, exact McNemar\n    `p = 4.88e-4`)**, `2.089×` tokens, `1.675×` wall, `0.0147ms` CPU!\n  - **Per-Family Breakdown (`Raw -> B8-N33`):**\n    - `F1` Paxos Phase-1b/2a P2c Highest-Ballot Safety: **`13/15 -> 15/15 (100.0%!)`**\n    - `F2` Raft Section 5.4.2 Figure-8 Commit & 5.4.1 Election: **`1/15 -> 5/15 (+4/-0)`**\n    - `F3` 2-Phase Commit Coordinator-Crash Recovery: **`9/15 -> 15/15 (100.0% PERFECT SCORE!! +6/-0)`**\n    - `F4` Clean Controls: `12/15 -> 12/15` (`0/12` false repairs on passing controls!).",
+        "engineer_summary": "LocalDyno Block-8 Wave 19 (BLOCK8-N33 EXACT PAXOS P2c, RAFT FIGURE-8 COMMIT & 2PC CRASH-RECOVERY ORACLE) on 60 formal distributed-consensus tasks (15 Paxos P2c quorum/value traps, 15 Raft Section 5.4.1/5.4.2 Figure-8 commit/election audits, 15 2PC coordinator-crash recovery audits, 15 clean controls; max 2 repairs, 0.0147ms avg CPU, 0 truncs, strictly zero-solution-leak safety-theorem witnesses). DeepSeek-V4.1-Flash (server1): Raw 35/60 -> B8-N33 47/60 (+20.0pp, +12/-0, exact McNemar p=4.88e-4, token_ratio=2.089x, wall_ratio=1.675x, 0/12 false repairs on passing controls).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n20-vector-clock-consistent-cut-oracle",
+            "block8-n27-quorum-bft-intersection-oracle"
+          ],
+          "combinator": "paxos_p2c_raft_fig8_and_twopc_consensus_safety_oracle",
+          "mechanism": "Verifies Paxos P2c highest-ballot safety, Raft Section 5.4.1/5.4.2 Figure-8 commit rules, and 2PC crash-recovery atomic commit safety in 14.7us CPU with zero-leak theorem diagnostics, lifting DeepSeek 35->47/60 (+20.0pp, +12/-0, p=4.88e-4, 0 truncs)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "consensus",
+          "paxos",
+          "raft",
+          "2pc",
+          "distributed_systems",
+          "formal_verification",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_consensus_safety_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n33_paxos_raft_fig8_2pc_oracle",
+          "nodes": [
+            {
+              "id": "draft_consensus",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8n33_paxos_raft_fig8_2pc_oracle",
               "op": "chat_call",
               "upstream": "primary",
               "fresh_kv": true,
@@ -305627,13 +306598,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 145,
+      "verified_wins": 146,
       "honest_kills": 67,
       "zombie_synergies": 6,
       "reproductions": 109,
-      "strategies_authored": 217,
-      "total_paired_items": 20611,
-      "credit_score": 14550
+      "strategies_authored": 218,
+      "total_paired_items": 20671,
+      "credit_score": 14590
     }
   ],
   "evaluated_orgs": [
@@ -305645,8 +306616,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 105,
-      "total_paired_items": 6822,
+      "receipts": 106,
+      "total_paired_items": 6882,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -307393,6 +308364,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n33-paxos-raft-fig8-2pc-oracle",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n33-paxos-raft-fig8-2pc-oracle: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n33-paxos-raft-fig8-2pc-oracle"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n33-paxos-raft-fig8-2pc-oracle --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block8-n9-db-schedule-serializability-oracle",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -308482,7 +309467,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 118,
+      "eligible_wins_count": 119,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -308715,6 +309700,7 @@
         "block5-y2-anchored-predicate-transplant",
         "wild-z105-commutator",
         "block6-n7-recursion-cliff-stress-envelope",
+        "block8-n33-paxos-raft-fig8-2pc-oracle",
         "wild-a2-ortho-med-triad",
         "block8-n24-mesi-cache-coherence-oracle",
         "block7-m7-exact-float-reduction-oracle",
@@ -308773,7 +309759,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 145,
+      "eligible_wins_count": 146,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -309024,6 +310010,7 @@
         "block7-a3-rolling-upgrade-diamond-seal",
         "block4-a2-equation-salvage",
         "wild-z106-science-escrow",
+        "block8-n33-paxos-raft-fig8-2pc-oracle",
         "wild-z21b-omega-ru-swapped-duel",
         "block8-n24-mesi-cache-coherence-oracle",
         "block6-n7-recursion-cliff-stress-envelope",
@@ -309332,7 +310319,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 118,
+      "eligible_wins_count": 119,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -309555,6 +310542,7 @@
         "wild-s1-executable-thought-triad",
         "block4-a2-equation-salvage",
         "block8-n24-mesi-cache-coherence-oracle",
+        "block8-n33-paxos-raft-fig8-2pc-oracle",
         "wild-z17d-lossless-block-grep-rlm",
         "wild-z7-a1-k1-zombie-synergy",
         "block7-m7-exact-float-reduction-oracle",
@@ -312805,9 +313793,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 68,
-      "total_paired_items": 4276,
-      "wins_count": 57,
+      "total_receipts": 69,
+      "total_paired_items": 4336,
+      "wins_count": 58,
       "kills_count": 7,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -314001,6 +314989,33 @@
           "tok_ratio": 0.9315255797582142,
           "cost_unit": "tok",
           "wall_ratio": 0.9723739998587575,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n33-paxos-raft-fig8-2pc-oracle60-deepseek-v41-flash",
+          "strategy_id": "block8-n33-paxos-raft-fig8-2pc-oracle",
+          "strategy_title": "BLOCK8-N33 (EXACT PAXOS P2c, RAFT FIGURE-8 COMMIT & 2PC CRASH-RECOVERY ORACLE): 14.7us Consensus Verifier Lifts DeepSeek 35->47/60 (+20.0pp, +12/-0, p=4.88e-4, Paxos 15/15, 2PC 9->15/15 = 100%, 0 Truncs!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n33_paxos_raft_fig8_2pc60",
+          "comparator_label": "raw_consensus_safety_output",
+          "baseline_acc": 0.5833333333333334,
+          "candidate_acc": 0.7833333333333333,
+          "delta_pp": 19.999999999999996,
+          "ci90_low": 10.288978762191055,
+          "ci90_high": 28.42069865716378,
+          "n_items": 60,
+          "n01": 12,
+          "n10": 0,
+          "mcnemar_p": 0.0004882812500000003,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 2.0886980609418284,
+          "cost_unit": "tok",
+          "wall_ratio": 1.6750201172548569,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -325755,6 +326770,7 @@
       "block8-n28-compiler-ssa-dataflow-regalloc-oracle": "3b5bbfc44bfeeeaa",
       "block8-n29-gpu-kernel-smem-occupancy-stride-oracle": "3b5bbfc44bfeeeaa",
       "block8-n31-bgp-routing-valleyfree-fib-oracle": "3b5bbfc44bfeeeaa",
+      "block8-n33-paxos-raft-fig8-2pc-oracle": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
