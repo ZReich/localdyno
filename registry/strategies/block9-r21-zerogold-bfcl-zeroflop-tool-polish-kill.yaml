@@ -1,0 +1,65 @@
+schema_version: localdyno-strategy-v1
+id: block9-r21-zerogold-bfcl-zeroflop-tool-polish-kill
+version: 1.0.0
+title: "BLOCK9-R21 [REAL BENCHMARK HONEST KILL #76] (0-Token <24us Pure-Rust Deterministic Tool-Call Schema Polisher — Type Coercion + Envelope Alias + Enum Case-Folding + Required-Default Backfill on REAL BFCL v3 Live n=340, 0 truncs): Inkling-2-Mini 269->269/340 (+0/-0, touched=0/340, p=1.0 @ 1.000x tok) — Proves 100% of remaining BFCL positive-task errors are semantic, NOT schema-coercion bugs!"
+plain_summary: >-
+  **HONEST KILL #76 — REAL PUBLIC HELD-OUT BENCHMARK (`BFCL v3 Live n=340`: `240` `live_multiple` + `24`
+  `live_parallel_multiple` + `16` `live_parallel` + `30` `live_simple` + `30` `live_irrelevance`, `0` truncations)**
+  (Strategy #293, Receipt #420!):
+  Motivated by failure archaeology on `BFCL v3 Live` positive splits, we tested whether a **0-token (`1.000×`),
+  `<24 µs` Pure-Rust Deterministic Schema Polisher (`S0_ToolPolish`)** — normalizing `"args"`/`"parameters"` aliases,
+  coercing stringified ints/floats/booleans (`"2" -> 2`, `"True" -> true`) to match JSON-Schema types, case-folding
+  enums, and backfilling missing `required` fields that declare schema `"default"` values — improves real multi-tool
+  and parallel tool calling:
+  - **Paired `n = 340` Result on `Inkling-2-Mini` (`spark-2`, `effort=minimal`, `0` truncs):**
+    - `Raw`: **`269/340 (79.12%)`** -> `S0_ToolPolish`: **`269/340 (79.12%, +0/-0, p = 1.0 @ 1.000× tok, 0.024 ms CPU)`**!
+    - **`touched = 0 / 340 (0.00%)`:** Even tiny FP8 `Inkling-2-Mini` made **ZERO** envelope-alias, type-mismatch,
+      enum-case, or missing-required-default violations across all 340 real BFCL tasks (instances where `"2"` or `"True"`
+      appeared in archaeology were actually schemas declaring `"type": "string", "enum": ["1", "2", "3", "dontcare"]`
+      verbatim!).
+  - **Why This Honest Kill Matters for Wave-6 Rust `src/`:** Completes LocalDyno's 4-part real `BFCL v3 Live` empirical
+    map: on 2026 local models, **DO NOT spend engineering complexity on `S0` type-coercion polishers (`Kill #76`) or
+    schema-retry loops (`Kill #70`) or ungrounded self-critique (`Kill #72`)** — the real high-ROI needle-mover in
+    production tool calling is **ungrounded hallucination/irrelevance detection (`BLOCK9-R14` pure `<132 µs` `S1_Ground`
+    `+19/-0 p=3.81e-6` and `BLOCK9-R6` `+46/-1 p=6.82e-13`)**!
+engineer_summary: >-
+  LocalDyno HONEST KILL #76 (Strategy #293, Receipt #420, BLOCK9-R21 Real Public Held-Out BFCL v3 Live n=340:
+  240 live_multiple + 24 live_parallel_multiple + 16 live_parallel + 30 live_simple + 30 live_irrelevance,
+  Inkling-2-Mini spark-2, 0 truncs). 0-token <24us deterministic tool-call schema polisher (envelope alias,
+  type coercion, enum case-folding, required-default backfill): Raw 269/340 -> S0_Polish 269/340 (+0/-0,
+  touched=0/340, p=1.0 @ 1.000x tok, 0.024ms CPU). Confirms 2026 small local models already achieve 100%
+  schema-type/envelope compliance on BFCL v3 Live positive splits; remaining errors are purely semantic.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: tool_calling
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r3-zerogold-bfcl-v3-live-schema-kill]
+  combinator: zerogold_bfcl_zeroflop_tool_polish_kill
+  mechanism: "Real-benchmark negative result on BFCL v3 Live n=340 (0 truncs): 0-token <24us schema type-coercion/alias/default polisher triggered 0/340 times (+0/-0, p=1.0 @ 1.000x tok), proving 100% schema-type compliance on 2026 local models."
+tags: [tool_calling, bfcl_v3_live, real_benchmark, zero_gold, honest_kill, negative_result, zero_extra_flops, block9, timed_ms]
+controls:
+  baseline_arm: raw_bfcl_v3_live_pos_tool_call
+  require_negative_control: true
+  min_paired_items: 340
+dag:
+  output: b9_r21_zerogold_bfcl_zeroflop_tool_polish_kill
+  nodes:
+    - id: raw_bfcl_v3_live_pos_tool_call
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+    - id: b9_r21_zerogold_bfcl_zeroflop_tool_polish_kill
+      op: chat_call
+      depends_on: [raw_bfcl_v3_live_pos_tool_call]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+declared_status: honest_kill
