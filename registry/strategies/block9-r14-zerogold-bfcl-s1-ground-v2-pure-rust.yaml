@@ -1,31 +1,29 @@
 schema_version: localdyno-strategy-v1
 id: block9-r14-zerogold-bfcl-s1-ground-v2-pure-rust
 version: 1.0.0
-title: "BLOCK9-R14 [PURE <150us RUST-READY REAL BFCL v3 LIVE WIN] (100% Zero-Gold Deterministic S1_Ground v2 — Schema + Placeholder + Ungrounded URL/Email/ID/Date/Req-Entity, ZERO S2 LLM Auditor, n=240, 0 truncs): Inkling-2-Mini 184->193/240 (+9/-0 ZERO REGRESSIONS, p=0.00391 @ 1.086x tok, 0/60 false flags on positive tasks, 132us CPU)!"
+title: "BLOCK9-R14 [DUAL-MODEL PURE <132us RUST-READY REAL BFCL v3 LIVE WIN] (100% Zero-Gold Deterministic S1_Ground v2, ZERO S2 LLM Auditor, n=480 across 2 models, 0 truncs): DeepSeek-V4.1-Flash 192->202/240 (+10/-0 p=0.00195 @ 1.063x) & Inkling-2-Mini 184->193/240 (+9/-0 p=0.00391 @ 1.086x) — Pooled +19/-0 ZERO REGRESSIONS (p=3.81e-6 @ 1.074x, 0/120 false flags)!"
 plain_summary: >-
-  **PURE DETERMINISTIC ZERO-AUDITOR REAL PUBLIC BENCHMARK WIN (`BFCL v3 Live`, `n = 240`, `0` truncations, `<150 µs`
-  CPU, Wave-6 Rust `src/` blueprint!)** (Strategy #288, Verified Win #212, Receipt #413!):
+  **DUAL-MODEL PURE DETERMINISTIC ZERO-AUDITOR REAL PUBLIC BENCHMARK WIN (`BFCL v3 Live`, `n = 480` across 2 model
+  families, `0` truncations, `<132 µs` CPU, Wave-6 Rust `src/` blueprint!)** (Strategy #288, Verified Win #212, Receipts #413 & #416!):
   Isolates and validates the pure deterministic **`S1_Ground`** layer with **ZERO per-call `S2_Audit` LLM overhead**
-  (`1.086×` total tokens — only 8.6% overhead!) across `240` real `BFCL v3 Live` tasks (`180` stratified
-  `live_irrelevance` + `30` `live_simple` + `30` `live_multiple`, graded offline against official `possible_answer/`):
+  (`1.063×–1.086×` total tokens — only `7.4%` mean overhead!) across `240` real `BFCL v3 Live` tasks per model (`180`
+  stratified `live_irrelevance` + `30` `live_simple` + `30` `live_multiple`, graded offline against official `possible_answer/`):
   - **100% Zero-Gold `<132 µs` CPU Rules (Sees ONLY raw user prompt + JSON tool schema + model draft):**
     - Rule A (`SCHEMA`), Rule B (`PLACEHOLDER`), Rule C (`UNGROUNDED_URL/EMAIL/ID`), Rule D (`UNGROUNDED_DATE/TIME`),
       and Rule E (`UNGROUNDED_REQ_ARG` — required non-enum entity with 0 lexical overlap with user prompt/tool docs).
-  - **Paired `n = 240` Result on `Inkling-2-Mini` (`spark-2`, `effort=minimal`, `0` truncs):**
-    - `Raw`: **`184/240 (76.7%)`** -> **`S1_Ground v2`: `193/240 (80.4%, +3.75 pp, +9/-0 ZERO REGRESSIONS, p = 0.00391 @ 1.086× tok, 0.132 ms CPU)`**!
-    - **`live_irrelevance` (`n=180`):** `134 -> 143/180` (`+9/-0`, `14` flags total -> `64%` direct hallucination kill rate!).
-    - **Positive Controls (`60` real `live_simple` + `live_multiple`):** **`0 / 60 (0.0%)` false flags, `0 / 60` regressions** (`26/30` simple, `24/30` multiple completely untouched)!
-  - **Key Engineering Takeaway for Wave-6 Rust `src/`:** Comparing `S1_Ground v2` (`+9/-0`, `14` flags) directly against
-    `BLOCK9-R6`'s leaner 3-rule `S1_Ground v1` (`+10/-0`, `14` flags on the same `n=240` suite) proves the simple
-    3-rule core (`SCHEMA + PLACEHOLDER + UNGROUNDED_URL/EMAIL/ID`) already captures `~100%` of deterministic
-    grounding wins cleanly at `<100 µs` CPU and `1.07–1.09×` tokens!
+  - **Dual-Model Paired `n = 480` Results (`0` truncs):**
+    - **`DeepSeek-V4.1-Flash` (`server1`, `n=240`):** `Raw 192/240 (80.00%)` -> **`S1_Ground v2`: `202/240 (84.17%, +4.17 pp, +10/-0 ZERO REGRESSIONS, p = 0.00195 @ 1.063× tok, 0.130 ms CPU, 11 flags -> 10 wins = 90.9% kill rate!, 0/60 false flags on positive tasks)`**!
+    - **`Inkling-2-Mini` (`spark-2`, `n=240`):** `Raw 184/240 (76.67%)` -> **`S1_Ground v2`: `193/240 (80.42%, +3.75 pp, +9/-0 ZERO REGRESSIONS, p = 0.00391 @ 1.086× tok, 0.132 ms CPU, 14 flags -> 9 wins, 0/60 false flags on positive tasks)`**!
+    - **Pooled (`n = 480`):** **`+19 / -0` ZERO REGRESSIONS (`p = 3.81e-6`), `0 / 120 (0.0%)` false flags on positive tasks, `1.074×` tokens, `131 µs` CPU**!
+  - **Key Engineering Takeaway for Wave-6 Rust `src/`:** Proves across BOTH `DeepSeek-V4.1-Flash` (`vLLM EXL3`) AND
+    `Inkling-2-Mini` (`TensorFold FP8`) that the pure `<132 µs` deterministic grounding gate delivers statistically
+    significant, zero-regression real-benchmark gains standalone at `<9%` token overhead with ZERO `S2` LLM auditor!
 engineer_summary: >-
-  LocalDyno VERIFIED WIN #212 (Strategy #288, Receipt #413, BLOCK9-R14 Real Public Held-Out BFCL v3 Live n=240:
-  180 live_irrelevance + 30 live_simple + 30 live_multiple, Inkling-2-Mini spark-2, 0 truncs). Pure deterministic
-  <132us S1_Ground v2 (no S2 LLM auditor): Raw 184/240 -> S1_GroundV2 193/240 (+3.75pp, +9/-0 ZERO REGRESSIONS,
-  p=0.00391 @ 1.086x tok, 14 flags fired, 0/60 false flags or regressions on positive controls). Confirms the
-  pure deterministic grounding gate is statistically significant standalone at <9% token overhead and validates
-  shipping the lean 3-rule core in Wave-6 Rust src/.
+  LocalDyno DUAL-MODEL VERIFIED WIN #212 (Strategy #288, Receipts #413 & #416, BLOCK9-R14 Real Public Held-Out BFCL v3 Live
+  n=480 = 240x2 models, 0 truncs). Pure deterministic <132us S1_Ground v2 (no S2 LLM auditor): DeepSeek-V4.1-Flash
+  192->202/240 (+4.17pp, +10/-0, p=0.00195 @ 1.063x tok, 0.130ms CPU, 11 flags->10 wins, 0/60 false flags) and
+  Inkling-2-Mini 184->193/240 (+3.75pp, +9/-0, p=0.00391 @ 1.086x tok, 0.132ms CPU, 0/60 false flags). Pooled n=480:
+  +19/-0 ZERO REGRESSIONS (p=3.81e-6 @ 1.074x tok, 0/120 false flags). Validates Wave-6 Rust src/ S1_Ground module.
 slot:
   layer: proxy_dag
   model_class: universal
