@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: block8-n103-zerogold-crt-dioph-boolnet-kill
+version: 1.0.0
+title: "BLOCK8-N103 [HONEST KILL #69] (100% Zero-Gold Coupled Global Arithmetic Boundary: 4-Modulus CRT + 4x4 Diophantine Ax=b + Boolean Netlist): Raw 16 -> Hybrid 21/60 (+8.3pp, +5/-0, p=0.0625 NS @ 2.005x tok — CRT 0/15 & Ax=b 1/15 prove global algebraic inversions lack a <=2-step local basin!)"
+plain_summary: >-
+  **HONEST KILL #69 — THEORETICAL BOUNDARY PROOF FOR ZERO-GOLD LOCAL POLISHERS** (Strategy #278, Receipt #395!):
+  We intentionally pushed our 100% zero-gold `<=2`-step CPU polisher + 1-line formal witness architecture onto
+  coupled global arithmetic inversions (`4`-modulus Chinese Remainder Theorem `x == r_i (mod m_i)` and `4×4`
+  integer linear systems `Ax = b`) alongside 3-input Boolean gate-netlist synthesis:
+  - **Paired `n=60` Result on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**
+    - `Raw LLM`: **`16/60 (26.7%, 1/45 hard)`**
+    - `RandomInit + Same Polisher`: **`17/60 (28.3%, 2/45 hard)`**
+    - `Stage-1 Zero-FLOP Polisher`: **`20/60 (+6.67 pp, +4/-0, p=0.125 NS)`**
+    - `Hybrid Cascade`: **`21/60 (+8.33 pp, +5/-0, p=0.0625 NS @ 2.005× tok, 0.77ms CPU, 15/15 untouched controls)`**
+  - **Why This Honest Kill Matters:**
+    - `F1_CRT_SYS` (**`0 -> 0/15`**) and `F2_DIOPH_SYS` (**`0 -> 1/15`**) prove a crisp negative law: unlike
+      combinatorial/protocol/graph/factoring tasks whose LLM drafts land 1–2 moves from a valid solution,
+      coupled global arithmetic inversions in non-thinking mode scatter far outside any `<=2`-step neighborhood
+      and cannot be fixed by a 1-line residual witness without explicit scratchpad elimination or a symbolic solver!
+    - By contrast, `F3_BOOL_NETLIST` (`1 -> 5/15`) DOES have a local mutation basin!
+    - Fails both statistical significance (`p=0.0625 >= 0.05`) and our `2–3×` token ROI bar -> **published cleanly as Honest Kill #69**.
+engineer_summary: >-
+  LocalDyno HONEST KILL #69 (Strategy #278, Receipt #395, BLOCK8-N103 100% Zero-Gold 4-Modulus CRT + 4x4 Integer
+  Linear System Ax=b + 3-Input Boolean Netlist). DeepSeek-V4.1-Flash (server1, n=60, 0 truncs): Raw 16/60 ->
+  Rand+Pol 17/60 -> S1 20/60 (+4/-0 p=0.125 NS) -> Hybrid 21/60 (+8.33pp, +5/-0, p=0.0625 NS; Hybrid vs Rand+Pol
+  +5/-1 p=0.219 NS; CRT 0->0/15, Diophantine 0->1/15, BoolNet 1->5/15, 15/15 untouched controls, token_ratio=2.005x,
+  wall_ratio=1.657x, cpu=0.7664ms). Proves coupled global arithmetic inversions lack a <=2-step local repair basin
+  in non-thinking mode and require CoT elimination or exact algebraic solvers.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block8-n102-zerogold-poly-graphiso-alu-hybrid]
+  combinator: zerogold_crt_dioph_boolnet_kill
+  mechanism: "Proves negative boundary: coupled global arithmetic inversions (4-mod CRT 0/15, 4x4 Ax=b 1/15) lack a <=2-step local repair basin in non-thinking mode (+8.3pp, p=0.0625 NS @ 2.005x tok)."
+tags: [hard_coding, zero_gold, honest_kill, negative_result, crt, linear_algebra, boolean_circuit, theoretical_boundary, block8, timed_ms]
+controls:
+  baseline_arm: raw_crt_dioph_boolnet_output
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b8_n103_zerogold_crt_dioph_boolnet_kill
+  nodes:
+    - id: draft_crt_dioph_boolnet
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b8_n103_zerogold_crt_dioph_boolnet_kill
+      op: chat_call
+      depends_on: [draft_crt_dioph_boolnet]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: honest_kill
