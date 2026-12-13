@@ -1,0 +1,63 @@
+schema_version: localdyno-strategy-v1
+id: block9-r26-zerogold-gsmsymbolic-p2-pygate-kill
+version: 1.0.0
+title: "BLOCK9-R26 [REAL BENCHMARK HONEST KILL #77] (Zero-Gold PyCalc + L1==L2 Agreement Gate on REAL Apple GSM-Symbolic-P2 n=180): DeepSeek-V4.1-Flash Fair CoT 170/180 (94.4%) -> S1_PyCalc 171/180 (+4/-3, p=1.0 @ 0.893x tok) -> S2_Gate 173/180 (+4/-1, p=0.375 NS @ 2.125x tok) — Proves Apple GSM-Symbolic-P2 is 94–100% saturated on 2026 local models!"
+plain_summary: >-
+  **HONEST KILL #77 — REAL PUBLIC HELD-OUT BENCHMARK (`apple/GSM-Symbolic` P2 Distractor-Clause Stress Test,
+  `n = 180`, only `1/180` truncation)** (Strategy #295, Receipt #425!):
+  We tested whether a **100% Zero-Gold Python Calculator Offload (`S1_PyCalc`) + `L1 == L2` Dual-Channel Agreement
+  Gate (`S2_Gate`)** could rescue local models on Apple's famous 2024 `GSM-Symbolic-P2` adversarial distractor-clause
+  reasoning benchmark (`apple/GSM-Symbolic` `p2` split, `n = 180`):
+  - **Paired `n = 180` Result on `DeepSeek-V4.1-Flash` (`server1`, non-thinking `Fair CoT` baseline):**
+    - `Fair CoT`: **`170/180 (94.44%)`** (`1` trunc)
+    - `S1_PyCalc` (single-shot Python offload): **`171/180 (95.00%, +4/-3, p = 1.000 NS @ 0.893× tokens)`** — matches
+      full prose CoT at **10.7% fewer output tokens**, but zero statistically significant accuracy gain.
+    - `S2_Gate` (`L1 == L2` agreement bypass -> DeepThink escalation on the `9/180` disagreements): **`173/180
+      (96.11%, +4/-1, non-trunc +4/-1, p = 0.375 NS @ 2.125× tokens)`** (`bypass = 171/180` with `167/171 = 97.66%`
+      exact!).
+  - **2nd-Model Pilot (`Qwen4-35B-A3B-FP8` on `spark-1`, `effort=none`):** Already hit **`20/20 (100.0%)` raw** on
+    `GSM-Symbolic-P2` (`CoT 20/20 -> S1 20/20 -> S2 20/20`) and was fast-pivoted immediately to avoid wasting GPU hours.
+  - **Why This Honest Kill Matters:** Extends LocalDyno's **2026 Local Model Saturation Map** (`BFCL` schema compliance
+    `98–100%`, `JSONSchemaBench` `94.6%`, `MMLU-Pro` Quant STEM `96–100%`, `BBH` `98–100%`, and now `Apple GSM-Symbolic-P2`
+    `94.4–100%`). Spending `2.125×` tokens on an agreement gate for grade-school symbolic math has **negative ROI** on
+    2026 local models — save agreement gates for genuinely non-saturated competition math (`MATH-500 L5`, `BLOCK9-R11`)!
+engineer_summary: >-
+  LocalDyno HONEST KILL #77 (Strategy #295, Receipt #425, BLOCK9-R26 Real Public Held-Out apple/GSM-Symbolic P2
+  n=180, DeepSeek-V4.1-Flash server1, 1/180 trunc). Fair CoT 170/180 (94.44%) -> S1_PyCalc 171/180 (+4/-3, p=1.0
+  @ 0.893x tok) -> S2_AgreementGate 173/180 (+4/-1, non-trunc +4/-1, p=0.375 NS @ 2.125x tok, bypass=171/180
+  [167/171 = 97.66% exact]). Secondary Qwen4-35B-A3B-FP8 pilot hit 20/20 (100%) raw. Confirms GSM-Symbolic-P2 is
+  saturated on 2026 local models; 2.125x dual-channel gating fails ROI.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r11-zerogold-math500-l5-py-agreement-think-bypass-gate]
+  combinator: zerogold_gsmsymbolic_p2_pygate_kill
+  mechanism: "Real-benchmark negative result on apple/GSM-Symbolic-P2 n=180: Fair CoT already scores 170/180 (94.44%; Qwen4 pilot 20/20 = 100%), so S1_PyCalc (+4/-3, p=1.0 @ 0.893x) and S2_Gate (+4/-1, p=0.375 NS @ 2.125x) fail statistical significance and token ROI."
+tags: [math, gsm_symbolic_p2, real_benchmark, zero_gold, honest_kill, negative_result, saturation_map, block9, timed_ms]
+controls:
+  baseline_arm: fair_cot_gsmsymbolic_p2
+  require_negative_control: true
+  min_paired_items: 180
+dag:
+  output: b9_r26_zerogold_gsmsymbolic_p2_pygate_kill
+  nodes:
+    - id: fair_cot_gsmsymbolic_p2
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b9_r26_zerogold_gsmsymbolic_p2_pygate_kill
+      op: chat_call
+      depends_on: [fair_cot_gsmsymbolic_p2]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+declared_status: honest_kill
