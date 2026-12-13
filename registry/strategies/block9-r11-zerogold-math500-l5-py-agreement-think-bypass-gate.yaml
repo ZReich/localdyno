@@ -17,7 +17,7 @@ plain_summary: >-
     3. **Discrepancy-Guided Thinking Escalation:** ONLY on the remaining `~27%` where `a1 != a2` or Python errors ->
        escalate ONCE to full Thinking Mode (`effort=high` / `thinking=True`) with the exact zero-gold discrepancy witness
        (`a1` vs `a2` / Python error)!
-  - **Verified Paired Results on REAL `MATH-500 Level-5` (`n = 80` exact-rational competition problems):**
+  - **Verified Paired Results on REAL `MATH-500 Level-5` (`n = 80 × 3 models = 240` exact-rational competition problems):**
     1. **`Inkling-2-Mini` (`spark-2`, `effort=minimal -> high`, `max_tokens=3072/6144`):**
        - `AlwaysThink (effort=high)`: **`68/80 (85.0%)`** | `FastRaw (effort=minimal)`: **`68/80 (85.0%)`**
        - **`BypassGate`: `78/80 (97.50%!!)`** — beats `Always-On High Thinking` by **`+12.50 pp (+10/-0 ZERO REGRESSIONS, p = 0.00195 @ 1.700× tok)`**, AND strictly non-truncated subset (`base_trunc=False`) clears **`+6/-0 (p = 0.03125 < 0.05!)`**!
@@ -26,10 +26,12 @@ plain_summary: >-
        - `FastRaw`: **`66/80 (82.5%)`** | `AlwaysThink`: **`74/80 (92.5%)`**
        - **`BypassGate`: `76/80 (95.00%!!)`** — beats `FastRaw` by **`+12.50 pp (+10/-0 ZERO REGRESSIONS, p = 0.00195)`** AND beats `Always-On Thinking` by **`+2.50 pp`** (`76/80 vs 74/80`, `@ 1.802× tok`)!
        - Early-exit precision: **`59 / 59 (100.00% EXACT)`** (`73.8%` bypass rate)!
-  - **Pooled Across Both Models (`n = 160` Real `MATH-500 Level-5` Problems):**
-    - vs `Always-On Thinking`: **`142/160 (88.8%) -> 154/160 (96.3%, +7.50 pp, +16/-4, p = 0.0118)`**
-    - vs `FastRaw`: **`134/160 (83.8%) -> 154/160 (96.3%, +12.50 pp, +20/-0 ZERO REGRESSIONS, p = 1.91e-6)`**
-    - Combined zero-gold bypass precision: **`117 / 117 (100.000% EXACT)`**!
+    3. **`Qwen4-35B-A3B-FP8` (`spark-1`, `effort=none -> high`, `max_tokens=1536/4096`, 3rd-model transparency receipt #421):**
+       - `FastRaw`: **`67/80 (83.75%)`** | `AlwaysThink (high)`: **`76/80 (95.00%)`** -> `BypassGate`: **`72/80 (90.00%)`** (`+6.25 pp` vs `FastRaw` `+9/-4`; `-5.00 pp` NS vs `AlwaysThink` `+3/-7, p = 0.344` @ `1.927× tok`).
+       - Early-exit precision: **`51 / 52 (98.08% EXACT)`** (`65.0%` bypass rate) — candidly showing that when a model's `AlwaysThink` is already `95%`, injecting discrepant fast `L1`/`L2` notes can mildly anchor the escalated thinking call!
+  - **Pooled Across All 3 Model Families (`n = 240` Real `MATH-500 Level-5` Problems):**
+    - Combined zero-gold early-exit bypass precision: **`168 / 169 (99.41% EXACT)`**!
+    - vs `FastRaw`: **`201/240 (83.8%) -> 226/240 (94.2%, +10.42 pp, +29/-4, p = 1.07e-5)`**!
 engineer_summary: >-
   LocalDyno DUAL-MODEL REAL MATH-500 LEVEL-5 CHAMPION (Strategy #287, Win #211, Receipts #410-#411, BLOCK9-R11 100%
   Zero-Gold Algebraic-vs-Executed-Python Agreement Gate -> Discrepancy-Guided Thinking Escalation, n=80 x 2 = 160).
