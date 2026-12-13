@@ -1,0 +1,1240 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block9-r27-zerogold-multi-if120-inkling2-mini-server1",
+  "strategy_id": "block9-r27-zerogold-multi-if-stateful-rust-guard",
+  "created_at": "2026-12-13T22:26:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": true,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "tensorfold-inkling2-c4-dc2ca8a-sm120",
+    "model_id": "Inkling-2-Mini",
+    "quant_format": "FP8",
+    "hardware_chip": "NVIDIA RTX PRO 6000 Blackwell GPU 1 (server1)",
+    "patch_stack": "tensorfold-inkling2-sm120-dflash2-effort-minimal-3072",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "real_meta_multi_if_en_120x3",
+    "split": "120_english_3turn_all3_strict",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "raw_multi_turn_3turn",
+    "candidate_arm": "b9_r27_zerogold_multi_if_stateful_rust_guard"
+  },
+  "negative_controls": [
+    {
+      "name": "real_meta_multi_if_2nd_model_zerogold_nontrunc_audit",
+      "passed": true,
+      "detail": "2ND-MODEL REAL META MULTI-IF 120x3=360 turns (Inkling-2-Mini, server1 GPU 1, effort=minimal, 100% zero-gold, 0.547ms CPU/turn): T1 103->109/120 | T2 96->98/120 | T3 78->85/120 (+8/-1, nt +5/-1, p=0.03906) | ALL3 strict 70->79/120 (+10/-1, nt +7/-1, p=0.01172, p_nt=0.07031 @ 1.383x tok, esc=53/360). 2-MODEL POOLED (Qwen4 + Inkling-2-Mini, n=240 convos = 720 turns): ALL3 +32/-4 (p=2.0e-6 @ 1.358x tok, 0.523ms CPU)!"
+    }
+  ],
+  "items": [
+    {
+      "id": "1019:16:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3831,
+      "candidate_tok": 9738,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1087:3:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 4457,
+      "candidate_tok": 7205,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "152:13:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 9665,
+      "candidate_tok": 9665,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1566:12:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 5358,
+      "candidate_tok": 5358,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1619:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1908,
+      "candidate_tok": 4906,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1643:15:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 11775,
+      "candidate_tok": 11775,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1132:8:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3911,
+      "candidate_tok": 3911,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1203:9:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 3967,
+      "candidate_tok": 3967,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1653:2:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3072,
+      "candidate_tok": 3072,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1759:7:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2116,
+      "candidate_tok": 2116,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1834:9:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 4175,
+      "candidate_tok": 6253,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1964:15:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 6774,
+      "candidate_tok": 17552,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "201:15:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 18618,
+      "candidate_tok": 46736,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1281:17:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 5552,
+      "candidate_tok": 6502,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1314:18:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3210,
+      "candidate_tok": 3210,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1379:13:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3506,
+      "candidate_tok": 3506,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "143:16:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1920,
+      "candidate_tok": 4772,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "202:1:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1412,
+      "candidate_tok": 1412,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2100:10:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2344,
+      "candidate_tok": 4736,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2180:15:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3497,
+      "candidate_tok": 5338,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2273:0:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 4586,
+      "candidate_tok": 9015,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2341:17:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1171,
+      "candidate_tok": 1171,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2386:17:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2814,
+      "candidate_tok": 2814,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2416:3:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 6154,
+      "candidate_tok": 6154,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "251:4:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 17173,
+      "candidate_tok": 41326,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2571:10:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1278,
+      "candidate_tok": 1278,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2628:11:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2390,
+      "candidate_tok": 3837,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2736:10:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 10245,
+      "candidate_tok": 10141,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2779:7:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2418,
+      "candidate_tok": 2418,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2811:1:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 4836,
+      "candidate_tok": 4836,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2849:4:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 5410,
+      "candidate_tok": 9426,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2887:7:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3119,
+      "candidate_tok": 3119,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "296:14:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 3647,
+      "candidate_tok": 3647,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3114:18:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 18713,
+      "candidate_tok": 18713,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3186:19:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3739,
+      "candidate_tok": 5394,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3276:7:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2200,
+      "candidate_tok": 2200,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3327:4:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 4665,
+      "candidate_tok": 4665,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3369:19:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3774,
+      "candidate_tok": 7858,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3407:17:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 18668,
+      "candidate_tok": 18962,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3424:19:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2353,
+      "candidate_tok": 2353,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3456:15:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 9426,
+      "candidate_tok": 16583,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3557:15:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1910,
+      "candidate_tok": 1910,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3617:19:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3350,
+      "candidate_tok": 6253,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1000:8:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 7370,
+      "candidate_tok": 7370,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1069:10:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 9661,
+      "candidate_tok": 9661,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1082:19:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2366,
+      "candidate_tok": 3142,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1107:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1357,
+      "candidate_tok": 1357,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1137:9:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3515,
+      "candidate_tok": 3515,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1180:14:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 3851,
+      "candidate_tok": 8240,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1236:4:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2638,
+      "candidate_tok": 2638,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1258:6:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 7892,
+      "candidate_tok": 8242,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1268:14:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1755,
+      "candidate_tok": 1755,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1332:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3614,
+      "candidate_tok": 3614,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1377:4:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3165,
+      "candidate_tok": 3165,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1418:0:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3158,
+      "candidate_tok": 3158,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1498:9:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 2973,
+      "candidate_tok": 4163,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1546:1:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2964,
+      "candidate_tok": 4270,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1561:19:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2014,
+      "candidate_tok": 2014,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1601:2:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2522,
+      "candidate_tok": 2522,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "164:10:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2514,
+      "candidate_tok": 2514,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1659:4:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2254,
+      "candidate_tok": 2254,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1686:13:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 4627,
+      "candidate_tok": 4627,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1733:10:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 5595,
+      "candidate_tok": 5595,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1776:9:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3063,
+      "candidate_tok": 3063,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "181:14:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3227,
+      "candidate_tok": 3227,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1858:5:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2881,
+      "candidate_tok": 2881,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1893:11:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3072,
+      "candidate_tok": 3072,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1922:9:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2717,
+      "candidate_tok": 2717,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1939:17:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2178,
+      "candidate_tok": 2178,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2010:8:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2536,
+      "candidate_tok": 2536,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2041:10:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 18741,
+      "candidate_tok": 40692,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2097:2:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 4564,
+      "candidate_tok": 8915,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2143:11:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1931,
+      "candidate_tok": 1931,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "219:19:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1175,
+      "candidate_tok": 1175,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2209:15:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 4742,
+      "candidate_tok": 4742,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2239:9:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1343,
+      "candidate_tok": 1343,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2250:8:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3146,
+      "candidate_tok": 3146,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2284:6:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 6390,
+      "candidate_tok": 12014,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2305:13:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3134,
+      "candidate_tok": 3134,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2324:1:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1729,
+      "candidate_tok": 1729,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2374:7:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3107,
+      "candidate_tok": 3107,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2398:5:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2123,
+      "candidate_tok": 2123,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2439:2:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2034,
+      "candidate_tok": 2034,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2465:18:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2441,
+      "candidate_tok": 2441,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2475:1:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1817,
+      "candidate_tok": 1817,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2505:14:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2530,
+      "candidate_tok": 2530,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2567:9:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3201,
+      "candidate_tok": 3201,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2585:16:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2621,
+      "candidate_tok": 2621,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "260:1:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1914,
+      "candidate_tok": 1914,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2649:7:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1305,
+      "candidate_tok": 1305,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2674:8:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1866,
+      "candidate_tok": 1866,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2704:11:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 18736,
+      "candidate_tok": 40684,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2749:18:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 4426,
+      "candidate_tok": 6909,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2780:11:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1255,
+      "candidate_tok": 1255,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "281:0:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1624,
+      "candidate_tok": 1624,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2832:18:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3723,
+      "candidate_tok": 3723,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "286:7:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2370,
+      "candidate_tok": 2370,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2889:17:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2494,
+      "candidate_tok": 2494,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2918:11:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2560,
+      "candidate_tok": 2560,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2941:0:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3473,
+      "candidate_tok": 3473,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2969:9:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2086,
+      "candidate_tok": 2086,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "30:3:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 8362,
+      "candidate_tok": 19950,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3025:13:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1243,
+      "candidate_tok": 2122,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3073:16:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2046,
+      "candidate_tok": 2046,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3091:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 2281,
+      "candidate_tok": 6177,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3166:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1626,
+      "candidate_tok": 1626,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3203:7:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2888,
+      "candidate_tok": 2888,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3243:4:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3335,
+      "candidate_tok": 3335,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3280:8:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2713,
+      "candidate_tok": 2713,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3315:4:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3792,
+      "candidate_tok": 6921,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3362:7:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2300,
+      "candidate_tok": 2300,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "340:12:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1237,
+      "candidate_tok": 1237,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3439:17:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 11944,
+      "candidate_tok": 11944,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "349:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1487,
+      "candidate_tok": 1487,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3536:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2421,
+      "candidate_tok": 2421,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3563:6:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1626,
+      "candidate_tok": 1626,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3606:9:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2246,
+      "candidate_tok": 2246,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3624:12:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2965,
+      "candidate_tok": 2965,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3644:17:en",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 4692,
+      "candidate_tok": 4692,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "371:14:en",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 3737,
+      "candidate_tok": 3737,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    }
+  ]
+}
