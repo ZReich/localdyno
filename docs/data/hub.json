@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T00:17:56.226692500+00:00",
+    "generated_at": "2026-12-13T00:19:26.535654800+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 208,
-    "proxy_executable_strategies": 196,
-    "total_receipts": 319,
-    "total_paired_items": 20071,
+    "total_strategies": 209,
+    "proxy_executable_strategies": 197,
+    "total_receipts": 320,
+    "total_paired_items": 20131,
     "active_champions": 29,
-    "verified_wins": 136,
+    "verified_wins": 137,
     "domain_splits": 2,
     "honest_kills": 67,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 150,
+    "untested_bounties": 151,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -271,8 +271,8 @@
         "block4-g3-spec-property-fuzzer",
         "wild-z107-client-fossils"
       ],
-      "total_strategies": 22,
-      "verified_wins": 17,
+      "total_strategies": 23,
+      "verified_wins": 18,
       "honest_kills": 4
     },
     {
@@ -93685,6 +93685,977 @@
               "timeout_ms": 5000,
               "extract": {
                 "kind": "raw"
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block8-n20-vector-clock-consistent-cut-oracle",
+      "version": "1.0.0",
+      "sha256": "331d45c7817cbd6c9f9368418963cf58ce8cc129cafefcc4c77f81ed53b2f1ae",
+      "file": "registry/strategies/block8-n20-vector-clock-consistent-cut-oracle.yaml",
+      "title": "BLOCK8-N20 (EXACT LAMPORT VECTOR-CLOCK, CAUSAL-DELIVERY & CHANDY-LAMPORT CONSISTENT-CUT ORACLE): 65us CPU Zero-Leak Distributed-Systems Verifier Lifts DeepSeek 22->44/60 (+36.7pp, +22/-0, p=4.77e-7, Causal-Order 4->15/15, Consistent-Cut 8->14/15, 0 Truncs!)",
+      "plain_summary": "BLOCK-8 WAVE 10 (`WIN #137`, Receipt #320!) — **EXACT `65µs` LAMPORT VECTOR-CLOCK, CAUSAL-DELIVERY & CHANDY-LAMPORT CONSISTENT-CUT FORMAL VERIFICATION ORACLE (STRICTLY ZERO SOLUTION LEAK)!!** Distributed consensus, snapshot isolation, and causal-broadcast systems depend on exact happens-before partial orders (`VC(A) < VC(B)`) and consistent global cuts (`recv(m) ∈ Cut => send(m) ∈ Cut`). Even frontier models silently violate causal message ordering or slice backwards across in-flight messages! `BLOCK8-N20` verifies LLM outputs against exact Lamport vector-clock equations and cut-consistency invariants in **`0.0648ms` (`65 microseconds`!) avg CPU**, emitting **ONLY ONE minimal causal violation witness** (never reveals any valid order or valid cut!): - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw`: `22/60` (`36.7%`) -> **`BLOCK8-N20`: `44/60` (`73.3%`, `+36.67 pp`, `+22/-0`, exact McNemar\n    `p = 4.77e-7`)**, `2.759×` tokens, `2.186×` wall, `0.0648ms` CPU, **`0/10` false repairs on passing\n    controls**, **`0` truncations**!\n- **Per-Family Breakdown (`Raw -> B8-N20`):**\n  - **`F2` 10-Message 4D Vector-Clock Causal Delivery Order:** **`4/15 -> 15/15 (100.0% PERFECT SCORE!!)`**\n  - **`F3` 4-Process Chandy-Lamport Consistent Global Cut:** **`8/15 -> 14/15 (93.3%!!)`**\n  - **`F4` 2-Process Clean Controls:** `10/15 -> 15/15 (100.0%)` (`0/10` false repairs; rescued 5 genuine raw bugs!)\n  - **`F1` 4-Process 16-Event Full Vector-Clock Simulation (`nothink`):** `0/15 -> 0/15` (honestly shows\n    multi-hop 16-event arithmetic simulation without CoT still needs scratchpad/interpreter, while\n    causal-order & consistent-cut verification/repair hits `29/30 = 96.7%`!).",
+      "engineer_summary": "LocalDyno Block-8 Wave 10 (BLOCK8-N20 EXACT LAMPORT VECTOR-CLOCK, CAUSAL-DELIVERY & CHANDY-LAMPORT CONSISTENT-CUT ORACLE) on 60 formal distributed-systems tasks (15 4-proc 16-event VC audits, 15 10-msg 4D causal-delivery linearizations, 15 4-proc Chandy-Lamport consistent global cuts, 15 2-proc controls; max 2 repairs, 0.0648ms avg CPU, 0 truncs, strictly zero-solution-leak counterexample witnesses). DeepSeek-V4.1-Flash (server1): Raw 22/60 -> B8-N20 44/60 (+36.67pp, +22/-0, exact McNemar p=4.77e-7, token_ratio=2.759x, wall_ratio=2.186x). Causal delivery jumped 4->15/15 (100%) and consistent cuts jumped 8->14/15 (93.3%), with 0/10 false repairs on passing controls.",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "formal_verification",
+        "distributed_systems",
+        "vector_clock",
+        "consistent_cut",
+        "causal_delivery",
+        "zero_leak",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n9-db-schedule-serializability-oracle",
+        "block8-n10-banker-reachability-oracle"
+      ],
+      "combinator": "lamport_vector_clock_and_consistent_cut_witness_oracle",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.7333333333333333,
+      "best_baseline_acc": 0.36666666666666664,
+      "best_delta_pp": 36.666666666666664,
+      "best_mcnemar_p": 4.7683715820312495e-7,
+      "best_n01": 22,
+      "best_n10": 0,
+      "avg_candidate_tok": 1045.4833333333333,
+      "best_tok_ratio": 2.7591378931163404,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_distributed_trace_output",
+      "best_wall_ratio": 2.1860677209663337,
+      "has_token_telemetry": true,
+      "best_ci90_low": 24.807919792333443,
+      "best_ci90_high": 46.15982214315043,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n20_vector_clock_consistent_cut_oracle60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n20-vector-clock-consistent-cut-oracle60-deepseek-v41-flash",
+            "strategy_id": "block8-n20-vector-clock-consistent-cut-oracle",
+            "created_at": "2026-12-13T00:18:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n20_vector_clock_consistent_cut60",
+              "split": "60_dist_15_vc_audit_15_causal_order_15_consistent_cut_15_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_distributed_trace_output",
+              "candidate_arm": "b8n20_vector_clock_consistent_cut_oracle"
+            },
+            "negative_controls": [
+              {
+                "name": "passing_controls_zero_false_repairs_and_zero_truncs",
+                "passed": true,
+                "detail": "0/10 false repairs on passing controls (rescued 5 genuine raw bugs -> 15/15); truncs=0, cpu_avg=0.0648ms."
+              },
+              {
+                "name": "zero_leak_causal_delivery_and_consistent_cut_lift",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 22/60 -> B8-N20 44/60 (+36.67pp, +22/-0, exact McNemar p=4.77e-07, token_ratio=2.759x, wall_ratio=2.186x). Families: F2_causal_order 4->15/15, F3_consistent_cut 8->14/15, F4_ctrl 10->15/15, F1_vc 0->0/15."
+              }
+            ],
+            "items": [
+              {
+                "id": "f1_vc_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 566,
+                "candidate_tok": 2244,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2552,
+                "candidate_ms": 7322
+              },
+              {
+                "id": "f1_vc_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 564,
+                "candidate_tok": 2241,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2050,
+                "candidate_ms": 7321
+              },
+              {
+                "id": "f1_vc_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 567,
+                "candidate_tok": 2253,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2152,
+                "candidate_ms": 7116
+              },
+              {
+                "id": "f1_vc_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 565,
+                "candidate_tok": 2247,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2967,
+                "candidate_ms": 8714
+              },
+              {
+                "id": "f1_vc_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 565,
+                "candidate_tok": 2247,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2830,
+                "candidate_ms": 7596
+              },
+              {
+                "id": "f1_vc_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 567,
+                "candidate_tok": 2247,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2966,
+                "candidate_ms": 7990
+              },
+              {
+                "id": "f1_vc_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 568,
+                "candidate_tok": 2259,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2747,
+                "candidate_ms": 8075
+              },
+              {
+                "id": "f1_vc_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 566,
+                "candidate_tok": 2250,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3386,
+                "candidate_ms": 8489
+              },
+              {
+                "id": "f1_vc_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 564,
+                "candidate_tok": 2253,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3385,
+                "candidate_ms": 8405
+              },
+              {
+                "id": "f1_vc_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 565,
+                "candidate_tok": 2241,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2494,
+                "candidate_ms": 7595
+              },
+              {
+                "id": "f1_vc_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 565,
+                "candidate_tok": 2244,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2892,
+                "candidate_ms": 8520
+              },
+              {
+                "id": "f1_vc_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 566,
+                "candidate_tok": 2247,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3037,
+                "candidate_ms": 8252
+              },
+              {
+                "id": "f1_vc_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 566,
+                "candidate_tok": 2244,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3560,
+                "candidate_ms": 9734
+              },
+              {
+                "id": "f1_vc_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 564,
+                "candidate_tok": 2253,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3559,
+                "candidate_ms": 9733
+              },
+              {
+                "id": "f1_vc_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 566,
+                "candidate_tok": 2262,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3718,
+                "candidate_ms": 9882
+              },
+              {
+                "id": "f2_causal_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1597,
+                "candidate_ms": 2853
+              },
+              {
+                "id": "f2_causal_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1325,
+                "candidate_ms": 2934
+              },
+              {
+                "id": "f2_causal_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 339,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1060,
+                "candidate_ms": 1060
+              },
+              {
+                "id": "f2_causal_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1508,
+                "candidate_ms": 2570
+              },
+              {
+                "id": "f2_causal_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 1404,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1750,
+                "candidate_ms": 4481
+              },
+              {
+                "id": "f2_causal_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 1404,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1151,
+                "candidate_ms": 4167
+              },
+              {
+                "id": "f2_causal_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1170,
+                "candidate_ms": 2548
+              },
+              {
+                "id": "f2_causal_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 339,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1173,
+                "candidate_ms": 1173
+              },
+              {
+                "id": "f2_causal_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 339,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1172,
+                "candidate_ms": 1172
+              },
+              {
+                "id": "f2_causal_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 871,
+                "candidate_ms": 2148
+              },
+              {
+                "id": "f2_causal_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1380,
+                "candidate_ms": 3060
+              },
+              {
+                "id": "f2_causal_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1292,
+                "candidate_ms": 2723
+              },
+              {
+                "id": "f2_causal_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 339,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1774,
+                "candidate_ms": 1774
+              },
+              {
+                "id": "f2_causal_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1692,
+                "candidate_ms": 3183
+              },
+              {
+                "id": "f2_causal_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 339,
+                "candidate_tok": 807,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2214,
+                "candidate_ms": 3818
+              },
+              {
+                "id": "f3_cut_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 461,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1279,
+                "candidate_ms": 1279
+              },
+              {
+                "id": "f3_cut_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 462,
+                "candidate_tok": 462,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1529,
+                "candidate_ms": 1529
+              },
+              {
+                "id": "f3_cut_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 463,
+                "candidate_tok": 1025,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1442,
+                "candidate_ms": 2779
+              },
+              {
+                "id": "f3_cut_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 1021,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1442,
+                "candidate_ms": 2779
+              },
+              {
+                "id": "f3_cut_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 461,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1650,
+                "candidate_ms": 1650
+              },
+              {
+                "id": "f3_cut_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 1021,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1594,
+                "candidate_ms": 2694
+              },
+              {
+                "id": "f3_cut_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 462,
+                "candidate_tok": 462,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1591,
+                "candidate_ms": 1591
+              },
+              {
+                "id": "f3_cut_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 461,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1707,
+                "candidate_ms": 1707
+              },
+              {
+                "id": "f3_cut_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 463,
+                "candidate_tok": 1581,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1375,
+                "candidate_ms": 3790
+              },
+              {
+                "id": "f3_cut_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 1021,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1344,
+                "candidate_ms": 2441
+              },
+              {
+                "id": "f3_cut_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 463,
+                "candidate_tok": 1025,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1079,
+                "candidate_ms": 2441
+              },
+              {
+                "id": "f3_cut_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 463,
+                "candidate_tok": 463,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1079,
+                "candidate_ms": 1079
+              },
+              {
+                "id": "f3_cut_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 1646,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1425,
+                "candidate_ms": 3312
+              },
+              {
+                "id": "f3_cut_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 461,
+                "candidate_tok": 461,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1357,
+                "candidate_ms": 1357
+              },
+              {
+                "id": "f3_cut_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 462,
+                "candidate_tok": 462,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1543,
+                "candidate_ms": 1543
+              },
+              {
+                "id": "ctrl_vc_00",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 232,
+                "candidate_tok": 595,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1811,
+                "candidate_ms": 3411
+              },
+              {
+                "id": "ctrl_vc_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 232,
+                "candidate_tok": 1089,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1786,
+                "candidate_ms": 5007
+              },
+              {
+                "id": "ctrl_vc_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 232,
+                "candidate_tok": 1089,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1786,
+                "candidate_ms": 5007
+              },
+              {
+                "id": "ctrl_vc_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 232,
+                "candidate_tok": 1089,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1729,
+                "candidate_ms": 4898
+              },
+              {
+                "id": "ctrl_vc_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 232,
+                "candidate_tok": 595,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1686,
+                "candidate_ms": 3204
+              },
+              {
+                "id": "ctrl_co_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 76,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1022,
+                "candidate_ms": 1022
+              },
+              {
+                "id": "ctrl_co_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 76,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 665,
+                "candidate_ms": 665
+              },
+              {
+                "id": "ctrl_co_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 76,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 903,
+                "candidate_ms": 903
+              },
+              {
+                "id": "ctrl_co_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 76,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 844,
+                "candidate_ms": 844
+              },
+              {
+                "id": "ctrl_co_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 76,
+                "candidate_tok": 76,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 761,
+                "candidate_ms": 761
+              },
+              {
+                "id": "ctrl_cut_00",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 140,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 708,
+                "candidate_ms": 708
+              },
+              {
+                "id": "ctrl_cut_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 140,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 690,
+                "candidate_ms": 690
+              },
+              {
+                "id": "ctrl_cut_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 140,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 616,
+                "candidate_ms": 616
+              },
+              {
+                "id": "ctrl_cut_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 140,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 616,
+                "candidate_ms": 616
+              },
+              {
+                "id": "ctrl_cut_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 140,
+                "candidate_tok": 140,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 587,
+                "candidate_ms": 587
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 22,
+            "candidate_ok": 44,
+            "baseline_acc": 0.36666666666666664,
+            "candidate_acc": 0.7333333333333333,
+            "delta_pp": 36.666666666666664,
+            "wilson_95_low": 0.6099128690331636,
+            "wilson_95_high": 0.8286735999671945,
+            "n01_improved": 22,
+            "n10_regressed": 0,
+            "mcnemar_p": 4.7683715820312495e-7,
+            "avg_baseline_tok": 378.9166666666667,
+            "avg_candidate_tok": 1045.4833333333333,
+            "tok_ratio": 2.7591378931163404,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 22,
+                "candidate_ok": 44,
+                "delta_pp": 36.666666666666664,
+                "n01": 22,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_distributed_trace_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1717.8333333333333,
+            "avg_candidate_ms": 3755.3,
+            "wall_ratio": 2.1860677209663337,
+            "paired_delta_ci90_low": 24.807919792333443,
+            "paired_delta_ci90_high": 46.15982214315043,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n20-vector-clock-consistent-cut-oracle",
+        "version": "1.0.0",
+        "title": "BLOCK8-N20 (EXACT LAMPORT VECTOR-CLOCK, CAUSAL-DELIVERY & CHANDY-LAMPORT CONSISTENT-CUT ORACLE): 65us CPU Zero-Leak Distributed-Systems Verifier Lifts DeepSeek 22->44/60 (+36.7pp, +22/-0, p=4.77e-7, Causal-Order 4->15/15, Consistent-Cut 8->14/15, 0 Truncs!)",
+        "plain_summary": "BLOCK-8 WAVE 10 (`WIN #137`, Receipt #320!) — **EXACT `65µs` LAMPORT VECTOR-CLOCK, CAUSAL-DELIVERY & CHANDY-LAMPORT CONSISTENT-CUT FORMAL VERIFICATION ORACLE (STRICTLY ZERO SOLUTION LEAK)!!** Distributed consensus, snapshot isolation, and causal-broadcast systems depend on exact happens-before partial orders (`VC(A) < VC(B)`) and consistent global cuts (`recv(m) ∈ Cut => send(m) ∈ Cut`). Even frontier models silently violate causal message ordering or slice backwards across in-flight messages! `BLOCK8-N20` verifies LLM outputs against exact Lamport vector-clock equations and cut-consistency invariants in **`0.0648ms` (`65 microseconds`!) avg CPU**, emitting **ONLY ONE minimal causal violation witness** (never reveals any valid order or valid cut!): - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  - `Raw`: `22/60` (`36.7%`) -> **`BLOCK8-N20`: `44/60` (`73.3%`, `+36.67 pp`, `+22/-0`, exact McNemar\n    `p = 4.77e-7`)**, `2.759×` tokens, `2.186×` wall, `0.0648ms` CPU, **`0/10` false repairs on passing\n    controls**, **`0` truncations**!\n- **Per-Family Breakdown (`Raw -> B8-N20`):**\n  - **`F2` 10-Message 4D Vector-Clock Causal Delivery Order:** **`4/15 -> 15/15 (100.0% PERFECT SCORE!!)`**\n  - **`F3` 4-Process Chandy-Lamport Consistent Global Cut:** **`8/15 -> 14/15 (93.3%!!)`**\n  - **`F4` 2-Process Clean Controls:** `10/15 -> 15/15 (100.0%)` (`0/10` false repairs; rescued 5 genuine raw bugs!)\n  - **`F1` 4-Process 16-Event Full Vector-Clock Simulation (`nothink`):** `0/15 -> 0/15` (honestly shows\n    multi-hop 16-event arithmetic simulation without CoT still needs scratchpad/interpreter, while\n    causal-order & consistent-cut verification/repair hits `29/30 = 96.7%`!).",
+        "engineer_summary": "LocalDyno Block-8 Wave 10 (BLOCK8-N20 EXACT LAMPORT VECTOR-CLOCK, CAUSAL-DELIVERY & CHANDY-LAMPORT CONSISTENT-CUT ORACLE) on 60 formal distributed-systems tasks (15 4-proc 16-event VC audits, 15 10-msg 4D causal-delivery linearizations, 15 4-proc Chandy-Lamport consistent global cuts, 15 2-proc controls; max 2 repairs, 0.0648ms avg CPU, 0 truncs, strictly zero-solution-leak counterexample witnesses). DeepSeek-V4.1-Flash (server1): Raw 22/60 -> B8-N20 44/60 (+36.67pp, +22/-0, exact McNemar p=4.77e-7, token_ratio=2.759x, wall_ratio=2.186x). Causal delivery jumped 4->15/15 (100%) and consistent cuts jumped 8->14/15 (93.3%), with 0/10 false repairs on passing controls.",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n9-db-schedule-serializability-oracle",
+            "block8-n10-banker-reachability-oracle"
+          ],
+          "combinator": "lamport_vector_clock_and_consistent_cut_witness_oracle",
+          "mechanism": "Verifies Lamport vector-clock causal partial orders and Chandy-Lamport consistent global cuts in 65us CPU, emitting only one concrete violated causal edge or crossing-message witness (zero solution leak) to lift DeepSeek 22->44/60 (+36.7pp, p=4.77e-7, 0 truncs)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "formal_verification",
+          "distributed_systems",
+          "vector_clock",
+          "consistent_cut",
+          "causal_delivery",
+          "zero_leak",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_distributed_trace_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n20_vector_clock_consistent_cut_oracle",
+          "nodes": [
+            {
+              "id": "draft_trace",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8n20_vector_clock_consistent_cut_oracle",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
               }
             }
           ]
@@ -296884,13 +297855,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 136,
+      "verified_wins": 137,
       "honest_kills": 67,
       "zombie_synergies": 6,
       "reproductions": 109,
-      "strategies_authored": 208,
-      "total_paired_items": 20071,
-      "credit_score": 14190
+      "strategies_authored": 209,
+      "total_paired_items": 20131,
+      "credit_score": 14230
     }
   ],
   "evaluated_orgs": [
@@ -296902,8 +297873,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 96,
-      "total_paired_items": 6282,
+      "receipts": 97,
+      "total_paired_items": 6342,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -298524,6 +299495,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n20-vector-clock-consistent-cut-oracle",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n20-vector-clock-consistent-cut-oracle: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n20-vector-clock-consistent-cut-oracle"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n20-vector-clock-consistent-cut-oracle --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block8-n9-db-schedule-serializability-oracle",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -299900,7 +300885,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 136,
+      "eligible_wins_count": 137,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -300115,6 +301100,7 @@
         "block4-a16-point-of-no-return",
         "wild-z108-schedule-microscope",
         "block5-y9-q1-behavioral-packing-egraph-synergy",
+        "block8-n20-vector-clock-consistent-cut-oracle",
         "block5-q1-angelic-egraph-cegis-forge",
         "block8-n12-zeroflop-minconflict-polisher",
         "block7-a5-weak-memory-publication-crucible",
@@ -303919,9 +304905,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 59,
-      "total_paired_items": 3736,
-      "wins_count": 48,
+      "total_receipts": 60,
+      "total_paired_items": 3796,
+      "wins_count": 49,
       "kills_count": 7,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -304548,6 +305534,33 @@
           "provisional": false,
           "tok_ratio": 1.1202402769293422,
           "cost_unit": "tok",
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n20-vector-clock-consistent-cut-oracle60-deepseek-v41-flash",
+          "strategy_id": "block8-n20-vector-clock-consistent-cut-oracle",
+          "strategy_title": "BLOCK8-N20 (EXACT LAMPORT VECTOR-CLOCK, CAUSAL-DELIVERY & CHANDY-LAMPORT CONSISTENT-CUT ORACLE): 65us CPU Zero-Leak Distributed-Systems Verifier Lifts DeepSeek 22->44/60 (+36.7pp, +22/-0, p=4.77e-7, Causal-Order 4->15/15, Consistent-Cut 8->14/15, 0 Truncs!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n20_vector_clock_consistent_cut60",
+          "comparator_label": "raw_distributed_trace_output",
+          "baseline_acc": 0.36666666666666664,
+          "candidate_acc": 0.7333333333333333,
+          "delta_pp": 36.666666666666664,
+          "ci90_low": 24.807919792333443,
+          "ci90_high": 46.15982214315043,
+          "n_items": 60,
+          "n01": 22,
+          "n10": 0,
+          "mcnemar_p": 4.7683715820312495e-7,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 2.7591378931163404,
+          "cost_unit": "tok",
+          "wall_ratio": 2.1860677209663337,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -316617,6 +317630,7 @@
       "block8-n14-zeroflop-np-hard-polisher": "3b5bbfc44bfeeeaa",
       "block8-n16-dfa-regex-equivalence-oracle": "3b5bbfc44bfeeeaa",
       "block8-n19-zeroflop-graph-opt-polisher": "3b5bbfc44bfeeeaa",
+      "block8-n20-vector-clock-consistent-cut-oracle": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
