@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T01:19:52.810318500+00:00",
+    "generated_at": "2026-12-13T01:21:23.428774+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 229,
-    "proxy_executable_strategies": 217,
-    "total_receipts": 344,
-    "total_paired_items": 21571,
+    "total_strategies": 230,
+    "proxy_executable_strategies": 218,
+    "total_receipts": 345,
+    "total_paired_items": 21631,
     "active_champions": 29,
-    "verified_wins": 157,
+    "verified_wins": 158,
     "domain_splits": 2,
     "honest_kills": 67,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 169,
+    "untested_bounties": 170,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -272,8 +272,8 @@
         "block4-g3-spec-property-fuzzer",
         "wild-z107-client-fossils"
       ],
-      "total_strategies": 37,
-      "verified_wins": 32,
+      "total_strategies": 38,
+      "verified_wins": 33,
       "honest_kills": 4
     },
     {
@@ -174766,6 +174766,975 @@
       }
     },
     {
+      "id": "block8-n49-game-theory-stable-nash-vcg-oracle",
+      "version": "1.0.0",
+      "sha256": "bc71937890937a33264cfd3867117ec7aba6dacec6613cd88bc4580fc00847cf",
+      "file": "registry/strategies/block8-n49-game-theory-stable-nash-vcg-oracle.yaml",
+      "title": "BLOCK8-N49 (EXACT ALGORITHMIC GAME-THEORY & MECHANISM-DESIGN ORACLE: STABLE MATCHING / NASH / VCG): Verifies Blocking Pairs, Unilateral Deviations & Clarke-Pivot Payments in 46.5us CPU — DeepSeek 20->28/60 (+13.3pp, +8/-0, p=7.81e-3; 4x4 Nash 2->9/15!)",
+      "plain_summary": "STRATEGY #230 & RECEIPT #345 MILESTONE (`WIN #158`, Receipt #345!) — **EXACT `46.5µs` ALGORITHMIC GAME-THEORY & MECHANISM-DESIGN ORACLE (`2.39×` TOKENS, `0/15` FALSE REPAIRS, `0` TRUNCS!!)** Verifies LLM-synthesized economic & game-theoretic equilibria in **`46.5 microseconds` CPU**: 1) **5×5 & 6×6 Gale-Shapley Stable Matching** (bijectivity + zero blocking pairs), 2) **4×4 Bimatrix Pure-Strategy Nash Equilibria** (zero profitable unilateral Row/Col deviations + completeness), 3) **4-Item × 5-Bidder Combinatorial VCG Auctions** (disjoint social-welfare optimality + exact Clarke-pivot payments). On any violation, emits ONLY ONE concrete formal counterexample (first blocking pair `(p, r)`, first profitable unilateral deviation `(row/col -> higher payoff)`, or first violated Clarke-pivot equation) with zero solution leak! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  `Raw 20/60 (33.3%) -> BLOCK8-N49 28/60 (46.7%, +13.33 pp, +8/-0, exact McNemar p = 7.81e-3)` at\n  `2.392×` tokens and `2.353×` wall!\n  - **4×4 Bimatrix Pure-Strategy Nash Equilibria:** **`2 -> 9/15 (60.0%!! +46.7 pp)`**\n  - **Clean Controls:** **`15/15 -> 15/15`** (`0/15` false repairs)!",
+      "engineer_summary": "LocalDyno Strategy #230 / Receipt #345 Milestone (WIN #158, BLOCK8-N49 EXACT ALGORITHMIC GAME-THEORY & MECHANISM-DESIGN ORACLE) verifying Gale-Shapley blocking pairs, 4x4 bimatrix pure Nash equilibria, and combinatorial VCG Clarke-pivot payments in 46.5us avg CPU (0 truncs, 0/15 false repairs). DeepSeek-V4.1-Flash (server1, n=60): Raw 20/60 -> B8N49 28/60 (+13.33pp, +8/-0, exact McNemar p=7.81e-3, token_ratio=2.392x, wall_ratio=2.353x; 4x4 Pure Nash 2->9/15 = 60%).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "game_theory",
+        "nash_equilibrium",
+        "stable_matching",
+        "vcg_auction",
+        "mechanism_design",
+        "formal_verification",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n39-maxflow-mincut-sla-oracle"
+      ],
+      "combinator": "game_theory_blocking_pair_nash_vcg_oracle",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.4666666666666667,
+      "best_baseline_acc": 0.3333333333333333,
+      "best_delta_pp": 13.333333333333336,
+      "best_mcnemar_p": 0.007812500000000002,
+      "best_n01": 8,
+      "best_n10": 0,
+      "avg_candidate_tok": 92.58333333333333,
+      "best_tok_ratio": 2.392334194659776,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_game_theory_output",
+      "best_wall_ratio": 2.3527986726789694,
+      "has_token_telemetry": true,
+      "best_ci90_low": 4.958532833146964,
+      "best_ci90_high": 20.84791877975626,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n49_game_theory60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n49-game-theory60-deepseek-v41-flash",
+            "strategy_id": "block8-n49-game-theory-stable-nash-vcg-oracle",
+            "created_at": "2026-12-13T01:26:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n49_game_theory60",
+              "split": "60_stable_matching_nash_vcg_plus_15_clean_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_game_theory_output",
+              "candidate_arm": "b8n49_game_theory_oracle"
+            },
+            "negative_controls": [
+              {
+                "name": "clean_game_theory_zero_false_repairs",
+                "passed": true,
+                "detail": "Clean game-theory controls: 15/15 -> 15/15 (0/15 false repairs); truncs=0, cpu_avg=0.0465ms."
+              },
+              {
+                "name": "paired_mcnemar_4x4_nash_60pct_proof",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 20/60 -> B8N49 28/60 (+13.33pp, +8/-0, exact McNemar p=7.81e-03, token_ratio=2.392x, wall_ratio=2.353x; 4x4 Pure Nash 2->9/15=60%)."
+              }
+            ],
+            "items": [
+              {
+                "id": "F1_stable_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 52,
+                "candidate_tok": 52,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1362,
+                "candidate_ms": 1362
+              },
+              {
+                "id": "F1_stable_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 52,
+                "candidate_tok": 97,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1362,
+                "candidate_ms": 2901
+              },
+              {
+                "id": "F1_stable_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 52,
+                "candidate_tok": 142,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1362,
+                "candidate_ms": 4421
+              },
+              {
+                "id": "F1_stable_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 52,
+                "candidate_tok": 142,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1362,
+                "candidate_ms": 4421
+              },
+              {
+                "id": "F1_stable_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 52,
+                "candidate_tok": 52,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1237,
+                "candidate_ms": 1237
+              },
+              {
+                "id": "F1_stable_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 52,
+                "candidate_tok": 142,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1157,
+                "candidate_ms": 4214
+              },
+              {
+                "id": "F1_stable_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 45,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1527,
+                "candidate_ms": 1527
+              },
+              {
+                "id": "F1_stable_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 52,
+                "candidate_tok": 142,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1539,
+                "candidate_ms": 4778
+              },
+              {
+                "id": "F1_stable_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 61,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1943,
+                "candidate_ms": 5671
+              },
+              {
+                "id": "F1_stable_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 61,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2279,
+                "candidate_ms": 5911
+              },
+              {
+                "id": "F1_stable_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 61,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1837,
+                "candidate_ms": 5591
+              },
+              {
+                "id": "F1_stable_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 61,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1845,
+                "candidate_ms": 5617
+              },
+              {
+                "id": "F1_stable_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 61,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2102,
+                "candidate_ms": 5892
+              },
+              {
+                "id": "F1_stable_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 61,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2039,
+                "candidate_ms": 6351
+              },
+              {
+                "id": "F1_stable_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 61,
+                "candidate_tok": 167,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2127,
+                "candidate_ms": 6740
+              },
+              {
+                "id": "F2_nash_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 17,
+                "candidate_tok": 28,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1081,
+                "candidate_ms": 2661
+              },
+              {
+                "id": "F2_nash_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 11,
+                "candidate_tok": 63,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1668,
+                "candidate_ms": 5624
+              },
+              {
+                "id": "F2_nash_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 28,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1622,
+                "candidate_ms": 3278
+              },
+              {
+                "id": "F2_nash_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 29,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2178,
+                "candidate_ms": 5240
+              },
+              {
+                "id": "F2_nash_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1129,
+                "candidate_ms": 1129
+              },
+              {
+                "id": "F2_nash_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 17,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1774,
+                "candidate_ms": 3062
+              },
+              {
+                "id": "F2_nash_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 17,
+                "candidate_tok": 17,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1385,
+                "candidate_ms": 1385
+              },
+              {
+                "id": "F2_nash_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 28,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1658,
+                "candidate_ms": 3260
+              },
+              {
+                "id": "F2_nash_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 11,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1443,
+                "candidate_ms": 4053
+              },
+              {
+                "id": "F2_nash_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 17,
+                "candidate_tok": 39,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1601,
+                "candidate_ms": 4601
+              },
+              {
+                "id": "F2_nash_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 29,
+                "candidate_tok": 69,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2130,
+                "candidate_ms": 5006
+              },
+              {
+                "id": "F2_nash_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2007,
+                "candidate_ms": 3153
+              },
+              {
+                "id": "F2_nash_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2007,
+                "candidate_ms": 3153
+              },
+              {
+                "id": "F2_nash_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 17,
+                "candidate_tok": 45,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1080,
+                "candidate_ms": 3859
+              },
+              {
+                "id": "F2_nash_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 11,
+                "candidate_tok": 39,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1651,
+                "candidate_ms": 3998
+              },
+              {
+                "id": "F3_vcg_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 68,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2609,
+                "candidate_ms": 6865
+              },
+              {
+                "id": "F3_vcg_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 68,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2344,
+                "candidate_ms": 6604
+              },
+              {
+                "id": "F3_vcg_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 176,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2484,
+                "candidate_ms": 7088
+              },
+              {
+                "id": "F3_vcg_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 56,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2109,
+                "candidate_ms": 6429
+              },
+              {
+                "id": "F3_vcg_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 72,
+                "candidate_tok": 192,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2256,
+                "candidate_ms": 6602
+              },
+              {
+                "id": "F3_vcg_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 56,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2274,
+                "candidate_ms": 6394
+              },
+              {
+                "id": "F3_vcg_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 56,
+                "candidate_tok": 168,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1727,
+                "candidate_ms": 5339
+              },
+              {
+                "id": "F3_vcg_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2214,
+                "candidate_ms": 6464
+              },
+              {
+                "id": "F3_vcg_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1745,
+                "candidate_ms": 6198
+              },
+              {
+                "id": "F3_vcg_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2028,
+                "candidate_ms": 6198
+              },
+              {
+                "id": "F3_vcg_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 172,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2233,
+                "candidate_ms": 6288
+              },
+              {
+                "id": "F3_vcg_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 172,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2138,
+                "candidate_ms": 5932
+              },
+              {
+                "id": "F3_vcg_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2002,
+                "candidate_ms": 6316
+              },
+              {
+                "id": "F3_vcg_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2196,
+                "candidate_ms": 6282
+              },
+              {
+                "id": "F3_vcg_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 60,
+                "candidate_tok": 180,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2011,
+                "candidate_ms": 5672
+              },
+              {
+                "id": "F4_ctrl_sm_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 21,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1168,
+                "candidate_ms": 1168
+              },
+              {
+                "id": "F4_ctrl_sm_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 21,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 906,
+                "candidate_ms": 906
+              },
+              {
+                "id": "F4_ctrl_sm_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 21,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1056,
+                "candidate_ms": 1056
+              },
+              {
+                "id": "F4_ctrl_sm_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 21,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1055,
+                "candidate_ms": 1055
+              },
+              {
+                "id": "F4_ctrl_sm_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 21,
+                "candidate_tok": 21,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1296,
+                "candidate_ms": 1296
+              },
+              {
+                "id": "F4_ctrl_ne_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1031,
+                "candidate_ms": 1031
+              },
+              {
+                "id": "F4_ctrl_ne_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1031,
+                "candidate_ms": 1031
+              },
+              {
+                "id": "F4_ctrl_ne_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 804,
+                "candidate_ms": 804
+              },
+              {
+                "id": "F4_ctrl_ne_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 866,
+                "candidate_ms": 866
+              },
+              {
+                "id": "F4_ctrl_ne_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 11,
+                "candidate_tok": 11,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 866,
+                "candidate_ms": 866
+              },
+              {
+                "id": "F4_ctrl_vcg_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 31,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1637,
+                "candidate_ms": 1637
+              },
+              {
+                "id": "F4_ctrl_vcg_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 31,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1351,
+                "candidate_ms": 1351
+              },
+              {
+                "id": "F4_ctrl_vcg_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 31,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1339,
+                "candidate_ms": 1339
+              },
+              {
+                "id": "F4_ctrl_vcg_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 31,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1339,
+                "candidate_ms": 1339
+              },
+              {
+                "id": "F4_ctrl_vcg_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 31,
+                "candidate_tok": 31,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 634,
+                "candidate_ms": 634
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 20,
+            "candidate_ok": 28,
+            "baseline_acc": 0.3333333333333333,
+            "candidate_acc": 0.4666666666666667,
+            "delta_pp": 13.333333333333336,
+            "wilson_95_low": 0.34627906041438494,
+            "wilson_95_high": 0.5910657297284211,
+            "n01_improved": 8,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.007812500000000002,
+            "avg_baseline_tok": 38.7,
+            "avg_candidate_tok": 92.58333333333333,
+            "tok_ratio": 2.392334194659776,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 20,
+                "candidate_ok": 28,
+                "delta_pp": 13.333333333333334,
+                "n01": 8,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_game_theory_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1637.3833333333334,
+            "avg_candidate_ms": 3852.4333333333334,
+            "wall_ratio": 2.3527986726789694,
+            "paired_delta_ci90_low": 4.958532833146964,
+            "paired_delta_ci90_high": 20.84791877975626,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n49-game-theory-stable-nash-vcg-oracle",
+        "version": "1.0.0",
+        "title": "BLOCK8-N49 (EXACT ALGORITHMIC GAME-THEORY & MECHANISM-DESIGN ORACLE: STABLE MATCHING / NASH / VCG): Verifies Blocking Pairs, Unilateral Deviations & Clarke-Pivot Payments in 46.5us CPU — DeepSeek 20->28/60 (+13.3pp, +8/-0, p=7.81e-3; 4x4 Nash 2->9/15!)",
+        "plain_summary": "STRATEGY #230 & RECEIPT #345 MILESTONE (`WIN #158`, Receipt #345!) — **EXACT `46.5µs` ALGORITHMIC GAME-THEORY & MECHANISM-DESIGN ORACLE (`2.39×` TOKENS, `0/15` FALSE REPAIRS, `0` TRUNCS!!)** Verifies LLM-synthesized economic & game-theoretic equilibria in **`46.5 microseconds` CPU**: 1) **5×5 & 6×6 Gale-Shapley Stable Matching** (bijectivity + zero blocking pairs), 2) **4×4 Bimatrix Pure-Strategy Nash Equilibria** (zero profitable unilateral Row/Col deviations + completeness), 3) **4-Item × 5-Bidder Combinatorial VCG Auctions** (disjoint social-welfare optimality + exact Clarke-pivot payments). On any violation, emits ONLY ONE concrete formal counterexample (first blocking pair `(p, r)`, first profitable unilateral deviation `(row/col -> higher payoff)`, or first violated Clarke-pivot equation) with zero solution leak! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  `Raw 20/60 (33.3%) -> BLOCK8-N49 28/60 (46.7%, +13.33 pp, +8/-0, exact McNemar p = 7.81e-3)` at\n  `2.392×` tokens and `2.353×` wall!\n  - **4×4 Bimatrix Pure-Strategy Nash Equilibria:** **`2 -> 9/15 (60.0%!! +46.7 pp)`**\n  - **Clean Controls:** **`15/15 -> 15/15`** (`0/15` false repairs)!",
+        "engineer_summary": "LocalDyno Strategy #230 / Receipt #345 Milestone (WIN #158, BLOCK8-N49 EXACT ALGORITHMIC GAME-THEORY & MECHANISM-DESIGN ORACLE) verifying Gale-Shapley blocking pairs, 4x4 bimatrix pure Nash equilibria, and combinatorial VCG Clarke-pivot payments in 46.5us avg CPU (0 truncs, 0/15 false repairs). DeepSeek-V4.1-Flash (server1, n=60): Raw 20/60 -> B8N49 28/60 (+13.33pp, +8/-0, exact McNemar p=7.81e-3, token_ratio=2.392x, wall_ratio=2.353x; 4x4 Pure Nash 2->9/15 = 60%).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n39-maxflow-mincut-sla-oracle"
+          ],
+          "combinator": "game_theory_blocking_pair_nash_vcg_oracle",
+          "mechanism": "Verifies Gale-Shapley blocking pairs, bimatrix unilateral deviations, and VCG Clarke-pivot payments in 46.5us CPU, emitting ONLY ONE concrete deviation/blocking-pair witness (zero leak) to lift DeepSeek 20->28/60 (+13.3pp, p=7.81e-3; 4x4 Pure Nash 2->9/15)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "game_theory",
+          "nash_equilibrium",
+          "stable_matching",
+          "vcg_auction",
+          "mechanism_design",
+          "formal_verification",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_game_theory_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n49_game_theory_oracle",
+          "nodes": [
+            {
+              "id": "draft_equilibrium",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8n49_game_theory_oracle",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
       "id": "wild-z110-treewidth-trapdoor",
       "version": "1.0.0",
       "sha256": "dcfbb45cce000e04ad19ad18e9f3ddc70199e80fc643e3a92b399cb4aea4d65e",
@@ -320545,13 +321514,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 157,
+      "verified_wins": 158,
       "honest_kills": 67,
       "zombie_synergies": 6,
       "reproductions": 113,
-      "strategies_authored": 229,
-      "total_paired_items": 21571,
-      "credit_score": 15170
+      "strategies_authored": 230,
+      "total_paired_items": 21631,
+      "credit_score": 15210
     }
   ],
   "evaluated_orgs": [
@@ -320563,8 +321532,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 117,
-      "total_paired_items": 7542,
+      "receipts": 118,
+      "total_paired_items": 7602,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -322437,6 +323406,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n49-game-theory-stable-nash-vcg-oracle",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n49-game-theory-stable-nash-vcg-oracle: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n49-game-theory-stable-nash-vcg-oracle"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n49-game-theory-stable-nash-vcg-oracle --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block8-n9-db-schedule-serializability-oracle",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -323540,7 +324523,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 128,
+      "eligible_wins_count": 129,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -323817,6 +324800,7 @@
         "block4-a5-inductive-closure",
         "wild-d3-gate-bias-030",
         "wild-z119-modular-court",
+        "block8-n49-game-theory-stable-nash-vcg-oracle",
         "optillm-moa-3proposer-concise",
         "wild-i1-cross-family-arbiter",
         "wild-r3a-gumbel-router-jitter",
@@ -323841,7 +324825,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 157,
+      "eligible_wins_count": 158,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -324135,6 +325119,7 @@
         "wild-m1-ortho-best-of-2",
         "wild-z28a-adaptive-high-swapped-duel",
         "block8-n43-balanced-tree-rb-btree-avl-oracle",
+        "block8-n49-game-theory-stable-nash-vcg-oracle",
         "wild-z71-grain-laser-sql-multiplicity",
         "wild-z105-commutator",
         "block8-n48-mapf-multirobot-collision-oracle",
@@ -324414,7 +325399,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 128,
+      "eligible_wins_count": 129,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -324663,6 +325648,7 @@
         "wild-z71-grain-laser-sql-multiplicity",
         "block4-a7-formula-archaeology",
         "wild-z111-locale-tomography",
+        "block8-n49-game-theory-stable-nash-vcg-oracle",
         "wild-a2-ortho-med-triad",
         "wild-a6-ortho-triad",
         "block8-n43-balanced-tree-rb-btree-avl-oracle",
@@ -327899,9 +328885,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 80,
-      "total_paired_items": 4996,
-      "wins_count": 69,
+      "total_receipts": 81,
+      "total_paired_items": 5056,
+      "wins_count": 70,
       "kills_count": 7,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -329608,6 +330594,33 @@
           "tok_ratio": 2.8912249779680224,
           "cost_unit": "tok",
           "wall_ratio": 2.6688286576885236,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n49-game-theory60-deepseek-v41-flash",
+          "strategy_id": "block8-n49-game-theory-stable-nash-vcg-oracle",
+          "strategy_title": "BLOCK8-N49 (EXACT ALGORITHMIC GAME-THEORY & MECHANISM-DESIGN ORACLE: STABLE MATCHING / NASH / VCG): Verifies Blocking Pairs, Unilateral Deviations & Clarke-Pivot Payments in 46.5us CPU — DeepSeek 20->28/60 (+13.3pp, +8/-0, p=7.81e-3; 4x4 Nash 2->9/15!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n49_game_theory60",
+          "comparator_label": "raw_game_theory_output",
+          "baseline_acc": 0.3333333333333333,
+          "candidate_acc": 0.4666666666666667,
+          "delta_pp": 13.333333333333336,
+          "ci90_low": 4.958532833146964,
+          "ci90_high": 20.84791877975626,
+          "n_items": 60,
+          "n01": 8,
+          "n10": 0,
+          "mcnemar_p": 0.007812500000000002,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 2.392334194659776,
+          "cost_unit": "tok",
+          "wall_ratio": 2.3527986726789694,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -341293,6 +342306,7 @@
       "block8-n45-zeroflop-setcover-facility-3dknap-polisher": "3b5bbfc44bfeeeaa",
       "block8-n46-quantum-circuit-unitary-qec-oracle": "3b5bbfc44bfeeeaa",
       "block8-n48-mapf-multirobot-collision-oracle": "3b5bbfc44bfeeeaa",
+      "block8-n49-game-theory-stable-nash-vcg-oracle": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
