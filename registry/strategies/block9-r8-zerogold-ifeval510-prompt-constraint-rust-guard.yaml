@@ -1,38 +1,38 @@
 schema_version: localdyno-strategy-v1
 id: block9-r8-zerogold-ifeval510-prompt-constraint-rust-guard
 version: 1.0.0
-title: "BLOCK9-R8 [PURE <233us RUST-READY REAL GOOGLE IFEVAL-510 CHAMPION] (100% Zero-Gold Raw-Prompt Constraint Extractor + 0-FLOP Polisher + Selective Witness Repair, n=510): Qwen4-35B-A3B-FP8 389->430/510 (+8.04pp, +41/-0 ZERO REGRESSIONS, p=9.09e-13, non-trunc +41/-0 p=9.09e-13 @ 1.221x tok; S1 0-FLOP alone +9/-0 p=0.0039 @ 1.000x tok)!"
+title: "BLOCK9-R8 [DUAL-MODEL PURE <247us RUST-READY REAL GOOGLE IFEVAL-510 CHAMPION] (100% Zero-Gold Raw-Prompt Constraint Extractor + 0-FLOP Polisher + Selective Witness Repair, n=1,020 across 2 models): Qwen4-35B 389->430/510 (+41/-0 p=9.09e-13 @ 1.221x) & DeepSeek-V4.1 450->463/510 (+13/-0 p=0.00024 @ 1.180x) — Pooled +54/-0 ZERO REGRESSIONS (p=1.11e-16, non-trunc +53/-0)!"
 plain_summary: >-
-  **FULL-BENCHMARK REAL PUBLIC HELD-OUT CHAMPION (`Google IFEval`, `n = 510` English verifiable-constraint prompts,
-  100% zero-gold, `<233 µs` CPU, Wave-6 Rust `src/` blueprint!)** (Strategy #294, Verified Win #213, Receipt #423!):
-  Proves that a pure deterministic `<233 µs` regex constraint parser reading **ONLY raw user prompt text** (NEVER
+  **DUAL-MODEL FULL-BENCHMARK REAL PUBLIC HELD-OUT CHAMPION (`Google IFEval`, `n = 510 × 2 models = 1,020` English
+  verifiable-constraint prompts across 2 engines, 100% zero-gold, `<247 µs` CPU, Wave-6 Rust `src/` blueprint!)**
+  (Strategy #294, Verified Win #213, Receipts #423 & #424!):
+  Proves that a pure deterministic `<247 µs` regex constraint parser reading **ONLY raw user prompt text** (NEVER
   seeing IFEval `instruction_id_list` or `kwargs` metadata!) plus a `0-FLOP` surface polisher and selective 1-line
-  witness repair delivers massive, **zero-regression** real-world instruction-following gains at `1.22×` tokens:
-  - **100% Zero-Gold Request-Time Mechanism (`<233 µs` CPU):**
+  witness repair delivers massive, **zero-regression** real-world instruction-following gains at `~1.20×` tokens:
+  - **100% Zero-Gold Request-Time Mechanism (`<247 µs` CPU):**
     1. **Raw-Prompt Constraint Parser:** Extracts explicit user formatting/length/lexical constraints directly from raw
        English prompt text (`no_comma`, `all_lowercase`, `all_uppercase`, `wrap_quotes`, `json_format`, `title_brackets`,
-       `word_count`, `sentence_count`, `paragraphs_div`, `bullets_exact`, `highlights_min`, `placeholders_min`,
-       `postscript`, `cap_word_freq`, `letter_freq`, `kw_freq`, `forbidden_words`, `required_words`, `end_phrase`,
-       `sections_min`, `repeat_prompt`).
+       `word_count`, `sentence_count` incl. `X to Y` ranges, `paragraphs_div`, `bullets_exact`, `highlights_min`,
+       `placeholders_min`, `postscript`, `cap_word_freq`, `letter_freq` incl. unquoted/forbidden letters, `kw_freq`,
+       `forbidden_words`, `required_words`, `end_phrase`, exact-case `sections_min`, `repeat_prompt`).
     2. **Stage-1 (`1.000×` Zero-FLOP Polisher):** Deterministically applies exact surface transforms when explicitly
        requested (`all_lowercase -> .lower()`, `all_uppercase -> .upper()`, `wrap_quotes -> '"..."'`, JSON fence strip).
-    3. **Stage-2 (Selective Witness Repair):** ONLY when a parsed constraint is still violated (`62/510 = 12.2%`), sends
-       ONE exact violation witness (e.g., `"got 241 words, prompt requires >= 300; found 3 commas, prompt forbids commas"`)
-       and accepts the rewrite ONLY if parsed violations strictly decrease!
-  - **Verified Paired Result on FULL Official `Google IFEval` (`n = 510`, `Qwen4-35B-A3B-FP8`, `spark-1`, `effort=none`):**
-    - `Raw`: **`389/510 (76.27%)`**
-    - **`S1_0FLOP` (`1.000×` ZERO extra tokens!):** **`398/510 (78.04%, +1.76 pp, +9/-0 ZERO REGRESSIONS, p = 0.00391)`**
-    - **`S2_Hybrid`:** **`430/510 (84.31%, +8.04 pp, +41/-0 ZERO REGRESSIONS, p = 9.09e-13 @ 1.221× tok, 0.233 ms CPU)`**!
-    - **Non-Truncated Audit (`raw_trunc == False`):** **`+41/-0 (p = 9.09e-13)`** — 100.0% of all 41 wins are strictly non-truncated!
-  - **2nd-Model Live Confirmation:** Upgraded v2 regex parser (`W366`) is also live on `server1` (`DeepSeek-V4.1-Flash`,
-    already `+7/-0 p=0.0156 @ 1.07× tok` at `275/510`) and will be added upon completion!
+    3. **Stage-2 (Selective Witness Repair):** ONLY when a parsed constraint is still violated (`6.5%–12.2%` of prompts),
+       sends ONE exact violation witness and accepts the rewrite ONLY if parsed violations strictly decrease!
+  - **Dual-Model Paired Results on FULL Official `Google IFEval` (`n = 510 × 2 = 1,020`):**
+    1. **`Qwen4-35B-A3B-FP8` (`spark-1`, `TensorFold FP8`, `effort=none`, `n=510`):**
+       - `Raw 389/510 (76.27%)` -> `S1_0FLOP 398/510 (+9/-0 p=0.00391 @ 1.000×)` -> **`S2_Hybrid 430/510 (84.31%, +8.04 pp, +41/-0 ZERO REGRESSIONS, p = 9.09e-13, non-trunc +41/-0 @ 1.221× tok, 0.233 ms CPU)`**!
+    2. **`DeepSeek-V4.1-Flash` (`server1`, `vLLM V1 EXL3`, non-thinking, `n=510`, v2 parser):**
+       - `Raw 450/510 (88.24%)` -> `S1_0FLOP 451/510` -> **`S2_Hybrid 463/510 (90.78%, +2.55 pp, +13/-0 ZERO REGRESSIONS, p = 0.000244, non-trunc +12/-0 p = 0.000488 @ 1.180× tok, ONLY 33/510 = 6.5% escalations, 0.247 ms CPU)`**!
+    - **Pooled (`n = 1,020`):** **`839/1,020 (82.25%) -> 893/1,020 (87.55%): +54 / -0` LITERAL ZERO REGRESSIONS (`p = 1.11e-16`), non-trunc `+53 / -0` (`p = 2.22e-16`), `~1.20×` mean tokens, `240 µs` CPU**!
 engineer_summary: >-
-  LocalDyno VERIFIED CHAMPION #213 (Strategy #294, Receipt #423, BLOCK9-R8 Real Public Held-Out Google IFEval n=510,
-  Qwen4-35B-A3B-FP8 spark-1 effort=none). 100% zero-gold <233us raw-prompt constraint extractor + 0-FLOP polisher +
-  selective 1-line witness repair (never reads IFEval metadata; graded offline via official strict prompt-level IFEval
-  verifier): Raw 389/510 (76.27%) -> S1_0FLOP 398/510 (+9/-0 p=0.00391 @ 1.000x tok) -> S2_Hybrid 430/510 (84.31%,
-  +8.04pp, +41/-0 ZERO REGRESSIONS, p=9.09e-13, non-trunc +41/-0 p=9.09e-13 @ 1.221x tok, 62/510 escalations, 0.233ms
-  CPU). Ideal #2 Wave-6 native Rust src/ module alongside S1_Ground (BLOCK9-R14).
+  LocalDyno DUAL-MODEL VERIFIED CHAMPION #213 (Strategy #294, Receipts #423 & #424, BLOCK9-R8 Real Public Held-Out
+  Google IFEval n=510x2=1,020 across TensorFold + vLLM). 100% zero-gold <247us raw-prompt constraint extractor +
+  0-FLOP polisher + monotone selective 1-line witness repair (never reads IFEval metadata; graded offline via official
+  strict prompt-level IFEval verifier): Qwen4-35B 389->430/510 (+8.04pp, +41/-0 ZERO REGRESSIONS, p=9.09e-13, non-trunc
+  +41/-0 @ 1.221x tok; S1 0-FLOP +9/-0 @ 1.000x); DeepSeek-V4.1-Flash (v2 parser) 450->463/510 (+2.55pp, +13/-0 ZERO
+  REGRESSIONS, p=0.000244, non-trunc +12/-0 p=0.000488 @ 1.180x tok, 33/510 esc, 0.247ms CPU). Pooled n=1,020:
+  +54/-0 ZERO REGRESSIONS (p=1.11e-16). Premier #2 Wave-6 Rust src/ module alongside S1_Ground (BLOCK9-R14).
 slot:
   layer: proxy_dag
   model_class: universal
