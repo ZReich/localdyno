@@ -475,7 +475,7 @@ fn tool_definitions() -> Value {
                 "properties": {
                     "action": {
                         "type": "string",
-                        "description": "One of: prefix_layout, intent_commit, intent_state, bitemporal_commit, bitemporal_query, phantom_record, phantom_mutate, carbon_paper_index, carbon_paper_apply, rosetta_reduce, checkmate_probe, asymptote_compile, grain_laser_check, lazy_materialize, lazy_query, guard_configure, guard_enforce, type_ripple_scan, interval_scissors, locale_tomography, penny_polytope, equation_salvage, provenance_verify, ddmin_minimize_patch, workflow_reachability"
+                        "description": "One of: prefix_layout, intent_commit, intent_state, bitemporal_commit, bitemporal_query, phantom_record, phantom_mutate, carbon_paper_index, carbon_paper_apply, rosetta_reduce, checkmate_probe, asymptote_compile, grain_laser_check, lazy_materialize, lazy_query, guard_configure, guard_enforce, type_ripple_scan, interval_scissors, locale_tomography, penny_polytope, equation_salvage, provenance_verify, ddmin_minimize_patch, workflow_reachability, formal_verify"
                     },
                     "session_id": { "type": "string", "description": "Session identifier (defaults to 'mcp-default')" },
                     "payload": { "type": "object", "description": "Action-specific structured arguments" }
@@ -1576,6 +1576,16 @@ async fn dispatch_pipeline_session_tool(args: &Value) -> Result<Value> {
                     .await;
                 Ok(serde_json::to_value(dec)?)
             }
+        }
+        "formal_verify" => {
+            let verifier = payload
+                .get("verifier")
+                .and_then(|v| v.as_str())
+                .ok_or_else(|| invalid_params("payload.verifier is required"))?;
+            let inner = payload.get("args").unwrap_or(&payload);
+            let res = crate::pipeline::formal_verifiers::dispatch_formal_verifier(verifier, inner)
+                .map_err(invalid_params)?;
+            Ok(serde_json::to_value(res)?)
         }
         _ => Err(invalid_params(format!("unknown pipeline action '{action}'"))),
     }

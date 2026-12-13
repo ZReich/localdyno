@@ -24,6 +24,7 @@ pub mod block_index;
 pub mod equation_salvage;
 pub mod exact_ops;
 pub mod forced_slot;
+pub mod formal_verifiers;
 pub mod lazy_handle;
 pub mod memory_ledger;
 pub mod model_rescue;
@@ -132,6 +133,8 @@ pub struct PipelineTelemetry {
     pub equation_salvage_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provenance_lock_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formal_verify_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
     /// Proxy-internal `dyno_slice_handle` rounds answered from RAM (transparent Z100 loop).
@@ -786,6 +789,7 @@ pub async fn run_pre_stages(
         escrow_status: None,
         equation_salvage_status: None,
         provenance_lock_status: None,
+        formal_verify_status: None,
         diode_secrets_sealed,
         z100_internal_rounds: 0,
         z100_loop_status: None,

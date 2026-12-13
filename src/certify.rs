@@ -1,7 +1,7 @@
-//! Live End-to-End Wave 2A + Wave 2B + Wave 2C + Wave 3 Certification Runner (`localdyno lab certify`).
+//! Live End-to-End Wave 2A + Wave 2B + Wave 2C + Wave 3 + Wave 5 Certification Runner (`localdyno lab certify`).
 //!
 //! Launches a real `localdyno` Axum HTTP proxy (`--chain` enabled, ephemeral admin token) pointed
-//! directly at a live OpenAI-compatible GPU endpoint, executes all 15 live gates over real
+//! directly at a live OpenAI-compatible GPU endpoint, executes all 16 live gates over real
 //! HTTP/SSE, checks every response header & client-visible invariant, and writes a JSON
 //! certification report. Fails hard on mock substitution when `--require-live` is set or on any
 //! failed gate!
@@ -99,7 +99,7 @@ pub async fn run_live_certification(
         .timeout(std::time::Duration::from_secs(120))
         .build()?;
     let base = format!("http://{addr}");
-    let mut gates = Vec::with_capacity(15);
+    let mut gates = Vec::with_capacity(16);
 
     // Build deterministic 25KB JSON tool payload for Z100 gates
     let rows: Vec<Value> = (1..=250)
@@ -505,7 +505,9 @@ pub async fn run_live_certification(
             .post(format!("{base}/v1/chat/completions"))
             .json(&json!({
                 "model": detected_model,
-                "max_tokens": 256,
+                "max_tokens": 512,
+                "reasoning_effort": "low",
+                "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
                 "messages": [{ "role": "user", "content": diff_prompt }],
                 "stream": false
             }))
@@ -907,6 +909,154 @@ L004: [FINAL_SIGNED] ENT_407B quarterly_revenue = 184500 USD\n";
         gates.push(CertifyGateResult {
             gate: 15,
             name: "BLOCK4-A16 Point-of-No-Return Backward Reachability Guard".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
+    // GATE 16: Wave 5 Zero-Gold Formal Verifiers (`N26`, `N38`, `N35`, `N58`, `N36`, `N53`, Tier-3 Polish + live SQL guard)
+    {
+        let t = Instant::now();
+        let r_hm = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "hm_unify",
+                "payload": { "equations": ["a = List<a>"], "claimed_unsat": false, "substitution": {} }
+            }))
+            .send()
+            .await;
+        let r_ll1 = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "cfg_ll1",
+                "payload": {
+                    "original_grammar": "E -> E + id | id",
+                    "candidate_grammar": "E -> id Ep\nEp -> + id Ep | eps"
+                }
+            }))
+            .send()
+            .await;
+        let r_vlsm = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "vlsm_cidr",
+                "payload": {
+                    "parent_cidr": "10.0.0.0/23",
+                    "required_hosts": [200, 100],
+                    "allocated_cidrs": ["10.0.0.0/24", "10.0.1.0/25"]
+                }
+            }))
+            .send()
+            .await;
+        let r_semver = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "semver_sat",
+                "payload": {
+                    "constraints": { "serde": ["^1.0.100"] },
+                    "cve_bans": { "transitive": ["<1.2.0 || >=2.0.0"] },
+                    "lockfile": { "serde": "1.0.125", "transitive": "1.1.0" }
+                }
+            }))
+            .send()
+            .await;
+        let r_vclock = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "fencing_vclock",
+                "payload": {
+                    "mode": "vclock",
+                    "vc_a": { "n1": 2, "n2": 1 },
+                    "vc_b": { "n1": 1, "n2": 3 },
+                    "claimed_relation": "CONCURRENT",
+                    "claimed_merge": { "n1": 2, "n2": 3 }
+                }
+            }))
+            .send()
+            .await;
+        let r_sat = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "constraint_polish",
+                "payload": {
+                    "problem": "sat",
+                    "clauses": [[1, 2], [-1, 2], [2, 3]],
+                    "assignment": [true, false, false]
+                }
+            }))
+            .send()
+            .await;
+        let r_sql_live = http
+            .post(format!("{base}/v1/chat/completions"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 512,
+                "reasoning_effort": "low",
+                "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
+                "messages": [{
+                    "role": "user",
+                    "content": "Given SQL table `CREATE TABLE sales (grp TEXT, ts INT, price INT);`, write a SQL query using LAST_VALUE(price) OVER (PARTITION BY grp ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) to return each row's group final price. Output only a ```sql block."
+                }],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let (passed, detail) = match (r_hm, r_ll1, r_vlsm, r_semver, r_vclock, r_sat, r_sql_live) {
+            (Ok(a), Ok(b), Ok(c), Ok(s), Ok(vc_r), Ok(d), Ok(e))
+                if a.status().is_success()
+                    && b.status().is_success()
+                    && c.status().is_success()
+                    && s.status().is_success()
+                    && vc_r.status().is_success()
+                    && d.status().is_success()
+                    && e.status().is_success() =>
+            {
+                let sql_hdr = e
+                    .headers()
+                    .get("x-localdyno-formal-verify")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let va: Value = a.json().await.unwrap_or_default();
+                let vb: Value = b.json().await.unwrap_or_default();
+                let vc: Value = c.json().await.unwrap_or_default();
+                let vs: Value = s.json().await.unwrap_or_default();
+                let vv: Value = vc_r.json().await.unwrap_or_default();
+                let vd: Value = d.json().await.unwrap_or_default();
+                let ve: Value = e.json().await.unwrap_or_default();
+                let live_sql_body = ve["choices"][0]["message"]["content"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_ascii_uppercase();
+                let hm_caught = va["result"]["passed"] == false;
+                let ll1_ok = vb["result"]["passed"] == true;
+                let vlsm_ok = vc["result"]["passed"] == true;
+                let semver_cve_caught = vs["result"]["passed"] == false;
+                let vclock_ok = vv["result"]["passed"] == true;
+                let sat_pol = vd["result"]["status"] == "polished_pass";
+                let sql_hdr_ok = sql_hdr == "sql_verified" || sql_hdr == "sql_repaired";
+                let sql_body_ok = live_sql_body.contains("LAST_VALUE")
+                    && live_sql_body.contains("UNBOUNDED FOLLOWING");
+                let sql_ok = sql_hdr_ok && sql_body_ok;
+                (
+                    hm_caught
+                        && ll1_ok
+                        && vlsm_ok
+                        && semver_cve_caught
+                        && vclock_ok
+                        && sat_pol
+                        && sql_ok,
+                    format!(
+                        "hm_cycle_caught={hm_caught}, ll1={ll1_ok}, vlsm={vlsm_ok}, semver_cve_caught={semver_cve_caught}, vclock={vclock_ok}, sat_polished={sat_pol}, live_sql_hdr='{sql_hdr}', sql_body_ok={sql_body_ok}"
+                    ),
+                )
+            }
+            _ => (false, "Wave 5 formal verify request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 16,
+            name: "Wave 5 Zero-Gold Formal Verifiers (N26/N38/N35/N58/N36/N53 + Zero-FLOP Polish)".into(),
             passed,
             wall_ms: t.elapsed().as_millis() as u64,
             detail,

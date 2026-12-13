@@ -13,6 +13,9 @@ use crate::pipeline::equation_salvage::{
     build_salvage_continuation_messages, salvage_equations_from_trace,
 };
 use crate::pipeline::exact_ops::dispatch_exact_operator;
+use crate::pipeline::formal_verifiers::{
+    dispatch_formal_verifier, verify_hard_sql_static, FormalStatus,
+};
 use crate::pipeline::lazy_handle::HandleQuery;
 use crate::pipeline::model_rescue::{
     build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
@@ -332,6 +335,7 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/salvage/extract", post(salvage_extract_handler))
         .route("/dyno/provenance/verify", post(provenance_verify_handler))
         .route("/dyno/patch/minimize", post(patch_minimize_handler))
+        .route("/dyno/verify/formal", post(formal_verify_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
         .route("/v1/messages", post(anthropic_messages_handler))
@@ -1132,6 +1136,41 @@ async fn provenance_verify_handler(Json(body): Json<ProvenanceVerifyReq>) -> imp
 
 async fn patch_minimize_handler(Json(body): Json<PatchMinimizeRequest>) -> impl IntoResponse {
     Json(minimize_patch_declarative(&body))
+}
+
+#[derive(Debug, Deserialize)]
+struct FormalVerifyReq {
+    verifier: String,
+    #[serde(default)]
+    payload: serde_json::Value,
+}
+
+async fn formal_verify_handler(Json(body): Json<FormalVerifyReq>) -> impl IntoResponse {
+    match dispatch_formal_verifier(&body.verifier, &body.payload) {
+        Ok(res) => Json(json!({ "ok": true, "result": res })).into_response(),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": err })),
+        )
+            .into_response(),
+    }
+}
+
+/// Shared eligibility gate for live `BLOCK8-N35` SQL static guard + repair:
+/// Never interferes with tool calls, truncated outputs, forced-slot structured JSON, or provenance locks!
+fn is_live_sql_guard_eligible(
+    req: &ChatCompletionRequest,
+    active_workload: Workload,
+    pre: &crate::pipeline::PreStageOutput,
+    tool_calls: &Option<serde_json::Value>,
+    finish_reason: &str,
+) -> bool {
+    req.tools.is_none()
+        && tool_calls.is_none()
+        && finish_reason == "stop"
+        && matches!(active_workload, Workload::SqlAnalytics)
+        && pre.forced_slot_plan.is_none()
+        && pre.provenance_source.is_none()
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -2076,6 +2115,83 @@ pub(crate) async fn chat_completions_handler(
                                 }
                             }
                         }
+                        // BLOCK8-N35 Hard SQL Static Window/CTE Guard (zero-gold, <100us CPU):
+                        // On clean SQL workloads without tool calls, forced-slot JSON, or provenance locks,
+                        // verify LAST_VALUE frame-end, unguarded WITH RECURSIVE cycles, and balanced syntax;
+                        // on violation run 1 bounded repair and accept ONLY a verified clean SQL Pass!
+                        if is_live_sql_guard_eligible(
+                            &req,
+                            active_workload,
+                            &pre,
+                            &res.tool_calls,
+                            &res.finish_reason,
+                        ) {
+                            let prompt_ctx: String = req
+                                .messages
+                                .iter()
+                                .filter(|m| m.role == "user")
+                                .map(|m| m.content_as_str())
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            let sv = verify_hard_sql_static(&prompt_ctx, &res.content);
+                            match sv.status {
+                                FormalStatus::Pass => {
+                                    pre.telemetry.formal_verify_status = Some("sql_verified".into());
+                                }
+                                FormalStatus::Violation => {
+                                    if let Some(ref witness) = sv.witness {
+                                        let mut rep_msgs = req.messages.clone();
+                                        rep_msgs.push(ChatMessage::text("assistant", res.content.clone()));
+                                        rep_msgs.push(ChatMessage::text(
+                                            "user",
+                                            format!(
+                                                "Your SQL failed static formal verification:\n- {witness}\nFix ONLY that defect and return the corrected SQL."
+                                            ),
+                                        ));
+                                        let mut rep_params = passthrough_params(&req);
+                                        if rep_params.reasoning_effort.is_none() {
+                                            rep_params.reasoning_effort = Some("low".into());
+                                        }
+                                        if let Ok(r_out) = state
+                                            .upstream
+                                            .call_chat_streaming_on(
+                                                state.upstream.endpoint_at(rig_index),
+                                                Some(&req.model),
+                                                rep_msgs,
+                                                &rep_params,
+                                                None,
+                                                None,
+                                                None,
+                                                CancellationToken::new(),
+                                                None,
+                                            )
+                                            .await
+                                        {
+                                            res.total_prompt_tokens = res
+                                                .total_prompt_tokens
+                                                .saturating_add(r_out.prompt_tokens);
+                                            res.total_completion_tokens = res
+                                                .total_completion_tokens
+                                                .saturating_add(r_out.completion_tokens);
+                                            res.wall_ms = res.wall_ms.saturating_add(r_out.wall_ms);
+                                            let recheck = verify_hard_sql_static(&prompt_ctx, &r_out.content);
+                                            if r_out.finish_reason == "stop"
+                                                && r_out.tool_calls.is_none()
+                                                && !r_out.content.trim().is_empty()
+                                                && matches!(recheck.status, FormalStatus::Pass)
+                                            {
+                                                res.content = r_out.content;
+                                                pre.telemetry.formal_verify_status = Some("sql_repaired".into());
+                                            } else {
+                                                pre.telemetry.formal_verify_status = Some("sql_flagged".into());
+                                            }
+                                            pre.telemetry.build_header();
+                                        }
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
                         // Z96 Forced-Slot lossless fallback in DAG path as well (matches passthrough)!
                         if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
                             if let Some(ref plan) = pre.forced_slot_plan {
@@ -2525,6 +2641,79 @@ pub(crate) async fn chat_completions_handler(
                                 }
                             }
                         }
+                        // BLOCK8-N35 Hard SQL Static Window/CTE Guard in passthrough path (zero-gold, <100us CPU)
+                        if is_live_sql_guard_eligible(
+                            &req,
+                            active_workload,
+                            &pre,
+                            &out.tool_calls,
+                            &out.finish_reason,
+                        ) {
+                            let prompt_ctx: String = req
+                                .messages
+                                .iter()
+                                .filter(|m| m.role == "user")
+                                .map(|m| m.content_as_str())
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            let sv = verify_hard_sql_static(&prompt_ctx, &out.content);
+                            match sv.status {
+                                FormalStatus::Pass => {
+                                    pre.telemetry.formal_verify_status = Some("sql_verified".into());
+                                }
+                                FormalStatus::Violation => {
+                                    if let Some(ref witness) = sv.witness {
+                                        let mut rep_msgs = req.messages.clone();
+                                        rep_msgs.push(ChatMessage::text("assistant", out.content.clone()));
+                                        rep_msgs.push(ChatMessage::text(
+                                            "user",
+                                            format!(
+                                                "Your SQL failed static formal verification:\n- {witness}\nFix ONLY that defect and return the corrected SQL."
+                                            ),
+                                        ));
+                                        let mut rep_params = passthrough_params(&req);
+                                        if rep_params.reasoning_effort.is_none() {
+                                            rep_params.reasoning_effort = Some("low".into());
+                                        }
+                                        if let Ok(r_out) = state
+                                            .upstream
+                                            .call_chat_streaming_on(
+                                                state.upstream.endpoint_at(rig_index),
+                                                Some(&req.model),
+                                                rep_msgs,
+                                                &rep_params,
+                                                None,
+                                                None,
+                                                None,
+                                                CancellationToken::new(),
+                                                None,
+                                            )
+                                            .await
+                                        {
+                                            out.prompt_tokens =
+                                                out.prompt_tokens.saturating_add(r_out.prompt_tokens);
+                                            out.completion_tokens = out
+                                                .completion_tokens
+                                                .saturating_add(r_out.completion_tokens);
+                                            out.wall_ms = out.wall_ms.saturating_add(r_out.wall_ms);
+                                            let recheck = verify_hard_sql_static(&prompt_ctx, &r_out.content);
+                                            if r_out.finish_reason == "stop"
+                                                && r_out.tool_calls.is_none()
+                                                && !r_out.content.trim().is_empty()
+                                                && matches!(recheck.status, FormalStatus::Pass)
+                                            {
+                                                out.content = r_out.content;
+                                                pre.telemetry.formal_verify_status = Some("sql_repaired".into());
+                                            } else {
+                                                pre.telemetry.formal_verify_status = Some("sql_flagged".into());
+                                            }
+                                            pre.telemetry.build_header();
+                                        }
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
                         // Z96 Forced-Slot lossless fallback: if compact slot parsing failed any
                         // required/enum constraint, replay once with original `response_format`!
                         if pre.telemetry.forced_slot_status.as_deref() == Some("needs_fallback") {
@@ -2756,6 +2945,11 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     if let Some(ref pv) = tel.provenance_lock_status {
         if let Ok(v) = HeaderValue::from_str(pv) {
             headers.insert("x-localdyno-provenance-lock", v);
+        }
+    }
+    if let Some(ref fv) = tel.formal_verify_status {
+        if let Ok(v) = HeaderValue::from_str(fv) {
+            headers.insert("x-localdyno-formal-verify", v);
         }
     }
     if let Some(ref reason) = tel.z89_fallback_reason {
