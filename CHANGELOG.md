@@ -3,6 +3,11 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.2.1] - 2026-12-13
+
+### Fixed
+- Prevented `Workload::SqlAnalytics` and `Workload::TabularAnalytics` from auto-dispatching into unrelated Python coding/fuzzer DAGs (such as `block4-g3-spec-property-fuzzer`) when `auto_profile_sql_ddl` is inactive, keeping SQL and CSV workloads on native `Z71` + `BLOCK8-N35` + `Z43b` single-call paths with zero regressions.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

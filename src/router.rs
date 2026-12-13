@@ -319,14 +319,19 @@ pub fn strategy_matches_workload(strategy: &StrategySummary, workload: Workload)
     }
 
     match workload {
-        Workload::TabularAnalytics => !is_sql_grain && !is_dp_compiler,
-        Workload::SqlAnalytics => !is_csv_xray && !is_dp_compiler,
+        // Native Rust stages (`Z43b` CSV X-Ray, `Z71` SQL DDL + `BLOCK8-N35` live SQL guard,
+        // `Z22b + S1_Ground + AgentGuard`) handle tabular, SQL, and tool-dispatch workloads cleanly
+        // without risking Python coding/fuzzer DAG hijacks or system-prompt replacement.
+        Workload::PlainChat
+        | Workload::ToolDispatch
+        | Workload::SqlAnalytics
+        | Workload::TabularAnalytics
+        | Workload::Unknown => false,
         Workload::SourceEdit => !is_csv_xray && !is_sql_grain && !is_dp_compiler,
         Workload::TestFailure => !is_csv_xray && !is_sql_grain && !is_dp_compiler,
         Workload::AlgorithmicDp => !is_csv_xray && !is_sql_grain && !is_ast_span,
         Workload::TargetedDocument => !is_relational_audit,
         Workload::RelationalAudit => true,
-        Workload::PlainChat | Workload::ToolDispatch | Workload::Unknown => false,
         _ => !is_csv_xray && !is_sql_grain && !is_dp_compiler,
     }
 }
@@ -523,25 +528,32 @@ mod tests {
     }
 
     #[test]
-    fn tool_dispatch_never_hijacks_caller_system_prompt_into_fresh_kv_dag() {
+    fn tool_sql_and_tabular_workloads_never_hijack_into_python_or_fresh_kv_dags() {
         let (loaded, report) = crate::registry::validate_and_load(std::path::Path::new(".")).unwrap();
         assert!(report.is_ok());
-        for prof in GoalProfile::all() {
-            let picked = resolve_strategy_for_workload(
-                &loaded,
-                &prof,
-                Workload::ToolDispatch,
-                "Qwen4-35B-A3B",
-                None,
-                None,
-                None,
-            );
-            assert!(
-                picked.is_none(),
-                "profile {} must not auto-hijack Workload::ToolDispatch into a fresh_kv DAG (got {:?})",
-                prof.slug(),
-                picked.map(|(m, _)| m.id)
-            );
+        for wl in [
+            Workload::ToolDispatch,
+            Workload::SqlAnalytics,
+            Workload::TabularAnalytics,
+        ] {
+            for prof in GoalProfile::all() {
+                let picked = resolve_strategy_for_workload(
+                    &loaded,
+                    &prof,
+                    wl,
+                    "Qwen4-35B-A3B",
+                    None,
+                    None,
+                    None,
+                );
+                assert!(
+                    picked.is_none(),
+                    "profile {} must not auto-hijack {:?} into an unrelated DAG (got {:?})",
+                    prof.slug(),
+                    wl,
+                    picked.map(|(m, _)| m.id)
+                );
+            }
         }
     }
 }
