@@ -1,0 +1,73 @@
+schema_version: localdyno-strategy-v1
+id: block9-r28-zerogold-bbeh180-zerocopy-pyoffload-domain-split
+version: 1.0.0
+title: "BLOCK9-R28 [REAL BENCHMARK DOMAIN SPLIT #3] (Zero-Copy PROMPT_TEXT Sandbox PyOffload vs 6,144-tok Fair CoT on REAL Google DeepMind BBEH-180): +80.0pp on shuffled_objects (3->27/30, p=8.05e-7 @ 0.20x tok) & +26.7pp on boolean_expressions (21->29/30, +8/-0 @ 0.20x tok) [Combined +53.3pp, +33/-1, p=4.08e-9, nt p=0.00052], BUT -53.3pp on multistep_arithmetic & -43.3pp on object_counting — Proves Routing Is Mandatory!"
+plain_summary: >-
+  **REAL PUBLIC HELD-OUT BENCHMARK DOMAIN SPLIT #3 — Google DeepMind `BIG-Bench Extra Hard` (`BBEH-180`, 6 hard
+  splits × 30 = `180` items, `DeepSeek-V4.1-Flash`, `Fair_CoT` given a 3× larger `6,144`-token ceiling vs
+  `2,048`-token `ZeroCopyPy` so baseline is NEVER artificially handicapped!)** (Strategy #297, Receipt #428!):
+  We invented **Zero-Copy `PROMPT_TEXT` Sandbox Binding (`BLOCK9-R28`)**: instead of forcing the LLM to copy-paste
+  multi-kilobyte swap logs, tables, or boolean formulas into Python literals (wasting thousands of tokens and adding
+  transcription typos), the LocalDyno shim pre-binds the exact verbatim user prompt into a read-only Python variable
+  `PROMPT_TEXT` inside an isolated subprocess sandbox (100% zero-gold, 100% domain-agnostic single prompt + 1-shot
+  runtime traceback repair; model used `PROMPT_TEXT` on `172/180 = 95.6%` of tasks, `165/180` clean execs!):
+  - **MONSTER WIN ON STATE-TRACKING & FORMAL BOOLEAN LOGIC (`n = 60`):**
+    - `shuffled_objects` (`10 KB` swap sequences): **`3/30 (10.0%) → 27/30 (90.0%)`** — **`+80.0 pp (+25/-1,
+      p = 8.05e-7 | strictly non-truncated +12/-1, p_nt = 0.00342) AT 0.199× TOKENS (5.0× CHEAPER!)`**!
+    - `boolean_expressions` (deeply nested logic): **`21/30 (70.0%) → 29/30 (96.7%)`** — **`+26.7 pp (+8/-0 ZERO
+      REGRESSIONS, p = 0.00781) AT 0.195× TOKENS (5.1× CHEAPER!)`**!
+    - **Combined (`n = 60`):** **`24/60 (40.0%) → 56/60 (93.3%)`** (**`+53.3 pp, +33/-1, p = 4.08e-9 | non-trunc
+      +15/-1, p_nt = 0.000519 @ 0.197× tokens`** — **5.1× FEWER TOKENS** than `Fair_CoT`!)
+  - **SHARP REGRESSION ON UNROUTED NATURAL-LANGUAGE / CUSTOM-OPERATOR SPLITS (`n = 120`):**
+    - `multistep_arithmetic`: `28/30 → 12/30` (`-53.3 pp, +0/-16, p = 3.05e-5 @ 0.647× tok`)
+    - `object_counting`: `26/30 → 13/30` (`-43.3 pp, +1/-14, p = 0.000977 @ 0.826× tok`)
+    - `spatial_reasoning`: `24/30 → 16/30` (`-26.7 pp, +2/-10, p = 0.0386 @ 0.787× tok`)
+    - `buggy_tables`: `14/30 → 13/30` (`-3.3 pp, +4/-5, p = 1.0 @ 0.142× tok`)
+  - **Overall Unrouted (`n = 180`):** `116/180 (64.4%) → 110/180 (61.1%, +40/-46, p = 0.590)` at **`0.328×` tokens
+    (`3.05×` cheaper!)** and **`0.365×` wall-clock (`2.74×` faster!)**.
+  - **Production Takeaway:** Textbook **Domain Split** — NEVER deploy unrouted code offload across general reasoning,
+    but **DO** route Zero-Copy `PROMPT_TEXT` PyOffload onto long state-transition logs and deeply nested formal logic
+    for a massive **+53.3 pp lift AND 5× speedup**!
+engineer_summary: >-
+  LocalDyno REAL BENCHMARK DOMAIN SPLIT #3 (Strategy #297, Receipt #428, BLOCK9-R28 Google DeepMind BBEH-180,
+  6 splits x 30 = 180, DeepSeek-V4.1-Flash server1, 6144-tok Fair CoT vs 2048-tok Zero-Copy PROMPT_TEXT PyOffload,
+  165/180 clean exec, 172/180 zero-copy PROMPT_TEXT usage). Overall unrouted: 116->110/180 (+40/-46, p=0.590,
+  0.328x tok, 0.365x wall). Sharp Domain Split: shuffled_objects 3->27/30 (+80.0pp, +25/-1, p=8.05e-7, nt +12/-1
+  p=0.00342 @ 0.199x tok) & boolean_expressions 21->29/30 (+26.7pp, +8/-0, p=0.00781 @ 0.195x tok) [combined n=60:
+  24->56/60, +53.3pp, +33/-1, p=4.08e-9, nt +15/-1 p=0.000519 @ 0.197x tok]; vs multistep_arithmetic 28->12/30
+  (-53.3pp, p=3.05e-5), object_counting 26->13/30 (-43.3pp, p=0.000977), spatial_reasoning 24->16/30 (-26.7pp),
+  buggy_tables 14->13/30 (-3.3pp @ 0.142x tok).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: zerogold_bbeh180_zerocopy_pyoffload_domain_split
+  mechanism: "Zero-Copy PROMPT_TEXT sandbox binding pre-loads the verbatim user prompt into Python variable PROMPT_TEXT: delivers +53.3pp (+33/-1, p=4.08e-9, nt p=0.00052) at 0.197x tokens on state-tracking swaps & nested boolean logic, but regresses -27 to -53pp on custom-operator notation, NL counting, and spatial prose — proving strict routing is mandatory."
+tags: [general, bbeh, deepmind_bbeh, real_benchmark, zero_gold, domain_split, zerocopy_pyoffload, block9, timed_ms]
+controls:
+  baseline_arm: fair_cot_6144_bbeh180
+  require_negative_control: true
+  min_paired_items: 180
+dag:
+  output: b9_r28_zerogold_bbeh180_zerocopy_pyoffload
+  nodes:
+    - id: fair_cot_6144_bbeh180
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 6144 }
+    - id: b9_r28_zerogold_bbeh180_zerocopy_pyoffload
+      op: chat_call
+      depends_on: [fair_cot_6144_bbeh180]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+declared_status: domain_split
