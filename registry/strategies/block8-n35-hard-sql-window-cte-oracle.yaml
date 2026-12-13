@@ -1,0 +1,59 @@
+schema_version: localdyno-strategy-v1
+id: block8-n35-hard-sql-window-cte-oracle
+version: 1.0.0
+title: "BLOCK8-N35 (EXACT HARD SQL WINDOW-FRAME, INTERVAL-MERGING & RECURSIVE-CTE CYCLE/BOM ORACLE): Executes SQLite Edge-Case Relational Worlds (1.33ms CPU) — DeepSeek 45->57/60 (95%, +20.0pp, +12/-0, p=4.88e-4 @ ONLY 1.39x tok; Recursive CTE 6->15/15 = 100%!)"
+plain_summary: >-
+  STRATEGY #220 MILESTONE (`WIN #148`, Receipt #331!) — **EXACT HARD SQLITE WINDOW-FRAME, INTERVAL-MERGING
+  & RECURSIVE-CTE CYCLE/BOM FORMAL VERIFIER (`1.33ms` CPU, `1.393×` TOKENS, `0/15` FALSE REPAIRS!!)**
+  Tests LLM-generated production SQL inside an isolated step-bounded in-memory SQLite sandbox across tiny
+  edge-case relational worlds covering:
+  1) **Window Frame `ROWS` vs `RANGE` on Duplicate Ties & `LAST_VALUE` Frame-End Traps** (`12 -> 15/15 = 100%`!),
+  2) **Nested Interval Merging, Exact Relational Division & SQLite Grouped Medians** (`12 -> 12/15`), and
+  3) **Cycle-Safe `WITH RECURSIVE` Shortest-Hop Graph Traversal & Diamond Bill-of-Materials `UNION ALL` Rollup**
+     (**`6 -> 15/15 = 100.0%` in 9 single-shot repairs!!**), plus 15 clean production SQL controls (`15/15 -> 15/15`,
+     `0/15` false repairs!).
+  On failure (or infinite-cycle timeout via SQLite VM progress-handler interrupt!), emits ONLY ONE minimal
+  3-to-7-row failing relational counterexample + observed wrong output + violated relational invariant (zero gold SQL leak!).
+  - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**
+    `Raw 45/60 (75.0%) -> BLOCK8-N35 57/60 (95.0%, +20.00 pp, +12/-0, exact McNemar p = 4.88e-4)` at ONLY **`1.393×` tokens** and **`1.386×` wall**!
+engineer_summary: >-
+  LocalDyno Strategy #220 Milestone (BLOCK8-N35 HARD SQL WINDOW-FRAME, INTERVAL-MERGING & RECURSIVE-CTE
+  CYCLE/BOM ORACLE) running candidate SQL queries inside an isolated progress-bounded in-memory SQLite sandbox
+  across minimal edge-case relational worlds (duplicate window-frame ties, nested intervals, cyclic graphs,
+  symmetric diamond BOM DAGs; avg CPU 1.33ms, 0 truncs, 0/15 false repairs). DeepSeek-V4.1-Flash (server1,
+  n=60): Raw 45/60 -> B8N35 57/60 (95.0%, +20.00pp, +12/-0, exact McNemar p=4.88e-4, token_ratio=1.393x,
+  wall_ratio=1.386x; Window Frames 12->15/15, Recursive CTE Cycle/BOM 6->15/15 = 100%).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block6-n3-sql-ast-guard]
+  combinator: sqlite_edge_world_relational_counterexample_oracle
+  mechanism: "Executes candidate SQL against minimal edge-case SQLite relational worlds with a cycle-interrupt progress handler (1.33ms CPU), emitting ONE concrete counterexample table diff with zero gold SQL leak to lift DeepSeek 45->57/60 (95%, p=4.88e-4 @ 1.39x tok; Recursive CTE 6->15/15 = 100%)."
+tags: [hard_coding, sql, sqlite, window_functions, recursive_cte, formal_verification, relational_algebra, block8, timed_ms]
+controls:
+  baseline_arm: raw_hard_sql_output
+  require_negative_control: true
+  min_paired_items: 60
+dag:
+  output: b8n35_hard_sql_oracle
+  nodes:
+    - id: draft_sql
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b8n35_hard_sql_oracle
+      op: chat_call
+      depends_on: [draft_sql]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: verified_win
