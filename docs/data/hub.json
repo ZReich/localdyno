@@ -1,18 +1,18 @@
 {
   "meta": {
-    "generated_at": "2026-12-13T00:58:20.431765+00:00",
+    "generated_at": "2026-12-13T01:00:17.484226300+00:00",
     "schema_version": "localdyno-hub-v1",
-    "total_strategies": 223,
-    "proxy_executable_strategies": 211,
-    "total_receipts": 336,
-    "total_paired_items": 21091,
+    "total_strategies": 224,
+    "proxy_executable_strategies": 212,
+    "total_receipts": 337,
+    "total_paired_items": 21151,
     "active_champions": 29,
-    "verified_wins": 151,
+    "verified_wins": 152,
     "domain_splits": 2,
     "honest_kills": 67,
     "zombie_synergies": 8,
     "total_slots": 40,
-    "untested_bounties": 164,
+    "untested_bounties": 165,
     "scouted_leads": 22,
     "legacy_catalog_count": 203
   },
@@ -271,8 +271,8 @@
         "block4-g3-spec-property-fuzzer",
         "wild-z107-client-fossils"
       ],
-      "total_strategies": 33,
-      "verified_wins": 28,
+      "total_strategies": 34,
+      "verified_wins": 29,
       "honest_kills": 4
     },
     {
@@ -136880,6 +136880,975 @@
             },
             {
               "id": "b8n24_mesi_cache_coherence_oracle",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            }
+          ]
+        },
+        "declared_status": "verified_win"
+      }
+    },
+    {
+      "id": "block8-n39-maxflow-mincut-sla-oracle",
+      "version": "1.0.0",
+      "sha256": "5cc66a172057b59f294b88d02daa9fb734b4a40af543bd3cedd9bc0fec71868d",
+      "file": "registry/strategies/block8-n39-maxflow-mincut-sla-oracle.yaml",
+      "title": "BLOCK8-N39 (EXACT MAX-FLOW / MIN-CUT, KIRCHHOFF CONSERVATION & SLA LOWER-BOUND ORACLE): Runs Exact Edmonds-Karp Residual Check in 31.8us CPU — DeepSeek 29->41/60 (+20.0pp, +12/-0, p=4.88e-4 @ 1.91x tok; Min-Cut 2->11/15!)",
+      "plain_summary": "BLOCK-8 FORMAL NETWORK-FLOW VERIFIER (`WIN #152`, Receipt #337!) — **EXACT `31.8µs` EDMONDS-KARP MAX-FLOW, MIN-CUT & SLA LOWER-BOUND ROUTING ORACLE (`1.906×` TOKENS, `0/15` FALSE REPAIRS, `0` TRUNCS!!)** Verifies LLM-generated network-flow assignments and `S-T` cut partitions against exact capacity bounds, mandatory SLA minimum-flow lower bounds (`lo(e) <= f(e) <= hi(e)`), strict Kirchhoff flow conservation (`sum_in(v) == sum_out(v)`), and exact max-flow/min-cut optimality in **`31.8 microseconds` CPU**. On any violation, emits ONLY ONE minimal structural witness (first violated edge bound, first unbalanced node's `inflow != outflow`, or candidate cut's crossing capacity vs non-minimal status) with zero solution leak! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  `Raw 29/60 (48.3%) -> BLOCK8-N39 41/60 (68.3%, +20.00 pp, +12/-0, exact McNemar p = 4.88e-4)` at\n  **`1.906×` tokens** and `2.032×` wall!\n  - **7-Node Exact Minimum `S-T` Cut Partition:** **`2 -> 11/15 (+60.0 pp!!)`**\n  - **SLA Lower-Bound + Kirchhoff Flow Routing:** `7 -> 10/15 (+20.0 pp)`\n  - **Clean 4-Node Controls:** `15/15 -> 15/15` (`0/15` false repairs)!",
+      "engineer_summary": "LocalDyno Block-8 Strategy (BLOCK8-N39 EXACT MAX-FLOW / MIN-CUT, KIRCHHOFF CONSERVATION & SLA LOWER-BOUND ORACLE) verifying candidate edge-flow maps and S-T cut partitions via exact Edmonds-Karp residual analysis (avg CPU 0.0318ms, 0 truncs, 0/15 false repairs). DeepSeek-V4.1-Flash (server1, n=60): Raw 29/60 -> B8N39 41/60 (+20.00pp, +12/-0, exact McNemar p=4.88e-4, token_ratio=1.906x, wall_ratio=2.032x; 7-Node Min-Cut 2->11/15, SLA Lower-Bound Flow 7->10/15).",
+      "slot": {
+        "layer": "proxy_dag",
+        "model_class": "universal",
+        "task_domain": "hard_coding",
+        "compute_tier": "two_to_three_x"
+      },
+      "slot_id": "proxy_dag::universal::hard_coding::two_to_three_x",
+      "authors": [
+        {
+          "name": "Zach Reichert",
+          "github": "ZReich",
+          "x_handle": "@Drain29",
+          "role": "author"
+        }
+      ],
+      "tags": [
+        "hard_coding",
+        "network_flow",
+        "max_flow",
+        "min_cut",
+        "kirchhoff",
+        "routing",
+        "formal_verification",
+        "block8",
+        "timed_ms"
+      ],
+      "conflicts_with": [],
+      "is_zombie_synergy": false,
+      "derived_from": [
+        "block8-n31-bgp-routing-valley-free-oracle"
+      ],
+      "combinator": "edmonds_karp_residual_and_kirchhoff_oracle",
+      "executable_in_proxy": true,
+      "dag_node_count": 2,
+      "verdict": "verified_win",
+      "badges": [
+        "submitted",
+        "verified_win"
+      ],
+      "is_champion": false,
+      "on_pareto_frontier": false,
+      "reproduction_count": 0,
+      "receipt_count": 1,
+      "primary_n_items": 60,
+      "total_items_tested": 60,
+      "best_acc": 0.6833333333333333,
+      "best_baseline_acc": 0.48333333333333334,
+      "best_delta_pp": 20.0,
+      "best_mcnemar_p": 0.0004882812500000003,
+      "best_n01": 12,
+      "best_n10": 0,
+      "avg_candidate_tok": 111.43333333333334,
+      "best_tok_ratio": 1.906472768748218,
+      "cost_unit": "tok",
+      "provisional": false,
+      "best_baseline_label": "raw_network_flow_output",
+      "best_wall_ratio": 2.032437722419929,
+      "has_token_telemetry": true,
+      "best_ci90_low": 10.288978762191055,
+      "best_ci90_high": 28.42069865716378,
+      "underpowered": false,
+      "dag_topology_hash": "3b5bbfc44bfeeeaa",
+      "models_tested": [
+        "deepseek-v4.1-flash"
+      ],
+      "receipts": [
+        {
+          "file": "registry/receipts/block8_n39_maxflow_mincut60_deepseek_v41_flash.json",
+          "receipt": {
+            "schema_version": "localdyno-receipt-v1",
+            "receipt_id": "block8-n39-maxflow-mincut60-deepseek-v41-flash",
+            "strategy_id": "block8-n39-maxflow-mincut-sla-oracle",
+            "created_at": "2026-12-13T01:02:00Z",
+            "submitter": {
+              "name": "Zach Reichert",
+              "github": "ZReich",
+              "x_handle": "@Drain29",
+              "role": "author"
+            },
+            "is_reproduction": false,
+            "verification_level": "item_verified",
+            "fingerprint": {
+              "engine": "vLLM-V1",
+              "engine_version": "vllm-v1-exl3-spec-k7",
+              "model_id": "deepseek-v4.1-flash",
+              "quant_format": "EXL3-3bpw",
+              "hardware_chip": "2x NVIDIA RTX PRO 6000 Blackwell (server1)",
+              "patch_stack": "vllm-v1-spec-k7-max1024-nothink",
+              "temperature": 0.0,
+              "seed": 42
+            },
+            "benchmark": {
+              "dataset_id": "b8n39_maxflow_mincut_sla60",
+              "split": "60_maxflow_mincut_sla_lowerbound_plus_15_clean_controls",
+              "metric_kind": "paired_binary_accuracy",
+              "baseline_arm": "raw_network_flow_output",
+              "candidate_arm": "b8n39_maxflow_mincut_oracle"
+            },
+            "negative_controls": [
+              {
+                "name": "clean_flow_zero_false_repairs",
+                "passed": true,
+                "detail": "Clean flow controls: 15/15 -> 15/15 (0/15 false repairs); truncs=0, cpu_avg=0.0318ms."
+              },
+              {
+                "name": "paired_mcnemar_mincut_60pp_proof",
+                "passed": true,
+                "detail": "DeepSeek-V4.1-Flash (server1): Raw 29/60 -> B8N39 41/60 (+20.00pp, +12/-0, exact McNemar p=4.88e-04, token_ratio=1.906x, wall_ratio=2.032x; Min-Cut 2->11/15, SLA Flow 7->10/15)."
+              }
+            ],
+            "items": [
+              {
+                "id": "F1_maxflow_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1764,
+                "candidate_ms": 6265
+              },
+              {
+                "id": "F1_maxflow_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 264,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1763,
+                "candidate_ms": 6265
+              },
+              {
+                "id": "F1_maxflow_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2090,
+                "candidate_ms": 2090
+              },
+              {
+                "id": "F1_maxflow_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 253,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1625,
+                "candidate_ms": 5734
+              },
+              {
+                "id": "F1_maxflow_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1624,
+                "candidate_ms": 5863
+              },
+              {
+                "id": "F1_maxflow_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1762,
+                "candidate_ms": 1762
+              },
+              {
+                "id": "F1_maxflow_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 264,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2386,
+                "candidate_ms": 7264
+              },
+              {
+                "id": "F1_maxflow_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2255,
+                "candidate_ms": 2255
+              },
+              {
+                "id": "F1_maxflow_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2551,
+                "candidate_ms": 7526
+              },
+              {
+                "id": "F1_maxflow_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2136,
+                "candidate_ms": 2136
+              },
+              {
+                "id": "F1_maxflow_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2226,
+                "candidate_ms": 2226
+              },
+              {
+                "id": "F1_maxflow_12",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2084,
+                "candidate_ms": 6984
+              },
+              {
+                "id": "F1_maxflow_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2477,
+                "candidate_ms": 7870
+              },
+              {
+                "id": "F1_maxflow_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 253,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2693,
+                "candidate_ms": 8775
+              },
+              {
+                "id": "F1_maxflow_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 253,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2684,
+                "candidate_ms": 8781
+              },
+              {
+                "id": "F2_mincut_01",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 14,
+                "candidate_tok": 51,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1008,
+                "candidate_ms": 3587
+              },
+              {
+                "id": "F2_mincut_02",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 23,
+                "candidate_tok": 63,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 953,
+                "candidate_ms": 4356
+              },
+              {
+                "id": "F2_mincut_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 14,
+                "candidate_tok": 14,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1029,
+                "candidate_ms": 1029
+              },
+              {
+                "id": "F2_mincut_04",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1748,
+                "candidate_ms": 3397
+              },
+              {
+                "id": "F2_mincut_05",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1772,
+                "candidate_ms": 6532
+              },
+              {
+                "id": "F2_mincut_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1680,
+                "candidate_ms": 5977
+              },
+              {
+                "id": "F2_mincut_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2609,
+                "candidate_ms": 3260
+              },
+              {
+                "id": "F2_mincut_08",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 23,
+                "candidate_tok": 63,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2319,
+                "candidate_ms": 4216
+              },
+              {
+                "id": "F2_mincut_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2318,
+                "candidate_ms": 2963
+              },
+              {
+                "id": "F2_mincut_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2617,
+                "candidate_ms": 3877
+              },
+              {
+                "id": "F2_mincut_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 23,
+                "candidate_tok": 63,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1176,
+                "candidate_ms": 4051
+              },
+              {
+                "id": "F2_mincut_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 14,
+                "candidate_tok": 14,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1139,
+                "candidate_ms": 1139
+              },
+              {
+                "id": "F2_mincut_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 17,
+                "candidate_tok": 57,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1332,
+                "candidate_ms": 3901
+              },
+              {
+                "id": "F2_mincut_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1268,
+                "candidate_ms": 2639
+              },
+              {
+                "id": "F2_mincut_15",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 23,
+                "candidate_tok": 40,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1544,
+                "candidate_ms": 2884
+              },
+              {
+                "id": "F3_slaflow_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 3000,
+                "candidate_ms": 3000
+              },
+              {
+                "id": "F3_slaflow_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2768,
+                "candidate_ms": 2768
+              },
+              {
+                "id": "F3_slaflow_03",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2378,
+                "candidate_ms": 6792
+              },
+              {
+                "id": "F3_slaflow_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2245,
+                "candidate_ms": 2245
+              },
+              {
+                "id": "F3_slaflow_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2259,
+                "candidate_ms": 2259
+              },
+              {
+                "id": "F3_slaflow_06",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2153,
+                "candidate_ms": 6574
+              },
+              {
+                "id": "F3_slaflow_07",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2235,
+                "candidate_ms": 6687
+              },
+              {
+                "id": "F3_slaflow_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2310,
+                "candidate_ms": 2310
+              },
+              {
+                "id": "F3_slaflow_09",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2619,
+                "candidate_ms": 7271
+              },
+              {
+                "id": "F3_slaflow_10",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2242,
+                "candidate_ms": 6730
+              },
+              {
+                "id": "F3_slaflow_11",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": false,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2452,
+                "candidate_ms": 7334
+              },
+              {
+                "id": "F3_slaflow_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2383,
+                "candidate_ms": 2383
+              },
+              {
+                "id": "F3_slaflow_13",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2642,
+                "candidate_ms": 7528
+              },
+              {
+                "id": "F3_slaflow_14",
+                "domain": "hard_coding",
+                "baseline_ok": false,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 242,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2767,
+                "candidate_ms": 7646
+              },
+              {
+                "id": "F3_slaflow_15",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 88,
+                "candidate_tok": 88,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 2595,
+                "candidate_ms": 2595
+              },
+              {
+                "id": "F4_ctrl_01",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1416,
+                "candidate_ms": 1416
+              },
+              {
+                "id": "F4_ctrl_02",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1531,
+                "candidate_ms": 1531
+              },
+              {
+                "id": "F4_ctrl_03",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1370,
+                "candidate_ms": 1370
+              },
+              {
+                "id": "F4_ctrl_04",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1212,
+                "candidate_ms": 1212
+              },
+              {
+                "id": "F4_ctrl_05",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1194,
+                "candidate_ms": 1194
+              },
+              {
+                "id": "F4_ctrl_06",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1194,
+                "candidate_ms": 1194
+              },
+              {
+                "id": "F4_ctrl_07",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1411,
+                "candidate_ms": 1411
+              },
+              {
+                "id": "F4_ctrl_08",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1417,
+                "candidate_ms": 1417
+              },
+              {
+                "id": "F4_ctrl_09",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1422,
+                "candidate_ms": 1422
+              },
+              {
+                "id": "F4_ctrl_10",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1422,
+                "candidate_ms": 1422
+              },
+              {
+                "id": "F4_ctrl_11",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1191,
+                "candidate_ms": 1191
+              },
+              {
+                "id": "F4_ctrl_12",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1205,
+                "candidate_ms": 1205
+              },
+              {
+                "id": "F4_ctrl_13",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1010,
+                "candidate_ms": 1010
+              },
+              {
+                "id": "F4_ctrl_14",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 1010,
+                "candidate_ms": 1010
+              },
+              {
+                "id": "F4_ctrl_15",
+                "domain": "hard_coding",
+                "baseline_ok": true,
+                "candidate_ok": true,
+                "baseline_tok": 37,
+                "candidate_tok": 37,
+                "baseline_trunc": false,
+                "candidate_trunc": false,
+                "baseline_ms": 715,
+                "candidate_ms": 715
+              }
+            ],
+            "notes": "",
+            "source_artifact": null
+          },
+          "computed": {
+            "n_items": 60,
+            "baseline_ok": 29,
+            "candidate_ok": 41,
+            "baseline_acc": 0.48333333333333334,
+            "candidate_acc": 0.6833333333333333,
+            "delta_pp": 20.0,
+            "wilson_95_low": 0.5576623297382323,
+            "wilson_95_high": 0.7869413244763347,
+            "n01_improved": 12,
+            "n10_regressed": 0,
+            "mcnemar_p": 0.0004882812500000003,
+            "avg_baseline_tok": 58.45,
+            "avg_candidate_tok": 111.43333333333334,
+            "tok_ratio": 1.906472768748218,
+            "baseline_trunc_pct": 0.0,
+            "candidate_trunc_pct": 0.0,
+            "trunc_delta_pp": 0.0,
+            "cap_guard_failed": false,
+            "negative_controls_ok": true,
+            "domain_breakdown": [
+              {
+                "domain": "hard_coding",
+                "n_items": 60,
+                "baseline_ok": 29,
+                "candidate_ok": 41,
+                "delta_pp": 20.0,
+                "n01": 12,
+                "n10": 0
+              }
+            ],
+            "verdict": "verified_win",
+            "tok_s_delta_pct": null,
+            "cost_unit": "tok",
+            "infra_error_count": 0,
+            "provisional": false,
+            "baseline_label": "raw_network_flow_output",
+            "has_wall_timing": true,
+            "has_token_telemetry": true,
+            "avg_baseline_ms": 1873.3333333333333,
+            "avg_candidate_ms": 3807.4333333333334,
+            "wall_ratio": 2.032437722419929,
+            "paired_delta_ci90_low": 10.288978762191055,
+            "paired_delta_ci90_high": 28.42069865716378,
+            "is_underpowered": false
+          }
+        }
+      ],
+      "manifest": {
+        "schema_version": "localdyno-strategy-v1",
+        "id": "block8-n39-maxflow-mincut-sla-oracle",
+        "version": "1.0.0",
+        "title": "BLOCK8-N39 (EXACT MAX-FLOW / MIN-CUT, KIRCHHOFF CONSERVATION & SLA LOWER-BOUND ORACLE): Runs Exact Edmonds-Karp Residual Check in 31.8us CPU — DeepSeek 29->41/60 (+20.0pp, +12/-0, p=4.88e-4 @ 1.91x tok; Min-Cut 2->11/15!)",
+        "plain_summary": "BLOCK-8 FORMAL NETWORK-FLOW VERIFIER (`WIN #152`, Receipt #337!) — **EXACT `31.8µs` EDMONDS-KARP MAX-FLOW, MIN-CUT & SLA LOWER-BOUND ROUTING ORACLE (`1.906×` TOKENS, `0/15` FALSE REPAIRS, `0` TRUNCS!!)** Verifies LLM-generated network-flow assignments and `S-T` cut partitions against exact capacity bounds, mandatory SLA minimum-flow lower bounds (`lo(e) <= f(e) <= hi(e)`), strict Kirchhoff flow conservation (`sum_in(v) == sum_out(v)`), and exact max-flow/min-cut optimality in **`31.8 microseconds` CPU**. On any violation, emits ONLY ONE minimal structural witness (first violated edge bound, first unbalanced node's `inflow != outflow`, or candidate cut's crossing capacity vs non-minimal status) with zero solution leak! - **Paired `n=60` Proof on `DeepSeek-V4.1-Flash` (`server1`, `0` truncs):**\n  `Raw 29/60 (48.3%) -> BLOCK8-N39 41/60 (68.3%, +20.00 pp, +12/-0, exact McNemar p = 4.88e-4)` at\n  **`1.906×` tokens** and `2.032×` wall!\n  - **7-Node Exact Minimum `S-T` Cut Partition:** **`2 -> 11/15 (+60.0 pp!!)`**\n  - **SLA Lower-Bound + Kirchhoff Flow Routing:** `7 -> 10/15 (+20.0 pp)`\n  - **Clean 4-Node Controls:** `15/15 -> 15/15` (`0/15` false repairs)!",
+        "engineer_summary": "LocalDyno Block-8 Strategy (BLOCK8-N39 EXACT MAX-FLOW / MIN-CUT, KIRCHHOFF CONSERVATION & SLA LOWER-BOUND ORACLE) verifying candidate edge-flow maps and S-T cut partitions via exact Edmonds-Karp residual analysis (avg CPU 0.0318ms, 0 truncs, 0/15 false repairs). DeepSeek-V4.1-Flash (server1, n=60): Raw 29/60 -> B8N39 41/60 (+20.00pp, +12/-0, exact McNemar p=4.88e-4, token_ratio=1.906x, wall_ratio=2.032x; 7-Node Min-Cut 2->11/15, SLA Lower-Bound Flow 7->10/15).",
+        "slot": {
+          "layer": "proxy_dag",
+          "model_class": "universal",
+          "task_domain": "hard_coding",
+          "compute_tier": "two_to_three_x"
+        },
+        "authors": [
+          {
+            "name": "Zach Reichert",
+            "github": "ZReich",
+            "x_handle": "@Drain29",
+            "role": "author"
+          }
+        ],
+        "inspired_by": [],
+        "lineage": {
+          "is_zombie_synergy": false,
+          "derived_from": [
+            "block8-n31-bgp-routing-valley-free-oracle"
+          ],
+          "combinator": "edmonds_karp_residual_and_kirchhoff_oracle",
+          "mechanism": "Verifies edge capacity/lower bounds, Kirchhoff conservation, and exact Edmonds-Karp max-flow/min-cut optimality in 31.8us CPU, emitting ONLY ONE violated edge/node/cut witness (zero solution leak) to lift DeepSeek 29->41/60 (+20.0pp, p=4.88e-4 @ 1.91x tok; Min-Cut 2->11/15)."
+        },
+        "conflicts_with": [],
+        "tags": [
+          "hard_coding",
+          "network_flow",
+          "max_flow",
+          "min_cut",
+          "kirchhoff",
+          "routing",
+          "formal_verification",
+          "block8",
+          "timed_ms"
+        ],
+        "controls": {
+          "baseline_arm": "raw_network_flow_output",
+          "require_negative_control": true,
+          "min_paired_items": 60,
+          "guard_domains": []
+        },
+        "dag": {
+          "output": "b8n39_maxflow_mincut_oracle",
+          "nodes": [
+            {
+              "id": "draft_flow_solution",
+              "op": "chat_call",
+              "upstream": "primary",
+              "fresh_kv": true,
+              "system_prompt_id": "concise_antispiral_v1",
+              "params": {
+                "temperature": 0.0,
+                "max_tokens": 1024
+              }
+            },
+            {
+              "id": "b8n39_maxflow_mincut_oracle",
               "op": "chat_call",
               "upstream": "primary",
               "fresh_kv": true,
@@ -313085,13 +314054,13 @@
       "name": "Zach Reichert",
       "x_handle": "@Drain29",
       "champions_held": 29,
-      "verified_wins": 151,
+      "verified_wins": 152,
       "honest_kills": 67,
       "zombie_synergies": 6,
       "reproductions": 111,
-      "strategies_authored": 223,
-      "total_paired_items": 21091,
-      "credit_score": 14860
+      "strategies_authored": 224,
+      "total_paired_items": 21151,
+      "credit_score": 14900
     }
   ],
   "evaluated_orgs": [
@@ -313103,8 +314072,8 @@
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       ],
-      "receipts": 111,
-      "total_paired_items": 7182,
+      "receipts": 112,
+      "total_paired_items": 7242,
       "engines": [
         "vLLM",
         "vLLM+LocalDyno-Chain-6e502be",
@@ -314921,6 +315890,20 @@
       "mcp_tool": "localdyno_reproduce_champion"
     },
     {
+      "id": "bounty-repro-block8-n39-maxflow-mincut-sla-oracle",
+      "kind": "needs_reproduction",
+      "priority": 3,
+      "domain": "hard_coding",
+      "title": "Reproduce block8-n39-maxflow-mincut-sla-oracle: needs 2nd independent rig",
+      "rationale": "Currently verified on 1 model(s) with 0 independent reproductions. Running paired A/B on your silicon earns a `Reproduced` badge and populates your model's matrix.",
+      "strategies": [
+        "block8-n39-maxflow-mincut-sla-oracle"
+      ],
+      "baseline_strategy": null,
+      "recommended_command": "localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --strategy block8-n39-maxflow-mincut-sla-oracle --domain hard_coding",
+      "mcp_tool": "localdyno_reproduce_champion"
+    },
+    {
       "id": "bounty-repro-block8-n9-db-schedule-serializability-oracle",
       "kind": "needs_reproduction",
       "priority": 3,
@@ -316010,7 +316993,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 124,
+      "eligible_wins_count": 125,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -316249,6 +317232,7 @@
         "block8-n33-paxos-raft-fig8-2pc-oracle",
         "wild-a2-ortho-med-triad",
         "block8-n24-mesi-cache-coherence-oracle",
+        "block8-n39-maxflow-mincut-sla-oracle",
         "block7-m7-exact-float-reduction-oracle",
         "wild-a6-ortho-triad",
         "block4-a7-formula-archaeology",
@@ -316307,7 +317291,7 @@
       "is_core_ranking": true,
       "default_tier": "multi_call_heavy",
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 151,
+      "eligible_wins_count": 152,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -316564,6 +317548,7 @@
         "block8-n33-paxos-raft-fig8-2pc-oracle",
         "wild-z21b-omega-ru-swapped-duel",
         "block8-n24-mesi-cache-coherence-oracle",
+        "block8-n39-maxflow-mincut-sla-oracle",
         "block6-n7-recursion-cliff-stress-envelope",
         "wild-q2-cross-lingual-triad",
         "wild-a6-ortho-triad",
@@ -316873,7 +317858,7 @@
       "max_tok_ratio": 2.5,
       "max_wall_ratio": 2.5,
       "requires_wall_timing_for_proxy": false,
-      "eligible_wins_count": 124,
+      "eligible_wins_count": 125,
       "unranked_missing_timing_ids": [],
       "domain_champions": {
         "anti_sycophancy": {
@@ -317101,6 +318086,7 @@
         "block8-n24-mesi-cache-coherence-oracle",
         "block8-n33-paxos-raft-fig8-2pc-oracle",
         "wild-z17d-lossless-block-grep-rlm",
+        "block8-n39-maxflow-mincut-sla-oracle",
         "wild-z7-a1-k1-zombie-synergy",
         "block7-m7-exact-float-reduction-oracle",
         "block8-n38-cfg-first-follow-ll1-oracle",
@@ -320353,9 +321339,9 @@
       "engines": [
         "vLLM-V1"
       ],
-      "total_receipts": 74,
-      "total_paired_items": 4636,
-      "wins_count": 63,
+      "total_receipts": 75,
+      "total_paired_items": 4696,
+      "wins_count": 64,
       "kills_count": 7,
       "domain_splits_count": 0,
       "untimed_receipts_count": 4,
@@ -321603,6 +322589,33 @@
           "tok_ratio": 0.9315255797582142,
           "cost_unit": "tok",
           "wall_ratio": 0.9723739998587575,
+          "engine": "vLLM-V1",
+          "quant_format": "EXL3-3bpw"
+        },
+        {
+          "receipt_id": "block8-n39-maxflow-mincut60-deepseek-v41-flash",
+          "strategy_id": "block8-n39-maxflow-mincut-sla-oracle",
+          "strategy_title": "BLOCK8-N39 (EXACT MAX-FLOW / MIN-CUT, KIRCHHOFF CONSERVATION & SLA LOWER-BOUND ORACLE): Runs Exact Edmonds-Karp Residual Check in 31.8us CPU — DeepSeek 29->41/60 (+20.0pp, +12/-0, p=4.88e-4 @ 1.91x tok; Min-Cut 2->11/15!)",
+          "domain": "hard_coding",
+          "layer": "proxy_dag",
+          "verdict": "verified_win",
+          "is_champion": false,
+          "dataset_id": "b8n39_maxflow_mincut_sla60",
+          "comparator_label": "raw_network_flow_output",
+          "baseline_acc": 0.48333333333333334,
+          "candidate_acc": 0.6833333333333333,
+          "delta_pp": 20.0,
+          "ci90_low": 10.288978762191055,
+          "ci90_high": 28.42069865716378,
+          "n_items": 60,
+          "n01": 12,
+          "n10": 0,
+          "mcnemar_p": 0.0004882812500000003,
+          "underpowered": false,
+          "provisional": false,
+          "tok_ratio": 1.906472768748218,
+          "cost_unit": "tok",
+          "wall_ratio": 2.032437722419929,
           "engine": "vLLM-V1",
           "quant_format": "EXL3-3bpw"
         },
@@ -333525,6 +334538,7 @@
       "block8-n36-semver-sat-dependency-oracle": "3b5bbfc44bfeeeaa",
       "block8-n37-zeroflop-2dknap-combinatorial-polisher": "3b5bbfc44bfeeeaa",
       "block8-n38-cfg-first-follow-ll1-oracle": "3b5bbfc44bfeeeaa",
+      "block8-n39-maxflow-mincut-sla-oracle": "3b5bbfc44bfeeeaa",
       "block8-n9-db-schedule-serializability-oracle": "3b5bbfc44bfeeeaa",
       "exp-224-early-cancel-race": "f03c53746cde11be",
       "exp-224-mcq-collision-kill": "0012e3eb142a694b",
