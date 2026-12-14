@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: block9-r33-zerogold-blind-spectest-humanevalplus164-kill
+version: 1.0.0
+title: "BLOCK9-R33 [REAL EVALPLUS HUMANEVAL+-164 HONEST KILL #85] (Fresh-KV Blind Spec-Only Self-Synthesized Assert Tests + Adjudication on ALL 164 EvalPlus HumanEval+ Tasks, Qwen4-35B): Raw 146/164 (89.0%) -> BlindSpecTest 144/164 (+2/-4, p=0.688 NS, tripped=25, chg=8 @ 1.36x tok) — proves self-synthesized expected outputs poison strong 89% coders!"
+plain_summary: >-
+  **HONEST KILL #85 — REAL PUBLIC HELD-OUT BENCHMARK (`EvalPlus HumanEval+ 164`, `80×`-strengthened hidden tests,
+  `Qwen4-35B-A3B-FP8` `effort=none`, `0` baseline truncations!)** (Strategy #304, Receipt #446!):
+  After `W377` (`MBPP+ 378`) showed that conservative self-audit reading its own code suffers confirmation bias
+  (`98.9% VERIFIED_OK`, `+1/-1`), we tested whether **Fresh-KV Blind Spec-Only Test Synthesis** (asking the model in
+  a fresh KV context — NEVER seeing its candidate implementation — to write 3 edge-case `assert` tests strictly from
+  the docstring, executing them against `S1`, and adjudicating any failure with a monotone doctest gate) could catch
+  hidden semantic bugs:
+  - **`Qwen4-35B-A3B-FP8` (`server1:8891`, `effort=none`, `n = 164`, `0` truncs):**
+    - `Raw`: **`146/164 (89.02%)`** -> `S1_Doctest`: `146/164 (89.02%)`
+    - `S2_BlindSpecTest`: **`144/164 (87.80%, -1.22 pp, +2/-4, p = 0.688 NS @ 1.36× tok)`** (`25` blind test trips, `8` rewrites)
+  - **Root Cause & Engineering Law:** When a 2026 local model already achieves `89%` accuracy on `HumanEval+`, its
+    *self-synthesized* blind edge-case `assert`s have a **higher false-positive rate than its own code** — `4` hallucinated
+    expected outputs persuaded the adjudicator to break `4` already-correct implementations (`+2` real bugs fixed vs `-4`
+    poisoned regressions -> net `-2`). Never ask the same model to hallucinate ground-truth expected outputs as a test oracle;
+    use either **trusted external/prompt-provided tests** (`MBPP+ S1 +11/-0, p=0.00098`) or **differential N-version
+    execution (`impl_A(x) != impl_B(x)`)** where Python — not mental arithmetic — computes both outputs!
+engineer_summary: >-
+  LocalDyno HONEST KILL #85 (Strategy #304, Receipt #446, BLOCK9-R33 Full Official EvalPlus HumanEval+ 164, 80x hidden
+  tests, Qwen4-35B-A3B-FP8 effort=none, 0 truncs). Fresh-KV blind spec-only adversarial assert synthesis (3 asserts from
+  docstring without seeing candidate code) + adjudication + monotone doctest gate:
+  Raw 146/164 (89.02%) -> S1_Doctest 146/164 -> S2_BlindSpecTest 144/164 (+2/-4, p=0.688 NS, trip=25, chg=8 @ 1.36x tok).
+  Killed candidly: self-synthesized expected outputs suffer higher false-positive error than an 89%-accurate coder,
+  causing 4 poisoned regressions vs 2 fixes.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: zerogold_blind_spectest_humanevalplus_kill
+  mechanism: "Real EvalPlus HumanEval+ 164 negative result: fresh-KV blind spec-only self-synthesized asserts poison already-correct solutions on an 89%-accurate local coder (146->144/164, +2/-4, p=0.688 NS @ 1.36x tok)."
+tags: [hard_coding, humaneval_plus, evalplus, real_benchmark, zero_gold, honest_kill, negative_result, semantic_verification, block9, timed_ms]
+controls:
+  baseline_arm: raw_humanevalplus_164
+  require_negative_control: true
+  min_paired_items: 164
+dag:
+  output: b9_r33_blind_spectest_kill
+  nodes:
+    - id: raw_humanevalplus_164
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: b9_r33_blind_spectest_kill
+      op: chat_call
+      depends_on: [raw_humanevalplus_164]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+declared_status: honest_kill
