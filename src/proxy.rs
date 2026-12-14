@@ -1892,7 +1892,7 @@ async fn apply_live_tool_micro_audit(
         ChatMessage::text("user", audit_payload),
     ];
     let mut audit_params = passthrough_params(req);
-    cap_params_max_tokens(&mut audit_params, 96);
+    cap_params_max_tokens(&mut audit_params, 768);
     audit_params.temperature = Some(0.0);
     if !chat_template_disables_thinking(&audit_params.extra) {
         audit_params.reasoning_effort = Some("low".into());
@@ -2664,7 +2664,8 @@ pub(crate) async fn chat_completions_handler(
     let explicit_patch_guard = parse_bool_header(&headers, "x-dyno-patch-guard");
     let explicit_repo_slice = parse_bool_header(&headers, "x-dyno-repo-slice");
     let explicit_neuro_symbolic = parse_bool_header(&headers, "x-dyno-neuro-symbolic");
-    let explicit_tool_micro_audit = parse_bool_header(&headers, "x-dyno-tool-micro-audit");
+    let explicit_tool_micro_audit = parse_bool_header(&headers, "x-dyno-tool-micro-audit")
+        .or_else(|| parse_bool_header(&headers, "x-dyno-tool-microaudit"));
     let include_trace = headers
         .get("x-dyno-trace")
         .and_then(|v| v.to_str().ok())
