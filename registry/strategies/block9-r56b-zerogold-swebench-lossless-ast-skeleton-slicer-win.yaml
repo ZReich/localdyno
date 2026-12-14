@@ -1,24 +1,27 @@
 schema_version: localdyno-strategy-v1
 id: block9-r56b-zerogold-swebench-lossless-ast-skeleton-slicer-win
-version: 1.1.0
-title: "BLOCK9-R56b [3-LAB UNIVERSAL LOSSLESS+ACCURACY-LIFTING REAL MULTI-FILE SWE-BENCH LITE AST + WHOLE-REPO SKELETON SLICER] (n=321 across Qwen4 + Inkling-2-Mini + Z.AI Cloud GLM-5.3-Flash, 107 real 55KB Django/Astropy codebases, 4ms pure CPU!): Pooled 259->269/321 (+3.1pp BETTER than raw!) at 3.4x PROMPT CUT & 1.29x-1.61x FASTER local wall!"
+version: 1.2.0
+title: "BLOCK9-R56b [3-LAB UNIVERSAL + 112KB MONOREPO LOSSLESS+GAIN REAL SWE-BENCH LITE AST + WHOLE-REPO SKELETON SLICER] (n=428 across 55KB x 3 labs + 112KB 12-file monorepo, 4ms pure CPU!): Pooled 349->360/428 (+2.6pp BETTER than raw!) at 3.4x-3.66x PROMPT CUT & up to 2.06x FASTER real wall!"
 plain_summary: >-
-  **3-LAB UNIVERSAL LOSSLESS+GAIN REAL PRODUCTION CODEBASE SLICER — `107` REAL UNMODIFIED `55 KB` `Django`/`Astropy`
-  MULTI-FILE `SWE-bench_Lite` BUGS (`n = 321` paired across `Qwen4-35B`, `Inkling-2-Mini`, and `Z.AI Cloud GLM-5.3-Flash`)!**
-  (Strategy #330, Receipts #502, #503, #506!):
+  **3-LAB UNIVERSAL + `112 KB` MONOREPO LOSSLESS+GAIN REAL PRODUCTION CODEBASE SLICER — `107` REAL UNMODIFIED
+  `Django`/`Astropy` MULTI-FILE `SWE-bench_Lite` BUGS (`n = 428` paired across `Qwen4-35B`, `Inkling-2-Mini`,
+  `Z.AI Cloud GLM-5.3-Flash` at `55 KB` 6-file, PLUS `Qwen4-35B` scaled to `112 KB` 12-file monorepos!)**
+  (Strategy #330, Receipts #502, #503, #506, #516!):
   A **`4 ms` pure-deterministic 3-part architecture** — (1) a compact 1-line **whole-workspace `class`/`def` symbol
   skeleton** across every file, (2) top-ranked AST `class`/`def` bodies via zero-gold issue-identifier TF-IDF, and
   (3) a **`NEED_MORE_CONTEXT` abstention fallback** — delivers **STRICTLY LOSSLESS OR HIGHER ACCURACY ACROSS ALL 3 LABS**:
   - **`Qwen4-35B` (`spark-1`, `n = 107`):** **`86 → 92/107 (80.4% → 86.0%, +5.6 pp BETTER than raw!, +9/-3, fb=2)`** at **`3.70×` prompt cut & `1.61×` FASTER wall**!
   - **`Inkling-2-Mini` (`server1`, `n = 107`):** **`88 → 92/107 (82.2% → 86.0%, +3.7 pp BETTER than raw!, +6/-2, fb=7)`** at **`3.24×` prompt cut & `1.29×` FASTER wall**!
-  - **`Z.AI Cloud GLM-5.3-Flash` (`n = 107`):** **`85 → 85/107 (79.4% → 79.4%, 100.0% EXACT LOSSLESS!, +6/-6, fb=6)`** at **`3.25×` prompt cut**!
-  - **3-Lab Universal Pooled (`n = 321`):** **`259 → 269/321 (80.7% → 83.8%, +3.1 pp BETTER than raw!, +21/-11)`** at **`3.4×` fewer prompt tokens** in `4 ms` pure CPU — 100% pure-Rust deployable!
+  - **`Z.AI Cloud GLM-5.3-Flash` (`55 KB`, `n = 107`):** **`85 → 85/107 (79.4% → 79.4%, 100.0% EXACT LOSSLESS!, +6/-6, fb=6)`** at **`3.25×` prompt cut**!
+  - **`Qwen4-35B` (`server1`, `112 KB` 12-file monorepo, `16 KB` cap, `n = 107`):** **`90 → 91/107 (84.1% → 85.0%, +0.9 pp BETTER than raw!, +6/-5, fb=3)`** at **`3.66×` prompt cut (`-72.6%`) & `2.06×` FASTER real wall (`0.486×`)**!
+  - **4-Run Pooled (`n = 428`):** **`349 → 360/428 (81.5% → 84.1%, +2.6 pp BETTER than raw!, +27/-16)`** at **`3.4×–3.66×` fewer prompt tokens** & **`1.29×–2.06×` FASTER local wall** in `4 ms` pure CPU — 100% pure-Rust deployable!
 engineer_summary: >-
-  LocalDyno 3-LAB UNIVERSAL LOSSLESS+GAIN REAL-CODEBASE VERIFIED WIN (Strategy #330, Receipts #502/#503/#506,
-  BLOCK9-R56b Official SWE-bench_Lite 107 real unmodified base_commit Django/Astropy multi-file codebases x 3 labs =
-  321 paired). 4ms zero-gold indentation/AST def+class block TF-IDF slicer + whole-workspace symbol skeleton +
-  NEED_MORE_CONTEXT fallback: Qwen4 86->92/107 (+5.6pp, 3.70x cut, 1.61x faster), Inkling 88->92/107 (+3.7pp, 3.24x
-  cut, 1.29x faster), Cloud GLM-5.3-Flash 85->85/107 (exact lossless, 3.25x cut). Pooled: 259->269/321 (+3.1pp).
+  LocalDyno 3-LAB UNIVERSAL + 112KB MONOREPO LOSSLESS+GAIN REAL-CODEBASE VERIFIED WIN (Strategy #330, Receipts
+  #502/#503/#506/#516, BLOCK9-R56b Official SWE-bench_Lite 107 real unmodified base_commit Django/Astropy multi-file
+  codebases x 4 runs = 428 paired). 4ms zero-gold AST def+class block TF-IDF slicer + whole-workspace symbol skeleton +
+  NEED_MORE_CONTEXT fallback: 55KB Qwen4 86->92/107 (+5.6pp, 3.70x cut, 1.61x faster), 55KB Inkling 88->92/107 (+3.7pp,
+  3.24x cut, 1.29x faster), 55KB Cloud GLM-5.3-Flash 85->85/107 (exact lossless, 3.25x cut), 112KB 12-file Qwen4
+  90->91/107 (+0.9pp, 3.66x cut, 2.06x faster wall!). Pooled: 349->360/428 (+2.6pp).
 slot:
   layer: proxy_dag
   model_class: universal
