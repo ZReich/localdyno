@@ -160,6 +160,7 @@ Dead ends are published with the exact same visibility and contributor credit as
 | Zero-gold PySAT solver & disagreement-gated thinking on `Yale FOLIO-203` (`BLOCK9-R36`, `n=203`) | Solo `PySAT` degraded `155->149/203 (+26/-32)`; `DisagGate` (`171/203`) lost to native `AlwaysThink` (`174/203`, `-3` net) at `2.64x` tok & `2.58x` wall — native thinking dominates NL->FOL translation! |
 | Zero-gold semantic SQL referee OOD stress test on `Gretel Enterprise Hard SQL-480` (`BLOCK9-R37`, `n=480`) | `EXPLAIN` repaired `472->479/480 (+7/-0)` syntax errors, but semantic match stayed flat (`+10/-8, p=0.815 @ 1.38x`) on synthetic single-table projection-ambiguous SQL — maps the exact OOD boundary of `BLOCK9-R31`! |
 | Dual-GPU cross-family `Qwen4 × Inkling-2-Mini` N-version diff fuzzing on `EvalPlus MBPP+-378` (`BLOCK9-R38`, `n=378`) | Real diversity (`OracleUB 302->325/378`, `106` counterexamples), but zero-gold `effort=high` referee nets only `+7` (`309/378`; `p=0.189` vs Qwen4, `p=0.265` vs Ink2M) at `8.26x` tok & `7.37x` wall! |
+| Blind 1-shot `top_k=4` 2-hop lexical slicer on short 10-paragraph `HotpotQA-240` (`BLOCK9-R40`, `n=240`) | Cut prompt tokens `2.45x` (`0.409x`) & wall `1.11x` faster in `0.33ms`, but `86.2%` 2-hop recall dropped `F1>=0.8` `170->160/240 (+7/-17, p=0.064)` — proves `Z17d/Z19` must stay gated to `>=8K` contexts or abstention fallback! |
 | Generic multi-branch pooling (`WILD-Z91`) | Degraded strong branches (`honest_kill`) |
 | Unconditional prompt inversion (`WILD-Z94`) | Failed without decorrelation (`honest_kill`) |
 | Semantic wrapper over fresh tool schemas (`WILD-Z103`) | Unnecessary overhead (`honest_kill`) |
@@ -167,7 +168,7 @@ Dead ends are published with the exact same visibility and contributor credit as
 | Blind one-pass document REPL on long context (`WILD-Z17a`) | `-35 pts` (`14/40 -> 0/40`) |
 
 <!-- LOCALDYNO:AUTO-KILLS:START -->
-**Registry Kill Ledger (92 published failures):** `67` honest kills | `21` control rejections | `4` saturated. All failures are published with the same contributor credit as wins.
+**Registry Kill Ledger (93 published failures):** `68` honest kills | `21` control rejections | `4` saturated. All failures are published with the same contributor credit as wins.
 
 **Zombie Synergies (`8` experiments -> `6` Verified Wins, `1` inconclusive/split, `1` kill):** Failed solo ideas are not always dead ends. Several pairs of killed or weak solo mechanisms flipped into verified wins when composed, and `localdyno lab zombie-sweep` searches for new pairs automatically.
 <!-- LOCALDYNO:AUTO-KILLS:END -->
