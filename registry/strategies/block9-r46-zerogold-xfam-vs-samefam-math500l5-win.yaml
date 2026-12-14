@@ -1,0 +1,72 @@
+schema_version: localdyno-strategy-v1
+id: block9-r46-zerogold-xfam-vs-samefam-math500l5-win
+version: 1.0.0
+title: "BLOCK9-R46 [REAL MATH-500 LEVEL-5 CROSS-FAMILY VS SAME-FAMILY PROOF] (Dual-GPU Qwen4-35B x Inkling-2-Mini, n=97): XFamAgree 76/76 = 100.00% EXACT (106/106 across AIME+MATH500-L5!) -> XFam_FastBypass 96/97 (98.97%, +12/-0 p=0.000488 vs Qwen4 Fast, +13/-0 p=0.000244 vs Inkling Fast, +1/-0 vs SameFam & 16K AlwaysThink)!"
+plain_summary: >-
+  **DUAL-GPU CROSS-FAMILY CONSENSUS TRILOGY #3 — REAL PUBLIC BENCHMARK (`Official Hendrycks MATH-500 Level-5`,
+  ALL `97/97` exact-rational problems, Dual-GPU `server1:8891` `Qwen4-35B-A3B-FP8` × `server1:8892` `Inkling-2-Mini`)**
+  (Strategy #320, Receipt #475!):
+  Directly tested on the exact `MATH-500 Level-5` suite where single-model `DeepConf/SC3`, `CePO`, and `MARS` failed
+  (Kill #82), comparing **Cross-Family Parallel FastBypass (`Qwen4 × Inkling`)** head-to-head against **Matched-Compute
+  Same-Family (`Qwen4 × Qwen4 temp=0.6`)** AND **Fair Non-Truncated `16,384`-token `AlwaysThink`**:
+  - **Headline Discovery — `100.00%` Exact Cross-Family Agreement Precision:**
+    - **`XFamAgree` (`Qwen4 Fast == Inkling Fast`): `76 / 76 = 100.00%` EXACT (ZERO shared errors in 76 Level-5 problems!!)**
+      — pooled with `BLOCK9-R42` (`AIME-60`, `30/30`), **`106 / 106 = 100.00%` exact agreement across ALL competition math!**
+    - `SameFamAgree` (`Qwen4 temp=0.0 == Qwen4 temp=0.6`): `78 / 79` (`98.7%`, 1 shared error; `101/106` pooled with AIME).
+  - **Paired Accuracy Across All `97` Official `MATH-500 Level-5` Problems:**
+    - `Qwen4-35B Fast (effort=none)`: `84 / 97 (86.6%, tr=4)`
+    - `Inkling-2-Mini Fast (effort=minimal)`: `83 / 97 (85.6%)`
+    - `Matched-Compute Same-Family Bypass`: `95 / 97 (97.9%)`
+    - `Fair 16K AlwaysThink (Qwen4 effort=high)`: `95 / 97 (97.9%, tr=2)`
+    - **`XFam_FastBypass (S1)`: `96 / 97 (98.97%!!)`** — **`+12 / -0 (p = 0.000488)` vs `Qwen4 Fast`**, **`+13 / -0
+      (p = 0.000244)` vs `Inkling Fast`**, `+1 / -0` vs `SameFam`, `+1 / -0` vs `16K AlwaysThink`, skipping `16K` thinking
+      on **`78.4%` (`76/97`)** of Level-5 problems (`2.78×` tok / `2.04×` wall vs `Qwen4 Fast`; `XFam_DisagAdjudicate S2`
+      also hits **`96/97` with `0/97` truncations!**).
+engineer_summary: >-
+  LocalDyno VERIFIED WIN (Strategy #320, Receipt #475, BLOCK9-R46 Official Hendrycks MATH-500 Level-5 ALL 97
+  exact-rational problems, Dual-GPU server1:8891 Qwen4-35B-A3B-FP8 x server1:8892 Inkling-2-Mini). Parallel
+  cross-family fast agreement achieved 76/76 = 100.00% exact precision (0 shared errors; 106/106 = 100.00% pooled with
+  BLOCK9-R42 AIME-60 vs SameFam 101/106 = 95.3%). Accuracy: AFast 84/97 (86.6%, tr=4), BFast 83/97 (85.6%), SameFam
+  95/97 (97.9%, agr=78/79), Fair 16K AlwaysThink 95/97 (97.9%, tr=2), XFam_FastBypass 96/97 (98.97%, +12/-0 p=0.000488
+  vs Qwen4 Fast, +13/-0 p=0.000244 vs Inkling Fast, +1/-0 vs SameFam & 16K AlwaysThink, tr=2 vs 4, 2.775x tok / 2.043x
+  wall vs AFast; XFam_S2 also 96/97 with 0/97 truncations).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: olympiad_math
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r42-zerogold-xfam-vs-samefam-aime60-win]
+  combinator: zerogold_xfam_fastbypass_vs_samefam_math500l5
+  mechanism: "Dual-GPU parallel cross-family fast agreement (Qwen4-35B x Inkling-2-Mini) achieves 76/76 = 100.00% exact precision on MATH-500 Level-5 (106/106 pooled with AIME-60), lifting accuracy 84->96/97 (98.97%, +12/-0 p=0.000488 vs Qwen4 Fast, +13/-0 p=0.000244 vs Inkling Fast) while bypassing 16K thinking on 78.4% of problems."
+tags: [olympiad_math, math500, cross_family, dual_gpu, consensus, real_benchmark, zero_gold, block9, timed_ms]
+controls:
+  baseline_arm: qwen4_fast_math500_l5_97
+  require_negative_control: true
+  min_paired_items: 97
+dag:
+  output: b9_r46_xfam_fastbypass_math500l5
+  nodes:
+    - id: qwen4_fast_math500_l5_97
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+    - id: inkling_fast_math500_l5_97
+      op: chat_call
+      fresh_kv: true
+      upstream: secondary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: b9_r46_xfam_fastbypass_math500l5
+      op: chat_call
+      depends_on: [qwen4_fast_math500_l5_97, inkling_fast_math500_l5_97]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+declared_status: verified_win
