@@ -21,11 +21,11 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 | Open-Weight Lab / Org | Models Evaluated | Receipts | Paired Items | Engines |
 | :--- | :--- | :---: | :---: | :--- |
 | **DeepSeek** ([`deepseek-ai`](https://huggingface.co/deepseek-ai)) | `deepseek-ai/DeepSeek-V4.1-Flash`, `deepseek-ai/DeepSeek-V4.1-Flash-1017` | 186 | 13,371 | LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), TensorFold+vLLM-V1, vLLM, vLLM V1, vLLM+LocalDyno-Chain-6e502be, vLLM-V1 |
-| [**Qwen**](https://huggingface.co/qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8`, `Qwen4-35B`, `qwen/Qwen4-35B-A3B`, `qwen/Qwen4-35B-A3B-FP8` | 110 | 10,986 | LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), PyTorch, TensorFold, TensorFold Native, TensorFold+vLLM-V1 |
+| [**Qwen**](https://huggingface.co/qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8`, `Qwen4-35B`, `qwen/Qwen4-35B-A3B`, `qwen/Qwen4-35B-A3B-FP8` | 112 | 11,166 | LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), PyTorch, TensorFold, TensorFold Native, TensorFold+vLLM-V1 |
 | **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `GLM-5.3-Flash-EXL3-2.5bpw`, `zai-org/GLM-5.3-Flash` | 100 | 7,858 | TensorFold |
-| **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 79 | 8,203 | LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), TensorFold, TensorFold Native, TensorFold-v3.5-DFlash2 |
+| **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 80 | 8,263 | LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), TensorFold, TensorFold Native, TensorFold-v3.5-DFlash2 |
 
-<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (4 orgs · 11 models · 475 receipts · 40,418 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (4 orgs · 11 models · 478 receipts · 40,658 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy
