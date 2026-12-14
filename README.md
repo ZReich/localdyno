@@ -4,9 +4,9 @@
 
 # LocalDyno
 
-**Make your AI coding agents and local models waste fewer tokens and make fewer mistakes -- no GPU required.**
+**OpenAI-compatible local LLM inference in Rust -- fewer wasted tokens, fewer mistakes, no GPU required.**
 
-LocalDyno is an open-source, single-binary Rust proxy that sits on your machine between your apps or coding agents (Claude Code, Codex, Cursor, OpenCode, OMP, Pi, Open WebUI) and **any** OpenAI-compatible LLM upstream -- **hosted cloud APIs and coding plans** (Z.AI / GLM, DeepSeek API, OpenRouter, Together, Fireworks, Groq), **local GPU engines** (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3 behind TabbyAPI), or both at once behind one port.
+LocalDyno is an open-source, single-binary Rust proxy that sits on your machine between your apps or coding agents (Claude Code, Codex, Cursor, OpenCode, OMP, Pi, Open WebUI) and **any** OpenAI-compatible LLM server -- **hosted cloud APIs and coding plans** (Z.AI / GLM, DeepSeek API, OpenRouter, Together, Fireworks, Groq), **local GPU engines** (TensorFold, vLLM, SGLang, llama.cpp/GGUF, ExLlamaV3 behind TabbyAPI), or both at once behind one port. It also ships an MCP server and a community registry for benchmarking local models (Qwen, DeepSeek, GGUF) and quantization recipes.
 
 It speaks OpenAI `/v1/chat/completions`, Anthropic `/v1/messages`, and OpenAI `/v1/responses`, preserves upstream prompt caching, catches bad tool calls and false "all tests pass" claims before they reach your app, repairs broken structured JSON and `SEARCH/REPLACE` patches in pure Rust, and publishes paired A-vs-B benchmark receipts for every claim (including failed ideas).
 
