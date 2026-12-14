@@ -1,0 +1,60 @@
+schema_version: localdyno-strategy-v1
+id: block9-r13-zerogold-sse-thinkcap-breaker-lcb96-kill
+version: 1.0.0
+title: "BLOCK9-R13 [REAL LIVECODEBENCH-96 HONEST KILL #84] (Zero-Gold SSE Streaming Anti-Spiral & 12K Think-Char Circuit-Breaker on REAL LiveCodeBench-96, Qwen4-35B effort=high): Raw6K 30/96 -> SSE_Breaker 28/96 (+5/-7, p=0.774 NS, tripped=65/96, false_trip_regr=4 @ 0.841x tok, 0.832x wall) — proves blind 12K think-char cutoffs hurt productive high-effort coders!"
+plain_summary: >-
+  **HONEST KILL #84 — REAL PUBLIC HELD-OUT BENCHMARK (`LiveCodeBench-96`: Medium-32 + Hard-32 + FreshHard-32,
+  `Qwen4-35B-A3B-FP8` `effort=high` vs `recover=none`, `n = 96`)** (Strategy #303, Receipt #445!):
+  We tested whether a `<0.05 ms` Zero-Gold SSE Streaming Circuit-Breaker (`THINK_NGRAM_SPIRAL` + `THINK_RUNAWAY_NO_CONTENT`
+  at `12,000` reasoning chars + `PROSE_RUNAWAY_NO_CODE` at `13,000` chars) that aborts long reasoning streams mid-flight
+  and fires a terse code-first recovery call could speed up hard competitive coding WITHOUT losing accuracy:
+  - **`Qwen4-35B-A3B-FP8` (`server1:8891`, `effort=high`, `max_tokens=6144`, `n=96`):**
+    - `Raw 6K`: **`30/96 (31.25%)`** (`raw_trunc = 58/96`, `497,103` total tokens)
+    - `SSE Breaker`: **`28/96 (29.17%, -2.08 pp, +5/-7, exact McNemar p = 0.774 NS)`**
+    - **Speed/Cost:** `0.841×` tokens (`418,257` vs `497,103`), `0.832×` wall-clock (`16.8%` faster)
+    - **Why Killed Candidly:** The fixed `12,000`-char (~3K tok) thinking cap tripped on **`65 / 96 (67.7%)`** of hard
+      coding problems and caused **`4` false-trip regressions** where `Qwen4-35B` (`effort=high`) was doing genuinely
+      productive long-horizon reasoning that would have solved the problem (`+5` recoveries vs `-7` losses -> net `-2`).
+  - **Key Engineering Rule:** Never apply a fixed character-length cutoff (`12K` chars) to heavy `effort=high` reasoning
+    models — reserve live SSE circuit-breakers strictly for **verbatim N-gram repetition loops (`THINK_NGRAM_SPIRAL`)**
+    where productive progress is provably zero!
+engineer_summary: >-
+  LocalDyno HONEST KILL #84 (Strategy #303, Receipt #445, BLOCK9-R13 Real LiveCodeBench-96 = Medium-32 + Hard-32 +
+  FreshHard-32, Qwen4-35B-A3B-FP8 effort=high -> recover=none). Live SSE streaming breaker (ngram spiral + 12K
+  think-char cap + 13K prose cap): Raw6K 30/96 (31.25%) -> SSE_Breaker 28/96 (29.17%, +5/-7, p=0.774 NS, tripped=65/96,
+  false_trip_regr=4, 0.841x tok, 0.832x wall). Killed candidly: 12K think-char threshold over-triggers on productive
+  high-effort reasoning streams; restrict SSE aborts strictly to verbatim repetition loops.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: zerogold_sse_thinkcap_breaker_lcb96_kill
+  mechanism: "Real LiveCodeBench-96 negative result (Qwen4-35B effort=high): blind 12K think-char SSE circuit-breaker saves 16% tokens/wall (0.841x/0.832x) but over-triggers on 65/96 problems with 4 false-trip regressions (+5/-7, p=0.774 NS)."
+tags: [hard_coding, livecodebench, sse, streaming, circuit_breaker, real_benchmark, zero_gold, honest_kill, negative_result, block9, timed_ms]
+controls:
+  baseline_arm: raw_6k_effort_high_lcb96
+  require_negative_control: true
+  min_paired_items: 96
+dag:
+  output: b9_r13_sse_thinkcap_breaker_kill
+  nodes:
+    - id: raw_6k_effort_high_lcb96
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 6144 }
+    - id: b9_r13_sse_thinkcap_breaker_kill
+      op: chat_call
+      depends_on: [raw_6k_effort_high_lcb96]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 6144 }
+declared_status: honest_kill

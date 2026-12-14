@@ -21,13 +21,13 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 | Open-Weight Lab / Org | Models Evaluated | Receipts | Paired Items | Engines |
 | :--- | :--- | :---: | :---: | :--- |
 | **DeepSeek** ([`deepseek-ai`](https://huggingface.co/deepseek-ai)) | `deepseek-ai/DeepSeek-V4.1-Flash`, `deepseek-ai/DeepSeek-V4.1-Flash-1017` | 182 | 12,951 | vLLM, vLLM V1, vLLM+LocalDyno-Chain-6e502be, vLLM-V1 |
+| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8` | 93 | 7,379 | PyTorch, TensorFold, TensorFold Native |
 | **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `zai-org/GLM-5.3-Flash` | 93 | 5,740 | TensorFold |
-| [**Qwen**](https://huggingface.co/Qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8` | 92 | 7,283 | PyTorch, TensorFold, TensorFold Native |
 | **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 67 | 5,881 | TensorFold, TensorFold Native, TensorFold-v3.5-DFlash2 |
 | **Other / Unscoped Local Models** | `3-Rig Swarm (Inkling-2-Mini -> Qwen4-35B-A3B-FP8 + DeepSeek-V4.1-Flash)`, `DeepSeek-V4.1-Flash+Qwen4-35B+Inkling-2-Mini`, `GLM-5.3-Flash-EXL3-2.5bpw`, `Qwen4-35B-A3B-FP8 (Implementer) + DeepSeek-V4.1-Flash (Prosecutor)`, `Qwen4-35B-A3B-FP8 -> DeepSeek-V4.1-Flash` | 7 | 1,290 | LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), TensorFold, TensorFold+vLLM-V1 |
 | [**incoai**](https://huggingface.co/incoai) | `incoai/Inkling-2-Mini` | 3 | 180 | TensorFold-v3.5-DFlash2 |
 
-<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (6 orgs · 13 models · 444 receipts · 33,325 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (6 orgs · 13 models · 445 receipts · 33,421 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy
