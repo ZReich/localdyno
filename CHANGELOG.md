@@ -3,6 +3,21 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.3.2] - 2026-12-14
+
+### Fixed
+- **Centralized Token-Budget Invariant & Counting Classifier (`src/dag.rs`, `src/proxy.rs`, `src/router.rs`):**
+  - Answer-generating DAG nodes (`chat_call`, `detox_relay`) now treat caller's `max_tokens` as authoritative (`req.max_tokens.or(node_max)`) so legacy YAML caps like `700` never silently truncate a caller's `4096` thinking budget, while compact internal judge/verify nodes (`blind_judge`, `same_ctx_verify`) continue to honor tight caps (`node.min(caller)`).
+  - Raised `BLOCK9-R29` swap-chain Python subcall cap from `2048` to `3072` (never exceeding smaller caller caps) so thinking models like `Inkling-2-Mini` do not truncate at low effort.
+  - Tightened `router.rs` `OlympiadMath` classification so simple `object_counting` word puzzles ending in `\boxed{}` stay on `PlainChat` instead of triggering heavy math DAGs.
+- **Option-Aware `'A'..='J'` MCQ Extraction & `BLOCK9-R62` Stage-1 Fast-Agreement Bypass (`src/proxy.rs`):**
+  - Widened `escrow_extract_answer` from `'A'..='D'` to `'A'..='J'` validated strictly against the presented option letters in the prompt (also supporting `ANSWER: (X)`, `Final Answer: (X)`, `Option X`, `\boxed{X}`, and rejecting contradictory tail markers) — unlocking 10-option `MMLU-Pro` fast 2-way agreement.
+  - `WILD-Z106` Stage-1 parallel votes now run at fast `low` effort (preserving disabled thinking / explicit `"minimal"` and never sending `"none"`) and escalate to `high` effort ONLY on Stage-2 disagreement (switchable via `X-Dyno-Fast-Escrow: 1|0`).
+- **Expanded Zero-Regression `BLOCK9-R6` `S1_Ground` Tool Firewall (`src/pipeline/tool_firewall.rs`):**
+  - Strips JSON Schema `examples`/`default` from grounding evidence so fabricated schema examples never falsely ground hallucinated arguments.
+  - Catches ungrounded email addresses and ungrounded `>= 6`-digit numeric identifiers strictly on identifier-named fields (`id`, `account`, `order`, `phone`, `ticket`, `zip`, etc., excluding quantities, prices, timestamps, and coordinates).
+- **Observability Alias (`src/proxy.rs`):** Emits `X-LocalDyno-Assert-Repair` alongside `X-LocalDyno-Assert-Gate` consistently across DAG and passthrough paths.
+
 ## [0.3.1] - 2026-12-14
 
 ### Improved

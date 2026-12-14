@@ -762,3 +762,185 @@ async fn v031_unpinned_rig_auto_probes_xfam_and_r29_caps_high_effort_and_pr_nudg
     assert_eq!(ep["observation"]["nudge_lookback_active"], true);
     assert_eq!(ep["audit"]["status"], "false_completion");
 }
+
+#[tokio::test]
+async fn v032_ten_option_mmlu_pro_xfam_fast_escrow_and_counting_and_s1_ground_email_id() {
+    use localdyno::openai::{ChatCompletionRequest, ChatMessage};
+    use localdyno::pipeline::tool_firewall::{CompiledToolRegistry, ToolGroundingContext};
+    use localdyno::router::{classify_workload, Workload};
+
+    // 1. BBEH `object_counting` ending in `\boxed{}` MUST stay `PlainChat` (not `OlympiadMath`!)
+    let count_req = ChatCompletionRequest {
+        model: "inkling-2-mini".into(),
+        messages: vec![ChatMessage::text(
+            "user",
+            "I have a banana, two apples, a microwave, and three pears. How many fruits do I have? Put your final answer in \\boxed{}.",
+        )],
+        temperature: None,
+        top_p: None,
+        max_tokens: Some(4096),
+        stream: None,
+        seed: None,
+        reasoning_effort: None,
+        tools: None,
+        tool_choice: None,
+        extra: Default::default(),
+    };
+    assert_eq!(classify_workload(&count_req).workload, Workload::PlainChat);
+
+    // 2. Real Olympiad math with `\boxed{}` still classifies as `OlympiadMath`!
+    let math_req = ChatCompletionRequest {
+        messages: vec![ChatMessage::text(
+            "user",
+            "Find the sum of all positive integers n such that n^2 + 3n is prime. Put your answer in \\boxed{}.",
+        )],
+        ..count_req
+    };
+    assert_eq!(classify_workload(&math_req).workload, Workload::OlympiadMath);
+
+    // 3. `S1_Ground` catches ungrounded email & identifier numeric ID, ignores schema examples,
+    //    and NEVER flags legitimate computed quantities like `amount: 1250000`!
+    let tools = json!([{
+        "type": "function",
+        "function": {
+            "name": "send_invoice",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "email": { "type": "string", "examples": ["fake@company.io"] },
+                    "account_id": { "type": "integer", "default": 99887766 },
+                    "amount": { "type": "integer" }
+                }
+            }
+        }
+    }]);
+    let fw = CompiledToolRegistry::from_openai_tools(Some(&tools)).unwrap();
+    let ctx = ToolGroundingContext {
+        user_and_tool: "Please send an invoice for 1250000 cents.".into(),
+        system_and_dev: String::new(),
+    };
+    let mut bad_call = Some(json!([{
+        "id": "t1",
+        "type": "function",
+        "function": {
+            "name": "send_invoice",
+            "arguments": r#"{"email":"fake@company.io","account_id":99887766,"amount":1250000}"#
+        }
+    }]));
+    let rep_bad = fw.audit_and_repair_with_grounding(&mut bad_call, Some(&ctx));
+    assert_eq!(rep_bad.status, "invalid");
+    assert_eq!(rep_bad.grounding_violations, 2, "must flag ungrounded email + account_id (and NOT schema examples or amount): {:?}", rep_bad.violations);
+
+    let mut good_call = Some(json!([{
+        "id": "t2",
+        "type": "function",
+        "function": {
+            "name": "send_invoice",
+            "arguments": r#"{"amount":1250000}"#
+        }
+    }]));
+    let rep_good = fw.audit_and_repair_with_grounding(&mut good_call, Some(&ctx));
+    assert_eq!(rep_good.status, "pass", "non-identifier amount must pass cleanly: {:?}", rep_good.violations);
+
+    // 4. 10-option MMLU-Pro (`A..J`) letter `H` reaches `xfam_2way_agree` at Stage-1 `low` effort!
+    #[derive(Default)]
+    struct MmluRig {
+        efforts: Mutex<Vec<Option<String>>>,
+        answer: Mutex<String>,
+    }
+    async fn mmlu_chat(State(st): State<Arc<MmluRig>>, Json(body): Json<Value>) -> Json<Value> {
+        st.efforts
+            .lock()
+            .unwrap()
+            .push(body.get("reasoning_effort").and_then(|v| v.as_str()).map(String::from));
+        let ans = st.answer.lock().unwrap().clone();
+        Json(json!({
+            "id": "mmlu-1",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": body["model"].as_str().unwrap_or("mock"),
+            "choices": [{
+                "index": 0,
+                "message": { "role": "assistant", "content": format!("Verified. Final Answer: ({ans})") },
+                "finish_reason": "stop"
+            }],
+            "usage": { "prompt_tokens": 50, "completion_tokens": 12, "total_tokens": 62 }
+        }))
+    }
+    let q_st = Arc::new(MmluRig { efforts: Mutex::new(vec![]), answer: Mutex::new("H".into()) });
+    let i_st = Arc::new(MmluRig { efforts: Mutex::new(vec![]), answer: Mutex::new("H".into()) });
+    let q_app = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "object": "list", "data": [{ "id": "Qwen4-35B-A3B" }] })) }))
+        .route("/v1/chat/completions", post(mmlu_chat))
+        .with_state(q_st.clone());
+    let i_app = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "object": "list", "data": [{ "id": "Inkling-2-Mini" }] })) }))
+        .route("/v1/chat/completions", post(mmlu_chat))
+        .with_state(i_st.clone());
+    let ql = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let qaddr = ql.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(ql, q_app).await; });
+    let il = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let iaddr = il.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(il, i_app).await; });
+
+    let upstream = build_upstream_endpoints(RigArgs {
+        upstream: format!("qwen=http://{qaddr}/v1"),
+        model: Some("Qwen4-35B-A3B".into()),
+        rigs: vec![format!("ink=http://{iaddr}/v1")],
+        ..Default::default()
+    })
+    .await
+    .unwrap();
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::TwoToThreeX);
+    state.chain_enabled = true;
+    let pl = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let paddr = pl.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(pl, build_router(state)).await; });
+
+    let client = reqwest::Client::new();
+    let ten_opt_q = "Which element is atomic number 8?\nA) H\nB) He\nC) Li\nD) Be\nE) B\nF) C\nG) N\nH) O\nI) F\nJ) Ne";
+    let resp = client
+        .post(format!("http://{paddr}/v1/chat/completions"))
+        .header("X-Dyno-Cross-Family", "1")
+        .json(&json!({
+            "model": "Qwen4-35B-A3B",
+            "stream": false,
+            "messages": [{ "role": "user", "content": ten_opt_q }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(resp.status().is_success());
+    assert_eq!(
+        resp.headers().get("x-localdyno-escrow").and_then(|v| v.to_str().ok()),
+        Some("xfam_2way_agree")
+    );
+    assert_eq!(q_st.efforts.lock().unwrap().as_slice(), &[Some("low".into())]);
+    assert_eq!(i_st.efforts.lock().unwrap().as_slice(), &[Some("low".into())]);
+
+    // On disagreement (H vs G), Stage-2 tiebreaker escalates to `"high"`!
+    *i_st.answer.lock().unwrap() = "G".into();
+    let resp2 = client
+        .post(format!("http://{paddr}/v1/chat/completions"))
+        .header("X-Dyno-Cross-Family", "1")
+        .json(&json!({
+            "model": "Qwen4-35B-A3B",
+            "stream": false,
+            "messages": [{ "role": "user", "content": ten_opt_q }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        resp2.headers().get("x-localdyno-escrow").and_then(|v| v.to_str().ok()),
+        Some("xfam_3way_tiebreak")
+    );
+    assert_eq!(
+        q_st.efforts.lock().unwrap().last().cloned(),
+        Some(Some("high".into())),
+        "Stage-2 disagreement tiebreaker must escalate to high effort"
+    );
+}

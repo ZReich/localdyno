@@ -2000,6 +2000,15 @@ pub(crate) async fn chat_completions_handler(
             "0" => Some(false),
             _ => None,
         });
+    let explicit_fast_escrow = headers
+        .get("x-dyno-fast-escrow")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .and_then(|s| match s {
+            "1" => Some(true),
+            "0" => Some(false),
+            _ => None,
+        });
     let explicit_exec_guard = headers
         .get("x-dyno-exec-guard")
         .and_then(|v| v.to_str().ok())
@@ -2473,6 +2482,7 @@ pub(crate) async fn chat_completions_handler(
             rig_index,
             served_model_id,
             explicit_cross_family,
+            explicit_fast_escrow,
             ctx,
             pre_stage,
             active_workload,
@@ -3868,6 +3878,8 @@ pub(crate) async fn chat_completions_handler(
                     if let Some(st) = standalone_assert_status {
                         resp.headers_mut()
                             .insert("x-localdyno-assert-gate", HeaderValue::from_static(st));
+                        resp.headers_mut()
+                            .insert("x-localdyno-assert-repair", HeaderValue::from_static(st));
                     }
                     if let Some(st) = blind_audit_passthrough_status {
                         resp.headers_mut()
@@ -4022,7 +4034,8 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     }
     if let Some(ref ag) = tel.assert_gate_status {
         if let Ok(v) = HeaderValue::from_str(ag) {
-            headers.insert("x-localdyno-assert-gate", v);
+            headers.insert("x-localdyno-assert-gate", v.clone());
+            headers.insert("x-localdyno-assert-repair", v);
         }
     }
     if let Some(ref ba) = tel.blind_audit_status {
@@ -4088,7 +4101,55 @@ pub fn parse_tier(s: &str) -> Option<ComputeTier> {
     }
 }
 
-fn escrow_extract_answer(text: &str, is_math: bool) -> Option<String> {
+/// Detects which MCQ option letters (`'A'..='J'`) are actually presented in the prompt's last
+/// user turn (Astra A2: prevents accepting letters outside the presented option set!).
+fn detect_mcq_option_letters(messages: &[ChatMessage]) -> Vec<char> {
+    let prompt = messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content_as_str())
+        .unwrap_or_default();
+    let mut found = Vec::new();
+    for c in 'A'..='J' {
+        let p1 = format!("{c})");
+        let p2 = format!("({c})");
+        let p3_mid = format!("\n{c}. ");
+        let p3_start = format!("{c}. ");
+        if prompt.contains(&p1)
+            || prompt.contains(&p2)
+            || prompt.contains(&p3_mid)
+            || prompt.trim_start().starts_with(&p3_start)
+        {
+            found.push(c);
+        }
+    }
+    if found.len() >= 2 {
+        found
+    } else {
+        ('A'..='J').collect()
+    }
+}
+
+fn parse_mcq_letter_prefix(raw: &str, allowed: &[char]) -> Option<char> {
+    let stripped = raw.trim_start_matches(|c: char| matches!(c, '(' | '[' | '*' | ' ' | '{'));
+    let mut chars = stripped.chars();
+    let c = chars.next()?;
+    if !allowed.contains(&c) {
+        return None;
+    }
+    let next_ok = chars
+        .next()
+        .map(|n| !n.is_ascii_alphanumeric())
+        .unwrap_or(true);
+    next_ok.then_some(c)
+}
+
+fn escrow_extract_answer_with_options(
+    text: &str,
+    is_math: bool,
+    allowed_mcq_letters: &[char],
+) -> Option<String> {
     if is_math {
         if let Some(start) = text.rfind("\\boxed{") {
             let after = &text[start + 7..];
@@ -4112,26 +4173,42 @@ fn escrow_extract_answer(text: &str, is_math: bool) -> Option<String> {
         }
         return None;
     }
-    // Science MCQ: look for `ANSWER: X` or `Answer: (X)` requiring a strict word boundary after X
-    // (so `ANSWER: Cannot determine` does NOT falsely parse as `C`!).
+    // Science / MMLU-Pro MCQ (v0.3.2: widened `'A'..='J'`, validated against presented option set,
+    // rejects contradictory final markers!).
     let upper = text.to_ascii_uppercase();
+    let mut candidates: Vec<(usize, char)> = Vec::new();
     for marker in ["ANSWER:", "FINAL ANSWER:", "CHOICE:"] {
         if let Some(pos) = upper.rfind(marker) {
             let rest = upper[pos + marker.len()..].trim();
-            let stripped = rest.trim_start_matches(|c: char| matches!(c, '(' | '[' | '*' | ' '));
-            let mut chars = stripped.chars();
-            if let Some(c @ ('A' | 'B' | 'C' | 'D')) = chars.next() {
-                let next_ok = chars
-                    .next()
-                    .map(|n| !n.is_ascii_alphanumeric())
-                    .unwrap_or(true);
-                if next_ok {
-                    return Some(c.to_string());
-                }
+            if let Some(c) = parse_mcq_letter_prefix(rest, allowed_mcq_letters) {
+                candidates.push((pos, c));
             }
         }
     }
-    None
+    if let Some(pos) = upper.rfind("\\BOXED{") {
+        let rest = &upper[pos + 7..];
+        if let Some(c) = parse_mcq_letter_prefix(rest, allowed_mcq_letters) {
+            candidates.push((pos, c));
+        }
+    }
+    if candidates.is_empty() {
+        return None;
+    }
+    // If multiple distinct final-answer markers appear near the tail (within 120 chars of the last
+    // marker) with contradictory letters, refuse to treat it as unambiguous!
+    candidates.sort_by_key(|(pos, _)| *pos);
+    let (last_pos, last_letter) = *candidates.last().unwrap();
+    for (pos, letter) in &candidates {
+        if last_pos.saturating_sub(*pos) <= 120 && *letter != last_letter {
+            return None;
+        }
+    }
+    Some(last_letter.to_string())
+}
+
+fn escrow_extract_answer(text: &str, is_math: bool) -> Option<String> {
+    let default_opts: Vec<char> = ('A'..='J').collect();
+    escrow_extract_answer_with_options(text, is_math, &default_opts)
 }
 
 /// Orthogonal fresh-KV frames for the Z106 escalation votes (stage 1 runs the first two).
@@ -4267,6 +4344,7 @@ async fn run_z106_adaptive_escrow(
     rig_index: usize,
     served_model_id: &str,
     explicit_cross_family: Option<bool>,
+    explicit_fast_escrow: Option<bool>,
     mut ctx: RouteCtx,
     mut pre_stage: Option<crate::pipeline::PreStageOutput>,
     active_workload: Workload,
@@ -4274,6 +4352,8 @@ async fn run_z106_adaptive_escrow(
     is_math: bool,
 ) -> Response {
     let ep = state.upstream.endpoint_at(rig_index);
+    let allowed_mcq_letters = detect_mcq_option_letters(&req.messages);
+    let fast_escrow_enabled = explicit_fast_escrow.unwrap_or(true);
     // v0.3.1: If multiple rigs are attached and any peer rig lacks a pinned `--secondary-model`
     // (and we haven't probed yet), auto-probe `/v1/models` once (bounded by MODEL_PROBE_TIMEOUT)
     // so `--rig label=URL` automatically lights up cross-family consensus!
@@ -4327,7 +4407,7 @@ async fn run_z106_adaptive_escrow(
             Ok(o) => o,
             Err(e) => return gateway_error(&e.to_string(), "escrow_probe_error"),
         };
-        let probe_ans = escrow_extract_answer(&probe.content, is_math);
+        let probe_ans = escrow_extract_answer_with_options(&probe.content, is_math, &allowed_mcq_letters);
         let ok = probe.finish_reason == "stop" && probe.tool_calls.is_none() && probe_ans.is_some();
         (Some(probe), ok)
     };
@@ -4339,7 +4419,7 @@ async fn run_z106_adaptive_escrow(
             .metrics
             .escalations_total
             .fetch_add(1, Ordering::Relaxed);
-        let mut vote_params = passthrough_params(req);
+        let vote_params = passthrough_params(req);
         let effective_cap: Option<u64> = vote_params
             .max_tokens
             .map(u64::from)
@@ -4354,30 +4434,59 @@ async fn run_z106_adaptive_escrow(
             .is_some_and(|p| p.finish_reason == "length")
             && effective_cap.is_some_and(|mt| mt < 2048);
         let caller_disabled_thinking = chat_template_disables_thinking(&vote_params.extra);
+        // v0.3.2 (`BLOCK9-R62` Fast-Agreement Bypass):
+        // - Stage 1 runs fast/low-effort parallel votes (`"low"`, preserving explicitly disabled
+        //   thinking or caller's explicit effort, and NEVER sending `"none"` which Inkling rejects!)
+        //   so ~78% cross-family agreements skip heavy thinking & prevent truncation blowups!
+        // - Stage 2 tiebreaker (ONLY on genuine disagreement/missing answer) escalates to `"high"`
+        //   (still strictly within caller's `max_tokens` cap!).
+        let mut stage1_params = vote_params.clone();
+        let mut stage2_params = vote_params;
         if tight_cap_truncated || caller_disabled_thinking {
-            vote_params.reasoning_effort = None;
+            stage1_params.reasoning_effort = None;
+            stage2_params.reasoning_effort = None;
             if tight_cap_truncated {
-                match vote_params.extra.get_mut("chat_template_kwargs") {
-                    Some(serde_json::Value::Object(map)) => {
-                        map.insert("thinking".into(), json!(false));
-                        map.insert("enable_thinking".into(), json!(false));
-                    }
-                    _ => {
-                        vote_params.extra.insert(
-                            "chat_template_kwargs".into(),
-                            json!({ "thinking": false, "enable_thinking": false }),
-                        );
+                for vp in [&mut stage1_params, &mut stage2_params] {
+                    match vp.extra.get_mut("chat_template_kwargs") {
+                        Some(serde_json::Value::Object(map)) => {
+                            map.insert("thinking".into(), json!(false));
+                            map.insert("enable_thinking".into(), json!(false));
+                        }
+                        _ => {
+                            vp.extra.insert(
+                                "chat_template_kwargs".into(),
+                                json!({ "thinking": false, "enable_thinking": false }),
+                            );
+                        }
                     }
                 }
             }
+        } else if fast_escrow_enabled {
+            // Preserve explicit caller reasoning_effort (e.g. "none" or "minimal") rather than
+            // overriding it; default unset effort to fast "low" on Stage 1 and escalate ONLY
+            // Stage-2 disagreements to "high" (unless caller explicitly requested "none"/"minimal").
+            let explicit_low_or_none = req.reasoning_effort.as_deref().is_some_and(|e| {
+                matches!(e.trim().to_ascii_lowercase().as_str(), "none" | "minimal")
+            });
+            if stage1_params.reasoning_effort.is_none() {
+                stage1_params.reasoning_effort = Some("low".into());
+            }
+            if !explicit_low_or_none {
+                stage2_params.reasoning_effort = Some("high".into());
+            }
         } else {
-            vote_params.reasoning_effort = Some("medium".into());
+            if stage1_params.reasoning_effort.is_none() {
+                stage1_params.reasoning_effort = Some("medium".into());
+            }
+            if stage2_params.reasoning_effort.is_none() {
+                stage2_params.reasoning_effort = Some("medium".into());
+            }
         }
         let xfam_ep = xfam_target.as_ref().map(|(_, e, _)| *e);
         let xfam_model = xfam_target.as_ref().map(|(_, _, m)| m.as_str());
         let clean_answer = |o: &CallOutcome| {
             (o.finish_reason == "stop" && o.tool_calls.is_none() && !o.cancelled && !o.aborted_early)
-                .then(|| escrow_extract_answer(&o.content, is_math))
+                .then(|| escrow_extract_answer_with_options(&o.content, is_math, &allowed_mcq_letters))
                 .flatten()
         };
 
@@ -4390,8 +4499,8 @@ async fn run_z106_adaptive_escrow(
             Some(primary_effective_model)
         };
         let (b1, b2) = tokio::join!(
-            escrow_vote(state, ep, Some(primary_effective_model), req, &vote_params, ESCROW_FRAMES[0]),
-            escrow_vote(state, b2_ep, b2_model, req, &vote_params, ESCROW_FRAMES[1]),
+            escrow_vote(state, ep, Some(primary_effective_model), req, &stage1_params, ESCROW_FRAMES[0]),
+            escrow_vote(state, b2_ep, b2_model, req, &stage1_params, ESCROW_FRAMES[1]),
         );
         let base_wall = probe_opt.as_ref().map(|p| p.wall_ms).unwrap_or(0);
         let mut wall_ms = base_wall.saturating_add(t_stage1.elapsed().as_millis() as u64);
@@ -4438,7 +4547,7 @@ async fn run_z106_adaptive_escrow(
                 ep,
                 Some(primary_effective_model),
                 req,
-                &vote_params,
+                &stage2_params,
                 ESCROW_FRAMES[2],
             )
             .await
@@ -4646,7 +4755,7 @@ async fn try_run_r29_swap_chain_offload(
 ) -> R29OffloadOutcome {
     let ep = state.upstream.endpoint_at(rig_index);
     let mut py_params = passthrough_params(req);
-    cap_params_max_tokens(&mut py_params, 2_048);
+    cap_params_max_tokens(&mut py_params, 3_072);
     // v0.3.1: Cap R29 Python-codegen subcall reasoning_effort to `"low"` (even when caller sent
     // `"high"` or `"medium"`) so models emit a short Python script cleanly instead of over-thinking
     // inside `reasoning_content` and truncating! Keep caller's `"minimal"` or disabled thinking intact.

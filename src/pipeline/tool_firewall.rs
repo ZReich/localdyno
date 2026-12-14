@@ -61,8 +61,12 @@ impl CompiledToolRegistry {
                 tools.insert(name.to_string(), schema);
             }
         }
+        // v0.3.2 (Astra P1): Strip schema `examples` / `example` / `default` fields before building
+        // `schema_text_lower` so fabricated example URLs/emails/IDs inside a schema can NEVER
+        // falsely ground a hallucinated tool argument!
         let schema_text_lower = tools_val
-            .and_then(|v| serde_json::to_string(v).ok())
+            .map(strip_schema_examples_and_defaults)
+            .and_then(|v| serde_json::to_string(&v).ok())
             .unwrap_or_default()
             .to_ascii_lowercase();
         (!tools.is_empty()).then_some(Self {
@@ -465,6 +469,186 @@ fn is_unstructured_payload_field(key: Option<&str>) -> bool {
     )
 }
 
+fn strip_schema_examples_and_defaults(v: &Value) -> Value {
+    match v {
+        Value::Object(map) => {
+            let mut out = serde_json::Map::new();
+            for (k, val) in map {
+                if matches!(k.as_str(), "examples" | "example" | "default") {
+                    continue;
+                }
+                out.insert(k.clone(), strip_schema_examples_and_defaults(val));
+            }
+            Value::Object(out)
+        }
+        Value::Array(arr) => Value::Array(arr.iter().map(strip_schema_examples_and_defaults).collect()),
+        other => other.clone(),
+    }
+}
+
+fn email_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
+            .expect("valid email regex")
+    })
+}
+
+fn long_numeric_id_regex() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| Regex::new(r"\b(\d{6,})\b").expect("valid numeric id regex"))
+}
+
+fn contains_bounded_email(haystack: &str, email: &str) -> bool {
+    let bytes = haystack.as_bytes();
+    let mut start = 0usize;
+    while let Some(pos) = haystack[start..].find(email) {
+        let abs = start + pos;
+        let end = abs + email.len();
+        let left_ok = abs == 0
+            || !matches!(
+                bytes[abs - 1],
+                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'%' | b'+' | b'-'
+            );
+        let right_ok = end == bytes.len()
+            || !matches!(
+                bytes[end],
+                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'-'
+            );
+        if left_ok && right_ok {
+            return true;
+        }
+        start = abs + 1;
+    }
+    false
+}
+
+fn contains_bounded_digits(haystack: &str, digits: &str) -> bool {
+    let bytes = haystack.as_bytes();
+    let mut start = 0usize;
+    while let Some(pos) = haystack[start..].find(digits) {
+        let abs = start + pos;
+        let end = abs + digits.len();
+        let left_ok = abs == 0 || !bytes[abs - 1].is_ascii_digit();
+        let right_ok = end == bytes.len() || !bytes[end].is_ascii_digit();
+        if left_ok && right_ok {
+            return true;
+        }
+        start = abs + 1;
+    }
+    false
+}
+
+/// Tokenizes snake_case, kebab-case, and camelCase identifiers cleanly so `accountId` -> `["account", "id"]`
+/// while `paid` / `bid` / `grid` stay single tokens and NEVER match `id`.
+fn tokenize_field_key(raw: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let chars: Vec<char> = raw.chars().collect();
+    for (i, &c) in chars.iter().enumerate() {
+        if !c.is_ascii_alphanumeric() {
+            if !cur.is_empty() {
+                out.push(cur.to_ascii_lowercase());
+                cur.clear();
+            }
+            continue;
+        }
+        if c.is_ascii_uppercase() && !cur.is_empty() {
+            let prev_lower = i > 0 && chars[i - 1].is_ascii_lowercase();
+            let next_lower = i + 1 < chars.len() && chars[i + 1].is_ascii_lowercase();
+            if prev_lower || next_lower {
+                out.push(cur.to_ascii_lowercase());
+                cur.clear();
+            }
+        }
+        cur.push(c);
+    }
+    if !cur.is_empty() {
+        out.push(cur.to_ascii_lowercase());
+    }
+    out
+}
+
+/// Returns `true` ONLY for explicitly identifier-named fields (`id`, `user_id`, `accountId`,
+/// `account_number`, `order_id`, `phone`, `ssn`, `ticket`, `zip`, `postal`, `tracking`, `invoice`,
+/// `customer`, etc.), excluding quantities, timestamps, coordinates, prices, counts, sizes, ports,
+/// durations, and ordinary English words ending in `id` (`paid`, `bid`, `valid`, `grid`).
+fn is_identifier_field_name(field_key: Option<&str>) -> bool {
+    let Some(raw) = field_key else {
+        return false;
+    };
+    let parts = tokenize_field_key(raw);
+    if parts.iter().any(|p| {
+        matches!(
+            p.as_str(),
+            "timestamp"
+                | "epoch"
+                | "time"
+                | "date"
+                | "amount"
+                | "price"
+                | "cost"
+                | "total"
+                | "count"
+                | "size"
+                | "bytes"
+                | "port"
+                | "width"
+                | "height"
+                | "lat"
+                | "lng"
+                | "latitude"
+                | "longitude"
+                | "radius"
+                | "distance"
+                | "duration"
+                | "ms"
+                | "seconds"
+                | "salary"
+                | "budget"
+                | "limit"
+                | "offset"
+                | "page"
+                | "population"
+                | "year"
+                | "version"
+        )
+    }) {
+        return false;
+    }
+    parts.iter().any(|p| {
+        matches!(
+            p.as_str(),
+            "id" | "uid"
+                | "uuid"
+                | "account"
+                | "order"
+                | "ticket"
+                | "customer"
+                | "member"
+                | "phone"
+                | "tel"
+                | "ssn"
+                | "iban"
+                | "card"
+                | "tracking"
+                | "invoice"
+                | "license"
+                | "passport"
+                | "zip"
+                | "zipcode"
+                | "postal"
+                | "pin"
+                | "acct"
+                | "userid"
+                | "orderid"
+                | "accountid"
+                | "customerid"
+                | "ticketid"
+        )
+    })
+}
+
 fn is_exact_placeholder_value(trimmed_lower: &str) -> bool {
     matches!(
         trimmed_lower,
@@ -672,6 +856,43 @@ fn validate_grounding_value(
                         ));
                     }
                 }
+                // v0.3.2 (`BLOCK9-R6` S1_Ground): Catch ungrounded email addresses not present in
+                // user/tool/system context (and require explicit user grounding for placeholder hosts).
+                for cap in email_regex().captures_iter(trimmed) {
+                    let email = cap.get(1).map(|m| m.as_str()).unwrap_or("").to_ascii_lowercase();
+                    if email.is_empty() {
+                        continue;
+                    }
+                    let domain = email.split('@').nth(1).unwrap_or("");
+                    let grounded = if is_placeholder_host(domain) {
+                        contains_bounded_email(user_lower, &email)
+                    } else {
+                        contains_bounded_email(user_lower, &email)
+                            || contains_bounded_email(trusted_lower, &email)
+                    };
+                    if !grounded {
+                        *grounding_violations += 1;
+                        violations.push(format!(
+                            "{path}: ungrounded email address '{email}' not present in conversation or prior tool outputs"
+                        ));
+                    }
+                }
+                // v0.3.2 (`BLOCK9-R6` S1_Ground): Catch ungrounded >=6-digit numeric IDs STRICTLY
+                // on identifier-named fields (never flagging prices, counts, timestamps, or math).
+                if is_identifier_field_name(field_key) {
+                    for cap in long_numeric_id_regex().captures_iter(trimmed) {
+                        let digits = cap.get(1).map(|m| m.as_str()).unwrap_or("");
+                        if !digits.is_empty()
+                            && !contains_bounded_digits(user_lower, digits)
+                            && !contains_bounded_digits(trusted_lower, digits)
+                        {
+                            *grounding_violations += 1;
+                            violations.push(format!(
+                                "{path}: ungrounded numeric identifier '{digits}' not present in conversation or prior tool outputs"
+                            ));
+                        }
+                    }
+                }
                 if !trimmed.contains("</") {
                     for cap in angle_placeholder_regex().captures_iter(trimmed) {
                         let Some(full_m) = cap.get(0) else {
@@ -700,6 +921,22 @@ fn validate_grounding_value(
                             break;
                         }
                     }
+                }
+            }
+        }
+        Value::Number(num) => {
+            if is_identifier_field_name(field_key) {
+                let raw = num.to_string();
+                let digits = raw.trim_start_matches('-');
+                if digits.len() >= 6
+                    && digits.bytes().all(|b| b.is_ascii_digit())
+                    && !contains_bounded_digits(user_lower, digits)
+                    && !contains_bounded_digits(trusted_lower, digits)
+                {
+                    *grounding_violations += 1;
+                    violations.push(format!(
+                        "{path}: ungrounded numeric identifier '{digits}' not present in conversation or prior tool outputs"
+                    ));
                 }
             }
         }

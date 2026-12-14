@@ -864,7 +864,7 @@ fn eval_node_uncached<'a>(
                         ChatMessage::text("system", sys),
                         ChatMessage::text("user", relay_user),
                     ];
-                    let merged = merge_params(&env.req, params);
+                    let merged = merge_params_for_role(&env.req, params, NodeBudgetRole::AnswerGeneration);
                     let outcome = env
                         .client
                         .call_chat(
@@ -1077,7 +1077,7 @@ fn eval_node_uncached<'a>(
                         ),
                     ));
 
-                    let merged = merge_params(&env.req, params);
+                    let merged = merge_params_for_role(&env.req, params, NodeBudgetRole::InternalJudge);
                     let outcome = env
                         .client
                         .call_chat(
@@ -1124,7 +1124,7 @@ fn eval_node_uncached<'a>(
                 });
                 msgs.push(ChatMessage::text("user", prompt));
 
-                let merged = merge_params(&env.req, params);
+                let merged = merge_params_for_role(&env.req, params, NodeBudgetRole::InternalJudge);
                 let outcome = env
                     .client
                     .call_chat(
@@ -1315,7 +1315,7 @@ async fn run_chat_call(
         }
     }
 
-    let merged = merge_params(&env.req, params);
+    let merged = merge_params_for_role(&env.req, params, NodeBudgetRole::AnswerGeneration);
     let sink = env
         .live_stream
         .as_ref()
@@ -1691,11 +1691,38 @@ fn resolve_prompt(
     inline.map(String::from)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NodeBudgetRole {
+    /// Answer-generating nodes (`chat_call`, `detox_relay`): caller's `max_tokens` is authoritative
+    /// (never exceeds caller cap AND never shrinks a caller's larger thinking budget down to a
+    /// stale legacy YAML cap like 700 tokens!).
+    AnswerGeneration,
+    /// Compact internal classifier / judge nodes (`blind_judge`, `same_ctx_verify`): honor tight
+    /// node-specific caps (`node.min(caller)`).
+    InternalJudge,
+}
+
+#[cfg(test)]
 fn merge_params(req: &ChatCompletionRequest, over: &CallParams) -> CallParams {
+    merge_params_for_role(req, over, NodeBudgetRole::AnswerGeneration)
+}
+
+fn merge_params_for_role(
+    req: &ChatCompletionRequest,
+    over: &CallParams,
+    role: NodeBudgetRole,
+) -> CallParams {
     let mut extra = req.extra.clone();
     for (k, v) in &over.extra {
         extra.insert(k.clone(), v.clone());
     }
+    let max_tokens = match role {
+        NodeBudgetRole::AnswerGeneration => req.max_tokens.or(over.max_tokens),
+        NodeBudgetRole::InternalJudge => match (over.max_tokens, req.max_tokens) {
+            (Some(node), Some(caller)) => Some(node.min(caller)),
+            (node, caller) => node.or(caller),
+        },
+    };
     CallParams {
         reasoning_effort: over
             .reasoning_effort
@@ -1703,11 +1730,7 @@ fn merge_params(req: &ChatCompletionRequest, over: &CallParams) -> CallParams {
             .or_else(|| req.reasoning_effort.clone()),
         temperature: over.temperature.or(req.temperature),
         top_p: over.top_p.or(req.top_p),
-        // A node budget never exceeds the caller's own `max_tokens` cap.
-        max_tokens: match (over.max_tokens, req.max_tokens) {
-            (Some(node), Some(caller)) => Some(node.min(caller)),
-            (node, caller) => node.or(caller),
-        },
+        max_tokens,
         seed: over.seed.or(req.seed),
         extra,
     }
@@ -2286,10 +2309,22 @@ mod tests {
             max_tokens: cap,
             ..CallParams::default()
         };
+        // Answer generation: caller's cap is authoritative (4096 + YAML 700 -> 4096; 512 + YAML 8192 -> 512; None + 512 -> 512)
         assert_eq!(merge_params(&req(Some(512)), &node(Some(8192))).max_tokens, Some(512));
-        assert_eq!(merge_params(&req(Some(8192)), &node(Some(512))).max_tokens, Some(512));
+        assert_eq!(merge_params(&req(Some(4096)), &node(Some(700))).max_tokens, Some(4096));
         assert_eq!(merge_params(&req(None), &node(Some(512))).max_tokens, Some(512));
         assert_eq!(merge_params(&req(Some(256)), &node(None)).max_tokens, Some(256));
+        // Internal judge: respects tight judge cap (4096 + judge 128 -> 128; 64 + judge 128 -> 64)
+        assert_eq!(
+            merge_params_for_role(&req(Some(4096)), &node(Some(128)), NodeBudgetRole::InternalJudge)
+                .max_tokens,
+            Some(128)
+        );
+        assert_eq!(
+            merge_params_for_role(&req(Some(64)), &node(Some(128)), NodeBudgetRole::InternalJudge)
+                .max_tokens,
+            Some(64)
+        );
     }
 
     #[test]

@@ -124,8 +124,32 @@ pub fn classify_workload(req: &ChatCompletionRequest) -> WorkloadClassification 
         };
     }
 
-    // 3. Olympiad / boxed integer math
-    if lower.contains("\\boxed") || lower.contains("aime") || lower.contains("remainder when") {
+    // 3. Olympiad / boxed integer math (v0.3.2: do NOT hijack simple BBEH `object_counting`
+    //    word puzzles like "I have a banana, two apples... How many fruits do I have?" just
+    //    because the prompt asks to put the answer in `\boxed{}`!)
+    let has_math_structure = lower.contains("integer")
+        || lower.contains("polynomial")
+        || lower.contains("equation")
+        || lower.contains("triangle")
+        || lower.contains("circle")
+        || lower.contains("modulo")
+        || lower.contains("divisor")
+        || lower.contains("prime")
+        || lower.contains("sequence")
+        || lower.contains("matrix")
+        || lower.contains("integral")
+        || lower.contains("derivative")
+        || lower.contains("probability")
+        || lower.contains("prove")
+        || text.contains('^')
+        || text.contains('=')
+        || text.contains('$');
+    let looks_like_simple_counting =
+        lower.contains("how many ") && !has_math_structure;
+    if lower.contains("aime")
+        || lower.contains("remainder when")
+        || (lower.contains("\\boxed") && !looks_like_simple_counting)
+    {
         return WorkloadClassification {
             workload: Workload::OlympiadMath,
             domain: Some(TaskDomain::OlympiadMath),
