@@ -167,16 +167,16 @@ Failed ideas are published with the same detail as wins so nobody wastes GPU hou
 <!-- LOCALDYNO:AUTO-STATS:START -->
 | | |
 | :--- | :--- |
-| Strategies on record | 348 |
-| Verified wins | 238 (189 with p < 0.05) |
-| Published failures | 104 |
+| Strategies on record | 350 |
+| Verified wins | 239 (189 with p < 0.05) |
+| Published failures | 105 |
 | Split or inconclusive | 6 |
 | Compiled Rust mechanisms | 38 |
-| Paired test runs | 586, covering 56,101 scored questions |
+| Paired test runs | 595, covering 56,379 scored questions |
 | Models tested | 10 model families |
 | Independent contributors | 1 |
 
-Generated from `registry/` by `localdyno build-index` (digest `9858d74720dc`). CI fails if this table drifts.
+Generated from `registry/` by `localdyno build-index` (digest `637f59635d0e`). CI fails if this table drifts.
 <!-- LOCALDYNO:AUTO-STATS:END -->
 
 Not every strategy on record is a compiled runtime feature: the compiled Rust mechanisms listed in [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) run natively inside the proxy, while other registry entries are research receipts or declarative YAML DAGs (and the proxy refuses to run manifests with unimplemented `depends_on` edges).
@@ -194,9 +194,9 @@ Every CLI subcommand also accepts `--json`. Agent instructions: [AGENTS.md](AGEN
 ## Known Limits
 
 <!-- LOCALDYNO:AUTO-LIMITS:START -->
-- **One contributor.** All 586 test runs came from the author's hardware. Independent reproductions on other machines, engines and models are the most useful thing you can contribute.
-- **10 model families.** DeepSeek, Qwen, Z.AI, Thinking Machines Lab, Google, NVIDIA, Mistral AI, Meta Llama, Xiaomi MiMo, MiniMax. That is enough to see patterns and too few to promise results on your model.
-- **Timing coverage.** 501 of 586 test runs recorded per-question wall time. Older runs recorded only pass or fail and token counts.
+- **One contributor.** All 595 test runs came from the author's hardware. Independent reproductions on other machines, engines and models are the most useful thing you can contribute.
+- **10 model families.** DeepSeek, Qwen, Z.AI, Thinking Machines Lab, Google, NVIDIA, Mistral AI, Xiaomi MiMo, Meta Llama, MiniMax. That is enough to see patterns and too few to promise results on your model.
+- **Timing coverage.** 510 of 595 test runs recorded per-question wall time. Older runs recorded only pass or fail and token counts.
 <!-- LOCALDYNO:AUTO-LIMITS:END -->
 - **Distinguish compiled proxy vs research receipts:** Some `BLOCK9` rows were first measured in paired Python experiment scripts before being ported into compiled Rust (`v0.2.0` through `v0.4.3`). See [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) for the exact compiled-in-Rust table.
 - **Custom tests are not leaderboards:** Public benchmarks and project-written stress suites are kept separate in [docs/benchmarks.md](docs/benchmarks.md).

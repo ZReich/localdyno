@@ -1,0 +1,60 @@
+schema_version: localdyno-strategy-v1
+id: block10-t16-default-effort-low-throttle-win
+version: 1.0.0
+title: "BLOCK10-T16 [2-FAMILY REAL SWE-BENCH BREAKTHROUGH — SHIPPED IN LOCALDYNO v0.6.1: PROXY DEFAULT reasoning_effort=low THROTTLE] Pooled 24->41/87 (+19.5pp, +19/-2, McNemar p=0.000221!): Inkling-2-Mini 4->15/26 (+42.3pp, +11/-0, p=0.000977, 0.694x FASTER wall, -40% tokens), Qwen4-35B 20->26/61 (+9.8pp, +8/-2, 0.500x = 2.00x FASTER wall, -57% tokens, +4.4pp KV!)"
+plain_summary: >-
+  **1-LINE RUST BREAKTHROUGH SHIPPED IN `LocalDyno v0.6.1` (`n = 87` POOLED ACROSS 2 LOCAL MODEL FAMILIES, ZERO EXTRA
+  LLM CALLS, 100% KV-SAFE)!**
+  Unmodified open-source coding agents (Aider, Cline, OpenCode, Continue) omit `reasoning_effort` when calling local
+  OpenAI-compatible inference servers. Leaving `reasoning_effort` unset causes catastrophic over-thinking / dropped
+  tool calls on `Inkling-2-Mini` and `2.0x` latency bloat on `Qwen4-35B-A3B-FP8`!
+  When `tools[]` is non-empty and the caller omitted `reasoning_effort`, `LocalDyno v0.6.1` injects
+  `"reasoning_effort": "low"` (never overwriting explicit caller settings, emitting `X-LocalDyno-Effort-Throttle:
+  injected=low`).
+  **Verified on Official `SWE-bench_Verified + Lite` (`n = 87`):**
+  - **`Inkling-2-Mini` (`n = 26`):** **`4/26 (15.4%) -> 15/26 (57.7%)` (`+42.3 pp`, `3.75x`, `+11/-0` ZERO REGRESSIONS,
+    `p = 0.000977`, `0.694x` FASTER wall, `-40%` output tokens!)**
+  - **`Qwen4-35B-A3B-FP8` (`n = 61`):** **`20/61 (32.8%) -> 26/61 (42.6%)` (`+9.8 pp`, `+8/-2`, `0.500x` = `2.00x`
+    FASTER wall, `-57%` output tokens, `+4.4 pp` KV cache `55.6% -> 60.0%`!)**
+  - **2-Family Pooled (`n = 87`):** **`24/87 (27.6%) -> 41/87 (47.1%)` (`+19.5 pp`, `+19/-2`, `p = 0.000221`)!**
+engineer_summary: >-
+  Proxy-side default `reasoning_effort="low"` injection (`BLOCK10-T16`, shipped in `LocalDyno v0.6.1`,
+  `src/pipeline/thinking_cache.rs` + `src/proxy.rs`) when `!bypass`, `tools[]` is non-empty, caller omitted
+  `reasoning_effort`, thinking is not explicitly disabled, and model matches self-hosted `qwen*`/`inkling*` (override
+  via `X-Dyno-Effort-Throttle: 0|1|low|medium|high`). Zero extra LLM calls; strictly improves KV hit rate (`+4.4pp` on
+  Qwen4). Pooled `n=87` official `SWE-bench_Verified + Lite`: `24/87 -> 41/87 (+19.5pp, +19/-2, p=0.000221)` at
+  `0.50x-0.69x` wall and `0.43x-0.60x` output tokens.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: default_reasoning_effort_low_throttle
+  mechanism: "Injects reasoning_effort='low' when tools[] is non-empty and caller omitted reasoning_effort on local qwen*/inkling* models, preventing over-thinking tool drops and delivering 1.44x-2.00x wall speedup + 40-57% output token reduction."
+tags: [swebench_verified, swebench_lite, multiturn_coding_agent, reasoning_effort, zero_extra_flops, kv_cache, real_benchmark, zero_gold, block10, v061_shipped, timed_ms]
+controls:
+  baseline_arm: unmodified_agent_omit_effort
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t16_effort_low_throttle
+  nodes:
+    - id: unmodified_agent_omit_effort
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: b10_t16_effort_low_throttle
+      op: chat_call
+      depends_on: [unmodified_agent_omit_effort]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: verified_win
