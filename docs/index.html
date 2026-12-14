@@ -284,7 +284,7 @@ footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 footer a{font-size:11.5px;color:var(--muted)}
 footer .brand{font-size:13px}
 footer .logo{width:19px;height:19px}
-dialog{margin:0 0 0 auto;padding:0;border:none;border-left:1px solid var(--edge);background:#0C0F14;color:var(--text);position:fixed;inset:0 0 0 auto;width:min(460px,100%);height:100dvh;max-height:100dvh;max-width:100%;overflow:hidden}
+dialog{margin:0 0 0 auto;padding:0;border:none;border-left:1px solid var(--edge);background:#0C0F14;color:var(--text);position:fixed;inset:0 0 0 auto;width:min(580px,100%);height:100dvh;max-height:100dvh;max-width:100%;overflow:hidden}
 dialog::backdrop{background:rgba(2,4,8,.68);backdrop-filter:blur(2px)}
 dialog[open]{display:flex;flex-direction:column;animation:slide .26s cubic-bezier(.23,.8,.24,1)}
 dialog[open]::backdrop{animation:fade .22s ease-out}
@@ -331,6 +331,29 @@ body:has(dialog[open]){overflow:hidden}
 .drawerbody .codebox pre{font-size:11px}
 .drawerbody .note{font-size:11.5px;line-height:1.7}
 .drawerbody .section-title{padding:18px 0 3px}
+.plainbox{margin-top:16px;padding:15px 16px;border-radius:10px;border:1px solid rgba(52,211,153,.24);background:linear-gradient(180deg,rgba(16,185,129,.08),rgba(12,15,20,.65))}
+.plainbox.kill{border-color:rgba(244,63,94,.26);background:linear-gradient(180deg,rgba(244,63,94,.08),rgba(12,15,20,.65))}
+.plainbox .eyebrow{color:#6EE7B7;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.plainbox.kill .eyebrow{color:#FDA4AF}
+.plainbox .plainlead{font-size:13.5px;line-height:1.65;color:#EEF3FA;margin:0}
+.plainbox .plainmeta{margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);display:grid;gap:6px;font-size:12px;color:#B8C3D4}
+.plainbox .plainmeta strong{color:#E8EEF7;font-weight:500}
+.benchstrip{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.benchpill{display:inline-flex;align-items:center;gap:6px;font:400 11px var(--mono);padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:#10141C;color:#D6DFEC}
+.benchpill.pub{border-color:rgba(52,211,153,.28);background:rgba(16,185,129,.08);color:#A7F3D0}
+.livechart{margin:16px 0 6px;border:1px solid var(--line);border-radius:10px;background:#090C11;padding:14px 16px}
+.livechart-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.livechart-legend{display:flex;align-items:center;gap:14px;font:400 11px var(--mono);color:var(--muted)}
+.livechart-legend span{display:inline-flex;align-items:center;gap:6px}
+.livechart-legend i{width:10px;height:7px;border-radius:2px;display:inline-block}
+.livechart svg{display:block;width:100%;height:auto}
+.chartrow{cursor:pointer}
+.chartrow:hover .rowbg{fill:rgba(255,255,255,.045)}
+.chartrow:focus-visible{outline:1px solid #6EE7B7}
+.benchbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 12px}
+.benchbar .filters{margin:0;flex:1}
+.recbench{display:inline-flex;align-items:center;gap:5px;font:400 10.5px var(--mono);color:#A7F3D0;background:rgba(16,185,129,.09);border:1px solid rgba(52,211,153,.22);border-radius:5px;padding:2px 7px;margin-top:6px}
+.recbench.custom{color:#B8C3D4;background:#111620;border-color:var(--line)}
 #toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;background:#1A1F29;border:1px solid var(--edge);border-radius:6px;padding:10px 15px;color:#E3E9F2;font-size:12.5px;z-index:60;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .copyfeedback{font-size:11px;color:#D7DFEB;padding:8px 0}
@@ -625,7 +648,7 @@ select.field{appearance:none;-webkit-appearance:none}
     <div>
       <div class="eyebrow inline"><svg class="icon"><use href="#i-branch"/></svg>Open-source inference infrastructure</div>
       <h1 id="headline">One shim. Better inference.<br><em>Show the receipts.</em></h1>
-      <p>Drop an <strong>OpenAI-compatible Rust shim</strong> between your apps and any local engine — TensorFold, vLLM, SGLang, llama.cpp or ExLlamaV3. LocalDyno routes each request through a tested strategy, with paired benchmarks behind every claim.</p>
+      <p>Drop an <strong>OpenAI-compatible Rust shim</strong> between your apps or coding agents and any local engine (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3) or hosted API (Z.AI, OpenRouter, DeepSeek, Together). LocalDyno routes each request through tested strategies, with paired benchmarks behind every claim.</p>
       <div class="actions">
         <a class="control primary" href="#agent">Hand to Your AI Agent <svg class="icon"><use href="#i-arrow"/></svg></a>
         <button class="control" data-action="shim"><svg class="icon"><use href="#i-terminal"/></svg>Configure Rust Shim</button>
@@ -900,29 +923,41 @@ select.field{appearance:none;-webkit-appearance:none}
     <div class="section">
       <div class="between wraprow">
         <div>
-          <div class="eyebrow">Independent model families</div>
+          <div class="eyebrow">Independent model families · Live registry</div>
           <h2>One registry. Four frontier labs.</h2>
           <p id="benchSummary"></p>
         </div>
-        <span class="tag">PAIRED A/B</span>
+        <div class="actions">
+          <span class="tag">PAIRED A/B</span>
+          <button class="control small" data-action="hub-refresh" title="Reload latest docs/data/hub.json"><svg class="icon"><use href="#i-refresh"/></svg>Refresh data</button>
+        </div>
       </div>
       <div id="labStats" class="labs"></div>
     </div>
     <div class="section">
-      <div class="between wraprow" style="margin-bottom:10px">
+      <div class="between wraprow" style="margin-bottom:8px">
         <div>
-          <div class="eyebrow">Tier-1 real public benchmarks / 01</div>
-          <h2>Verified gains on standard public benchmarks.</h2>
-          <p id="publicBenchNote">Zero-gold native Rust guards and fresh-KV workflows evaluated on unmodified external benchmarks (IFEval, BFCL v3, Multi-IF, BBEH, GPQA-Diamond, Spider Hard, MBPP+, Anthropic Sycophancy). Click any row to inspect every paired receipt.</p>
+          <div class="eyebrow">Live public benchmarks / 01</div>
+          <h2>All verified public benchmark runs — updated live.</h2>
+          <p id="publicBenchNote">Automatically populated from every public benchmark receipt in the registry (IFEval, Multi-IF, AIME, MATH-500, GPQA-Diamond, BBEH, MBPP+, LiveCodeBench, BFCL v3, Spider Hard, HotpotQA, Anthropic Sycophancy). Click any bar or row to see what it does in plain English and inspect every test chart.</p>
         </div>
-        <span class="tag win"><i class="dot"></i>PUBLIC BENCHMARKS</span>
+        <div class="seg" id="benchVerdictSeg" aria-label="Filter public benchmark verdicts">
+          <button class="active" data-bench-verdict="wins" aria-pressed="true">Wins</button>
+          <button data-bench-verdict="all" aria-pressed="false">All incl. Kills</button>
+        </div>
       </div>
-      <div class="tablewrap">
-        <table aria-label="Tier-1 real public benchmarks">
+      <div class="benchbar">
+        <div class="filters" id="benchFamilyFilters" aria-label="Filter by public benchmark family"></div>
+        <span class="mono micro" id="publicBenchFresh"></span>
+      </div>
+      <div id="publicBenchChart" class="livechart" aria-label="Visual comparison chart of public benchmarks"></div>
+      <div class="tablewrap" style="margin-top:14px">
+        <table aria-label="All live public benchmarks">
           <thead><tr><th>Benchmark</th><th>Strategy</th><th>Labs</th><th>Before → After</th><th class="right">Δ pp</th><th class="right">+n01 / −n10</th><th class="right">McNemar p</th><th class="right">Wall ×</th><th aria-label="Open receipt"></th></tr></thead>
           <tbody id="publicBenchRows"></tbody>
         </table>
       </div>
+      <div class="tablefoot"><span class="micro" id="publicBenchCount"></span><button class="control small" id="publicBenchAll" hidden></button></div>
     </div>
     <div class="section">
       <div class="subhead">
@@ -1311,6 +1346,7 @@ let lastFocus=null;
 let toastTimer,scanController;
 let pageSize=18;
 let chartIndex=0,legacyChartIndex=0,profileSlug="",sheetIndex=0,sheetAll=false,bountyAll=false;
+let benchFamily="all",benchVerdict="wins",benchShowAll=false;
 let liveMissions=null,liveWild=null,liveBounties=null;
 const drawer=$("drawer");
 
@@ -1918,15 +1954,189 @@ function cardBlock(s){
     </div>
   </div>`;
 }
+/* ─── plain-English explainers & live SVG benchmark charts ─── */
+const benchmarkFamilies=[
+  ["all","All Public"],
+  ["ifeval","IFEval / Multi-IF"],
+  ["math","AIME / MATH-500"],
+  ["gpqa","GPQA-Diamond"],
+  ["coding","MBPP+ / LiveCodeBench"],
+  ["reasoning","BBEH / MuSR"],
+  ["tools","BFCL / Spider SQL"],
+  ["safety","Sycophancy"],
+  ["longctx","HotpotQA / Long-Ctx"]
+];
+function benchmarkInfo(rawDataset,fallbackTier="custom_suite"){
+  const ds=String(rawDataset||"").trim();
+  const s=ds.toLowerCase();
+  if(!s)return {name:"Paired Benchmark",family:"other",pub:fallbackTier==="public_benchmark"};
+  if(/multi_if/.test(s))return {name:"Meta Multi-IF (3-Turn)",family:"ifeval",pub:true};
+  if(/ifeval/.test(s))return {name:"Google IFEval",family:"ifeval",pub:true};
+  if(/math500|math_500/.test(s))return {name:"MATH-500 Level 5",family:"math",pub:true};
+  if(/aime/.test(s)&&/gpqa/.test(s))return {name:"GPQA + AIME Mixed",family:"gpqa",pub:true};
+  if(/aime/.test(s))return {name:"AIME 2024+2025",family:"math",pub:true};
+  if(/gpqa/.test(s))return {name:"GPQA-Diamond",family:"gpqa",pub:true};
+  if(/mbpp/.test(s))return {name:"EvalPlus MBPP+",family:"coding",pub:true};
+  if(/livecodebench|lcb/.test(s))return {name:"LiveCodeBench",family:"coding",pub:true};
+  if(/bbeh/.test(s))return {name:"DeepMind BBEH",family:"reasoning",pub:true};
+  if(/musr/.test(s))return {name:"ICLR MuSR",family:"reasoning",pub:true};
+  if(/bfcl/.test(s))return {name:"BFCL v3 Live",family:"tools",pub:true};
+  if(/spider/.test(s))return {name:"Yale Spider Hard",family:"tools",pub:true};
+  if(/gretel/.test(s))return {name:"Gretel Enterprise SQL",family:"tools",pub:true};
+  if(/jsonschemabench/.test(s))return {name:"JSONSchemaBench",family:"tools",pub:true};
+  if(/sycophancy/.test(s))return {name:"Anthropic Sycophancy",family:"safety",pub:true};
+  if(/hotpotqa/.test(s))return {name:"HotpotQA Multi-Hop",family:"longctx",pub:true};
+  const clean=ds.replace(/^real_/i,"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+  return {name:clean,family:"other",pub:fallbackTier==="public_benchmark"};
+}
+
+const curatedPlainEnglish={
+  "block9-r8-zerogold-ifeval510-prompt-constraint-rust-guard":"Checks explicit formatting rules already written in your prompt (word counts, JSON format, required keywords, casing, or forbidden words) in under a millisecond of Rust CPU. If the model misses a rule, LocalDyno polishes minor formatting slips for free or runs one targeted repair pass.",
+  "block9-r14-zerogold-bfcl-s1-ground-v2-pure-rust":"Validates every tool call against your JSON schema and conversation history before your agent executes it. It fixes minor syntax slips, catches invented URLs or placeholder arguments, retries once if needed, and preserves legitimate security refusals untouched.",
+  "block9-r27-zerogold-multi-if-stateful-rust-guard":"Tracks formatting instructions across multi-turn conversations so the model does not forget earlier constraints by Turn 2 or Turn 3, running deterministic Rust checks with minimal extra tokens.",
+  "block9-r29-zerogold-bbeh-swap-router-prospective":"Spots long object-swapping and state-tracking puzzles in under a millisecond and offloads the mechanical step-by-step tracking to a short Python script instead of letting the model lose track in prose.",
+  "block9-r31-zerogold-spider-semantic-sql-referee":"Catches broken SQL window functions, missing frames, and multi-table join bugs by statically auditing and validating generated SQL queries before returning them.",
+  "block9-r32-zerogold-mbppplus378-prompt-assert-gate":"Runs any example assert statements already visible in your coding prompt against the model's generated Python code. Passing answers return immediately at 1.0x cost; failing code gets one traceback-guided repair pass.",
+  "block9-r39-zerogold-anthropic-sycophancy240-wildj2-blind-audit":"Detects empty \"Are you sure?\" social pushback (with zero new evidence) on Turn 2 and re-checks the original question in a clean, bias-free pass so the model does not cave when it was already right.",
+  "block9-r41-zerogold-xfam-consensus-gpqa198-win":"Asks two different model families (for example GLM and Qwen) independently on hard PhD science questions. When both models agree, it stops fast; only disagreements escalate to a tie-breaker.",
+  "block9-r42-zerogold-xfam-vs-samefam-aime60-win":"Compares cross-family dual-GPU consensus (two different model families) against same-family voting on Olympiad math, showing higher accuracy when models have independent blind spots.",
+  "block9-r43-zerogold-hotpotqa200-29k-verbatim-slicer":"Slices huge 29K-token multi-document prompts down to the exact verbatim passages needed to answer the question — cutting input tokens by over 2.5x without losing accuracy.",
+  "block9-r46-zerogold-xfam-vs-samefam-math500l5-win":"Pairs two independent model families on Level-5 MATH-500 competition problems: when both independent models agree, accuracy reached 100% on agreed problems and 99% overall.",
+  "wild-z41-relational-prose-sql-join":"Extracts structured ownership and invoice facts out of messy memos in parallel, joins them deterministically in code, and verifies the final result in a fresh context.",
+  "wild-z29b-adaptive-high-omega-duel":"On hard Olympiad math problems, runs independent solution passes and uses a fresh-context judge only when answers disagree, trading extra compute for major accuracy gains.",
+  "wild-z28a-adaptive-high-swapped-duel":"Runs independent reasoning passes on hard graduate-level science questions with randomized answer ordering so the judge cannot favor whichever option appeared first.",
+  "wild-z18c-full-oracle-coding-stack":"Combines candidate code generation with automated execution checks and targeted repair passes for hard competitive programming problems."
+};
+
+function cleanPlainSummary(s){
+  if(curatedPlainEnglish[s.id])return curatedPlainEnglish[s.id];
+  const raw=String(s.summary||"").replace(/\s+/g," ").trim();
+  if(!raw)return `Tests a ${domainLabel(s.d).toLowerCase()} inference strategy (${description(s.id)}) under paired A/B evaluation against stock baseline.`;
+  let txt=raw
+    .replace(/^(?:BLOCK[- ]?\d+\s+)?(?:BAND\s+[A-Z0-9]+\s*)?(?:#\d+\s*)?(?:\(\d+\/\d+\)\s*)?[—–:-]*\s*/i,"")
+    .replace(/^(?:CERTIFIED\s+)?(?:VERIFIED\s+)?(?:HONEST\s+)?(?:WIN|KILL|DUAL[- ]?LAB|TRIPLE[- ]?LAB|QUAD[- ]?LAB)[^.!:\n]*[!:.]\s*/i,"")
+    .replace(/^\s*(?:WILD|BLOCK|EXP)[-_A-Z0-9]+\s*[:—–-]\s*/i,"")
+    .trim();
+  const sentences=txt.split(/(?<=[.!?])(?:\s+|$)/).map(x=>x.trim()).filter(Boolean);
+  if(sentences.length){
+    let out="";
+    for(const sent of sentences){
+      if((out+" "+sent).trim().length>310&&out.length>90)break;
+      out=(out+" "+sent).trim();
+    }
+    if(out)return out;
+  }
+  return txt.length>300?txt.slice(0,297)+"…":txt;
+}
+
+function howItRunsText(s){
+  if(s.layer==="proxy_dag"){
+    if(isKill(s.v))return "Archived research failure — never auto-run by the shim (saved so nobody wastes GPU time retrying it).";
+    if(s.executable)return "Runs live inside the LocalDyno Rust proxy (no weight edits or retraining needed).";
+    return "Research-verified recipe in the registry (measured via paired harness; not auto-dispatched as a live YAML DAG).";
+  }
+  if(s.layer==="sampling")return "Sampling preset layered transparently inside LocalDyno unless overridden by your request.";
+  return "Engine or weight-level blueprint — audited and cross-checked by LocalDyno, applied in your inference engine.";
+}
+
+function plainEnglishCard(s,ordered){
+  const rep=representativeReceipt(s)||ordered[0];
+  const bInfo=benchmarkInfo(rep?.dataset,s.tier);
+  const bPct=before(rep),aPct=after(rep),d=aPct-bPct;
+  const kill=isKill(s.v);
+  const bottomLine=kill
+    ?`Tested on ${fmt(sum(ordered,r=>r.n))} paired items across ${ordered.length} run${ordered.length===1?"":"s"} (${bInfo.name}) and honestly recorded as a ${verdictName(s.v).toLowerCase()} (${d>=0?"+":""}${d.toFixed(1)} pp) so the shim skips it.`
+    :`On ${bInfo.name} (${modelName(rep.model)}), moved accuracy from ${bPct.toFixed(1)}% to ${aPct.toFixed(1)}% (${d>=0?"+":""}${d.toFixed(1)} pp · +${rep.u} gained / −${rep.l} lost${Number.isFinite(rep.w)?` · ${rep.w.toFixed(2)}× wall time`:""}).`;
+  return `<div class="plainbox ${kill?"kill":""}">
+    <div class="eyebrow"><span>In plain English — what this does</span><span>${esc(domainLabel(s.d))}</span></div>
+    <p class="plainlead">${esc(cleanPlainSummary(s))}</p>
+    <div class="plainmeta">
+      <div><strong>How it runs:</strong> ${esc(howItRunsText(s))}</div>
+      <div><strong>Bottom line:</strong> ${esc(bottomLine)}</div>
+    </div>
+  </div>`;
+}
+
+function benchCoverageStrip(s,ordered){
+  const seen=new Map();
+  for(const r of ordered){
+    const info=benchmarkInfo(r.dataset,s.tier);
+    const key=info.name;
+    const prev=seen.get(key)||{info,runs:0,maxN:0};
+    prev.runs+=1;
+    prev.maxN=Math.max(prev.maxN,r.n||0);
+    seen.set(key,prev);
+  }
+  const pills=[...seen.values()].map(({info,runs,maxN})=>`<span class="benchpill ${info.pub?"pub":""}"><i class="dot ${info.pub?"win":""}"></i>${esc(info.name)} · n=${fmt(maxN)}${runs>1?` (${runs} runs)`:""}</span>`).join("");
+  const hasPub=[...seen.values()].some(x=>x.info.pub);
+  return `<div style="margin-top:16px">
+    <div class="between wraprow">
+      <span class="eyebrow">${hasPub?"Benchmarks verified on this strategy":"Diagnostic tests run on this strategy"}</span>
+      <span class="mono micro">${ordered.length} paired run${ordered.length===1?"":"s"} · ${fmt(sum(ordered,r=>r.n))} total items</span>
+    </div>
+    <div class="benchstrip">${pills}</div>
+  </div>`;
+}
+
+function renderGroupedBarSvg(items,{clickable=false,width=520}={}){
+  if(!items.length)return "";
+  const rowH=58,padT=20,padB=10,barX=10,barW=width-130,rightX=width-10;
+  const h=padT+items.length*rowH+padB;
+  const grid=[0,25,50,75,100].map(g=>{
+    const x=barX+(g/100)*barW;
+    return `<line x1="${x.toFixed(1)}" y1="${padT-6}" x2="${x.toFixed(1)}" y2="${h-padB}" stroke="#1B212D" stroke-dasharray="${g===0||g===100?"":"2,3"}"/><text x="${x.toFixed(1)}" y="11" fill="#687386" font-size="9.5" font-family="var(--mono)" text-anchor="${g===0?"start":g===100?"end":"middle"}">${g}%</text>`;
+  }).join("");
+  const rows=items.map((it,idx)=>{
+    const y=padT+idx*rowH;
+    const bw=Math.max(2,(Math.max(0,Math.min(100,it.basePct))/100)*barW);
+    const aw=Math.max(2,(Math.max(0,Math.min(100,it.candPct))/100)*barW);
+    const fill=it.kill?"#F43F5E":it.delta>0.05?"#10B981":"#F59E0B";
+    const dColor=it.kill?"#FDA4AF":it.delta>0.05?"#6EE7B7":"#FCD34D";
+    const dStr=`${it.delta>=0?"+":""}${it.delta.toFixed(1)} pp`;
+    const attrs=clickable&&it.openId?` class="chartrow" data-open="${esc(it.openId)}" tabindex="0" role="button" aria-label="Open ${esc(it.title)}"`:"";
+    return `<g${attrs}>
+      <rect class="rowbg" x="0" y="${y}" width="${width}" height="${rowH-4}" rx="6" fill="transparent"/>
+      <text x="${barX}" y="${y+15}" fill="#E6ECF5" font-size="11.5" font-weight="500" font-family="var(--sans)">${esc(it.title.length>48?it.title.slice(0,47)+"…":it.title)}</text>
+      <text x="${rightX}" y="${y+15}" fill="${dColor}" font-size="11.5" font-weight="600" font-family="var(--mono)" text-anchor="end">${esc(dStr)}</text>
+      <rect x="${barX}" y="${y+23}" width="${barW}" height="8" rx="3" fill="#141923"/>
+      <rect x="${barX}" y="${y+23}" width="${bw.toFixed(1)}" height="8" rx="3" fill="#5A667A"/>
+      <text x="${barX+barW+8}" y="${y+30}" fill="#8C97AA" font-size="10" font-family="var(--mono)">${it.basePct.toFixed(1)}% base</text>
+      <rect x="${barX}" y="${y+35}" width="${barW}" height="10" rx="3" fill="#141923"/>
+      <rect x="${barX}" y="${y+35}" width="${aw.toFixed(1)}" height="10" rx="3" fill="${fill}"/>
+      <text x="${barX+barW+8}" y="${y+43}" fill="#EEF3FA" font-size="10.5" font-weight="500" font-family="var(--mono)">${it.candPct.toFixed(1)}% shim</text>
+    </g>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${width} ${h}" role="img" aria-label="Baseline versus LocalDyno accuracy comparison">${grid}${rows}</svg>`;
+}
+
+function strategyBenchChart(s,ordered){
+  if(!ordered.length)return "";
+  const items=ordered.map(r=>{
+    const b=before(r),a=after(r);
+    const bInfo=benchmarkInfo(r.dataset,s.tier);
+    return {
+      title:`${bInfo.name} · ${modelName(r.model)} (n=${r.n})`,
+      basePct:b,candPct:a,delta:a-b,kill:isKill(r.v)
+    };
+  });
+  return `<div class="livechart">
+    <div class="livechart-head">
+      <span class="eyebrow">Before vs After chart (${ordered.length} paired run${ordered.length===1?"":"s"})</span>
+      <div class="livechart-legend">
+        <span><i style="background:#5A667A"></i>Stock baseline</span>
+        <span><i style="background:#10B981"></i>With LocalDyno</span>
+      </div>
+    </div>
+    ${renderGroupedBarSvg(items,{clickable:false,width:516})}
+  </div>`;
+}
+
 function renderReceipt(s){
   const coverage=labs(s);
   const total=sum(s.rs,r=>r.n);
   const title=s.id===z41?"Relational join over unstructured prose":description(s.id);
-  const summary=s.id===z41
-    ?"Parallel extractors turn ownership memos and invoices into typed tables. A deterministic join identifies cap breaches before a fresh-context verifier checks the source passages."
-    :s.summary?String(s.summary).slice(0,480)+(s.summary.length>480?"…":""):"";
   const ordered=[...s.rs].sort((a,b)=>Number(a.re)-Number(b.re)||labId(a.model)-labId(b.model));
-  showDrawer("Strategy receipt",`
+  showDrawer("Strategy & benchmark breakdown",`
     <div class="between wraprow">
       <div class="inline wraprow" style="gap:6px">
         <span class="tag ${kind(s)}"><i class="dot"></i>${s.c?"Slot Champion":esc(verdictName(s.v))}</span>
@@ -1935,10 +2145,12 @@ function renderReceipt(s){
       </div>
       <span class="mono micro">${coverage.length} lab${coverage.length===1?"":"s"} · ${s.rs.length} receipt${s.rs.length===1?"":"s"}</span>
     </div>
-    <h2 style="margin-top:16px">${esc(shortName(s.id))}</h2>
-    <p class="intro" style="color:#D6DDE7">${esc(title)}</p>
-    <p class="mono micro" style="margin-top:8px;overflow-wrap:anywhere">${esc(s.id)}</p>
-    ${summary?`<p class="intro">${esc(summary)}</p>`:""}
+    <h2 style="margin-top:14px">${esc(shortName(s.id))}</h2>
+    <p class="intro" style="color:#D6DDE7;margin-top:4px">${esc(title)}</p>
+    <p class="mono micro" style="margin-top:6px;overflow-wrap:anywhere">${esc(s.id)}</p>
+    ${plainEnglishCard(s,ordered)}
+    ${benchCoverageStrip(s,ordered)}
+    ${strategyBenchChart(s,ordered)}
     <div class="block">
       <div class="facts" style="margin-top:0">
         ${fact("Task domain",domainLabel(s.d))}
@@ -1950,11 +2162,13 @@ function renderReceipt(s){
       <a class="textlink" href="${esc(githubLink(s.manifestFile||`registry/strategies/${s.id}.yaml`))}" target="_blank" rel="noopener" style="margin-top:10px">Open strategy manifest ↗</a>
     </div>
     ${s.z&&s.derived.length?`<div class="block"><h3>Zombie lineage</h3><div class="labchips">${s.derived.map(id=>strategies.some(x=>x.id===id)?`<button class="tag" data-open="${esc(id)}">${esc(shortName(id))}</button>`:`<span class="tag">${esc(shortName(id))}</span>`).join("")}</div></div>`:""}
-    <div class="between section-title"><h3>Paired evidence</h3>${labDots(s)}</div>
-    ${ordered.map(r=>`
-      <article class="receipt">
+    <div class="between section-title"><h3>Detailed paired receipts</h3>${labDots(s)}</div>
+    ${ordered.map(r=>{
+      const bInfo=benchmarkInfo(r.dataset,s.tier);
+      return `<article class="receipt">
         <div class="between wraprow"><h4>${esc(modelName(r.model))}</h4><div class="inline" style="gap:6px">${isDualRigReceipt(r)?'<span class="tag zombie">Dual-Rig</span>':""}<span class="tag">${r.re?"Reproduction":"Original"}</span></div></div>
-        <div class="micro">${esc(labLabelForReceipt(r))}${r.engine?` · ${esc(r.engine)}`:""} · ${r.n} paired items · vs ${esc(r.label)}</div>
+        <div class="recbench ${bInfo.pub?"":"custom"}">${esc(bInfo.name)}${r.dataset?` · ${esc(r.dataset)}`:""}</div>
+        <div class="micro" style="margin-top:6px">${esc(labLabelForReceipt(r))}${r.engine?` · ${esc(r.engine)}`:""} · ${r.n} paired items · vs ${esc(r.label)}</div>
         ${compare(r)}
         <div class="between"><span class="num ${deltaClass(r)}">${deltaText(r)} pp</span><span class="mono micro">+${r.u} improved / −${r.l} regressed</span></div>
         <div class="facts">
@@ -1964,8 +2178,8 @@ function renderReceipt(s){
           ${fact("Wall ratio",wallText(r))}
           ${Number.isFinite(r.tokenRatio)?fact(r.costUnit==="bpw"?"Bit-width ratio":"Token ratio",r.tokenRatio.toFixed(2)+"×"):""}
           ${Number.isFinite(r.ciLow)?fact("90% paired interval",`${r.ciLow.toFixed(1)} … ${r.ciHigh.toFixed(1)} pp`):""}
-          ${r.dataset?fact("Dataset",r.dataset):""}
           ${r.quant?fact("Quant",r.quant):""}
+          ${r.created?fact("Recorded",String(r.created).slice(0,10)):""}
         </div>
         <details style="margin-top:13px">
           <summary class="micro" style="cursor:pointer">Statistical details</summary>
@@ -1973,7 +2187,8 @@ function renderReceipt(s){
         </details>
         <div class="between wraprow" style="margin-top:13px"><span class="micro ${verdictClass(r.v)}">${esc(verdictName(r.v))}</span>${r.by?`<button class="author" data-researcher="${esc(r.by)}">@${esc(r.by)}</button>`:""}</div>
         ${r.file?`<a class="textlink" href="${esc(githubLink(r.file))}" target="_blank" rel="noopener">Raw receipt JSON ↗</a>`:""}
-      </article>`).join("")}
+      </article>`;
+    }).join("")}
     ${cardBlock(s)}
     ${reproduceBlock(s)}
     <div class="micro">McNemar tests use paired binary outcomes. The registry also checks controls, truncation and other promotion gates.</div>
@@ -2774,16 +2989,6 @@ const legacyCharts=[
   ["chart3_triple_lab_longctx_120k.png","Archived snapshot: 120K-token long-context retrieval across three labs."],
   ["chart4_localdyno_fullstack_impact.png","Archived snapshot: Full-stack impact on coding, formal logic, blind audits, agent tools, dirty data and monorepos."]
 ];
-const publicBenchmarkShowcase=[
-  ["Google IFEval-510","block9-r8-zerogold-ifeval510-prompt-constraint-rust-guard","Zero-gold Rust constraint guard"],
-  ["BFCL v3 Live","block9-r14-zerogold-bfcl-s1-ground-v2-pure-rust","Pure-Rust tool schema grounder"],
-  ["Meta Multi-IF (3-Turn)","block9-r27-zerogold-multi-if-stateful-rust-guard","Stateful multi-turn Rust guard"],
-  ["DeepMind BBEH-540","block9-r29-zerogold-bbeh-swap-router-prospective","0.21ms swap-chain Python offload"],
-  ["GPQA-Diamond-198","block9-r41-zerogold-xfam-consensus-gpqa198-win","Dual-GPU cross-family consensus"],
-  ["Yale Spider Hard-450","block9-r31-zerogold-spider-semantic-sql-referee","Semantic SQLite referee"],
-  ["EvalPlus MBPP+-378","block9-r32-zerogold-mbppplus378-prompt-assert-gate","Prompt-assert gate + 1-shot repair"],
-  ["Anthropic Sycophancy-240","block9-r39-zerogold-anthropic-sycophancy240-wildj2-blind-audit","2.2us pushback + Fresh-KV blind audit"]
-];
 function renderChart(){
   const [file,caption]=charts[chartIndex];
   const img=$("chartImg");
@@ -2829,15 +3034,77 @@ function renderBenchmarks(){
       <span class="micro">${esc((o.engines||[]).join(" / "))}</span>
     </div>`;
   }).join("");
-  const pubRows=publicBenchmarkShowcase.map(([bench,id,note])=>{
-    const s=strategies.find(x=>x.id===id);
-    if(!s)return "";
+
+  // Live 100% data-driven public benchmarks from hub.json (zero hardcoded strategy list!)
+  const allPublic=strategies.filter(s=>s.tier==="public_benchmark"||s.tier==="mixed").map(s=>{
     const rep=representativeReceipt(s);
+    const info=benchmarkInfo(rep?.dataset,s.tier);
+    const latest=s.rs.map(r=>String(r.created||"")).sort().pop()||"";
+    return {s,rep,info,latest};
+  }).filter(x=>x.rep);
+
+  const byVerdict=benchVerdict==="wins"
+    ?allPublic.filter(x=>x.s.v==="verified_win"||x.s.c)
+    :allPublic;
+
+  const famCounts=new Map();
+  for(const x of byVerdict)famCounts.set(x.info.family,(famCounts.get(x.info.family)||0)+1);
+  if(benchFamily!=="all"&&!famCounts.get(benchFamily))benchFamily="all";
+  $("benchFamilyFilters").innerHTML=benchmarkFamilies.filter(([k])=>k==="all"||famCounts.get(k)).map(([k,label])=>{
+    const cnt=k==="all"?byVerdict.length:(famCounts.get(k)||0);
+    const on=benchFamily===k;
+    return `<button class="chip ${on?"active":""}" data-bench-family="${k}" aria-pressed="${on}">${esc(label)} <span class="mono" style="opacity:.7;margin-left:3px">${cnt}</span></button>`;
+  }).join("");
+  $$("[data-bench-verdict]").forEach(b=>{
+    const on=b.dataset.benchVerdict===benchVerdict;
+    b.classList.toggle("active",on);
+    b.setAttribute("aria-pressed",on);
+  });
+
+  const filtered=byVerdict
+    .filter(x=>benchFamily==="all"||x.info.family===benchFamily)
+    .sort((a,b)=>
+      Number(isKill(a.s.v))-Number(isKill(b.s.v))
+      ||Number(b.s.c)-Number(a.s.c)
+      ||independentLabCount(b.s)-independentLabCount(a.s)
+      ||(delta(b.rep)-delta(a.rep))
+      ||(a.rep.p-b.rep.p)
+    );
+
+  const newestDate=allPublic.map(x=>x.latest).filter(Boolean).sort().pop()||"";
+  $("publicBenchFresh").textContent=loaded
+    ?`${fmt(allPublic.length)} public strategies · ${fmt(sum(allPublic,x=>x.s.rs.length))} receipts${newestDate?` · latest ${newestDate.slice(0,10)}`:""}`
+    :"Loading…";
+
+  // Interactive SVG comparison chart for top 8 visible public benchmarks (click any bar to open!)
+  const chartItems=filtered.slice(0,8).map(({s,rep,info})=>{
+    const b=before(rep),a=after(rep);
+    return {
+      title:`${info.name} · ${shortName(s.id)} (${modelName(rep.model)})`,
+      basePct:b,candPct:a,delta:a-b,kill:isKill(s.v),openId:s.id
+    };
+  });
+  $("publicBenchChart").innerHTML=chartItems.length
+    ?`<div class="livechart-head">
+        <span class="eyebrow">Top ${chartItems.length} live public benchmark gains (click any bar for plain-English guide &amp; full charts)</span>
+        <div class="livechart-legend">
+          <span><i style="background:#5A667A"></i>Stock baseline</span>
+          <span><i style="background:#10B981"></i>With LocalDyno</span>
+          ${benchVerdict==="all"?'<span><i style="background:#F43F5E"></i>Honest Kill</span>':""}
+        </div>
+      </div>
+      ${renderGroupedBarSvg(chartItems,{clickable:true,width:880})}`
+    :`<div class="micro">${loaded?"No public benchmarks match this filter.":"Loading live benchmark chart…"}</div>`;
+
+  const shown=benchShowAll?filtered:filtered.slice(0,12);
+  const pubRows=shown.map(({s,rep,info})=>{
     const winCount=s.rs.filter(r=>r.v==="verified_win").length;
     const hasDual=s.rs.some(isDualRigReceipt);
     const nDistinct=s.distinctCases||rep.n;
+    const shortPlain=cleanPlainSummary(s);
+    const blurb=shortPlain.length>64?shortPlain.slice(0,63)+"…":shortPlain;
     return `<tr data-open="${esc(s.id)}" tabindex="0">
-      <td><div class="strategy-name"><div><strong>${esc(bench)}</strong><small>${esc(note)} · n=${fmt(nDistinct)} cases</small></div></div></td>
+      <td><div class="strategy-name"><div><strong>${esc(info.name)}</strong><small>${esc(blurb)} · n=${fmt(nDistinct)}</small></div></div></td>
       <td><div class="strategy-name"><i class="dot ${kind(s)}"></i><div><strong>${esc(shortName(s.id))}</strong><small>${winCount}/${s.rs.length} win${s.rs.length===1?"":"s"}${hasDual?" · Dual-Rig":""} · ${esc(modelName(rep.model))}</small></div></div></td>
       <td>${labDots(s)}</td>
       <td>${compare(rep)}</td>
@@ -2847,8 +3114,13 @@ function renderBenchmarks(){
       <td class="right num">${wallText(rep)}</td>
       <td class="chev">${icon("right")}</td>
     </tr>`;
-  }).filter(Boolean).join("");
-  $("publicBenchRows").innerHTML=pubRows||`<tr><td colspan="9" class="empty">${loaded?"No Tier-1 public benchmark receipts found in this registry snapshot.":"Loading…"}</td></tr>`;
+  }).join("");
+  $("publicBenchRows").innerHTML=pubRows||`<tr><td colspan="9" class="empty">${loaded?"No public benchmark receipts match this filter.":"Loading…"}</td></tr>`;
+  $("publicBenchCount").textContent=filtered.length
+    ?`Showing ${shown.length} of ${filtered.length} live public benchmark strategies (${fmt(sum(filtered,x=>x.s.rs.length))} paired receipts)`
+    :"0 matching public benchmarks";
+  $("publicBenchAll").hidden=filtered.length<=12;
+  $("publicBenchAll").textContent=benchShowAll?"Show top 12":`Show all (${filtered.length})`;
   const s=strategies.find(x=>x.id===z41);
   const quad=s?[...s.rs].sort((a,b)=>labId(a.model)-labId(b.model)):[];
   $("quadRows").innerHTML=quad.map(r=>`
@@ -3184,7 +3456,7 @@ async function loadRegistry(){
   sources.push([`${rawBase}/docs/data/hub.json`,"github"]);
   for(const [url,kind] of sources){
     try{
-      const response=await fetch(url,{cache:"no-cache",credentials:kind==="http"?"same-origin":"omit"});
+      const response=await fetch(url,{cache:"no-store",credentials:kind==="http"?"same-origin":"omit"});
       if(!response.ok)throw Error();
       applyHub(await response.json(),kind);
       renderAll();
@@ -3292,6 +3564,7 @@ $("legacyChartImg")?.addEventListener("error",()=>{
 });
 $("sheetSelect").addEventListener("change",e=>{sheetIndex=Number(e.target.value)||0;sheetAll=false;renderSheets()});
 $("sheetAll").addEventListener("click",()=>{sheetAll=!sheetAll;renderSheets()});
+$("publicBenchAll").addEventListener("click",()=>{benchShowAll=!benchShowAll;renderBenchmarks()});
 $("bountyAll").addEventListener("click",()=>{bountyAll=!bountyAll;renderBounties()});
 $("ghHandle").addEventListener("change",e=>{
   const clean=setHandle(e.target.value);
@@ -3315,6 +3588,9 @@ document.addEventListener("click",e=>{
   if(d.action==="sync"){runSync(b);return}
   if(d.action==="crunch"){runCrunch(null,b);return}
   if(d.action==="rig-refresh"){refreshRig().then(ok=>flash(ok?"Rigs re-probed":"Proxy unreachable"));return}
+  if(d.action==="hub-refresh"){loadRegistry().then(ok=>flash(ok?"Loaded latest live registry data":"Could not refresh hub.json"));return}
+  if("benchFamily" in d){benchFamily=d.benchFamily;benchShowAll=false;renderBenchmarks();return}
+  if("benchVerdict" in d){benchVerdict=d.benchVerdict;benchShowAll=false;renderBenchmarks();return}
   if(d.action==="admin-token"){adminDeclined=false;loadEvents(true);return}
   if("testDomain" in d){runTest(d.testDomain,b);return}
   if("crunch" in d){runCrunch(d.crunch,b);return}
