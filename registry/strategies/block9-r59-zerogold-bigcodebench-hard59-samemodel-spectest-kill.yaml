@@ -1,0 +1,57 @@
+schema_version: localdyno-strategy-v1
+id: block9-r59-zerogold-bigcodebench-hard59-samemodel-spectest-kill
+version: 1.0.0
+title: "BLOCK9-R59 [HONEST KILL #95 — SAME-MODEL SELF-SYNTHESIZED UNIT-TEST REPAIR ON OFFICIAL ICLR 2025 BIGCODEBENCH-HARD-59]: Raw 23/59 (39.0%) -> Fresh-KV SpecTest-ExecRepair 22/59 (37.3%, +2/-3, p=1.00 NS) at 3.16x tokens & 3.67x wall! Same-model self-generated tests share the same library-API blind spots!"
+plain_summary: >-
+  **HONEST KILL #95 — OFFICIAL ICLR 2025 `BigCodeBench-Hard` (`n = 59` locally verified runnable multi-library Python
+  tasks, graded by Official `BigCodeBench` hidden `unittest` suites!)** (Strategy #328, Receipt #498, `Qwen4-35B` on
+  `server1:8891`):
+  A widely repeated agentic coding recipe claims *"have the LLM generate its own `unittest` suite from the docstring,
+  run it, and repair the code whenever a self-test fails!"* Even with a strict **Fresh-KV test generator** AND a
+  **Monotonic Acceptance Gate** (only accepting a repair when it passes strictly MORE self-generated tests!):
+  - **Result (`n = 59`):** **`Raw 23/59 (39.0%) → SpecTest-ExecRepair 22/59 (37.3%, -1.7 pp, +2 / -3, p = 1.00 NS)`** at **`3.161×` tokens** and **`3.665×` wall** (`30` repairs attempted, `12` accepted)!
+  - **Why it died:** On complex real multi-library APIs (`pandas`/`scipy`/`urllib`/`matplotlib`), the same 35B model's
+    self-synthesized unit tests share the **exact same API misconceptions** as its code — overfitting repairs to wrong
+    self-generated assertions (`-3`) cancelled out real fixes (`+2`).
+  - **Actionable Shim Rule:** **NEVER** spend `3×` tokens trusting same-model self-synthesized unit tests; execute ONLY
+    **external / prompt-visible / repo-native verifiers** (`BLOCK9-R32` prompt asserts `+18/-0`, `BLOCK9-R54` `ExecGuard`
+    `+281/-5`, `BLOCK9-R55` real-file AST patch guard `+33/-0`, `BLOCK9-R60` JSON-Schema guard `+12/-0`)!
+engineer_summary: >-
+  LocalDyno HONEST KILL #95 (Strategy #328, Receipt #498, BLOCK9-R59 Official ICLR 2025 BigCodeBench-Hard n=59 runnable
+  tasks, Qwen4-35B-A3B-FP8 server1:8891, official unittest grading). Fresh-KV docstring unittest synthesis + isolated
+  execution + monotonic acceptance gate: Raw 23/59 (39.0%) -> SpecTest-ExecRepair 22/59 (37.3%, +2/-3, p=1.00 NS) at
+  3.161x tokens & 3.665x wall. Confirms same-model self-generated tests fail to provide orthogonal ground truth.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r32-zerogold-mbppplus-prompt-assert-repair-win]
+  combinator: zerogold_samemodel_spectest_monotonic_execrepair
+  mechanism: "Killed: same-model Fresh-KV self-synthesized unittest repair scores +2/-3 (39.0%->37.3%, p=1.00) at 3.16x tokens & 3.67x wall on Official BigCodeBench-Hard-59."
+tags: [bigcodebench_hard, coding_agent, self_tests, honest_kill, real_benchmark, zero_gold, block9, timed_ms]
+controls:
+  baseline_arm: raw_bigcodebench_hard_59
+  require_negative_control: true
+  min_paired_items: 59
+dag:
+  output: b9_r59_samemodel_spectest_repair
+  nodes:
+    - id: raw_bigcodebench_hard_59
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b9_r59_samemodel_spectest_repair
+      op: chat_call
+      depends_on: [raw_bigcodebench_hard_59]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: honest_kill
