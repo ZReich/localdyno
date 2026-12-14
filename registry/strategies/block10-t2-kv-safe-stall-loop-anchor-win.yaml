@@ -1,0 +1,54 @@
+schema_version: localdyno-strategy-v1
+id: block10-t2-kv-safe-stall-loop-anchor-win
+version: 1.0.0
+title: "BLOCK10-T2 [REAL 61-TASK MULTI-TURN SWE-BENCH KV-PREFIX-SAFE NON-TRUNCATING STALL & LOOP ANCHOR] Qwen4-35B 26/61==26/61 at 0.822x FASTER wall (-17.8% latency, -1.0 turn/task, +17.3pp KV cache 60.4%->77.7%!) + DeepSeek-1214 9->10/26 (+3/-2, 90.3% KV cache)"
+plain_summary: >-
+  **REAL MULTI-TURN `SWE-bench_Verified + Lite` SPEED & KV-CACHE WIN WITHOUT TRUNCATING TRACEBACKS!** Appends a single
+  zero-gold, KV-prefix-safe 1-line factual diagnostic tag strictly to the CURRENT turn's tool output (never mutating
+  historical Turns `1..t-1`, never truncating error tracebacks!) on 4 deterministic signals: (1) exploration stall
+  (`Turn >= 6` with `0` edits), (2) 2+ failed/duplicate edits, (3) 2+ failed/repeated test commands or wrong runner
+  (`pytest` on Django), and (4) clean post-edit test pass (`EXIT_CODE=0` submit nudge). Across all `61` real Official
+  `SWE-bench_Verified + Lite` repos on `Qwen4-35B`: matched `26/61 (42.6%)` solve rate while cutting turns `12.5->11.5t`,
+  boosting Turn 2+ KV cache **`+17.3 pp` (`60.4% -> 77.7%`)**, and running **`17.8%` faster (`0.822x` wall)**! On
+  `DeepSeek-Flash 1214` (`4K` thinking, `n = 26`): `9/26 -> 10/26 (+3/-2)` at `90.3%` KV cache.
+engineer_summary: >-
+  Zero-gold append-only current-turn tool-output state anchor (never mutating historical Turns `1..t-1` and never
+  truncating test tracebacks) firing on 4 deterministic signals: exploration stall (`Turn >= 6` with `0` edits), 2+
+  failed/duplicate edits, 2+ failed/repeated test runs or wrong runner (`pytest` on Django), and clean post-edit test
+  pass (`EXIT_CODE=0` submit nudge). Across `n=61` real Official `SWE-bench_Verified + Lite` tasks on `Qwen4-35B`:
+  matched `26/61 (42.6%)` while cutting turns `12.5->11.5t`, lifting KV cache `+17.3pp (60.4%->77.7%)`, and running
+  `0.822x` faster wall; on `DeepSeek-1214 4K` (`n=26`): `9/26->10/26 (+3/-2)` at `90.3%` KV cache.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: kv_prefix_safe_non_truncating_stall_loop_anchor
+  mechanism: "Append-only current-turn 1-line deterministic stall/loop/runner/submit state anchor preserves Turn 1..t-1 KV prefix immutability and full tracebacks while cutting wasted agent turns and wall time."
+tags: [swebench_verified, swebench_lite, multiturn_coding_agent, kv_cache, loop_breaker, speed_win, zero_extra_flops, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: raw_multiturn_swebench_agent
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t2_kv_safe_anchor
+  nodes:
+    - id: raw_multiturn_swebench_agent
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b10_t2_kv_safe_anchor
+      op: chat_call
+      depends_on: [raw_multiturn_swebench_agent]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: verified_win

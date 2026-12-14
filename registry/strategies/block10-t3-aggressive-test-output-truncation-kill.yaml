@@ -1,0 +1,50 @@
+schema_version: localdyno-strategy-v1
+id: block10-t3-aggressive-test-output-truncation-kill
+version: 1.0.0
+title: "BLOCK10-T3 [HONEST KILL: AGGRESSIVE 2.2KB TEST-OUTPUT TRUNCATION ON MULTI-TURN SWE-BENCH] Qwen4-35B regressed 12/26 (46.2%) -> 9/26 (34.6%, +1/-4, -11.5pp) despite lifting Turn 2+ KV cache +18.8pp (52.9%->71.7%) — DO NOT truncate failing tracebacks!"
+plain_summary: >-
+  **HONEST KILL ON REAL MULTI-TURN `SWE-bench_Lite` (`n = 26`, 3-way paired SSE on `Qwen4-35B`):** Compressing/truncating
+  current-turn `run_tests` outputs to `2,200` chars boosted Turn 2+ KV cache hit rate `+18.8 pp` (`52.9% -> 71.7%`) and
+  shaved wall time (`0.961x`), **but dropped real hidden `FAIL_TO_PASS` solve rate from `12/26 (46.2%) -> 9/26 (34.6%)`
+  (`+1/-4`, `-11.5 pp`)** because stripping middle traceback frames hid diagnostic context the model needed. Naive
+  in-place history compaction also dipped (`12/26 -> 11/26`). **Verdict:** KILLED — keep full error tracebacks intact
+  (use `BLOCK10-T2` non-truncating append-only anchors instead!).
+engineer_summary: >-
+  Honest Kill on 3-way paired `n=26` Official `SWE-bench_Lite` multi-turn SSE (`Qwen4-35B`): truncating current-turn
+  `run_tests` outputs to `2,200` chars raised Turn 2+ KV cache `+18.8pp (52.9%->71.7%)` and shaved wall (`0.961x`),
+  but dropped real hidden `FAIL_TO_PASS` solve rate `12/26 (46.2%) -> 9/26 (34.6%, +1/-4, p=0.375)` by removing
+  mid-traceback diagnostic context. Naive in-place older-turn compaction also dipped `12/26 -> 11/26`. Killed.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: aggressive_2200char_test_output_truncation_kill
+  mechanism: "Truncating multi-turn run_tests outputs to 2200 chars increases KV cache hit rate (+18.8pp) but degrades real SWE-bench solve rate (-11.5pp, 12->9/26) by dropping diagnostic traceback context."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, context_compaction, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: raw_verbose_multiturn_swebench_agent
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t3_truncation_kill
+  nodes:
+    - id: raw_verbose_multiturn_swebench_agent
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b10_t3_truncation_kill
+      op: chat_call
+      depends_on: [raw_verbose_multiturn_swebench_agent]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: killed

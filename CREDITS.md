@@ -20,17 +20,18 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 <!-- AUTO-MODELS-START -->
 | Open-Weight Lab / Org | Models Evaluated | Receipts | Paired Items | Engines |
 | :--- | :--- | :---: | :---: | :--- |
-| **DeepSeek** ([`deepseek-ai`](https://huggingface.co/deepseek-ai)) | `DeepSeek-V4.1-Flash-1214`, `deepseek-ai/DeepSeek-V4.1-Flash`, `deepseek-ai/DeepSeek-V4.1-Flash-1017`, `deepseek-flash` | 194 | 14,510 | DeepSeek API, LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), TensorFold, TensorFold+vLLM-V1, vLLM, vLLM V1, vLLM+LocalDyno-Chain-6e502be, vLLM-V1 |
-| [**Qwen**](https://huggingface.co/qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8`, `Qwen4-35B`, `qwen/Qwen4-35B-A3B`, `qwen/Qwen4-35B-A3B-FP8` | 142 | 16,517 | LocalDyno v0.3.1 (Rust Dual-GPU Z106) -> TensorFold, LocalDyno v0.3.1 (Rust) -> TensorFold, LocalDyno v0.4.2 -> SGLang, LocalDyno v0.4.4 -> SGLang, LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), PyTorch, SGLang, TensorFold, TensorFold + LocalDyno v0.3.1, TensorFold Native, TensorFold+vLLM-V1, llama.cpp / SGLang |
+| **DeepSeek** ([`deepseek-ai`](https://huggingface.co/deepseek-ai)) | `DeepSeek-V4.1-Flash-1214`, `deepseek-ai/DeepSeek-V4.1-Flash`, `deepseek-ai/DeepSeek-V4.1-Flash-1017`, `deepseek-flash` | 195 | 14,536 | DeepSeek API, LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), TensorFold, TensorFold+vLLM-V1, vLLM, vLLM V1, vLLM+LocalDyno-Chain-6e502be, vLLM-V1 |
+| [**Qwen**](https://huggingface.co/qwen) | `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen4-35B-A3B-FP8`, `Qwen4-35B`, `qwen/Qwen4-35B-A3B`, `qwen/Qwen4-35B-A3B-FP8` | 146 | 16,736 | LocalDyno v0.3.1 (Rust Dual-GPU Z106) -> TensorFold, LocalDyno v0.3.1 (Rust) -> TensorFold, LocalDyno v0.4.2 -> SGLang, LocalDyno v0.4.4 -> SGLang, LocalDyno-2Rig-Court (TensorFold + vLLM-V1), LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), LocalDyno-Rust-v0.5.0+TensorFold, PyTorch, SGLang, TensorFold, TensorFold + LocalDyno v0.3.1, TensorFold Native, TensorFold+vLLM-V1, llama.cpp / SGLang |
 | **Z.AI** ([`zai-org`](https://huggingface.co/zai-org)) | `GLM-5.3-Flash-EXL3-2.5bpw`, `GLM-5.4`, `zai-org/GLM-5.3-Flash` | 122 | 11,632 | TensorFold, Z.AI Cloud API |
-| **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 96 | 11,027 | LocalDyno v0.3.1 (Rust Dual-GPU Z106) -> TensorFold, LocalDyno v0.3.1 (Rust) -> TensorFold, LocalDyno v0.4.2 -> SGLang, LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), SGLang, TensorFold, TensorFold Native, TensorFold-v3.5-DFlash2 |
-| [**Google**](https://huggingface.co/google) | `google/gemma-4-31b-it` | 5 | 816 | OpenRouter API |
+| **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 97 | 11,088 | LocalDyno v0.3.1 (Rust Dual-GPU Z106) -> TensorFold, LocalDyno v0.3.1 (Rust) -> TensorFold, LocalDyno v0.4.2 -> SGLang, LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), SGLang, TensorFold, TensorFold Native, TensorFold-v3.5-DFlash2 |
+| [**Google**](https://huggingface.co/google) | `google/gemma-4-31b-it` | 6 | 842 | OpenRouter, OpenRouter API |
 | **Mistral AI** ([`mistralai`](https://huggingface.co/mistralai)) | `mistralai/mistral-small-2603` | 4 | 720 | OpenRouter API |
+| [**NVIDIA**](https://huggingface.co/nvidia) | `nvidia/nemotron-3-super-120b-a12b` | 4 | 506 | OpenRouter, OpenRouter API |
 | **Meta Llama** ([`meta-llama`](https://huggingface.co/meta-llama)) | `meta-llama/llama-4-maverick` | 3 | 600 | OpenRouter API |
-| [**NVIDIA**](https://huggingface.co/nvidia) | `nvidia/nemotron-3-super-120b-a12b` | 3 | 480 | OpenRouter API |
-| **Xiaomi MiMo** ([`xiaomi`](https://huggingface.co/xiaomi)) | `xiaomi/mimo-v2.6-flash` | 2 | 360 | OpenRouter API |
+| **Xiaomi MiMo** ([`xiaomi`](https://huggingface.co/xiaomi)) | `xiaomi/mimo-v2.6-flash` | 3 | 480 | OpenRouter, OpenRouter API |
+| **MiniMax** ([`minimaxai`](https://huggingface.co/minimaxai)) | `minimaxai/minimax-m3.1-flash` | 1 | 26 | OpenRouter |
 
-<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (9 orgs · 19 models · 571 receipts · 56,662 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
+<sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (10 orgs · 20 models · 581 receipts · 57,166 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->
 
 ## Contributor Attribution Policy
