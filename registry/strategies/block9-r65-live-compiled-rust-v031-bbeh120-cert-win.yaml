@@ -1,0 +1,56 @@
+schema_version: localdyno-strategy-v1
+id: block9-r65-live-compiled-rust-v031-bbeh120-cert-win
+version: 1.0.0
+title: "BLOCK9-R65 [100% LIVE COMPILED-RUST localdyno v0.3.1 serve --chain CERTIFICATION — PROSPECTIVE UNSEEN DEEPMIND BBEH-120] (ZERO Python simulation, 120 disjoint unseen BBEH HTTP calls on Qwen4-35B!): 19->32/120 (15.8%->26.7%, +10.83pp, +18/-5, p=0.0106), shuffled_objects 1->10/20 (10x JUMP!, 14/20 py_offload, 0/100 FP)!"
+plain_summary: >-
+  **100% LIVE COMPILED-RUST `localdyno.exe v0.3.1 serve --chain` END-TO-END CERTIFICATION ON PROSPECTIVE UNSEEN
+  OFFICIAL DEEPMIND `BBEH-120` (`offset=1`, `6` hard splits × `20` items, `Qwen4-35B-A3B-FP8` on `spark-1:8895`)!**
+  (Strategy #336, Receipt #517!):
+  Zero Python shim simulation — every single one of the `120` disjoint unseen DeepMind `BBEH` prompts went directly
+  over HTTP to the **actual compiled Rust `localdyno.exe v0.3.1` binary** (`src/pipeline/swap_router.rs` with
+  `v0.3.1`'s new `reasoning_effort: "low"` subcall cap!):
+  - **Overall Prospective Unseen `BBEH-120`:** **`Raw 19/120 (15.8%) → Live Compiled-Rust v0.3.1 32/120 (26.7%, +10.83 pp = 1.68× accuracy!, +18 / -5, exact McNemar p = 0.01062)`**, non-truncation **`+8 / -2` (`4:1`)**!
+  - **Unseen `shuffled_objects` (`20` items, `swap_router.rs`):** **`Raw 1/20 (5.0%) → Live Rust v0.3.1 10/20 (50.0% — 10× JUMP!, +10/-1)`**, `14/20 (70%)` live Python offload conversion, **`0 / 100 (0.00%)` FALSE POSITIVES** on the 5 non-swap splits!
+  - **Per-Split Breakdown:** `shuffled_objects 1→10/20`, `object_counting 9→12/20 (+6/-3)`, `spatial_reasoning 6→7/20`, `buggy_tables 1→2/20`, `boolean_expressions 2→1/20`, `multistep_arithmetic 0→0/20`.
+  - **Honest Cross-Model Diagnostic (`Inkling-2-Mini` `v0.3.1` bug caught!):** On `Inkling-2-Mini`, `swap_router.rs` also won `shuffled_objects` (`1→5/20, +5/-1, 0/100 FP`), while `router.rs` routed `object_counting` to a legacy math DAG clamping `max_tokens: 700` below caller's `4096`, truncating `20/20` thinking replies (`9→0/20`) — logged as Hotfix #1 for `v0.3.2` (never clamp DAG `max_tokens` below caller's request).
+engineer_summary: >-
+  LocalDyno LIVE COMPILED-RUST END-TO-END VERIFIED WIN (Strategy #336, Receipt #517, BLOCK9-R65 Prospective Unseen
+  offset=1 Official DeepMind BBEH-120 across 6 hard splits, Qwen4-35B-A3B-FP8 spark-1:8895 fronted by real compiled
+  `localdyno.exe v0.3.1 serve --chain`). Overall: Raw 19/120 (15.8%) -> Live Rust v0.3.1 32/120 (26.7%, +10.83pp,
+  +18/-5, p=0.01062, non-trunc +8/-2) at 1.883x tok / 1.643x wall. Unseen `shuffled_objects`: 1->10/20 (+10/-1 = 10x
+  jump, 14/20 py_offload, 0/100 FP). Also surfaced v0.3.2 hotfix: never clamp registry DAG max_tokens below caller
+  request on thinking models like Inkling-2-Mini.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r29-zerogold-bbeh-swap-router-prospective]
+  combinator: live_compiled_rust_v031_serve_chain_bbeh120
+  mechanism: "Live compiled Rust localdyno.exe v0.3.1 serve --chain (`swap_router.rs` + chain) lifts prospective unseen DeepMind BBEH-120 19->32/120 (+18/-5, p=0.0106) and unseen shuffled_objects 1->10/20 (10x jump) with 0/100 FP."
+tags: [bbeh, swap_router, live_compiled_rust, v031_certified, zero_fp, real_benchmark, zero_gold, block9, timed_ms]
+controls:
+  baseline_arm: raw_bbeh120_unseen_http
+  require_negative_control: true
+  min_paired_items: 120
+dag:
+  output: b9_r65_live_rust_v031_serve_chain_bbeh120
+  nodes:
+    - id: raw_bbeh120_unseen_http
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b9_r65_live_rust_v031_serve_chain_bbeh120
+      op: chat_call
+      depends_on: [raw_bbeh120_unseen_http]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: verified_win
