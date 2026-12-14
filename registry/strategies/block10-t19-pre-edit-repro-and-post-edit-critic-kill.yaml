@@ -1,0 +1,50 @@
+schema_version: localdyno-strategy-v1
+id: block10-t19-pre-edit-repro-and-post-edit-critic-kill
+version: 1.0.0
+title: "BLOCK10-T19 [HONEST KILL — PRE-EDIT REPRO + POST-EDIT EDGE-CASE CRITIC NUDGE] Qwen4-35B n=25: 14->9/25 (-20.0pp, +0/-5, p=0.0625) — Pre-edit repro nudges starve edits under a 14-turn cap!"
+plain_summary: >-
+  **HONEST KILL ON REAL OFFICIAL `SWE-bench_Lite` (`n = 25`, ZERO GOLD)!**
+  Tested injecting two KV-prefix-safe 1-shot tool-output nudges on `Qwen4-35B` (`effort="low"`, `max_turns=14`):
+  (1) a turn-2 pre-edit nudge instructing `run_tests(mode='python_snippet')` before editing, and (2) a post-edit
+  edge-case verification checklist on the first `edit_file` output.
+  **Result:** Severe regression (`14/25 (56.0%, 19 edits) -> 9/25 (36.0%, 16 edits), -20.0 pp, +0/-5, p=0.0625`)!
+  Forcing a pre-edit reproduction snippet caused `Qwen4` to burn turns debugging throwaway repro snippets instead of
+  patching (`19 -> 16` edited tasks), starving it against the 14-turn clock.
+engineer_summary: >-
+  Zero-gold KV-prefix-safe pre-edit repro check (turn 2) + post-edit critic checklist (first `edit_file`) on `server1`
+  `Qwen4-35B-A3B-FP8` (`n=25` Official `SWE-bench_Lite`): `14/25 (56.0%, 19 edits) -> 9/25 (36.0%, 16 edits), -20.0pp,
+  +0/-5, p=0.0625, 0.941x wall`. Clean Honest Kill.
+slot:
+  layer: proxy_dag
+  model_class: moe_30b_a3b
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block10-t16-default-effort-low-throttle-win]
+  combinator: pre_edit_repro_plus_post_edit_critic_kill
+  mechanism: "Turn-2 pre-edit repro nudge starves Qwen4-35B edits (19->16) under a 14-turn budget, regressing 14/25 -> 9/25 (+0/-5)."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: b10_t16_effort_low_throttle
+  require_negative_control: true
+  min_paired_items: 25
+dag:
+  output: b10_t19_critic_kill
+  nodes:
+    - id: b10_t16_effort_low_throttle
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: b10_t19_critic_kill
+      op: chat_call
+      depends_on: [b10_t16_effort_low_throttle]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: killed
