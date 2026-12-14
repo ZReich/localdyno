@@ -1,11 +1,11 @@
 schema_version: localdyno-strategy-v1
 id: block9-r6-zerogold-bfcl-v3-live-grounding-abstention-guard
-version: 1.0.0
-title: "BLOCK9-R6 [3-MODEL REAL BFCL v3 LIVE CHAMPION] (100% Zero-Gold <100us Ungrounded-URL/Placeholder/ID Tool-Call Guard + Adversarial Abstention Audit, n=600, 0 truncs): Qwen4 184->204/240 (+20/-0 p=1.91e-6), Inkling-2-Mini 184->203/240 (+20/-1 p=2.10e-5), DeepSeek-V4.1 95->101/120 (+6/-0 p=0.031) — Pooled +46/-1 (p=6.82e-13); S1 alone +21/-0 (p=9.54e-7 @ 1.07x tok, 0/180 pos regressions)!"
+version: 1.1.0
+title: "BLOCK9-R6 [4-FAMILY UNIVERSAL REAL BFCL v3 LIVE CHAMPION] (100% Zero-Gold <100us Ungrounded-URL/Placeholder/ID Tool-Call Guard + Adversarial Abstention Audit, n=840 across Qwen4 + Inkling-2-Mini + DeepSeek-V4.1 + GLM-5.3-Flash, 0 truncs): Pooled S2 +65/-2 (p=3.09e-17); S1 alone +27/-0 ZERO REGRESSIONS (p=1.49e-8 @ 1.07x tok, 0/240 pos FP)!"
 plain_summary: >-
-  **THREE-MODEL REAL PUBLIC HELD-OUT BENCHMARK CHAMPION (`Berkeley Function Calling Leaderboard BFCL v3 Live`,
-  `n = 600` real user requests across 3 model families, `0` truncations, 100% zero-gold, Wave-6 Rust `src/` ready!)**
-  (Strategy #285, Verified Win #210, Receipts #406, #407, #408!):
+  **FOUR-MODEL-FAMILY REAL PUBLIC HELD-OUT BENCHMARK CHAMPION (`Berkeley Function Calling Leaderboard BFCL v3 Live`,
+  `n = 840` real user requests across 4 distinct model families, `0` truncations, 100% zero-gold, pure-Rust ready!)**
+  (Strategy #285, Verified Win #210, Receipts #406, #407, #408, #511!):
   While Honest Kill #70 (`BLOCK9-R3`) proved modern 2026 local models already hit `98.5%` JSON-Schema syntax compliance,
   they STILL hallucinate unwarranted tool calls on `~22–26%` of real `BFCL v3 Live Irrelevance` requests (inventing
   URLs like `nominatim.openstreetmap.org` or `api.open-meteo.com`, fake API keys, or placeholders never given by the user!).
@@ -26,17 +26,20 @@ plain_summary: >-
     3. **`DeepSeek-V4.1-Flash` (`server1`, non-thinking, `n=120`: `60` irr + `60` pos):**
        - `S1_Ground` (`1.040×` tok, `100 µs`): `95 -> 98/120` (**`+3/-0`**, `0/60` positive regressions!)
        - `S2_Audit` (`1.664×` tok): **`95 -> 101/120 (+5.00 pp, +6/-0 ZERO REGRESSIONS, p = 0.03125!)`** (`live_irrelevance` `47 -> 53/60`, positive controls `48 -> 48/60`!)
-  - **Combined Across All 3 Model Families (`n = 600` Real `BFCL v3 Live` Requests, `0` Truncs):**
-    - **`S1_Ground` (`<100 µs` CPU, `1.07×` tok):** **`+21 / -0` ZERO REGRESSIONS (`p = 9.54e-7`), `0 / 180` false abstentions on real positive tasks!**
-    - **`S2_Audit` (`1.54×` tok):** **`+46 / -1` (`p = 6.82e-13`), only `1 / 180` (`0.55%`) false abstention — cuts real-world tool hallucinations nearly in half!**
+    4. **`GLM-5.3-Flash` (`Z.AI Cloud API`, `effort=low`, `n=240`: `180` irr + `60` pos):**
+       - `S1_Ground` (`1.076×` tok, `78 µs`): `185 -> 191/240` (**`+6/-0` ZERO REGRESSIONS, `p = 0.03125`**, `0/60` positive regressions!)
+       - `S2_FullSchema_MicroAudit` (`1.335×` tok): **`185 -> 203/240 (+7.50 pp, +19/-1, p = 4.01e-5!)`** (`live_irrelevance` `132 -> 151/180`, positive controls `53 -> 52/60`!)
+  - **Combined Across All 4 Model Families (`n = 840` Real `BFCL v3 Live` Requests, `0` Truncs):**
+    - **`S1_Ground` (`<100 µs` CPU, `1.07×` tok):** **`+27 / -0` ZERO REGRESSIONS (`p = 1.49e-8`), `0 / 240` (`0.00%`) false abstentions on real positive tasks!**
+    - **`S2_Audit / Full-Schema MicroAudit` (`1.33–1.66×` tok):** **`+65 / -2` (`p = 3.09e-17`), only `2 / 240` (`0.83%`) false abstentions across all 4 model families!**
 engineer_summary: >-
-  LocalDyno 3-MODEL REAL BENCHMARK CHAMPION (Strategy #285, Win #210, Receipts #406-#408, BLOCK9-R6 100% Zero-Gold
-  BFCL v3 Live Ungrounded-URL/Placeholder/ID Tool-Call Guard + Adversarial Abstention Audit, n=600 total, 0 truncs).
-  Qwen4-35B-A3B-FP8 (spark-1, n=240): Raw 184 -> S1 192 (+8/-0 p=0.00781 @ 1.078x) -> S2 204/240 (+8.33pp, +20/-0
-  p=1.91e-6 @ 1.514x, 77us CPU, 0/60 pos regressions). Inkling-2-Mini (spark-2, n=240): Raw 184 -> S1 194 (+10/-0
-  p=0.00195 @ 1.087x) -> S2 203/240 (+7.92pp, +20/-1 p=2.10e-5 @ 1.520x, 78us CPU). DeepSeek-V4.1-Flash (server1,
-  n=120): Raw 95 -> S1 98 (+3/-0 @ 1.040x) -> S2 101/120 (+5.00pp, +6/-0 p=0.03125 @ 1.664x, 100us CPU, 0/60 pos
-  regressions). Pooled: S1 +21/-0 (p=9.54e-7, 0/180 false pos abstentions); S2 +46/-1 (p=6.82e-13). Wave-6 Rust ready.
+  LocalDyno 4-MODEL-FAMILY REAL BENCHMARK CHAMPION (Strategy #285, Win #210, Receipts #406-#408/#511, BLOCK9-R6 100% Zero-Gold
+  BFCL v3 Live Ungrounded-URL/Placeholder/ID Tool-Call Guard + Adversarial Abstention Audit, n=840 total across 4 families, 0 truncs).
+  Qwen4-35B (spark-1, n=240): Raw 184 -> S1 192 (+8/-0 p=0.00781 @ 1.078x) -> S2 204/240 (+20/-0 p=1.91e-6 @ 1.514x).
+  Inkling-2-Mini (spark-2, n=240): Raw 184 -> S1 194 (+10/-0 p=0.00195 @ 1.087x) -> S2 203/240 (+20/-1 p=2.10e-5 @ 1.520x).
+  DeepSeek-V4.1-Flash (server1, n=120): Raw 95 -> S1 98 (+3/-0 @ 1.040x) -> S2 101/120 (+6/-0 p=0.03125 @ 1.664x).
+  GLM-5.3-Flash (Z.AI Cloud API, n=240): Raw 185 -> S1 191 (+6/-0 p=0.03125 @ 1.076x) -> S2 MicroAudit 203/240 (+19/-1 p=4.01e-5 @ 1.335x).
+  4-Family Pooled (n=840): S1 +27/-0 (p=1.49e-8, 0/240 pos FP); S2 +65/-2 (p=3.09e-17). Pure-Rust ready.
 slot:
   layer: proxy_dag
   model_class: universal
@@ -48,8 +51,8 @@ lineage:
   is_zombie_synergy: false
   derived_from: [block9-r3-zerogold-bfcl-v3-live-schema-kill]
   combinator: zerogold_bfcl_grounding_abstention_guard
-  mechanism: "100% zero-gold <100us ungrounded-URL/placeholder/ID detector + selective adversarial tool-fit abstention audit on real BFCL v3 Live: +46/-1 (p=6.82e-13) across 3 model families (n=600, 0 truncs); S1 alone +21/-0 (p=9.54e-7 @ 1.07x tok, 0/180 pos regressions)."
-tags: [tool_calling, bfcl_v3_live, real_benchmark, zero_gold, rust_shim_ready, abstention_guard, grounding_audit, three_model, champion, block9, timed_ms]
+  mechanism: "100% zero-gold <100us ungrounded-URL/placeholder/ID detector + selective adversarial tool-fit abstention audit on real BFCL v3 Live: +65/-2 (p=3.09e-17) across 4 model families (n=840, 0 truncs); S1 alone +27/-0 (p=1.49e-8 @ 1.07x tok, 0/240 pos FP)."
+tags: [tool_calling, bfcl_v3_live, real_benchmark, zero_gold, rust_shim_ready, abstention_guard, grounding_audit, four_model, universal_4lab, champion, block9, timed_ms]
 controls:
   baseline_arm: raw_bfcl_v3_live_tool_call
   require_negative_control: true
