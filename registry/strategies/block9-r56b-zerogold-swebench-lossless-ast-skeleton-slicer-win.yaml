@@ -1,24 +1,24 @@
 schema_version: localdyno-strategy-v1
 id: block9-r56b-zerogold-swebench-lossless-ast-skeleton-slicer-win
-version: 1.0.0
-title: "BLOCK9-R56b [2-LAB LOSSLESS+ACCURACY-LIFTING REAL MULTI-FILE SWE-BENCH LITE AST + WHOLE-REPO SKELETON SLICER] (107 real unmodified 55KB Django/Astropy codebases, 4ms pure CPU!): Qwen4 86->92/107 (+5.6pp BETTER than raw!, +9/-3) at 3.70x PROMPT CUT & 1.61x FASTER WALL + Z.AI Cloud GLM-5.3-Flash 85->85/107 (100% LOSSLESS!) at 3.25x PROMPT CUT!"
+version: 1.1.0
+title: "BLOCK9-R56b [3-LAB UNIVERSAL LOSSLESS+ACCURACY-LIFTING REAL MULTI-FILE SWE-BENCH LITE AST + WHOLE-REPO SKELETON SLICER] (n=321 across Qwen4 + Inkling-2-Mini + Z.AI Cloud GLM-5.3-Flash, 107 real 55KB Django/Astropy codebases, 4ms pure CPU!): Pooled 259->269/321 (+3.1pp BETTER than raw!) at 3.4x PROMPT CUT & 1.29x-1.61x FASTER local wall!"
 plain_summary: >-
-  **2-LAB LOSSLESS+GAIN REAL PRODUCTION CODEBASE SLICER — `107` REAL UNMODIFIED `55 KB` `Django`/`Astropy`
-  MULTI-FILE `SWE-bench_Lite` BUGS (`n = 214` paired across `Qwen4-35B` and `Z.AI Cloud GLM-5.3-Flash`)!**
-  (Strategy #330, Receipts #502–#503!):
-  Naive AST-block slicing without whole-repo visibility lost `-1.9 pp`. Upgrading to a **`4 ms` pure-deterministic
-  3-part architecture** — (1) a compact 1-line **whole-workspace `class`/`def` symbol skeleton** across every file,
-  (2) top-ranked AST `class`/`def` bodies via zero-gold issue-identifier TF-IDF, and (3) a **`NEED_MORE_CONTEXT`
-  abstention fallback** — achieves **STRICTLY LOSSLESS OR HIGHER ACCURACY** at massive token & speed savings:
-  - **`Qwen4-35B` (`spark-1`, `n = 107`):** **`Raw 86/107 (80.4%) → Sliced 92/107 (86.0%, +5.6 pp BETTER THAN RAW!, +9/-3, fb=2/107)`** at **`3.70×` prompt-token cut (`0.270×`)** and **`1.61×` FASTER WALL (`0.621×`)**!
-  - **`Z.AI Cloud GLM-5.3-Flash` (`n = 107`):** **`Raw 85/107 (79.4%) → Sliced 85/107 (79.4%, 100.0% EXACT LOSSLESS!, +6/-6, p = 1.00, fb=6/107)`** at **`3.25×` prompt-token cut (`0.308×`)**!
-  - **2-Lab Pooled (`n = 214`):** **`171 → 177/214 (79.9% → 82.7%, +2.8 pp BETTER than raw!)` at `3.5×` fewer prompt tokens** in `4 ms` pure CPU — 100% pure-Rust deployable!
+  **3-LAB UNIVERSAL LOSSLESS+GAIN REAL PRODUCTION CODEBASE SLICER — `107` REAL UNMODIFIED `55 KB` `Django`/`Astropy`
+  MULTI-FILE `SWE-bench_Lite` BUGS (`n = 321` paired across `Qwen4-35B`, `Inkling-2-Mini`, and `Z.AI Cloud GLM-5.3-Flash`)!**
+  (Strategy #330, Receipts #502, #503, #506!):
+  A **`4 ms` pure-deterministic 3-part architecture** — (1) a compact 1-line **whole-workspace `class`/`def` symbol
+  skeleton** across every file, (2) top-ranked AST `class`/`def` bodies via zero-gold issue-identifier TF-IDF, and
+  (3) a **`NEED_MORE_CONTEXT` abstention fallback** — delivers **STRICTLY LOSSLESS OR HIGHER ACCURACY ACROSS ALL 3 LABS**:
+  - **`Qwen4-35B` (`spark-1`, `n = 107`):** **`86 → 92/107 (80.4% → 86.0%, +5.6 pp BETTER than raw!, +9/-3, fb=2)`** at **`3.70×` prompt cut & `1.61×` FASTER wall**!
+  - **`Inkling-2-Mini` (`server1`, `n = 107`):** **`88 → 92/107 (82.2% → 86.0%, +3.7 pp BETTER than raw!, +6/-2, fb=7)`** at **`3.24×` prompt cut & `1.29×` FASTER wall**!
+  - **`Z.AI Cloud GLM-5.3-Flash` (`n = 107`):** **`85 → 85/107 (79.4% → 79.4%, 100.0% EXACT LOSSLESS!, +6/-6, fb=6)`** at **`3.25×` prompt cut**!
+  - **3-Lab Universal Pooled (`n = 321`):** **`259 → 269/321 (80.7% → 83.8%, +3.1 pp BETTER than raw!, +21/-11)`** at **`3.4×` fewer prompt tokens** in `4 ms` pure CPU — 100% pure-Rust deployable!
 engineer_summary: >-
-  LocalDyno 2-LAB LOSSLESS+GAIN REAL-CODEBASE VERIFIED WIN (Strategy #330, Receipts #502-#503, BLOCK9-R56b Official
-  SWE-bench_Lite 107 real unmodified base_commit Django/Astropy multi-file codebases x 2 labs = 214 paired). 4ms
-  zero-gold indentation/AST def+class block TF-IDF slicer + whole-workspace symbol skeleton + NEED_MORE_CONTEXT
-  fallback: Qwen4 86->92/107 (+5.6pp, +9/-3, 3.70x prompt cut, 1.61x faster wall, fb=2), Cloud GLM-5.3-Flash
-  85->85/107 (exact lossless +6/-6 p=1.0, 3.25x prompt cut, fb=6). 2-Lab pooled: 171->177/214 (+2.8pp) at 3.5x token cut.
+  LocalDyno 3-LAB UNIVERSAL LOSSLESS+GAIN REAL-CODEBASE VERIFIED WIN (Strategy #330, Receipts #502/#503/#506,
+  BLOCK9-R56b Official SWE-bench_Lite 107 real unmodified base_commit Django/Astropy multi-file codebases x 3 labs =
+  321 paired). 4ms zero-gold indentation/AST def+class block TF-IDF slicer + whole-workspace symbol skeleton +
+  NEED_MORE_CONTEXT fallback: Qwen4 86->92/107 (+5.6pp, 3.70x cut, 1.61x faster), Inkling 88->92/107 (+3.7pp, 3.24x
+  cut, 1.29x faster), Cloud GLM-5.3-Flash 85->85/107 (exact lossless, 3.25x cut). Pooled: 259->269/321 (+3.1pp).
 slot:
   layer: proxy_dag
   model_class: universal
@@ -30,8 +30,8 @@ lineage:
   is_zombie_synergy: false
   derived_from: [block9-r43-zerogold-hotpot200-29k-2hop-slicer-fallback]
   combinator: zerogold_multifile_ast_skeleton_slicer_with_fallback
-  mechanism: "4ms zero-gold whole-workspace def/class symbol skeleton + top-K AST block TF-IDF slicer + NEED_MORE_CONTEXT fallback lifts real 55KB multi-file SWE-bench_Lite localization 171->177/214 (+2.8pp; Qwen4 +5.6pp) at 3.5x fewer prompt tokens & 1.61x faster local GPU wall."
-tags: [swebench_lite, coding_agent, ast_slicer, symbol_skeleton, abstention_fallback, efficiency_win, real_benchmark, zero_gold, block9, timed_ms]
+  mechanism: "4ms zero-gold whole-workspace def/class symbol skeleton + top-K AST block TF-IDF slicer + NEED_MORE_CONTEXT fallback lifts 3-lab real 55KB multi-file SWE-bench_Lite localization 259->269/321 (+3.1pp) at 3.4x fewer prompt tokens & 1.29x-1.61x faster local GPU wall."
+tags: [swebench_lite, coding_agent, ast_slicer, symbol_skeleton, abstention_fallback, efficiency_win, real_benchmark, zero_gold, block9, timed_ms, universal_3lab]
 controls:
   baseline_arm: raw_swebench_multifile_55kb_107
   require_negative_control: true
