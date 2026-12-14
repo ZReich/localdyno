@@ -76,16 +76,24 @@ pub fn evaluate_thinking_cache_policy(
     }
 
     let m = model_id.to_ascii_lowercase();
-    let u = upstream_url.to_ascii_lowercase();
+    let _ = upstream_url;
 
     // Qwen3/Qwen4 official templates drop historical `<think>` blocks; reinjecting slows Qwen4 2.1x.
     if m.contains("qwen") {
         return ThinkingCachePolicy::Disabled("model_class_qwen");
     }
 
+    // Across 3 live SWE-bench runs (W434, W434b, W447c), non-reasoner `deepseek-flash` /
+    // `deepseek-chat` handled dropped reasoning natively and dipped when reasoning was forced back
+    // in (10/26 -> 6/26), whereas `deepseek-reasoner` / `deepseek-r1` strictly requires it (or HTTP 400).
+    let is_deepseek_reasoner =
+        m.contains("deepseek-reasoner") || m.contains("deepseek-r1") || m.contains("deepseek_r1");
+    if m.contains("deepseek") && !is_deepseek_reasoner {
+        return ThinkingCachePolicy::Disabled("model_class_deepseek_non_reasoner");
+    }
+
     let interleaved_family = m.contains("inkling")
-        || m.contains("deepseek")
-        || u.contains("deepseek.com")
+        || is_deepseek_reasoner
         || m.contains("glm-5")
         || m.contains("glm5")
         || m.contains("glm-4.5")
@@ -104,10 +112,9 @@ pub fn evaluate_thinking_cache_policy(
     }
 }
 
-pub fn is_deepseek_thinking_target(model_id: &str, upstream_url: &str) -> bool {
+pub fn is_deepseek_thinking_target(model_id: &str, _upstream_url: &str) -> bool {
     let m = model_id.to_ascii_lowercase();
-    let u = upstream_url.to_ascii_lowercase();
-    m.contains("deepseek") || u.contains("deepseek.com")
+    m.contains("deepseek-reasoner") || m.contains("deepseek-r1") || m.contains("deepseek_r1")
 }
 
 pub fn is_openrouter_target(upstream_url: &str) -> bool {
@@ -511,7 +518,19 @@ mod tests {
             ThinkingCachePolicy::Enabled
         );
         assert_eq!(
+            evaluate_thinking_cache_policy(None, "deepseek-reasoner", "https://api.deepseek.com/v1"),
+            ThinkingCachePolicy::Enabled
+        );
+        assert_eq!(
+            evaluate_thinking_cache_policy(None, "deepseek-flash", "https://api.deepseek.com/v1"),
+            ThinkingCachePolicy::Disabled("model_class_deepseek_non_reasoner")
+        );
+        assert_eq!(
             evaluate_thinking_cache_policy(None, "deepseek-chat", "https://api.deepseek.com/v1"),
+            ThinkingCachePolicy::Disabled("model_class_deepseek_non_reasoner")
+        );
+        assert_eq!(
+            evaluate_thinking_cache_policy(Some(true), "deepseek-flash", "https://api.deepseek.com/v1"),
             ThinkingCachePolicy::Enabled
         );
         assert_eq!(
@@ -575,7 +594,7 @@ mod tests {
             assistant_with_tc("call_local_2", "read_file", "{\"p\":\"y.py\"}", Some(Value::Null)),
             assistant_with_tc("call_local_3", "read_file", "{\"p\":\"x.py\"}", Some(Value::String("client-kept".into()))),
         ];
-        let rep = cache.restore_messages(None, &mut msgs, None, "deepseek-chat", "https://api.deepseek.com/v1");
+        let rep = cache.restore_messages(None, &mut msgs, None, "deepseek-reasoner", "https://api.deepseek.com/v1");
         assert_eq!(rep.restored, 0);
         assert_eq!(rep.synthesized, 2);
         assert_eq!(msgs[0].extra.get("reasoning_content").and_then(|v| v.as_str()), Some(""));

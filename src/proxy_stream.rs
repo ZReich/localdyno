@@ -858,7 +858,8 @@ pub(crate) async fn stream_passthrough_live(
                             EmptyToolRescuePlan::T8CapEscalation { new_max_tokens } => {
                                 (req.messages.clone(), new_max_tokens)
                             }
-                            EmptyToolRescuePlan::T4ProseNudge { new_max_tokens } => (
+                            EmptyToolRescuePlan::T8CapAndNudge { new_max_tokens }
+                            | EmptyToolRescuePlan::T4ProseNudge { new_max_tokens } => (
                                 build_t4_continuation_messages(
                                     &req.messages,
                                     &out.content,

@@ -29,6 +29,7 @@ pub mod exec_feedback;
 pub mod forced_slot;
 pub mod formal_verifiers;
 pub mod lazy_handle;
+pub mod localization_checkpoint;
 pub mod memory_ledger;
 pub mod model_rescue;
 pub mod neuro_symbolic;
@@ -314,6 +315,12 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         codename: "BLOCK10-T16",
         activation: "model-class auto on local tools[] (X-Dyno-Effort-Throttle: 0|1|low|medium|high)",
         source: "src/pipeline/thinking_cache.rs",
+    },
+    NativeMechanism {
+        name: "Zero-extra-call 1-shot KV-safe localization checkpoint for browsing paralysis",
+        codename: "BLOCK10-T10",
+        activation: "model-class auto on gemma-4* tools[] (X-Dyno-Loc-Checkpoint: 0|1)",
+        source: "src/pipeline/localization_checkpoint.rs",
     },
 ];
 

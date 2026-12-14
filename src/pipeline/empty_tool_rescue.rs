@@ -43,8 +43,11 @@ pub const T4_PROSE_NUDGE_PROMPT: &str =
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EmptyToolRescuePlan {
-    /// Branch A (`T8`): Byte-identical prompt + tools resend with escalated `max_tokens`.
+    /// Branch A (`T8`): Byte-identical prompt + tools resend with escalated `max_tokens` (MiniMax, etc.).
     T8CapEscalation { new_max_tokens: u32 },
+    /// Branch A+B (`T4+T8`): Escalated `max_tokens` (`6144-8192`) ALONGSIDE the 1-line tool-call
+    /// nudge for models (`GLM-5.3`, `Nemotron`) that need explicit nudging after `length` cutoffs.
+    T8CapAndNudge { new_max_tokens: u32 },
     /// Branch B (`T4`): 1-shot premature 0-edit prose continuation nudge.
     T4ProseNudge { new_max_tokens: u32 },
 }
@@ -53,6 +56,7 @@ impl EmptyToolRescuePlan {
     pub fn header_status(self) -> &'static str {
         match self {
             EmptyToolRescuePlan::T8CapEscalation { .. } => "t8_cap_escalated",
+            EmptyToolRescuePlan::T8CapAndNudge { .. } => "t4_t8_cap_nudge_rescued",
             EmptyToolRescuePlan::T4ProseNudge { .. } => "t4_prose_rescued",
         }
     }
@@ -74,7 +78,7 @@ pub fn has_non_empty_tool_calls(tool_calls: Option<&Value>) -> bool {
         .is_some_and(|a| !a.is_empty())
 }
 
-fn is_write_tool_name(name: &str) -> bool {
+pub(crate) fn is_write_tool_name(name: &str) -> bool {
     let n = name.trim().to_ascii_lowercase();
     matches!(
         n.as_str(),
@@ -93,12 +97,20 @@ fn is_write_tool_name(name: &str) -> bool {
     )
 }
 
-fn is_submit_tool_name(name: &str) -> bool {
+pub(crate) fn is_submit_tool_name(name: &str) -> bool {
     let n = name.trim().to_ascii_lowercase();
     matches!(
         n.as_str(),
         "submit_fix" | "submit" | "finish" | "complete_task" | "final_answer" | "done"
     )
+}
+
+/// Models empirically proven (`W436` / `W437b` / `W449f`) to need the 1-line tool-call nudge
+/// ALONGSIDE cap escalation when hitting `max_tokens` mid-thought (`GLM-5.3`: `4/20` pure T8 vs
+/// `10/26` with T4 nudge; `Nemotron`: `5/26` with nudge). Pure cap bump stays active on `MiniMax`.
+fn model_needs_nudge_on_length(model_id: &str) -> bool {
+    let m = model_id.to_ascii_lowercase();
+    m.contains("glm-5") || m.contains("glm5") || m.contains("glm-4.5") || m.contains("nemotron")
 }
 
 fn request_tool_names(tools: Option<&Value>) -> Vec<String> {
@@ -258,11 +270,19 @@ pub fn evaluate_empty_tool_rescue(
     let orig_cap = ctx.orig_max_tokens.unwrap_or(0);
     let hit_length_cap = is_length || (orig_cap > 16 && completion_tokens >= orig_cap - 16);
 
-    // Branch A (`T8`): Pure Same-Prompt Cap-Escalation on thinking/length cutoff.
+    // Branch A (`T8`) / A+B (`T4+T8`): Cap-Escalation on thinking/length cutoff.
+    // GLM-5.3 & Nemotron pair the cap bump with the 1-line tool-call nudge (`W436`/`W437b`)
+    // whenever `t4_eligible` is true (0 edits applied so far & write tool available); otherwise
+    // fall back to pure `T8CapEscalation` so buffered and streaming paths stay 100% consistent.
     if hit_length_cap {
         let base_cap = if orig_cap > 0 { orig_cap } else { completion_tokens };
         if base_cap < T8_MAX_CAP {
             let new_max = base_cap.saturating_mul(3).clamp(T8_MIN_CAP, T8_MAX_CAP);
+            if ctx.t4_eligible && model_needs_nudge_on_length(&ctx.model_id) {
+                return Some(EmptyToolRescuePlan::T8CapAndNudge {
+                    new_max_tokens: new_max,
+                });
+            }
             return Some(EmptyToolRescuePlan::T8CapEscalation {
                 new_max_tokens: new_max,
             });
@@ -290,7 +310,12 @@ pub fn build_t4_continuation_messages(
     upstream_url: &str,
 ) -> Vec<ChatMessage> {
     let mut msgs = orig_messages.to_vec();
-    let mut assistant = ChatMessage::text("assistant", orig_content);
+    let assistant_text = if orig_content.is_empty() && orig_reasoning.trim().is_empty() {
+        "(thinking truncated before tool call)"
+    } else {
+        orig_content
+    };
+    let mut assistant = ChatMessage::text("assistant", assistant_text);
     let rc_field = if is_openrouter_target(upstream_url) {
         "reasoning"
     } else {
@@ -482,9 +507,27 @@ mod tests {
         )
         .unwrap();
 
-        // Branch A (T8): length cutoff at 2048 -> 6144
+        // Branch A+B (T4+T8): GLM-5 & Nemotron pair cap escalation (6144) with the 1-line nudge
+        // when `t4_eligible` is true, and fall back to pure T8 when `t4_eligible` is false!
         assert_eq!(
             evaluate_empty_tool_rescue(&ctx, None, "length", 2048),
+            Some(EmptyToolRescuePlan::T8CapAndNudge { new_max_tokens: 6144 })
+        );
+        let post_edit_ctx = EmptyToolRescueContext {
+            t4_eligible: false,
+            ..ctx.clone()
+        };
+        assert_eq!(
+            evaluate_empty_tool_rescue(&post_edit_ctx, None, "length", 2048),
+            Some(EmptyToolRescuePlan::T8CapEscalation { new_max_tokens: 6144 })
+        );
+        // Pure Branch A (T8): MiniMax uses byte-identical cap escalation without extra nudge.
+        let minimax_ctx = EmptyToolRescueContext {
+            model_id: "minimax/minimax-m3.1-flash".into(),
+            ..ctx.clone()
+        };
+        assert_eq!(
+            evaluate_empty_tool_rescue(&minimax_ctx, None, "length", 2048),
             Some(EmptyToolRescuePlan::T8CapEscalation { new_max_tokens: 6144 })
         );
         // Branch B (T4): premature prose stop before any write edit -> nudge at 4096

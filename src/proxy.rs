@@ -50,6 +50,9 @@ use crate::pipeline::formal_verifiers::{
     dispatch_formal_verifier, verify_hard_sql_static, FormalStatus,
 };
 use crate::pipeline::lazy_handle::HandleQuery;
+use crate::pipeline::localization_checkpoint::{
+    maybe_apply_localization_checkpoint, LocalizationCheckpointTracker,
+};
 use crate::pipeline::model_rescue::{
     build_loop_recovery_messages, rescue_text_tool_calls, LoopBreaker,
 };
@@ -223,6 +226,8 @@ pub struct ProxyState {
     pub thinking_cache: Arc<ThinkingCache>,
     /// BLOCK10-T4/T8: Bounded rescue-budget tracker (`<= 3` rescues per session/conversation).
     pub empty_tool_rescue_tracker: Arc<EmptyToolRescueTracker>,
+    /// BLOCK10-T10: Bounded 1-shot localization checkpoint tracker (`gemma-4*` default).
+    pub loc_checkpoint_tracker: Arc<LocalizationCheckpointTracker>,
 }
 
 impl ProxyState {
@@ -260,6 +265,7 @@ impl ProxyState {
             pipeline_sessions: Arc::new(SessionStore::new()),
             thinking_cache: Arc::new(ThinkingCache::new()),
             empty_tool_rescue_tracker: Arc::new(EmptyToolRescueTracker::new()),
+            loc_checkpoint_tracker: Arc::new(LocalizationCheckpointTracker::new()),
         }
     }
 
@@ -2685,6 +2691,7 @@ pub(crate) async fn chat_completions_handler(
     let explicit_thinking_cache = parse_bool_header(&headers, "x-dyno-thinking-cache");
     let explicit_lazy_handles = parse_bool_header(&headers, "x-dyno-lazy-handles");
     let explicit_empty_tool_rescue = parse_bool_header(&headers, "x-dyno-empty-tool-rescue");
+    let explicit_loc_checkpoint = parse_bool_header(&headers, "x-dyno-loc-checkpoint");
     let explicit_effort_throttle = headers
         .get("x-dyno-effort-throttle")
         .and_then(|v| v.to_str().ok())
@@ -2898,6 +2905,23 @@ pub(crate) async fn chat_completions_handler(
         }
     } else {
         None
+    };
+
+    // BLOCK10-T10 (v0.6.2): Zero-extra-call, 1-shot KV-prefix-safe localization checkpoint
+    // strictly gated to `gemma-4*` by default (overrideable via `X-Dyno-Loc-Checkpoint: 0|1`).
+    // Appends ONLY to the newest trailing `role == "tool"` output; never runs under `X-Dyno-Bypass: 1`.
+    let loc_checkpoint_injected = if !bypass {
+        maybe_apply_localization_checkpoint(
+            &state.loc_checkpoint_tracker,
+            explicit_loc_checkpoint,
+            thinking_session_scope.as_deref(),
+            served_model_id,
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            &mut req.messages,
+        )
+    } else {
+        false
     };
 
     let z89_opt_in = pre_stage
@@ -4128,6 +4152,12 @@ pub(crate) async fn chat_completions_handler(
                             resp.headers_mut().insert("x-localdyno-effort-throttle", v);
                         }
                     }
+                    if loc_checkpoint_injected {
+                        resp.headers_mut().insert(
+                            "x-localdyno-loc-checkpoint",
+                            HeaderValue::from_static("injected"),
+                        );
+                    }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
                         active_workload,
@@ -4198,6 +4228,12 @@ pub(crate) async fn chat_completions_handler(
                     if let Ok(v) = HeaderValue::from_str(et_hdr) {
                         resp.headers_mut().insert("x-localdyno-effort-throttle", v);
                     }
+                }
+                if loc_checkpoint_injected {
+                    resp.headers_mut().insert(
+                        "x-localdyno-loc-checkpoint",
+                        HeaderValue::from_static("injected"),
+                    );
                 }
                 if let Ok(v) = HeaderValue::from_str(active_workload.as_str()) {
                     resp.headers_mut().insert("x-localdyno-workload", v);
@@ -4325,7 +4361,8 @@ pub(crate) async fn chat_completions_handler(
                                         EmptyToolRescuePlan::T8CapEscalation { new_max_tokens } => {
                                             (req.messages.clone(), new_max_tokens)
                                         }
-                                        EmptyToolRescuePlan::T4ProseNudge { new_max_tokens } => (
+                                        EmptyToolRescuePlan::T8CapAndNudge { new_max_tokens }
+                                        | EmptyToolRescuePlan::T4ProseNudge { new_max_tokens } => (
                                             build_t4_continuation_messages(
                                                 &req.messages,
                                                 &out.content,
@@ -5105,6 +5142,12 @@ pub(crate) async fn chat_completions_handler(
                         if let Ok(v) = HeaderValue::from_str(et_hdr) {
                             resp.headers_mut().insert("x-localdyno-effort-throttle", v);
                         }
+                    }
+                    if loc_checkpoint_injected {
+                        resp.headers_mut().insert(
+                            "x-localdyno-loc-checkpoint",
+                            HeaderValue::from_static("injected"),
+                        );
                     }
                     if let Some(st) = empty_rescue_status {
                         resp.headers_mut()

@@ -3,6 +3,18 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.2] - 2026-12-14
+
+### Added
+- **Zero-Extra-Call 1-Shot KV-Safe Localization Checkpoint (`BLOCK10-T10`, `src/pipeline/localization_checkpoint.rs`):**
+  - Strictly model-class gated to `gemma-4*` / `gemma4*` by default (proven `+19.2 pp`, `6 -> 11/26`, `+5/-0` zero regressions, `1.15x` faster wall, `+11.0 pp` KV cache on `google/gemma-4-31b-it`; stays OFF on `DeepSeek`, `Qwen4`, and `Inkling` where holdouts showed no consistent lift; overrideable via `X-Dyno-Loc-Checkpoint: 0|1`).
+  - Fires at most ONCE per conversation when `0` edits have been applied after `>= 6` overlapping read/search turns (or `>= 7` turns with `>= 5` read/search turns), appending a 2-line factual checkpoint strictly to the newest trailing `role == "tool"` output (leaving Turns `1..t-1` byte-identical for KV cache reuse) and emitting `X-LocalDyno-Loc-Checkpoint: injected`.
+- **Native Mechanism Inventory (`src/pipeline/mod.rs`, `docs/index.html`):** Expanded to **39 compiled pure-Rust mechanisms**.
+
+### Fixed
+- **Combined Cap-Escalation + 1-Line Nudge (`T4+T8`) on `GLM-5.3` & `Nemotron` (`src/pipeline/empty_tool_rescue.rs`):** When `glm-5*` / `glm-4.5*` or `nemotron*` hits `max_tokens` mid-thought (`finish_reason == "length"` with `tool_calls = []`), `v0.6.2` now pairs the `6144-8192` token cap bump with the 1-line tool-call nudge (`T8CapAndNudge`, `X-LocalDyno-Empty-Rescue: t4_t8_cap_nudge_rescued`), unlocking the full `GLM-5.3` (`10/26 = 38.5%`) & `Nemotron` (`5/26 = 19.2%`) lift while preserving pure same-prompt `T8` cap escalation on `MiniMax` (`0 -> 4/26`).
+- **Scope DeepSeek Thinking-Cache Auto-ON Strictly to `deepseek-reasoner` / `deepseek-r1` (`src/pipeline/thinking_cache.rs`):** Removed `deepseek-flash` / `deepseek-chat` from auto-ON thinking reinjection (removing the only live regression seen across 8 models on `W447c` `10/26 -> 6/26`), while keeping `deepseek-reasoner` / `deepseek-r1` auto-ON with full `""` HTTP-400 prevention.
+
 ## [0.6.1] - 2026-12-14
 
 ### Added
