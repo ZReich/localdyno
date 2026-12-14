@@ -49,7 +49,8 @@ pub struct PublicationArtifacts {
     pub svgs: BTreeMap<String, String>,
 }
 
-/// Computes a deterministic 12-hex content digest over the validated registry (excluding `generated_at`).
+/// Computes a deterministic 12-hex content digest over the validated registry (excluding `generated_at`),
+/// covering both strategy manifests and canonical receipt outcomes so any evidence edit changes the digest.
 pub fn canonical_registry_sha12(hub: &HubIndex) -> String {
     let mut h = Sha256::new();
     let mut ids: Vec<&StrategySummary> = hub.strategies.iter().collect();
@@ -62,6 +63,26 @@ pub fn canonical_registry_sha12(hub: &HubIndex) -> String {
         h.update(s.verdict.to_string().as_bytes());
         h.update(b":");
         h.update(s.receipt_count.to_string().as_bytes());
+        let mut recs: Vec<&crate::registry::VerifiedReceiptRecord> = s.receipts.iter().collect();
+        recs.sort_by(|a, b| a.receipt.receipt_id.cmp(&b.receipt.receipt_id));
+        for r in recs {
+            h.update(b"|");
+            h.update(r.receipt.receipt_id.as_bytes());
+            h.update(b":");
+            h.update(r.receipt.fingerprint.model_id.as_bytes());
+            h.update(b":");
+            h.update(r.receipt.benchmark.dataset_id.as_bytes());
+            h.update(b":");
+            h.update(r.computed.n_items.to_string().as_bytes());
+            h.update(b":");
+            h.update(r.computed.baseline_ok.to_string().as_bytes());
+            h.update(b":");
+            h.update(r.computed.n01_improved.to_string().as_bytes());
+            h.update(b":");
+            h.update(r.computed.n10_regressed.to_string().as_bytes());
+            h.update(b":");
+            h.update(r.computed.verdict.to_string().as_bytes());
+        }
         h.update(b";");
     }
     hex::encode(h.finalize())[..12].to_string()

@@ -20,6 +20,7 @@
 //!   was explicitly negotiated (`carbon_paper_source`, `grain_profile`, or opt-in Z89 compiler).
 
 pub mod agent_guard;
+pub mod assert_repair;
 pub mod block_index;
 pub mod equation_salvage;
 pub mod exact_ops;
@@ -34,6 +35,8 @@ pub mod prompt_constraints;
 pub mod provenance_lock;
 pub mod stage3_decode;
 pub mod stage4_compilers;
+pub mod swap_router;
+pub mod sycophancy_guard;
 pub mod tool_firewall;
 pub mod type_ripple;
 
@@ -227,6 +230,24 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         activation: "automatic on explicit prompt constraints (--chain) / endpoint",
         source: "src/pipeline/prompt_constraints.rs",
     },
+    NativeMechanism {
+        name: "Structural swap-chain router and zero-copy PROMPT_TEXT Python offload",
+        codename: "BLOCK9-R29",
+        activation: "automatic on swap chains (--chain) / header / endpoint",
+        source: "src/pipeline/swap_router.rs",
+    },
+    NativeMechanism {
+        name: "Prompt-visible example assert execution gate and 1-shot repair",
+        codename: "BLOCK9-R32",
+        activation: "automatic on prompt asserts (--chain) / header / endpoint",
+        source: "src/pipeline/assert_repair.rs",
+    },
+    NativeMechanism {
+        name: "Zero-evidence Turn-2 pushback detector and Fresh-KV blind audit",
+        codename: "BLOCK9-R39 + WILD-J2",
+        activation: "header opt-in (X-Dyno-Blind-Audit: 1) / endpoint",
+        source: "src/pipeline/sycophancy_guard.rs",
+    },
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -301,6 +322,12 @@ pub struct PipelineTelemetry {
     pub formal_verify_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub constraint_guard_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swap_router_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assert_gate_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blind_audit_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
     /// Proxy-internal `dyno_slice_handle` rounds answered from RAM (transparent Z100 loop).
@@ -377,6 +404,15 @@ impl PipelineTelemetry {
         }
         if self.prefix_tokens_preserved > 0 {
             flags.push(format!("prefix_reused={}tok", self.prefix_tokens_preserved));
+        }
+        if let Some(ref sr) = self.swap_router_status {
+            flags.push(format!("r29={sr}"));
+        }
+        if let Some(ref ag) = self.assert_gate_status {
+            flags.push(format!("r32={ag}"));
+        }
+        if let Some(ref ba) = self.blind_audit_status {
+            flags.push(format!("r39={ba}"));
         }
         self.summary_header = if flags.is_empty() {
             parts.join(" -> ")
@@ -553,6 +589,11 @@ pub struct PreStageOutput {
     pub grounding_context: Option<ToolGroundingContext>,
     /// Secret-safe raw-prompt verifiable constraints accumulated across user turns (`BLOCK9-R8` + `Multi-IF`).
     pub prompt_constraints: Vec<prompt_constraints::PromptConstraint>,
+    /// Secret-safe visible `assert ...` examples extracted strictly from the last user turn (`BLOCK9-R32`).
+    pub prompt_asserts: Vec<String>,
+    /// Secret-safe raw user prompt captured immediately AFTER `A15` sealing and BEFORE Stage 1b/1c
+    /// slicing/reordering/context injection for `BLOCK9-R29` Zero-Copy `PROMPT_TEXT` binding.
+    pub raw_user_prompt: Option<String>,
 }
 
 /// Builds a secret-safe grounding context from `user`/`tool` and `system`/`developer` messages.
@@ -672,6 +713,31 @@ pub async fn run_pre_stages(
             .collect();
         let user_turns: Vec<&str> = user_owned.iter().map(String::as_str).collect();
         prompt_constraints::accumulate_conversation_constraints(&user_turns)
+    } else {
+        Vec::new()
+    };
+
+    // Capture secret-safe raw latest user prompt immediately AFTER A15 sealing and BEFORE Stage
+    // 1b/1c/2 slicing or context injection so `BLOCK9-R29` gets the clean unmodified `PROMPT_TEXT`.
+    let raw_user_prompt = req
+        .messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content_as_str());
+
+    // Capture visible Python `assert ...` example tests from the latest user turn (strictly AFTER A15
+    // secret sealing and BEFORE lossy slicing) for `BLOCK9-R32` monotone prompt-assert gating.
+    let prompt_asserts = if req.tools.is_none()
+        && !req.extra.contains_key("response_format")
+        && !has_ld_handles_in_msgs
+    {
+        req.messages
+            .iter()
+            .rev()
+            .find(|m| m.role == "user")
+            .map(|m| assert_repair::extract_prompt_asserts(&m.content_as_str()))
+            .unwrap_or_default()
     } else {
         Vec::new()
     };
@@ -1024,6 +1090,9 @@ pub async fn run_pre_stages(
         provenance_lock_status: None,
         formal_verify_status: None,
         constraint_guard_status: None,
+        swap_router_status: None,
+        assert_gate_status: None,
+        blind_audit_status: None,
         diode_secrets_sealed,
         z100_internal_rounds: 0,
         z100_loop_status: None,
@@ -1046,6 +1115,8 @@ pub async fn run_pre_stages(
         provenance_entity,
         grounding_context,
         prompt_constraints,
+        prompt_asserts,
+        raw_user_prompt,
     }
 }
 

@@ -25,6 +25,13 @@ pub struct VerifiedReceiptRecord {
     pub file: String,
     pub receipt: Receipt,
     pub computed: ComputedReceiptStats,
+    /// Canonical open-weight lab slugs inferred from `receipt.fingerprint.model_id` (preserving raw
+    /// `model_id` & quant format; dual-rig strings like `Qwen4-35B+Inkling-2-Mini` emit both labs).
+    #[serde(default)]
+    pub lab_ids: Vec<String>,
+    /// True when this receipt evaluates a joint multi-model / dual-rig combination (e.g. `A+B`).
+    #[serde(default)]
+    pub is_dual_rig: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -90,9 +97,31 @@ pub struct StrategySummary {
     pub underpowered: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dag_topology_hash: Option<String>,
+    /// `"public_benchmark"` (real external held-out benchmark) or `"custom_suite"`.
+    #[serde(default = "default_provenance_tier")]
+    pub provenance_tier: String,
+    /// Canonical labs replicated in independent single-family receipts (never inflated by dual-rig runs).
+    #[serde(default)]
+    pub independent_lab_ids: Vec<String>,
+    /// Canonical labs covered in joint dual-rig receipts (e.g. `Qwen4+Inkling`).
+    #[serde(default)]
+    pub joint_dual_rig_lab_ids: Vec<String>,
+    /// Union of `independent_lab_ids` and `joint_dual_rig_lab_ids` for coverage badges.
+    #[serde(default)]
+    pub all_lab_ids: Vec<String>,
+    /// Number of independent single-family labs (`independent_lab_ids.len()`).
+    #[serde(default)]
+    pub independent_lab_count: usize,
+    /// Distinct benchmark cases evaluated (deduplicated per `(dataset_id, item_id)` across model replications).
+    #[serde(default)]
+    pub distinct_benchmark_cases: usize,
     pub models_tested: Vec<String>,
     pub receipts: Vec<VerifiedReceiptRecord>,
     pub manifest: StrategyManifest,
+}
+
+fn default_provenance_tier() -> String {
+    "custom_suite".to_string()
 }
 
 fn default_cost_unit() -> String {
@@ -137,6 +166,9 @@ pub struct ContributorLeaderboardRow {
 pub struct HubMeta {
     pub generated_at: String,
     pub schema_version: String,
+    /// Deterministic 12-char SHA-256 fingerprint of canonical registry contents (`canonical_registry_sha12`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub registry_sha12: String,
     pub total_strategies: usize,
     pub proxy_executable_strategies: usize,
     pub total_receipts: usize,
@@ -383,6 +415,8 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
                     computed.infra_error_count, computed.n_items
                 ));
             }
+            let (lab_ids, is_dual_rig) =
+                canonical_lab_ids_for_model(&receipt.fingerprint.model_id);
             receipts_by_strategy
                 .entry(receipt.strategy_id.clone())
                 .or_default()
@@ -390,6 +424,8 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
                     file: rel,
                     receipt,
                     computed,
+                    lab_ids,
+                    is_dual_rig,
                 });
         }
     }
@@ -717,10 +753,11 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
     let zombie_synergies = summaries.iter().filter(|s| s.is_zombie_synergy).count();
     let proxy_executable_strategies = summaries.iter().filter(|s| s.executable_in_proxy).count();
 
-    let hub = HubIndex {
+    let mut hub = HubIndex {
         meta: HubMeta {
             generated_at: Utc::now().to_rfc3339(),
             schema_version: "localdyno-hub-v1".to_string(),
+            registry_sha12: String::new(),
             total_strategies: summaries.len(),
             proxy_executable_strategies,
             total_receipts,
@@ -748,6 +785,7 @@ pub fn validate_and_load(root: &Path) -> Result<(LoadedRegistry, ValidationRepor
         missions_by_profile,
         legacy_catalog,
     };
+    hub.meta.registry_sha12 = crate::publication::canonical_registry_sha12(&hub);
 
     let loaded = LoadedRegistry {
         root: root.to_path_buf(),
@@ -1065,6 +1103,42 @@ fn build_strategy_summary(
 
     let dag_node_count = manifest.dag.as_ref().map(|d| d.nodes.len()).unwrap_or(0);
 
+    let provenance_tier = classify_provenance_tier(manifest, &receipts).to_string();
+    let mut indep_labs: BTreeSet<String> = BTreeSet::new();
+    let mut joint_labs: BTreeSet<String> = BTreeSet::new();
+    let mut all_labs: BTreeSet<String> = BTreeSet::new();
+    let mut distinct_item_keys: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut max_legacy_n: usize = 0;
+
+    for r in &receipts {
+        for lab in &r.lab_ids {
+            all_labs.insert(lab.clone());
+            if r.is_dual_rig {
+                joint_labs.insert(lab.clone());
+            } else {
+                indep_labs.insert(lab.clone());
+            }
+        }
+        let ds = canonical_dataset_key(&r.receipt.benchmark.dataset_id);
+        if !r.receipt.items.is_empty() {
+            for item in &r.receipt.items {
+                let norm_id = canonical_item_key(&item.id);
+                distinct_item_keys.insert((ds.clone(), norm_id));
+            }
+        } else {
+            max_legacy_n = max_legacy_n.max(r.computed.n_items);
+        }
+    }
+    let independent_lab_ids: Vec<String> = indep_labs.into_iter().collect();
+    let joint_dual_rig_lab_ids: Vec<String> = joint_labs.into_iter().collect();
+    let all_lab_ids: Vec<String> = all_labs.into_iter().collect();
+    let independent_lab_count = independent_lab_ids.len();
+    let distinct_benchmark_cases = if !distinct_item_keys.is_empty() {
+        distinct_item_keys.len().max(max_legacy_n)
+    } else {
+        max_legacy_n
+    };
+
     StrategySummary {
         id: manifest.id.clone(),
         version: manifest.version.clone(),
@@ -1118,6 +1192,12 @@ fn build_strategy_summary(
         best_ci90_high: primary.map(|r| r.computed.paired_delta_ci90_high),
         underpowered: primary.map(|r| r.computed.is_underpowered).unwrap_or(false),
         dag_topology_hash: dag_topology_hash(manifest),
+        provenance_tier,
+        independent_lab_ids,
+        joint_dual_rig_lab_ids,
+        all_lab_ids,
+        independent_lab_count,
+        distinct_benchmark_cases,
         models_tested,
         receipts,
         manifest: manifest.clone(),
@@ -1784,6 +1864,293 @@ const AUTO_MODELS_START: &str = "<!-- AUTO-MODELS-START -->";
 const AUTO_MODELS_END: &str = "<!-- AUTO-MODELS-END -->";
 const MAX_CREDITS_MODELS_PER_ORG: usize = 6;
 
+fn normalize_org_slug(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "zai-org" | "thudm" | "zhipu" | "z.ai" => "zai-org".to_string(),
+        "qwen" | "alibaba" => "qwen".to_string(),
+        "thinkingmachines" | "thinking-machines" | "incoai" => "thinkingmachines".to_string(),
+        "deepseek-ai" | "deepseek" => "deepseek-ai".to_string(),
+        other => other.to_string(),
+    }
+}
+
+fn infer_known_model_lab_keyword(lo: &str) -> Option<&'static str> {
+    if lo.contains("glm") || lo.contains("zai-org") || lo.contains("chatglm") {
+        return Some("zai-org");
+    }
+    if lo.contains("qwen") || lo.contains("alibaba") {
+        return Some("qwen");
+    }
+    if lo.contains("inkling") || lo.contains("thinkingmachines") {
+        return Some("thinkingmachines");
+    }
+    if lo.contains("deepseek") {
+        return Some("deepseek-ai");
+    }
+    if lo.contains("llama") {
+        return Some("meta-llama");
+    }
+    if lo.contains("gemma") || lo.contains("gemini") {
+        return Some("google");
+    }
+    if lo.contains("mistral") || lo.contains("mixtral") || lo.contains("devstral") {
+        return Some("mistralai");
+    }
+    if lo.contains("nemotron") {
+        return Some("nvidia");
+    }
+    if lo.contains("kimi") || lo.contains("moonshot") {
+        return Some("moonshotai");
+    }
+    if lo.contains("minimax") {
+        return Some("minimaxai");
+    }
+    None
+}
+
+fn clean_model_segment(seg: &str) -> String {
+    let mut s = seg.trim().to_string();
+    // Strip leading swarm/wrapper labels like "3-Rig Swarm ("
+    if let Some(idx) = s.find('(') {
+        let prefix = s[..idx].to_ascii_lowercase();
+        if prefix.contains("swarm") || prefix.contains("rig") || prefix.contains("cascade") || prefix.contains("court") {
+            s = s[idx + 1..].trim().to_string();
+        }
+    }
+    // Strip trailing role annotations like "(Implementer)", "(Prosecutor)"
+    while let Some(open) = s.rfind('(') {
+        let tail = s[open..].trim();
+        if tail.ends_with(')') {
+            let inner = tail[1..tail.len() - 1].to_ascii_lowercase();
+            if inner.len() <= 24
+                && !inner.contains("glm")
+                && !inner.contains("qwen")
+                && !inner.contains("inkling")
+                && !inner.contains("deepseek")
+            {
+                s = s[..open].trim().to_string();
+                continue;
+            }
+        }
+        break;
+    }
+    s.trim_matches(|c| matches!(c, '(' | ')' | ' ' | '\t')).to_string()
+}
+
+fn split_model_segments(model_id: &str) -> (Vec<String>, bool) {
+    let raw = model_id.trim();
+    if raw.is_empty() {
+        return (Vec::new(), false);
+    }
+    let has_multi_sep = raw.contains('+')
+        || raw.contains("->")
+        || raw.contains(" × ")
+        || raw.contains(" x ")
+        || raw.contains(" & ")
+        || raw.to_ascii_lowercase().contains(" vs ");
+    let mut parts: Vec<String> = Vec::new();
+    for a in raw.split('+') {
+        for b in a.split("->") {
+            for c in b.split(" × ") {
+                for d in c.split(" x ") {
+                    for e in d.split(" & ") {
+                        let cleaned = clean_model_segment(e);
+                        if !cleaned.is_empty() {
+                            parts.push(cleaned);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let is_multi = has_multi_sep || parts.len() > 1;
+    (parts, is_multi)
+}
+
+fn infer_single_model_lab(segment: &str) -> Option<String> {
+    let cleaned = clean_model_segment(segment);
+    if cleaned.is_empty() {
+        return None;
+    }
+    let lo = cleaned.to_ascii_lowercase();
+    // Always prioritize canonical model-family keywords BEFORE raw HF mirror org prefixes
+    // (so `incoai/Inkling-2-Mini` canonicalizes cleanly to `thinkingmachines`, not `incoai`!).
+    if let Some(known) = infer_known_model_lab_keyword(&lo) {
+        return Some(known.to_string());
+    }
+    if let Some((org, repo)) = cleaned.split_once('/') {
+        let org_t = org.trim();
+        let repo_t = repo.trim();
+        if is_valid_hf_org_slug(org_t) && !repo_t.is_empty() {
+            return Some(normalize_org_slug(org_t));
+        }
+    }
+    None
+}
+
+/// Extracts canonical open-weight lab IDs from a raw `model_id` string (preserving raw `model_id`
+/// and quant tags). Handles single-model aliases (`GLM-5.3-Flash-EXL3-2.5bpw` -> `["zai-org"]`),
+/// mirror aliases (`incoai/Inkling-2-Mini` -> `["thinkingmachines"]`), and multi-rig identifiers
+/// (`Qwen4-35B-A3B-FP8 -> DeepSeek-V4.1-Flash`, `3-Rig Swarm (Inkling-2-Mini -> Qwen4 + DeepSeek)`).
+pub fn canonical_lab_ids_for_model(model_id: &str) -> (Vec<String>, bool) {
+    let (segments, has_multi_sep) = split_model_segments(model_id);
+    if segments.is_empty() {
+        return (Vec::new(), false);
+    }
+    let mut labs: BTreeSet<String> = BTreeSet::new();
+    for seg in &segments {
+        if let Some(lab) = infer_single_model_lab(seg) {
+            labs.insert(lab);
+        }
+    }
+    let list: Vec<String> = labs.into_iter().collect();
+    (list.clone(), has_multi_sep || list.len() > 1)
+}
+
+/// Normalizes dataset IDs across sibling runs so identical benchmark splits deduplicate accurately
+/// (e.g., `real_google_ifeval510_qwen4` and `real_google_ifeval510_glm53` both map to `ifeval`).
+fn canonical_dataset_key(dataset_id: &str) -> String {
+    let ds = dataset_id.trim().to_ascii_lowercase();
+    if ds.contains("ifeval") {
+        return "ifeval".into();
+    }
+    if ds.contains("multi_if") || ds.contains("multi-if") {
+        return "multi_if".into();
+    }
+    if ds.contains("bfcl") {
+        return "bfcl_v3".into();
+    }
+    if ds.contains("bbeh") {
+        return "bbeh".into();
+    }
+    if ds.contains("gpqa") {
+        return "gpqa_diamond".into();
+    }
+    if ds.contains("spider") {
+        return "spider".into();
+    }
+    if ds.contains("mbpp") {
+        return "mbpp_plus".into();
+    }
+    if ds.contains("humaneval") {
+        return "humaneval_plus".into();
+    }
+    if ds.contains("anthropic") && ds.contains("sycophancy") || ds.contains("are_you_sure") {
+        return "anthropic_sycophancy".into();
+    }
+    if ds.contains("aime") {
+        return "aime".into();
+    }
+    if ds.contains("math500") || ds.contains("math_500") || ds.contains("math-500") {
+        return "math500".into();
+    }
+    if ds.contains("livecodebench") {
+        return "livecodebench".into();
+    }
+    ds
+}
+
+fn canonical_item_key(item_id: &str) -> String {
+    let s = item_id.trim().to_ascii_lowercase();
+    for prefix in [
+        "qwen4_", "qwen_", "glm53_", "glm_", "ink2m_", "ink2s_", "inkling_", "dsv41_", "deepseek_",
+    ] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            if !rest.is_empty() {
+                return rest.to_string();
+            }
+        }
+    }
+    s
+}
+
+/// Strictly classifies a single receipt's `dataset_id` as a real external public benchmark vs custom.
+/// Custom/synthetic markers take precedence so internal probes (e.g. `hard80_kv_poisoned_antisycophancy`,
+/// `dag60`, `wild_z41`, `smoke`) never inflate into `public_benchmark`.
+pub fn is_public_benchmark_dataset(dataset_id: &str) -> bool {
+    let ds = dataset_id.trim().to_ascii_lowercase();
+    if ds.is_empty() {
+        return false;
+    }
+    const CUSTOM_BLOCKERS: &[&str] = &[
+        "synthetic",
+        "smoke",
+        "custom",
+        "wild_z",
+        "wild-z",
+        "prose_sql",
+        "dirty_data",
+        "kv_poisoned",
+        "antisycophancy",
+        "dag60",
+        "probe",
+        "toy",
+        "internal",
+    ];
+    if CUSTOM_BLOCKERS.iter().any(|k| ds.contains(k)) {
+        return false;
+    }
+    const PUBLIC_DS_SUBSTRS: &[&str] = &[
+        "bfcl",
+        "ifeval",
+        "multi_if",
+        "multi-if",
+        "bbeh",
+        "gpqa",
+        "aime",
+        "mbpp",
+        "humaneval",
+        "spider",
+        "anthropic_sycophancy",
+        "sycophancy_eval",
+        "sycophancy-eval",
+        "sycophancy240",
+        "are_you_sure",
+        "math500",
+        "math_500",
+        "math-500",
+        "gsm_symbolic",
+        "gsm-symbolic",
+        "musr",
+        "bbh",
+        "folio",
+        "hotpotqa",
+        "jsonschemabench",
+        "swe_bench",
+        "swebench",
+        "livecodebench",
+        "gretel",
+        "truthfulqa",
+        "gsm8k",
+        "mmlu",
+    ];
+    PUBLIC_DS_SUBSTRS.iter().any(|k| ds.contains(k))
+}
+
+/// Classifies a strategy strictly per-receipt into `"public_benchmark"` (all receipts public),
+/// `"mixed"` (both public and custom receipts), or `"custom_suite"` (no public benchmark receipts).
+pub fn classify_provenance_tier(
+    _manifest: &StrategyManifest,
+    receipts: &[VerifiedReceiptRecord],
+) -> &'static str {
+    let mut pub_count = 0usize;
+    let mut cust_count = 0usize;
+    for r in receipts {
+        if is_public_benchmark_dataset(&r.receipt.benchmark.dataset_id) {
+            pub_count += 1;
+        } else {
+            cust_count += 1;
+        }
+    }
+    if pub_count > 0 && cust_count == 0 {
+        "public_benchmark"
+    } else if pub_count > 0 && cust_count > 0 {
+        "mixed"
+    } else {
+        "custom_suite"
+    }
+}
+
 fn known_org_display_name(org_slug: &str) -> Option<&'static str> {
     match org_slug.to_ascii_lowercase().as_str() {
         "zai-org" | "thudm" => Some("Z.AI"),
@@ -1853,31 +2220,38 @@ fn build_evaluated_orgs(summaries: &[StrategySummary]) -> Vec<EvaluatedOrgCredit
             if raw.is_empty() {
                 continue;
             }
-            let (org_slug, canonical_model) = if let Some((org, repo)) = raw.split_once('/') {
-                let org_t = org.trim();
-                let repo_t = repo.trim();
-                if is_valid_hf_org_slug(org_t) && !repo_t.is_empty() {
-                    (org_t.to_string(), format!("{org_t}/{repo_t}"))
+            let (segments, _) = split_model_segments(raw);
+            let mut credited_orgs: BTreeSet<String> = BTreeSet::new();
+            for seg in segments {
+                let (org_slug, canonical_model) = if let Some(inferred) = infer_single_model_lab(&seg) {
+                    let display = if let Some((_, repo)) = seg.split_once('/') {
+                        format!("{inferred}/{}", repo.trim())
+                    } else if let Some((_, scoped)) = repo_to_scoped.get(&seg.to_ascii_lowercase()) {
+                        scoped.clone()
+                    } else {
+                        seg.clone()
+                    };
+                    (inferred, display)
+                } else if let Some((org, scoped)) = repo_to_scoped.get(&seg.to_ascii_lowercase()) {
+                    (normalize_org_slug(org), scoped.clone())
                 } else {
-                    ("other".to_string(), raw.to_string())
-                }
-            } else if let Some((org, scoped)) = repo_to_scoped.get(&raw.to_ascii_lowercase()) {
-                (org.clone(), scoped.clone())
-            } else {
-                ("other".to_string(), raw.to_string())
-            };
+                    ("other".to_string(), seg.clone())
+                };
 
-            let key = org_slug.to_ascii_lowercase();
-            let acc = by_org.entry(key).or_insert_with(|| OrgAcc {
-                org_slug: org_slug.clone(),
-                ..OrgAcc::default()
-            });
-            acc.models.insert(canonical_model);
-            acc.receipts += 1;
-            acc.total_paired_items += r.computed.n_items;
-            let eng = r.receipt.fingerprint.engine.trim();
-            if !eng.is_empty() {
-                acc.engines.insert(eng.to_string());
+                let key = org_slug.to_ascii_lowercase();
+                let acc = by_org.entry(key.clone()).or_insert_with(|| OrgAcc {
+                    org_slug: org_slug.clone(),
+                    ..OrgAcc::default()
+                });
+                acc.models.insert(canonical_model);
+                if credited_orgs.insert(key) {
+                    acc.receipts += 1;
+                    acc.total_paired_items += r.computed.n_items;
+                }
+                let eng = r.receipt.fingerprint.engine.trim();
+                if !eng.is_empty() {
+                    acc.engines.insert(eng.to_string());
+                }
             }
         }
     }
@@ -2220,5 +2594,55 @@ mod tests {
         assert!(md.contains("+3 more in `docs/data/hub.json`"));
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn canonical_lab_ids_fold_quant_aliases_and_split_dual_rig_models() {
+        let (glm_bare, glm_dual) = canonical_lab_ids_for_model("GLM-5.3-Flash");
+        let (glm_exl3, glm_exl3_dual) = canonical_lab_ids_for_model("GLM-5.3-Flash-EXL3-2.5bpw");
+        let (glm_scoped, _) = canonical_lab_ids_for_model("zai-org/GLM-5.3-Flash");
+        assert_eq!(glm_bare, vec!["zai-org"]);
+        assert_eq!(glm_exl3, vec!["zai-org"]);
+        assert_eq!(glm_scoped, vec!["zai-org"]);
+        assert!(!glm_dual && !glm_exl3_dual);
+
+        let (dual_labs, is_dual) =
+            canonical_lab_ids_for_model("Qwen4-35B-A3B-FP8+Inkling-2-Mini");
+        assert!(is_dual);
+        assert_eq!(dual_labs, vec!["qwen", "thinkingmachines"]);
+
+        let (ds_labs, ds_dual) = canonical_lab_ids_for_model("deepseek-ai/DeepSeek-V4.1-Flash");
+        assert!(!ds_dual);
+        assert_eq!(ds_labs, vec!["deepseek-ai"]);
+
+        // Mirror alias `incoai/Inkling-2-Mini` canonicalizes to `thinkingmachines`
+        let (inc_labs, inc_dual) = canonical_lab_ids_for_model("incoai/Inkling-2-Mini");
+        assert!(!inc_dual);
+        assert_eq!(inc_labs, vec!["thinkingmachines"]);
+
+        // Multi-rig `->`, role annotations, and 3-rig swarm strings split cleanly
+        let (arrow_labs, arrow_dual) =
+            canonical_lab_ids_for_model("Qwen4-35B-A3B-FP8 -> DeepSeek-V4.1-Flash");
+        assert!(arrow_dual);
+        assert_eq!(arrow_labs, vec!["deepseek-ai", "qwen"]);
+
+        let (role_labs, role_dual) = canonical_lab_ids_for_model(
+            "Qwen4-35B-A3B-FP8 (Implementer) + DeepSeek-V4.1-Flash (Prosecutor)",
+        );
+        assert!(role_dual);
+        assert_eq!(role_labs, vec!["deepseek-ai", "qwen"]);
+
+        let (swarm_labs, swarm_dual) = canonical_lab_ids_for_model(
+            "3-Rig Swarm (Inkling-2-Mini -> Qwen4-35B-A3B-FP8 + DeepSeek-V4.1-Flash)",
+        );
+        assert!(swarm_dual);
+        assert_eq!(swarm_labs, vec!["deepseek-ai", "qwen", "thinkingmachines"]);
+
+        // Strict provenance classification: custom/synthetic markers beat generic substrings
+        assert!(is_public_benchmark_dataset("real_google_ifeval510"));
+        assert!(is_public_benchmark_dataset("real_anthropic_sycophancy240"));
+        assert!(!is_public_benchmark_dataset("hard80_kv_poisoned_antisycophancy"));
+        assert!(!is_public_benchmark_dataset("dag60_custom_probe"));
+        assert!(!is_public_benchmark_dataset("wild_z41_prose_sql"));
     }
 }

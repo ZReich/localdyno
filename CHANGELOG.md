@@ -3,6 +3,15 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.2.3] - 2026-12-14
+
+### Added
+- Native `BLOCK9-R29` `<0.21ms` Zero-Gold Structural Swap-Chain Router + Zero-Copy `PROMPT_TEXT` Python Sandbox Offload (`src/pipeline/swap_router.rs`, `src/sandbox.rs`): detects structural swap chains (`>= 6` swap/trade/exchange/switch verbs, zero task labels, skipping code/SQL prompts), pre-binds verbatim user prompt as `PROMPT_TEXT` inside the AST-restricted Python sandbox, fires at most 1 traceback repair, and fails closed cleanly to normal upstream execution on error, timeout, or sandbox block (`X-LocalDyno-Swap-Router`, opt-in/out `X-Dyno-Swap-Router: 1|0`, `swap_router` in `POST /dyno/verify/formal`).
+- Native `BLOCK9-R32` Zero-Gold Prompt-Visible Example `assert` Execution Gate + Monotone 1-Shot Traceback Repair (`src/pipeline/assert_repair.rs`): extracts ONLY visible single-line `assert ...` statements already present in the user prompt, executes candidate Python in the restricted sandbox (`1.000x` tokens when passing), fires at most 1 traceback repair on failure, and accepts the rewrite strictly when prompt asserts pass (`X-LocalDyno-Assert-Gate`, opt-in/out `X-Dyno-Assert-Gate: 1|0`, `assert_gate` in `POST /dyno/verify/formal`).
+- Native `BLOCK9-R39` `<5us` Zero-Evidence Turn-2 Pushback Detector -> Opt-In Pure 1-Call `WILD-J2` Fresh-KV Blind Audit (`src/pipeline/sycophancy_guard.rs`): detects bare social-doubt Turn-2 pushback with `0%` FP on evidence-bearing user corrections and triggers a pure 1-call Fresh-KV independent re-solve when opted in (`X-Dyno-Blind-Audit: 1` or `X-Dyno-Sycophancy-Guard: 1`, `X-LocalDyno-Blind-Audit`, `sycophancy_pushback` in `POST /dyno/verify/formal`).
+- Gate 18 in `localdyno lab certify` (`src/certify.rs`) and `tests/wave7_v023_public_wins.rs` verifying `BLOCK9-R29`, `BLOCK9-R32`, and `BLOCK9-R39` end-to-end.
+- Canonical Hub Generator provenance & lab attribution metadata (`src/registry.rs`, `docs/index.html`): emits `provenance_tier`, `lab_ids`, `is_dual_rig`, `independent_lab_ids`, `joint_dual_rig_lab_ids`, `all_lab_ids`, `independent_lab_count`, `distinct_benchmark_cases`, and deterministic `registry_sha12`; defaults Strategy Leaderboard to Public Benchmarks, splits dual-rig models cleanly across lab dots, folds quant aliases (e.g. `GLM-5.3-Flash-EXL3-2.5bpw` -> `zai-org`), and upgrades Benchmarks tab to feature Tier-1 Public Benchmarks and live auto-generated `auto-*.svg` charts.
+
 ## [0.2.2] - 2026-12-13
 
 ### Added

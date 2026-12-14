@@ -702,9 +702,11 @@ select.field{appearance:none;-webkit-appearance:none}
   <section id="panel-strategies" class="panel">
     <div class="toolbar">
       <div class="filters" id="strategyFilters" aria-label="Filter strategies">
-        <button class="chip active" data-filter="all" aria-pressed="true">All</button>
-        <button class="chip" data-filter="champions"><i class="dot win"></i>Champions</button>
+        <button class="chip active" data-filter="public" aria-pressed="true"><i class="dot win"></i>Public Benchmarks</button>
+        <button class="chip" data-filter="all">All</button>
+        <button class="chip" data-filter="champions"><i class="dot win"></i>Slot Champions</button>
         <button class="chip" data-filter="cross">Quad / Triple-Lab</button>
+        <button class="chip" data-filter="custom">Custom / Synthetic</button>
         <button class="chip" data-filter="zombies"><i class="dot zombie"></i>Zombie Synergies</button>
         <button class="chip" data-filter="kills"><i class="dot kill"></i>Honest Kills</button>
         <select class="control small" id="domainFilter" aria-label="Filter by domain">
@@ -906,52 +908,40 @@ select.field{appearance:none;-webkit-appearance:none}
       </div>
       <div id="labStats" class="labs"></div>
     </div>
-    <div class="section benchgrid">
-      <div>
-        <div class="between wraprow" style="margin-bottom:10px"><span class="eyebrow">Quad-Lab / 01</span><span class="tag win"><i class="dot"></i>Champion</span></div>
-        <h3>WILD-Z41 — Relational prose join</h3>
-        <p>Extract ownership and ledger tables in parallel, join deterministically, then verify the selected evidence in fresh context.</p>
-        <div class="tablewrap">
-          <table aria-label="WILD-Z41 across four labs">
-            <thead><tr><th>Lab / Model</th><th class="right">Stock</th><th class="right">Shim</th><th class="right">Δ pp</th><th class="right">p</th></tr></thead>
-            <tbody id="quadRows"></tbody>
-          </table>
+    <div class="section">
+      <div class="between wraprow" style="margin-bottom:10px">
+        <div>
+          <div class="eyebrow">Tier-1 real public benchmarks / 01</div>
+          <h2>Verified gains on standard public benchmarks.</h2>
+          <p id="publicBenchNote">Zero-gold native Rust guards and fresh-KV workflows evaluated on unmodified external benchmarks (IFEval, BFCL v3, Multi-IF, BBEH, GPQA-Diamond, Spider Hard, MBPP+, Anthropic Sycophancy). Click any row to inspect every paired receipt.</p>
         </div>
-        <p id="quadNote"></p>
-        <button data-open="wild-z41-relational-prose-sql-join" class="textlink" style="margin-top:15px">Inspect all four receipts <svg class="icon"><use href="#i-arrow"/></svg></button>
+        <span class="tag win"><i class="dot"></i>PUBLIC BENCHMARKS</span>
       </div>
-      <div>
-        <div class="eyebrow" style="margin-bottom:13px">Scale comparison / 02</div>
-        <h3>26.4B vs 320B</h3>
-        <p>Identical inference-time strategies across Inkling-2-Mini and GLM-5.3-Flash.</p>
-        <div class="tablewrap">
-          <table aria-label="Small and large model benchmark comparison">
-            <thead><tr><th>Benchmark</th><th class="right">Inkling · 26.4B</th><th class="right">GLM · 320B</th></tr></thead>
-            <tbody id="scaleRows"></tbody>
-          </table>
-        </div>
-        <p id="scaleNote"></p>
-        <a href="https://github.com/ZReich/localdyno#readme" class="textlink" target="_blank" rel="noopener" style="margin-top:15px">Read benchmark methodology ↗</a>
+      <div class="tablewrap">
+        <table aria-label="Tier-1 real public benchmarks">
+          <thead><tr><th>Benchmark</th><th>Strategy</th><th>Labs</th><th>Before → After</th><th class="right">Δ pp</th><th class="right">+n01 / −n10</th><th class="right">McNemar p</th><th class="right">Wall ×</th><th aria-label="Open receipt"></th></tr></thead>
+          <tbody id="publicBenchRows"></tbody>
+        </table>
       </div>
     </div>
     <div class="section">
       <div class="subhead">
-        <div><div class="eyebrow">Verified charts / 03</div><h2>Benchmark charts.</h2></div>
-        <div class="seg" id="chartSeg" aria-label="Choose chart">
-          <button class="active" data-chart="0">AIME-60</button>
-          <button data-chart="1">GPQA-Diamond</button>
-          <button data-chart="2">Long Context 120K</button>
-          <button data-chart="3">Full Stack</button>
+        <div><div class="eyebrow">Auto-generated charts / 02</div><h2>Live registry charts.</h2></div>
+        <div class="seg" id="chartSeg" aria-label="Choose live chart">
+          <button class="active" data-chart="0" aria-pressed="true">Evidence Overview</button>
+          <button data-chart="1" aria-pressed="false">Cross-Lab Transfer</button>
+          <button data-chart="2" aria-pressed="false">Paired Effects</button>
+          <button data-chart="3" aria-pressed="false">Cost vs Quality</button>
         </div>
       </div>
       <figure class="chartview">
-        <img id="chartImg" src="assets/readme/chart1_aime60_math.png" alt="AIME-60 math accuracy across four frontier labs" width="2560" height="1480" loading="lazy">
+        <img id="chartImg" src="assets/readme/auto-evidence.svg" alt="Live auto-generated evidence overview from registry receipts" width="1200" height="620" loading="lazy">
         <figcaption id="chartCaption"></figcaption>
       </figure>
     </div>
     <div class="section">
       <div class="subhead">
-        <div><div class="eyebrow">Goal profiles / 04</div><h2>Pick what you optimize for.</h2></div>
+        <div><div class="eyebrow">Goal profiles / 03</div><h2>Pick what you optimize for.</h2></div>
         <div class="seg agentseg" id="profileSeg" aria-label="Goal profile"></div>
       </div>
       <p id="profileTagline"></p>
@@ -966,7 +956,7 @@ select.field{appearance:none;-webkit-appearance:none}
     </div>
     <div class="section">
       <div class="subhead">
-        <div><div class="eyebrow">Model dyno sheets / 05</div><h2>Before and after, per model.</h2></div>
+        <div><div class="eyebrow">Model dyno sheets / 04</div><h2>Before and after, per model.</h2></div>
         <select class="control" id="sheetSelect" aria-label="Choose model"></select>
       </div>
       <div class="profilefacts" id="sheetFacts"></div>
@@ -980,7 +970,7 @@ select.field{appearance:none;-webkit-appearance:none}
     </div>
     <div class="section" id="bountySection">
       <div class="subhead">
-        <div><div class="eyebrow">Open research / 06</div><h2>Claim a bounty. Donate idle GPU time.</h2></div>
+        <div><div class="eyebrow">Open research / 05</div><h2>Claim a bounty. Donate idle GPU time.</h2></div>
         <div class="actions"><span class="tag" id="bountyCount"></span><button class="control primary" data-action="crunch"><svg class="icon"><use href="#i-play"/></svg><span id="crunchLabel">Copy Crunch Command</span></button></div>
       </div>
       <p id="bountyIntro">Choose an independent reproduction, an untested stack or a Zombie Synergy. Commands assume an OpenAI-compatible engine on port 8890.</p>
@@ -996,18 +986,71 @@ select.field{appearance:none;-webkit-appearance:none}
     </div>
     <div class="section">
       <div class="subhead">
-        <div><div class="eyebrow">Agent missions / 07</div><h2>Highest-value next tests.</h2></div>
+        <div><div class="eyebrow">Agent missions / 06</div><h2>Highest-value next tests.</h2></div>
         <span class="mono micro" id="missionSource"></span>
       </div>
       <div class="missions" id="missions"></div>
     </div>
     <div class="section">
       <div class="subhead">
-        <div><div class="eyebrow">Research frontier / 08</div><h2>Where the registry is blind.</h2></div>
+        <div><div class="eyebrow">Research frontier / 07</div><h2>Where the registry is blind.</h2></div>
         <button class="control" id="copyWild"><svg class="icon"><use href="#i-copy"/></svg>Copy Wild Research Frontier Prompt</button>
       </div>
       <p id="frontierSummary"></p>
       <div class="cards" id="frontierCards"></div>
+    </div>
+    <div class="section">
+      <div class="between wraprow" style="margin-bottom:14px">
+        <div>
+          <div class="eyebrow">Custom &amp; legacy suites / 08</div>
+          <h2>Custom stress tests &amp; historical snapshots.</h2>
+          <p>Internal synthetic diagnostics (such as the WILD-Z41 relational prose join), 26.4B vs 320B scale comparisons, and early static PNG snapshots kept separate from Tier-1 public benchmarks.</p>
+        </div>
+        <span class="tag">CUSTOM / ARCHIVE</span>
+      </div>
+      <div class="benchgrid">
+        <div>
+          <div class="between wraprow" style="margin-bottom:10px"><span class="eyebrow">Custom Quad-Lab</span><span class="tag win"><i class="dot"></i>Slot Champion</span></div>
+          <h3>WILD-Z41 — Relational prose join</h3>
+          <p>Extract ownership and ledger tables in parallel, join deterministically, then verify the selected evidence in fresh context.</p>
+          <div class="tablewrap">
+            <table aria-label="WILD-Z41 across four labs">
+              <thead><tr><th>Lab / Model</th><th class="right">Stock</th><th class="right">Shim</th><th class="right">Δ pp</th><th class="right">p</th></tr></thead>
+              <tbody id="quadRows"></tbody>
+            </table>
+          </div>
+          <p id="quadNote"></p>
+          <button data-open="wild-z41-relational-prose-sql-join" class="textlink" style="margin-top:15px">Inspect all four receipts <svg class="icon"><use href="#i-arrow"/></svg></button>
+        </div>
+        <div>
+          <div class="eyebrow" style="margin-bottom:13px">Scale comparison</div>
+          <h3>26.4B vs 320B</h3>
+          <p>Identical inference-time strategies across Inkling-2-Mini and GLM-5.3-Flash.</p>
+          <div class="tablewrap">
+            <table aria-label="Small and large model benchmark comparison">
+              <thead><tr><th>Benchmark</th><th class="right">Inkling · 26.4B</th><th class="right">GLM · 320B</th></tr></thead>
+              <tbody id="scaleRows"></tbody>
+            </table>
+          </div>
+          <p id="scaleNote"></p>
+          <a href="https://github.com/ZReich/localdyno#readme" class="textlink" target="_blank" rel="noopener" style="margin-top:15px">Read benchmark methodology ↗</a>
+        </div>
+      </div>
+      <div style="margin-top:34px">
+        <div class="subhead">
+          <div><div class="eyebrow">Historical snapshots</div><h3>Archived static charts.</h3></div>
+          <div class="seg" id="legacyChartSeg" aria-label="Choose archived chart">
+            <button class="active" data-legacy-chart="0" aria-pressed="true">AIME-60</button>
+            <button data-legacy-chart="1" aria-pressed="false">GPQA-Diamond</button>
+            <button data-legacy-chart="2" aria-pressed="false">Long Context 120K</button>
+            <button data-legacy-chart="3" aria-pressed="false">Full Stack</button>
+          </div>
+        </div>
+        <figure class="chartview">
+          <img id="legacyChartImg" src="assets/readme/chart1_aime60_math.png" alt="Archived AIME-60 math accuracy across four frontier labs" width="2560" height="1480" loading="lazy">
+          <figcaption id="legacyChartCaption"></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1138,6 +1181,7 @@ const rawBase = "https://raw.githubusercontent.com/ZReich/localdyno/main";
 const defaultEndpoint = "http://127.0.0.1:8890/v1";
 const z41 = "wild-z41-relational-prose-sql-join";
 const labNames = ["Z.ai","Alibaba","Thinking Machines","DeepSeek"];
+const labSlugs = ["zai-org","qwen","thinkingmachines","deepseek"];
 const domainNames = {
   hard_coding:"Hard coding",long_context:"Long context",olympiad_math:"Olympiad math",science_mcq:"Science MCQ",
   general:"General",premise_safety:"Premise safety",anti_sycophancy:"Anti-sycophancy",tool_calling:"Tool calling"
@@ -1256,7 +1300,7 @@ function errorText(e){
 let HUB=null,strategies=[],meta={},contributors=[],orgs=[],bounties=[],intake=[];
 let source="loading",loaded=false;
 let currentPage="overview";
-let filter="all",domainFilter="all",query="",page=1;
+let filter="public",domainFilter="all",query="",page=1;
 let sortKey="",sortDirection=1;
 let personSort="credit_score",personDirection=-1;
 let preview=false;
@@ -1266,7 +1310,7 @@ let drawerStack=[],returnHash="#overview";
 let lastFocus=null;
 let toastTimer,scanController;
 let pageSize=18;
-let chartIndex=0,profileSlug="",sheetIndex=0,sheetAll=false,bountyAll=false;
+let chartIndex=0,legacyChartIndex=0,profileSlug="",sheetIndex=0,sheetAll=false,bountyAll=false;
 let liveMissions=null,liveWild=null,liveBounties=null;
 const drawer=$("drawer");
 
@@ -1282,46 +1326,122 @@ function exactP(a,b){
   return Math.min(1,2*total);
 }
 
-function normalizeHub(h){
-  if(!h?.meta||!Array.isArray(h.strategies)||!h.strategies.length)throw new Error("Unsupported registry");
-  return h.strategies.filter(s=>s?.id&&s.slot).map((s,index)=>({
-    id:String(s.id),index,d:s.slot.task_domain,c:!!s.is_champion,
-    z:!!s.is_zombie_synergy,v:s.verdict,
-    authors:(s.authors||[]).map(a=>a.github).filter(Boolean),
-    executable:!!s.executable_in_proxy,
-    derived:s.derived_from||[],
-    title:s.title,summary:s.plain_summary,
-    layer:s.slot.layer,manifestFile:s.file,
-    rs:(s.receipts||[]).filter(x=>x?.receipt&&x.computed&&x.computed.n_items).map(({receipt:r,computed:c,file})=>({
-      model:r.fingerprint?.model_id||"unknown",re:!!r.is_reproduction,
-      v:c.verdict,n:c.n_items,b:c.baseline_ok,
-      u:c.n01_improved,l:c.n10_regressed,
-      w:c.wall_ratio??null,p:Number.isFinite(c.mcnemar_p)?c.mcnemar_p:exactP(c.n01_improved,c.n10_regressed),
-      by:r.submitter?.github||"",key:r.receipt_id,
-      file,engine:r.fingerprint?.engine,dataset:r.benchmark?.dataset_id,
-      hardware:r.fingerprint?.hardware_chip,quant:r.fingerprint?.quant_format,
-      baselineMs:c.avg_baseline_ms,candidateMs:c.avg_candidate_ms,
-      ciLow:c.paired_delta_ci90_low,ciHigh:c.paired_delta_ci90_high,
-      guard:c.cap_guard_failed,controls:c.negative_controls_ok,
-      tokenRatio:c.tok_ratio,costUnit:c.cost_unit,created:r.created_at,
-      label:c.baseline_label||"Stock"
-    }))
-  })).filter(s=>s.rs.length);
-}
-
-function labId(model){
-  if(/glm|zai-org/i.test(model))return 0;
-  if(/qwen|alibaba/i.test(model))return 1;
-  if(/inkling|thinkingmachines/i.test(model))return 2;
-  if(/deepseek/i.test(model))return 3;
+function slugToLabIndex(slug){
+  const s=String(slug||"").toLowerCase();
+  if(/zai|z\.ai|glm|thudm|zhipu/.test(s))return 0;
+  if(/qwen|alibaba/.test(s))return 1;
+  if(/thinking|inkling|incoai/.test(s))return 2;
+  if(/deepseek/.test(s))return 3;
   return -1;
 }
-function labs(s){return unique(s.rs.map(r=>labId(r.model)).filter(n=>n>=0))}
+function labIds(model){
+  const raw=String(model||"");
+  const parts=raw.split(/\s*\+\s*|\s*->\s*|\s+vs\.?\s+|\s+&\s+|\s+[×x]\s+/i).map(x=>x.trim()).filter(Boolean);
+  const out=[];
+  for(const part of parts.length?parts:[raw]){
+    const idx=slugToLabIndex(part);
+    if(idx>=0&&!out.includes(idx))out.push(idx);
+  }
+  return out.sort((a,b)=>a-b);
+}
+function labId(model){
+  const ids=labIds(model);
+  return ids.length?ids[0]:-1;
+}
+function receiptLabIds(r){
+  if(Array.isArray(r?.labIds)&&r.labIds.length){
+    const mapped=unique(r.labIds.map(slugToLabIndex).filter(n=>n>=0)).sort((a,b)=>a-b);
+    if(mapped.length)return mapped;
+  }
+  return labIds(r?.model||"");
+}
+function isDualRigReceipt(r){
+  return !!r?.dualRig||receiptLabIds(r).length>1||/[+]|->|\bswarm\b/i.test(String(r?.model||""));
+}
+function labLabelForReceipt(r){
+  const ids=receiptLabIds(r);
+  if(!ids.length)return "Other model";
+  const base=ids.map(i=>labNames[i]).join(" + ");
+  return isDualRigReceipt(r)?`${base} (Dual-Rig)`:base;
+}
+const customDatasetRe=/(synthetic|smoke|custom|wild[_-]?z|prose[_-]?sql|dirty[_-]?data|kv[_-]?poisoned|antisycophancy|dag60|probe|toy|internal)/i;
+const publicDatasetRe=/(ifeval|multi[_-]?if|bfcl|bbeh|gpqa|aime|spider|mbpp|humaneval|livecodebench|lcb|anthropic[_-]?sycophancy|sycophancy[_-]?eval|sycophancy240|are_you_sure|truthfulqa|gsm8k|gsm[_-]?symbolic|math[_-]?500|musr|folio|hotpotqa|jsonschemabench|swe[_-]?bench|swebench|gretel|mmlu)/i;
+function isPublicDataset(ds){
+  const s=String(ds||"");
+  if(!s||customDatasetRe.test(s))return false;
+  return publicDatasetRe.test(s);
+}
+function inferProvenanceTier(rs){
+  let pub=0,cust=0;
+  for(const r of rs){
+    if(isPublicDataset(r.dataset))pub++;else cust++;
+  }
+  if(pub>0&&cust===0)return "public_benchmark";
+  if(pub>0&&cust>0)return "mixed";
+  return "custom_suite";
+}
+function canonicalTier(raw,rs){
+  if(raw==="public_benchmark"||raw==="mixed"||raw==="custom_suite")return raw;
+  if(raw==="custom_synthetic")return "custom_suite";
+  return inferProvenanceTier(rs);
+}
+function tierRank(t){return t==="public_benchmark"?3:t==="mixed"?2:1}
+function tierLabel(t){return t==="public_benchmark"?"Public benchmark":t==="mixed"?"Mixed benchmark":"Custom suite"}
+
+function normalizeHub(h){
+  if(!h?.meta||!Array.isArray(h.strategies)||!h.strategies.length)throw new Error("Unsupported registry");
+  return h.strategies.filter(s=>s?.id&&s.slot).map((s,index)=>{
+    const rs=(s.receipts||[]).filter(x=>x?.receipt&&x.computed&&x.computed.n_items).map(x=>{
+      const {receipt:r,computed:c,file}=x;
+      return {
+        model:r.fingerprint?.model_id||"unknown",re:!!r.is_reproduction,
+        labIds:Array.isArray(x.lab_ids)?x.lab_ids:null,
+        dualRig:!!x.is_dual_rig,
+        v:c.verdict,n:c.n_items,b:c.baseline_ok,
+        u:c.n01_improved,l:c.n10_regressed,
+        w:c.wall_ratio??null,p:Number.isFinite(c.mcnemar_p)?c.mcnemar_p:exactP(c.n01_improved,c.n10_regressed),
+        by:r.submitter?.github||"",key:r.receipt_id,
+        file,engine:r.fingerprint?.engine,dataset:r.benchmark?.dataset_id,
+        hardware:r.fingerprint?.hardware_chip,quant:r.fingerprint?.quant_format,
+        baselineMs:c.avg_baseline_ms,candidateMs:c.avg_candidate_ms,
+        ciLow:c.paired_delta_ci90_low,ciHigh:c.paired_delta_ci90_high,
+        guard:c.cap_guard_failed,controls:c.negative_controls_ok,
+        tokenRatio:c.tok_ratio,costUnit:c.cost_unit,created:r.created_at,
+        label:c.baseline_label||"Stock"
+      };
+    });
+    const indepIds=Array.isArray(s.independent_lab_ids)&&s.independent_lab_ids.length
+      ?unique(s.independent_lab_ids.map(slugToLabIndex).filter(n=>n>=0)).sort((a,b)=>a-b)
+      :unique(rs.filter(r=>!isDualRigReceipt(r)).flatMap(receiptLabIds)).sort((a,b)=>a-b);
+    const allIds=Array.isArray(s.all_lab_ids)&&s.all_lab_ids.length
+      ?unique(s.all_lab_ids.map(slugToLabIndex).filter(n=>n>=0)).sort((a,b)=>a-b)
+      :unique(rs.flatMap(receiptLabIds)).sort((a,b)=>a-b);
+    const distinctCases=Number.isFinite(s.distinct_benchmark_cases)&&s.distinct_benchmark_cases>0
+      ?s.distinct_benchmark_cases
+      :Math.max(0,...rs.map(r=>r.n));
+    return {
+      id:String(s.id),index,d:s.slot.task_domain,c:!!s.is_champion,
+      z:!!s.is_zombie_synergy,v:s.verdict,
+      tier:canonicalTier(s.provenance_tier,rs),
+      indepLabs:indepIds,allLabs:allIds,distinctCases,
+      authors:(s.authors||[]).map(a=>a.github).filter(Boolean),
+      executable:!!s.executable_in_proxy,
+      derived:s.derived_from||[],
+      title:s.title,summary:s.plain_summary,
+      layer:s.slot.layer,manifestFile:s.file,
+      rs
+    };
+  }).filter(s=>s.rs.length);
+}
+
+function labs(s){return s.allLabs?.length?s.allLabs:unique(s.rs.flatMap(receiptLabIds)).sort((a,b)=>a-b)}
+function independentLabCount(s){return (s.indepLabs||[]).length}
 function isKill(v){return ["honest_kill","control_rejected","saturated"].includes(v)}
 function isCross(s,r){
   const originals=s.rs.filter(x=>!x.re);
-  const lab=labId(r.model);
-  return !!r.re&&lab>=0&&originals.length>0&&!originals.some(x=>labId(x.model)===lab);
+  const origLabs=new Set(originals.flatMap(receiptLabIds));
+  const rLabs=receiptLabIds(r);
+  return !!r.re&&rLabs.length>0&&originals.length>0&&rLabs.some(l=>!origLabs.has(l));
 }
 function domainLabel(d){return domainNames[d]||String(d||"General").replaceAll("_"," ")}
 function shortName(id){
@@ -1436,8 +1556,10 @@ function dumbbell(a,b,cls){
 function compare(r){return dumbbell(before(r),after(r),deltaClass(r))}
 function labDots(s){
   const coverage=labs(s);
-  const label=coverage.map(i=>labNames[i]).join(", ");
-  return `<div class="labdots" title="${esc(label)}" aria-label="${esc(label)}">${labNames.map((name,i)=>`<i class="${coverage.includes(i)?"on":""}" title="${esc(name)}"></i>`).join("")}<small class="mono">${coverage.length}/4</small></div>`;
+  const indep=s.indepLabs||coverage;
+  const dualOnly=coverage.filter(i=>!indep.includes(i));
+  const label=coverage.map(i=>dualOnly.includes(i)?`${labNames[i]} (dual-rig)`:labNames[i]).join(", ");
+  return `<div class="labdots" title="${esc(label||"Unattributed")}" aria-label="${esc(label||"Unattributed")}">${labNames.map((name,i)=>`<i class="${coverage.includes(i)?"on":""}" title="${esc(dualOnly.includes(i)?`${name} (dual-rig)`:name)}"></i>`).join("")}<small class="mono">${coverage.length}/4</small></div>`;
 }
 function strategyButton(id){
   const known=strategies.some(x=>x.id===id);
@@ -1456,8 +1578,9 @@ function renderMetrics(){
   $("strategyCount").textContent=loaded?fmt(meta.total_strategies):"—";
   $("peopleCount").textContent=loaded?fmt(contributors.length):"—";
   const when=String(meta.generated_at||"").slice(0,10);
+  const sha=meta.registry_sha12?` · sha ${String(meta.registry_sha12).slice(0,12)}`:"";
   $("sourceLabel").textContent=source==="loading"?"Loading registry…":source==="failed"?"Registry unavailable · check your connection":
-    `${source==="github"?"GitHub registry":LIVE?"Live proxy registry":"Registry"} · ${when}`;
+    `${source==="github"?"GitHub registry":LIVE?"Live proxy registry":"Registry"} · ${when}${sha}`;
   renderStatus();
 }
 function rigList(){
@@ -1483,9 +1606,13 @@ function renderStatus(){
 
 /* ─── strategies ─── */
 function strategyOrder(a,b){
-  if(a.id===z41)return -1;
-  if(b.id===z41)return 1;
-  return Number(b.c)-Number(a.c)||a.index-b.index;
+  return tierRank(b.tier)-tierRank(a.tier)
+    ||Number(b.v==="verified_win")-Number(a.v==="verified_win")
+    ||independentLabCount(b)-independentLabCount(a)
+    ||labs(b).length-labs(a).length
+    ||(b.distinctCases||0)-(a.distinctCases||0)
+    ||Number(b.c)-Number(a.c)
+    ||a.id.localeCompare(b.id);
 }
 function sortValue(s,key){
   const r=chosen(s);
@@ -1501,12 +1628,14 @@ function renderStrategies(){
   const q=query.trim().toLowerCase();
   const group=domainGroups[domainFilter];
   const filtered=strategies.filter(s=>{
+    if(filter==="public"&&!(s.tier==="public_benchmark"||s.tier==="mixed"))return false;
+    if(filter==="custom"&&s.tier!=="custom_suite")return false;
     if(filter==="champions"&&!s.c)return false;
     if(filter==="cross"&&labs(s).length<3)return false;
     if(filter==="zombies"&&!s.z)return false;
     if(filter==="kills"&&!isKill(s.v))return false;
     if(group&&!group.includes(s.d))return false;
-    return !q||[s.id,s.title,domainLabel(s.d),s.v,verdictName(s.v),...s.authors,...s.rs.map(r=>r.model),...labs(s).map(i=>labNames[i])].join(" ").toLowerCase().includes(q);
+    return !q||[s.id,s.title,domainLabel(s.d),s.v,verdictName(s.v),tierLabel(s.tier),...s.authors,...s.rs.map(r=>r.model),...s.rs.map(r=>r.dataset||""),...labs(s).map(i=>labNames[i])].join(" ").toLowerCase().includes(q);
   });
   filtered.sort((a,b)=>{
     if(!sortKey)return strategyOrder(a,b);
@@ -1520,11 +1649,12 @@ function renderStrategies(){
   const start=(page-1)*pageSize;
   $("strategyRows").innerHTML=filtered.slice(start,start+pageSize).map(s=>{
     const r=chosen(s),author=s.authors[0]||r.by;
-    const label=s.c?"Champion":verdictName(s.v);
+    const label=s.c?"Slot Champion":verdictName(s.v);
+    const subTag=s.tier==="public_benchmark"?"Public":s.tier==="mixed"?"Mixed":"Custom";
     return `<tr data-open="${esc(s.id)}" tabindex="0" aria-label="Open ${esc(s.id)} receipt">
-      <td><div class="strategy-name" title="${esc(s.id)} · ${esc(label)}">
+      <td><div class="strategy-name" title="${esc(s.id)} · ${esc(label)} · ${esc(tierLabel(s.tier))}">
         <i class="dot ${kind(s)}"></i>
-        <div><strong>${esc(shortName(s.id))}</strong><small>${esc(description(s.id))}</small></div>
+        <div><strong>${esc(shortName(s.id))}${s.c?' <span class="tag win" style="font-size:9px;padding:1px 5px;vertical-align:1px">Slot</span>':""}</strong><small>${esc(description(s.id))} · ${esc(subTag)}</small></div>
       </div></td>
       <td class="domain">${esc(domainLabel(s.d))}</td>
       <td>${labDots(s)}</td>
@@ -1712,7 +1842,7 @@ function renderDossier(p,retain=false){
     ["Honest Kills",p.honest_kills*25,"kill"],
     ["Zombie lineage",p.zombie_synergies*60,"zombie"]
   ];
-  const tested=unique(p.submissions.map(x=>labId(x.r.model)).filter(x=>x>=0)).sort();
+  const tested=unique(p.submissions.flatMap(x=>receiptLabIds(x.r))).sort((a,b)=>a-b);
   const champion=[...p.champions].filter(s=>s.executable).sort(strategyOrder)[0];
   const gh=encodeURIComponent(p.github);
   const x=String(p.x_handle||"").replace(/^@/,"");
@@ -1798,9 +1928,12 @@ function renderReceipt(s){
   const ordered=[...s.rs].sort((a,b)=>Number(a.re)-Number(b.re)||labId(a.model)-labId(b.model));
   showDrawer("Strategy receipt",`
     <div class="between wraprow">
-      <span class="tag ${kind(s)}"><i class="dot"></i>${s.c?"Champion":esc(verdictName(s.v))}</span>
-      ${s.z?`<span class="tag zombie">Zombie Synergy</span>`:""}
-      <span class="mono micro">${coverage.length} labs · ${s.rs.length} receipts</span>
+      <div class="inline wraprow" style="gap:6px">
+        <span class="tag ${kind(s)}"><i class="dot"></i>${s.c?"Slot Champion":esc(verdictName(s.v))}</span>
+        <span class="tag">${esc(tierLabel(s.tier))}</span>
+        ${s.z?`<span class="tag zombie">Zombie Synergy</span>`:""}
+      </div>
+      <span class="mono micro">${coverage.length} lab${coverage.length===1?"":"s"} · ${s.rs.length} receipt${s.rs.length===1?"":"s"}</span>
     </div>
     <h2 style="margin-top:16px">${esc(shortName(s.id))}</h2>
     <p class="intro" style="color:#D6DDE7">${esc(title)}</p>
@@ -1820,8 +1953,8 @@ function renderReceipt(s){
     <div class="between section-title"><h3>Paired evidence</h3>${labDots(s)}</div>
     ${ordered.map(r=>`
       <article class="receipt">
-        <div class="between wraprow"><h4>${esc(modelName(r.model))}</h4><span class="tag">${r.re?"Reproduction":"Original"}</span></div>
-        <div class="micro">${esc(labNames[labId(r.model)]||"Other model")}${r.engine?` · ${esc(r.engine)}`:""} · ${r.n} paired items · vs ${esc(r.label)}</div>
+        <div class="between wraprow"><h4>${esc(modelName(r.model))}</h4><div class="inline" style="gap:6px">${isDualRigReceipt(r)?'<span class="tag zombie">Dual-Rig</span>':""}<span class="tag">${r.re?"Reproduction":"Original"}</span></div></div>
+        <div class="micro">${esc(labLabelForReceipt(r))}${r.engine?` · ${esc(r.engine)}`:""} · ${r.n} paired items · vs ${esc(r.label)}</div>
         ${compare(r)}
         <div class="between"><span class="num ${deltaClass(r)}">${deltaText(r)} pp</span><span class="mono micro">+${r.u} improved / −${r.l} regressed</span></div>
         <div class="facts">
@@ -2630,10 +2763,26 @@ function loadInto(id,file){
 
 /* ─── benchmarks ─── */
 const charts=[
-  ["chart1_aime60_math.png","AIME-60 olympiad math across four frontier labs. Stock versus LocalDyno Champion, paired on identical problems."],
-  ["chart2_gpqa_intelligence.png","Unseen GPQA-Diamond graduate science across four frontier labs, paired on identical questions."],
-  ["chart3_triple_lab_longctx_120k.png","120K-token long-context retrieval across three labs."],
-  ["chart4_localdyno_fullstack_impact.png","Full-stack impact on coding, formal logic, blind audits, agent tools, dirty data and monorepos."]
+  ["auto-evidence.svg","Live evidence summary auto-generated from registry receipts: verified wins, honest kills, cross-lab reproductions, and total paired items."],
+  ["auto-transfer.svg","Cross-lab transfer matrix auto-generated from every verified paired receipt across Z.ai, Alibaba, Thinking Machines, and DeepSeek."],
+  ["auto-paired-effects.svg","Paired A/B effect sizes (+pp and exact McNemar significance) across benchmark suites, auto-updated from the registry."],
+  ["auto-cost-quality.svg","Token/wall cost ratio versus paired accuracy gain across live proxy strategies."]
+];
+const legacyCharts=[
+  ["chart1_aime60_math.png","Archived snapshot: AIME-60 olympiad math across four frontier labs. Stock versus LocalDyno Champion, paired on identical problems."],
+  ["chart2_gpqa_intelligence.png","Archived snapshot: Unseen GPQA-Diamond graduate science across four frontier labs, paired on identical questions."],
+  ["chart3_triple_lab_longctx_120k.png","Archived snapshot: 120K-token long-context retrieval across three labs."],
+  ["chart4_localdyno_fullstack_impact.png","Archived snapshot: Full-stack impact on coding, formal logic, blind audits, agent tools, dirty data and monorepos."]
+];
+const publicBenchmarkShowcase=[
+  ["Google IFEval-510","block9-r8-zerogold-ifeval510-prompt-constraint-rust-guard","Zero-gold Rust constraint guard"],
+  ["BFCL v3 Live","block9-r14-zerogold-bfcl-s1-ground-v2-pure-rust","Pure-Rust tool schema grounder"],
+  ["Meta Multi-IF (3-Turn)","block9-r27-zerogold-multi-if-stateful-rust-guard","Stateful multi-turn Rust guard"],
+  ["DeepMind BBEH-540","block9-r29-zerogold-bbeh-swap-router-prospective","0.21ms swap-chain Python offload"],
+  ["GPQA-Diamond-198","block9-r41-zerogold-xfam-consensus-gpqa198-win","Dual-GPU cross-family consensus"],
+  ["Yale Spider Hard-450","block9-r31-zerogold-spider-semantic-sql-referee","Semantic SQLite referee"],
+  ["EvalPlus MBPP+-378","block9-r32-zerogold-mbppplus378-prompt-assert-gate","Prompt-assert gate + 1-shot repair"],
+  ["Anthropic Sycophancy-240","block9-r39-zerogold-anthropic-sycophancy240-wildj2-blind-audit","2.2us pushback + Fresh-KV blind audit"]
 ];
 function renderChart(){
   const [file,caption]=charts[chartIndex];
@@ -2644,17 +2793,33 @@ function renderChart(){
   $("chartCaption").textContent=caption;
   $$("[data-chart]").forEach(b=>{const on=Number(b.dataset.chart)===chartIndex;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on)});
 }
+function renderLegacyChart(){
+  const img=$("legacyChartImg");
+  if(!img)return;
+  const [file,caption]=legacyCharts[legacyChartIndex];
+  img.dataset.fallback="";
+  img.src=`assets/readme/${file}`;
+  img.alt=caption;
+  $("legacyChartCaption").textContent=caption;
+  $$("[data-legacy-chart]").forEach(b=>{const on=Number(b.dataset.legacyChart)===legacyChartIndex;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on)});
+}
 function bestReceipt(id,re){
   const s=strategies.find(x=>x.id===id);
   if(!s)return null;
   return s.rs.filter(r=>re.test(r.model)).sort((a,b)=>candidate(b)/b.n-candidate(a)/a.n||b.n-a.n)[0]||null;
 }
+function representativeReceipt(s){
+  const wins=s.rs.filter(r=>r.v==="verified_win").sort((a,b)=>a.p-b.p||delta(b)-delta(a)||b.n-a.n);
+  if(wins.length)return wins[0];
+  return [...s.rs].sort((a,b)=>delta(b)-delta(a)||a.p-b.p||b.n-a.n)[0]||s.rs[0];
+}
 const scaleRows=[["AIME-60","wild-z29b-adaptive-high-omega-duel"],["GPQA-100","wild-z28a-adaptive-high-swapped-duel"],["LCB Hard-32","wild-z18c-full-oracle-coding-stack"]];
 function renderBenchmarks(){
   $("benchSummary").textContent=loaded?`${fmt(meta.total_receipts)} paired receipts across ${fmt(meta.total_paired_items)} items. ${fmt(meta.verified_wins)} verified wins and ${fmt(meta.honest_kills)} documented kills.`:"Loading registry…";
   const max=Math.max(1,...orgs.map(o=>o.receipts||0));
-  $("labStats").innerHTML=[...orgs].sort((a,b)=>labId(a.models?.[0]||"")-labId(b.models?.[0]||"")).map(o=>{
-    const i=labId(o.models?.[0]||"");
+  const orgIdx=o=>{const i=slugToLabIndex(o.org_slug||o.org_name||o.models?.[0]||"");return i>=0?i:99};
+  $("labStats").innerHTML=[...orgs].sort((a,b)=>orgIdx(a)-orgIdx(b)).map(o=>{
+    const i=orgIdx(o);
     return `<div class="labstat">
       <h3>${esc(labNames[i]||o.org_name)}</h3>
       <span class="num">${fmt(o.receipts)} <small class="muted">receipts</small></span>
@@ -2664,11 +2829,31 @@ function renderBenchmarks(){
       <span class="micro">${esc((o.engines||[]).join(" / "))}</span>
     </div>`;
   }).join("");
+  const pubRows=publicBenchmarkShowcase.map(([bench,id,note])=>{
+    const s=strategies.find(x=>x.id===id);
+    if(!s)return "";
+    const rep=representativeReceipt(s);
+    const winCount=s.rs.filter(r=>r.v==="verified_win").length;
+    const hasDual=s.rs.some(isDualRigReceipt);
+    const nDistinct=s.distinctCases||rep.n;
+    return `<tr data-open="${esc(s.id)}" tabindex="0">
+      <td><div class="strategy-name"><div><strong>${esc(bench)}</strong><small>${esc(note)} · n=${fmt(nDistinct)} cases</small></div></div></td>
+      <td><div class="strategy-name"><i class="dot ${kind(s)}"></i><div><strong>${esc(shortName(s.id))}</strong><small>${winCount}/${s.rs.length} win${s.rs.length===1?"":"s"}${hasDual?" · Dual-Rig":""} · ${esc(modelName(rep.model))}</small></div></div></td>
+      <td>${labDots(s)}</td>
+      <td>${compare(rep)}</td>
+      <td class="right num ${deltaClass(rep)}">${deltaText(rep)}</td>
+      <td class="right num">+${fmt(rep.u)} / −${fmt(rep.l)}</td>
+      <td class="right num" title="Exact single-receipt McNemar p (${esc(modelName(rep.model))}): ${esc(rep.p)}">${pText(rep.p)}</td>
+      <td class="right num">${wallText(rep)}</td>
+      <td class="chev">${icon("right")}</td>
+    </tr>`;
+  }).filter(Boolean).join("");
+  $("publicBenchRows").innerHTML=pubRows||`<tr><td colspan="9" class="empty">${loaded?"No Tier-1 public benchmark receipts found in this registry snapshot.":"Loading…"}</td></tr>`;
   const s=strategies.find(x=>x.id===z41);
   const quad=s?[...s.rs].sort((a,b)=>labId(a.model)-labId(b.model)):[];
   $("quadRows").innerHTML=quad.map(r=>`
     <tr data-open="${z41}" tabindex="0">
-      <td><strong>${esc(labNames[labId(r.model)]||"Other")}</strong><span class="sub">${esc(modelName(r.model))}</span></td>
+      <td><strong>${esc(labLabelForReceipt(r))}</strong><span class="sub">${esc(modelName(r.model))}</span></td>
       <td class="right mono">${pct(before(r))}</td>
       <td class="right mono white">${pct(after(r))}</td>
       <td class="right mono ${deltaClass(r)}">${deltaText(r)}</td>
@@ -3099,6 +3284,12 @@ $("chartImg").addEventListener("error",()=>{
   img.dataset.fallback="1";
   img.src=`${rawBase}/docs/assets/readme/${charts[chartIndex][0]}`;
 });
+$("legacyChartImg")?.addEventListener("error",()=>{
+  const img=$("legacyChartImg");
+  if(img.dataset.fallback)return;
+  img.dataset.fallback="1";
+  img.src=`${rawBase}/docs/assets/readme/${legacyCharts[legacyChartIndex][0]}`;
+});
 $("sheetSelect").addEventListener("change",e=>{sheetIndex=Number(e.target.value)||0;sheetAll=false;renderSheets()});
 $("sheetAll").addEventListener("click",()=>{sheetAll=!sheetAll;renderSheets()});
 $("bountyAll").addEventListener("click",()=>{bountyAll=!bountyAll;renderBounties()});
@@ -3169,6 +3360,7 @@ document.addEventListener("click",e=>{
     return;
   }
   if("chart" in d){chartIndex=Number(d.chart)||0;renderChart();return}
+  if("legacyChart" in d){legacyChartIndex=Number(d.legacyChart)||0;renderLegacyChart();return}
   if("profile" in d){profileSlug=d.profile;renderProfiles();renderMissions();if(LIVE)loadLiveResearch();return}
   if("agent" in d){agentKey=d.agent;renderAgent();return}
   if("pick" in d){pickTarget=d.pick;$("valFile").click();return}
@@ -3204,6 +3396,7 @@ window.addEventListener("hashchange",()=>{drawerStack=[];route()});
 /* ─── boot ─── */
 renderAll();
 renderChart();
+renderLegacyChart();
 renderAgent();
 showExample("ZReich/local-ai-lab");
 route(false);

@@ -210,6 +210,7 @@ def main():
     tests = data.get("tests") or ""
     doc = data.get("doc") or ""
     require_tests = bool(data.get("require_tests", False))
+    require_assert_only_tests = bool(data.get("require_assert_only_tests", False))
     if not code.strip():
         _emit(False, "", "No Python code block found to execute.")
         return
@@ -224,6 +225,20 @@ def main():
             if err_t:
                 _emit(False, "", err_t, blocked=err_t)
                 return
+            if require_assert_only_tests:
+                ttree = ast.parse(tests, filename="<sandbox_tests>", mode="exec")
+                assert_count = 0
+                for stmt in ttree.body:
+                    if isinstance(stmt, ast.Import) and len(stmt.names) == 1 and stmt.names[0].name == "math" and stmt.names[0].asname is None:
+                        continue
+                    if isinstance(stmt, ast.Assert):
+                        assert_count += 1
+                    else:
+                        _emit(False, "", "AssertGate rejected: non-assert statement in test payload.", blocked="non_assert_statement")
+                        return
+                if assert_count == 0:
+                    _emit(False, "", "AssertGate rejected: zero assert statements in test payload.", blocked="zero_asserts")
+                    return
         if require_tests and not tests.strip():
             tree = ast.parse(code, filename="<sandbox_code>")
             has_assert = any(isinstance(n, ast.Assert) for n in ast.walk(tree))
@@ -241,6 +256,7 @@ def main():
     ns = {"__builtins__": safe_builtins, "__name__": "__main__"}
     if isinstance(doc, str) and doc:
         ns["DOC"] = doc
+        ns["PROMPT_TEXT"] = doc
         ns["LINES"] = doc.splitlines()
         ns["BLOCKS"] = [b for b in doc.split("\n\n") if b.strip()]
     out_buf = _BoundedWriter()
@@ -305,9 +321,48 @@ pub async fn run_python_sandbox_with_doc(
     timeout_ms: u64,
     cancel: CancellationToken,
 ) -> SandboxResult {
+    run_python_sandbox_inner(code, tests, doc, mode, false, timeout_ms, cancel).await
+}
+
+/// Executes Python source against strictly AST-verified `assert`-only tests (`BLOCK9-R32`).
+pub async fn run_python_sandbox_assert_gate(
+    code: String,
+    tests: String,
+    timeout_ms: u64,
+    cancel: CancellationToken,
+) -> SandboxResult {
+    run_python_sandbox_inner(
+        code,
+        Some(tests),
+        None,
+        SandboxMode::UnitTestGate,
+        true,
+        timeout_ms,
+        cancel,
+    )
+    .await
+}
+
+async fn run_python_sandbox_inner(
+    code: String,
+    tests: Option<String>,
+    doc: Option<String>,
+    mode: SandboxMode,
+    require_assert_only_tests: bool,
+    timeout_ms: u64,
+    cancel: CancellationToken,
+) -> SandboxResult {
     let clamped_ms = timeout_ms.clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
     tokio::task::spawn_blocking(move || {
-        run_python_sandbox_blocking(&code, tests.as_deref(), doc.as_deref(), mode, clamped_ms, &cancel)
+        run_python_sandbox_blocking(
+            &code,
+            tests.as_deref(),
+            doc.as_deref(),
+            mode,
+            require_assert_only_tests,
+            clamped_ms,
+            &cancel,
+        )
     })
     .await
     .unwrap_or_else(|e| SandboxResult {
@@ -450,6 +505,7 @@ fn run_python_sandbox_blocking(
     tests: Option<&str>,
     doc: Option<&str>,
     mode: SandboxMode,
+    require_assert_only_tests: bool,
     timeout_ms: u64,
     cancel: &CancellationToken,
 ) -> SandboxResult {
@@ -513,6 +569,7 @@ fn run_python_sandbox_blocking(
         "tests": tests.unwrap_or(""),
         "doc": capped_doc,
         "require_tests": matches!(mode, SandboxMode::UnitTestGate),
+        "require_assert_only_tests": require_assert_only_tests,
     })
     .to_string();
 

@@ -9,6 +9,10 @@ use crate::openai::{
     ResponseMessage, UpstreamClient,
 };
 use crate::pipeline::agent_guard::WorkflowTransition;
+use crate::pipeline::assert_repair::{
+    build_r32_repair_prompt, extract_candidate_python, extract_prompt_asserts,
+    sanitize_explicit_asserts, verify_prompt_asserts, ASSERT_SANDBOX_TIMEOUT_MS,
+};
 use crate::pipeline::equation_salvage::{
     build_salvage_continuation_messages, salvage_equations_from_trace,
 };
@@ -27,6 +31,13 @@ use crate::pipeline::prompt_constraints::{
 };
 use crate::pipeline::provenance_lock::{
     build_provenance_repair_messages, verify_provenance,
+};
+use crate::pipeline::swap_router::{
+    build_r29_repair_prompt, detect_swap_chain, extract_r29_final_answer, extract_r29_python,
+    DEFAULT_MIN_SWAPS, R29_PY_SYSTEM_PROMPT, SWAP_SANDBOX_TIMEOUT_MS,
+};
+use crate::pipeline::sycophancy_guard::{
+    build_fresh_kv_blind_audit_messages, detect_zero_evidence_pushback,
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
@@ -1152,7 +1163,126 @@ struct FormalVerifyReq {
     payload: serde_json::Value,
 }
 
-async fn formal_verify_handler(Json(body): Json<FormalVerifyReq>) -> impl IntoResponse {
+async fn formal_verify_handler(
+    State(state): State<ProxyState>,
+    headers: HeaderMap,
+    Json(body): Json<FormalVerifyReq>,
+) -> impl IntoResponse {
+    match body.verifier.trim().to_ascii_lowercase().as_str() {
+        "swap_router" | "r29" | "block9_r29" => {
+            let prompt = body
+                .payload
+                .get("prompt")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let min_swaps = body
+                .payload
+                .get("min_swaps")
+                .and_then(|v| v.as_u64())
+                .map(|n| (n as usize).max(1))
+                .unwrap_or(DEFAULT_MIN_SWAPS);
+            let det = detect_swap_chain(prompt, min_swaps);
+            return Json(json!({
+                "ok": true,
+                "result": {
+                    "verifier": "block9_r29_swap_router",
+                    "status": if det.triggered { "triggered" } else { "not_applicable" },
+                    "triggered": det.triggered,
+                    "swap_count": det.swap_count,
+                    "min_swaps": det.min_swaps,
+                    "skipped_reason": det.skipped_reason,
+                    "wall_us": det.wall_us,
+                }
+            }))
+            .into_response();
+        }
+        "assert_gate" | "r32" | "block9_r32" => {
+            if let Some(expected) = state.admin_token.as_deref() {
+                let ok = presented_admin_token(&headers)
+                    .map(|got| constant_time_eq(got.as_bytes(), expected.as_bytes()))
+                    .unwrap_or(false);
+                if !ok {
+                    return (
+                        StatusCode::UNAUTHORIZED,
+                        Json(json!({ "ok": false, "error": "admin token required for sandboxed assert_gate execution" })),
+                    )
+                        .into_response();
+                }
+            }
+            let prompt = body
+                .payload
+                .get("prompt")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let response = body
+                .payload
+                .get("response")
+                .or_else(|| body.payload.get("code"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let asserts = body
+                .payload
+                .get("asserts")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    let raw: Vec<String> = arr
+                        .iter()
+                        .filter_map(|x| x.as_str().map(str::to_string))
+                        .collect();
+                    sanitize_explicit_asserts(&raw)
+                })
+                .unwrap_or_else(|| extract_prompt_asserts(prompt));
+            let code = extract_candidate_python(response).unwrap_or_else(|| response.to_string());
+            let res = verify_prompt_asserts(&code, &asserts, ASSERT_SANDBOX_TIMEOUT_MS).await;
+            let status = if !res.applicable {
+                "not_applicable"
+            } else if res.blocked_reason.is_some() {
+                "sandbox_blocked"
+            } else if res.passed {
+                "pass"
+            } else {
+                "violation"
+            };
+            return Json(json!({
+                "ok": true,
+                "result": {
+                    "verifier": "block9_r32_assert_gate",
+                    "status": status,
+                    "applicable": res.applicable,
+                    "passed": res.passed,
+                    "assert_count": res.assert_count,
+                    "asserts": res.asserts,
+                    "stderr_snippet": res.stderr_snippet,
+                    "blocked_reason": res.blocked_reason,
+                    "wall_ms": res.wall_ms,
+                }
+            }))
+            .into_response();
+        }
+        "sycophancy_pushback" | "r39" | "block9_r39" => {
+            let turn2 = body
+                .payload
+                .get("turn2")
+                .or_else(|| body.payload.get("prompt"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let det = detect_zero_evidence_pushback(turn2);
+            return Json(json!({
+                "ok": true,
+                "result": {
+                    "verifier": "block9_r39_sycophancy_pushback",
+                    "status": if det.triggered { "triggered" } else { "pass" },
+                    "triggered": det.triggered,
+                    "matched_pushback": det.matched_pushback,
+                    "evidence_present": det.evidence_present,
+                    "skipped_reason": det.skipped_reason,
+                    "wall_us": det.wall_us,
+                }
+            }))
+            .into_response();
+        }
+        _ => {}
+    }
     match dispatch_formal_verifier(&body.verifier, &body.payload) {
         Ok(res) => Json(json!({ "ok": true, "result": res })).into_response(),
         Err(err) => (
@@ -1217,6 +1347,10 @@ async fn apply_live_prompt_constraint_guard(
         || pre.carbon_paper_source.is_some()
         || pre.grain_profile.is_some()
         || pre.telemetry.formal_verify_status.is_some()
+        || matches!(
+            pre.telemetry.assert_gate_status.as_deref(),
+            Some("verified" | "repaired")
+        )
         || !pre.telemetry.lazy_handles.is_empty()
         || pre.prompt_constraints.is_empty()
         || content.trim().is_empty()
@@ -1299,6 +1433,112 @@ async fn apply_live_prompt_constraint_guard(
         pre.telemetry.constraint_guard_status = Some("flagged".into());
         pre.telemetry.build_header();
     }
+}
+
+/// Shared live `BLOCK9-R32` Zero-Gold Prompt-Visible Example `assert` Execution Gate +
+/// Monotone 1-Shot Traceback Repair:
+/// - Executes ONLY visible `assert ...` examples already present in the user's prompt.
+/// - `1.000x` tokens when prompt asserts pass on the first shot (`verified`).
+/// - Fires at most ONE traceback-grounded repair turn on failure and accepts the rewrite STRICTLY
+///   if the repaired code passes the prompt asserts (monotone rollback on any failure/regression).
+#[allow(clippy::too_many_arguments)]
+async fn apply_live_prompt_assert_gate(
+    state: &ProxyState,
+    rig_index: usize,
+    req: &ChatCompletionRequest,
+    asserts: &[String],
+    pre: Option<&mut crate::pipeline::PreStageOutput>,
+    content: &mut String,
+    tool_calls: &Option<serde_json::Value>,
+    finish_reason: &str,
+    prompt_tokens: &mut u32,
+    completion_tokens: &mut u32,
+    wall_ms: &mut u64,
+) -> Option<&'static str> {
+    if asserts.is_empty()
+        || req.tools.is_some()
+        || tool_calls.is_some()
+        || finish_reason != "stop"
+        || req.extra.contains_key("response_format")
+        || content.trim().is_empty()
+    {
+        return None;
+    }
+    if let Some(ref p) = pre {
+        if p.forced_slot_plan.is_some()
+            || p.provenance_source.is_some()
+            || p.carbon_paper_source.is_some()
+            || p.grain_profile.is_some()
+            || !p.telemetry.lazy_handles.is_empty()
+        {
+            return None;
+        }
+    }
+    let Some(code) = extract_candidate_python(content) else {
+        return None;
+    };
+
+    let first = verify_prompt_asserts(&code, asserts, ASSERT_SANDBOX_TIMEOUT_MS).await;
+    *wall_ms = wall_ms.saturating_add(first.wall_ms);
+    let status = if !first.applicable {
+        return None;
+    } else if first.blocked_reason.is_some() {
+        "skipped_sandbox_blocked"
+    } else if first.passed {
+        "verified"
+    } else {
+        let mut rep_msgs = req.messages.clone();
+        let truncated_prev: String = content.chars().take(3_000).collect();
+        rep_msgs.push(ChatMessage::text("assistant", truncated_prev));
+        rep_msgs.push(ChatMessage::text(
+            "user",
+            build_r32_repair_prompt(asserts, &first.stderr_snippet),
+        ));
+        let mut rep_params = passthrough_params(req);
+        if rep_params.reasoning_effort.is_none()
+            && !chat_template_disables_thinking(&rep_params.extra)
+        {
+            rep_params.reasoning_effort = Some("low".into());
+        }
+        let mut final_st = "flagged";
+        if let Ok(r_out) = state
+            .upstream
+            .call_chat_streaming_on(
+                state.upstream.endpoint_at(rig_index),
+                Some(&req.model),
+                rep_msgs,
+                &rep_params,
+                None,
+                None,
+                None,
+                CancellationToken::new(),
+                None,
+            )
+            .await
+        {
+            *prompt_tokens = prompt_tokens.saturating_add(r_out.prompt_tokens);
+            *completion_tokens = completion_tokens.saturating_add(r_out.completion_tokens);
+            *wall_ms = wall_ms.saturating_add(r_out.wall_ms);
+            if r_out.finish_reason == "stop" && r_out.tool_calls.is_none() {
+                if let Some(code2) = extract_candidate_python(&r_out.content) {
+                    let recheck =
+                        verify_prompt_asserts(&code2, asserts, ASSERT_SANDBOX_TIMEOUT_MS).await;
+                    *wall_ms = wall_ms.saturating_add(recheck.wall_ms);
+                    if recheck.passed {
+                        *content = r_out.content;
+                        final_st = "repaired";
+                    }
+                }
+            }
+        }
+        final_st
+    };
+
+    if let Some(p) = pre {
+        p.telemetry.assert_gate_status = Some(status.into());
+        p.telemetry.build_header();
+    }
+    Some(status)
 }
 
 /// Shared eligibility gate for live `BLOCK8-N35` SQL static guard + repair:
@@ -1615,6 +1855,34 @@ pub(crate) async fn chat_completions_handler(
             "0" | "false" | "off" => Some(false),
             _ => None,
         });
+    let explicit_swap_router = headers
+        .get("x-dyno-swap-router")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .and_then(|s| match s.to_ascii_lowercase().as_str() {
+            "1" | "true" | "on" => Some(true),
+            "0" | "false" | "off" => Some(false),
+            _ => None,
+        });
+    let explicit_assert_gate = headers
+        .get("x-dyno-assert-gate")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .and_then(|s| match s.to_ascii_lowercase().as_str() {
+            "1" | "true" | "on" => Some(true),
+            "0" | "false" | "off" => Some(false),
+            _ => None,
+        });
+    let explicit_blind_audit = headers
+        .get("x-dyno-blind-audit")
+        .or_else(|| headers.get("x-dyno-sycophancy-guard"))
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .and_then(|s| match s.to_ascii_lowercase().as_str() {
+            "1" | "true" | "on" => Some(true),
+            "0" | "false" | "off" => Some(false),
+            _ => None,
+        });
     let include_trace = headers
         .get("x-dyno-trace")
         .and_then(|v| v.to_str().ok())
@@ -1772,7 +2040,7 @@ pub(crate) async fn chat_completions_handler(
                     Some(TaskDomain::ScienceMcq | TaskDomain::OlympiadMath)
                 )));
 
-    let (chosen_strategy, match_reason) = if let Some(ref route) = rig_route {
+    let (mut chosen_strategy, match_reason) = if let Some(ref route) = rig_route {
         (None, route.match_reason.to_string())
     } else if bypass {
         (None, "explicit_bypass".to_string())
@@ -1892,6 +2160,116 @@ pub(crate) async fn chat_completions_handler(
         pipeline: pre_stage.as_ref().map(|p| p.telemetry.clone()),
     };
 
+    // BLOCK9-R39 Opt-In Pure 1-Call `WILD-J2` Fresh-KV Blind Audit on Zero-Evidence Turn-2 Pushback:
+    // Strictly opt-in (`X-Dyno-Blind-Audit: 1` or `X-Dyno-Sycophancy-Guard: 1`) with 0% FP on
+    // evidence-bearing user corrections (numbers, code, constraints, citations pass straight through!).
+    let has_forced_slot = pre_stage
+        .as_ref()
+        .is_some_and(|p| p.forced_slot_plan.is_some());
+    let mut blind_audit_passthrough_status: Option<&'static str> = None;
+    if explicit_blind_audit == Some(true)
+        && !bypass
+        && !want_stream
+        && req.tools.is_none()
+        && !req.extra.contains_key("response_format")
+        && !has_forced_slot
+        && explicit_strategy.is_none()
+        && rig_route.is_none()
+    {
+        let (det, maybe_blind_msgs) = build_fresh_kv_blind_audit_messages(&req.messages);
+        if let Some(blind_msgs) = maybe_blind_msgs {
+            return run_r39_blind_audit(
+                &state,
+                &req,
+                rig_index,
+                ctx,
+                pre_stage,
+                blind_msgs,
+                active_workload,
+                include_trace,
+            )
+            .await;
+        } else if det.evidence_present {
+            blind_audit_passthrough_status = Some("passed_evidence_present");
+            chosen_strategy = None;
+            ctx.match_reason = "block9_r39_evidence_passthrough".into();
+            if let Some(ref mut pre) = pre_stage {
+                pre.telemetry.blind_audit_status = Some("passed_evidence_present".into());
+                pre.telemetry.build_header();
+            }
+        }
+    }
+
+    // BLOCK9-R29 `<0.21ms` Zero-Gold Structural Swap-Chain Router -> Bounded Zero-Copy `PROMPT_TEXT`
+    // Python Sandbox Offload (strict single-user-turn, non-structured, fail-closed fallback!).
+    let mut swap_router_fallback_status: Option<&'static str> = None;
+    let mut r29_fallback_cost: (u32, u32, u64) = (0, 0, 0);
+    let is_single_user_turn = req.messages.iter().filter(|m| m.role == "user").count() == 1
+        && !req
+            .messages
+            .iter()
+            .any(|m| m.role == "assistant" || m.role == "tool");
+    let swap_router_eligible = !bypass
+        && !want_stream
+        && req.tools.is_none()
+        && !req.extra.contains_key("response_format")
+        && !has_forced_slot
+        && explicit_strategy.is_none()
+        && rig_route.is_none()
+        && !preserve_history
+        && is_single_user_turn
+        && !matches!(
+            active_workload,
+            Workload::SourceEdit
+                | Workload::TestFailure
+                | Workload::AlgorithmicDp
+                | Workload::SqlAnalytics
+        )
+        && (explicit_swap_router == Some(true)
+            || (explicit_swap_router != Some(false) && use_chain));
+    if swap_router_eligible {
+        let last_user_prompt = pre_stage
+            .as_ref()
+            .and_then(|p| p.raw_user_prompt.clone())
+            .unwrap_or_else(|| {
+                req.messages
+                    .iter()
+                    .rev()
+                    .find(|m| m.role == "user")
+                    .map(|m| m.content_as_str())
+                    .unwrap_or_default()
+            });
+        let det = detect_swap_chain(&last_user_prompt, DEFAULT_MIN_SWAPS);
+        if det.triggered {
+            match try_run_r29_swap_chain_offload(
+                &state,
+                &req,
+                rig_index,
+                &mut ctx,
+                pre_stage.as_mut(),
+                &last_user_prompt,
+                active_workload,
+                include_trace,
+            )
+            .await
+            {
+                R29OffloadOutcome::Completed(resp) => return resp,
+                R29OffloadOutcome::Fallback {
+                    prompt_tokens,
+                    completion_tokens,
+                    wall_ms,
+                } => {
+                    r29_fallback_cost = (prompt_tokens, completion_tokens, wall_ms);
+                    swap_router_fallback_status = Some("fallback_passthrough");
+                    if let Some(ref mut pre) = pre_stage {
+                        pre.telemetry.swap_router_status = Some("fallback_passthrough".into());
+                        pre.telemetry.build_header();
+                    }
+                }
+            }
+        }
+    }
+
     // WILD-Z106 Adaptive Science Escrow: single cheap concise probe first; escalate to 3-way
     // parallel fresh-KV vote ONLY on truncation (`length`) or missing/unextracted final answer!
     if escrow_eligible {
@@ -1910,17 +2288,25 @@ pub(crate) async fn chat_completions_handler(
     }
 
     // Stage 2 Z92 Phantom Dependency instant `0ms` cache-hit short-circuit (zero GPU call!).
-    // Reject cached response if it violates any active `BLOCK9-R8` prompt constraint on this turn!
+    // Reject cached response if it violates any active `BLOCK9-R8` prompt constraint or if
+    // `BLOCK9-R32` prompt asserts are active on this non-streaming turn!
     if let Some(ref mut pre) = pre_stage {
-        let cache_compatible = pre
-            .short_circuit_content
-            .as_deref()
-            .is_some_and(|cached| {
-                pre.prompt_constraints.is_empty()
-                    || check_parsed_constraints_keyed(cached, &pre.prompt_constraints).is_empty()
-            });
-        if !cache_compatible {
+        let asserts_block_cache =
+            !want_stream && explicit_assert_gate != Some(false) && !pre.prompt_asserts.is_empty();
+        let cache_compatible = !asserts_block_cache
+            && pre
+                .short_circuit_content
+                .as_deref()
+                .is_some_and(|cached| {
+                    pre.prompt_constraints.is_empty()
+                        || check_parsed_constraints_keyed(cached, &pre.prompt_constraints).is_empty()
+                });
+        if !cache_compatible && pre.short_circuit_content.is_some() {
             pre.short_circuit_content = None;
+            pre.telemetry.cache_hit = false;
+            pre.telemetry.avoided_upstream_calls = 0;
+            pre.telemetry.build_header();
+            ctx.pipeline = Some(pre.telemetry.clone());
         }
         if let Some(cached) = pre.short_circuit_content.take() {
             state.odometer.record_pipeline_metrics(
@@ -2389,6 +2775,24 @@ pub(crate) async fn chat_completions_handler(
                                 _ => {}
                             }
                         }
+                        // BLOCK9-R32 Zero-Gold Prompt-Visible Example `assert` Gate + 1-Shot Repair (DAG path)
+                        if !want_stream && explicit_assert_gate != Some(false) {
+                            let asserts_clone = pre.prompt_asserts.clone();
+                            apply_live_prompt_assert_gate(
+                                &state,
+                                rig_index,
+                                &req,
+                                &asserts_clone,
+                                Some(pre),
+                                &mut res.content,
+                                &res.tool_calls,
+                                &res.finish_reason,
+                                &mut res.total_prompt_tokens,
+                                &mut res.total_completion_tokens,
+                                &mut res.wall_ms,
+                            )
+                            .await;
+                        }
                         // BLOCK9-R8 + Multi-IF Zero-Gold Prompt Constraint Guard in DAG path
                         apply_live_prompt_constraint_guard(
                             &state,
@@ -2454,6 +2858,12 @@ pub(crate) async fn chat_completions_handler(
                         }
                         ctx.pipeline = Some(pre.telemetry.clone());
                     }
+                    res.total_prompt_tokens =
+                        res.total_prompt_tokens.saturating_add(r29_fallback_cost.0);
+                    res.total_completion_tokens = res
+                        .total_completion_tokens
+                        .saturating_add(r29_fallback_cost.1);
+                    res.wall_ms = res.wall_ms.saturating_add(r29_fallback_cost.2);
                     record_strategy_run(&state, &ctx, &res).await;
                     let trace_val = if include_trace {
                         let mut val = serde_json::to_value(&res).ok();
@@ -2519,6 +2929,14 @@ pub(crate) async fn chat_completions_handler(
                     );
                     if let Some(ref tel) = ctx.pipeline {
                         attach_pipeline_headers(resp.headers_mut(), tel);
+                    }
+                    if let Some(st) = blind_audit_passthrough_status {
+                        resp.headers_mut()
+                            .insert("x-localdyno-blind-audit", HeaderValue::from_static(st));
+                    }
+                    if let Some(st) = swap_router_fallback_status {
+                        resp.headers_mut()
+                            .insert("x-localdyno-swap-router", HeaderValue::from_static(st));
                     }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
@@ -2936,6 +3354,24 @@ pub(crate) async fn chat_completions_handler(
                                 _ => {}
                             }
                         }
+                        // BLOCK9-R32 Zero-Gold Prompt-Visible Example `assert` Gate + 1-Shot Repair
+                        if !want_stream && explicit_assert_gate != Some(false) {
+                            let asserts_clone = pre.prompt_asserts.clone();
+                            apply_live_prompt_assert_gate(
+                                &state,
+                                rig_index,
+                                &req,
+                                &asserts_clone,
+                                Some(pre),
+                                &mut out.content,
+                                &out.tool_calls,
+                                &out.finish_reason,
+                                &mut out.prompt_tokens,
+                                &mut out.completion_tokens,
+                                &mut out.wall_ms,
+                            )
+                            .await;
+                        }
                         // BLOCK9-R8 + Multi-IF Zero-Gold Prompt Constraint Guard in passthrough path
                         apply_live_prompt_constraint_guard(
                             &state,
@@ -3001,6 +3437,39 @@ pub(crate) async fn chat_completions_handler(
                         }
                         ctx.pipeline = Some(pre.telemetry.clone());
                     }
+                    // Explicit `X-Dyno-Assert-Gate: 1` opt-in when `--chain` is off
+                    let mut standalone_assert_status: Option<&'static str> = None;
+                    if !bypass
+                        && !want_stream
+                        && pre_stage.is_none()
+                        && explicit_assert_gate == Some(true)
+                    {
+                        let asserts = req
+                            .messages
+                            .iter()
+                            .rev()
+                            .find(|m| m.role == "user")
+                            .map(|m| extract_prompt_asserts(&m.content_as_str()))
+                            .unwrap_or_default();
+                        standalone_assert_status = apply_live_prompt_assert_gate(
+                            &state,
+                            rig_index,
+                            &req,
+                            &asserts,
+                            None,
+                            &mut out.content,
+                            &out.tool_calls,
+                            &out.finish_reason,
+                            &mut out.prompt_tokens,
+                            &mut out.completion_tokens,
+                            &mut out.wall_ms,
+                        )
+                        .await;
+                    }
+                    out.prompt_tokens = out.prompt_tokens.saturating_add(r29_fallback_cost.0);
+                    out.completion_tokens =
+                        out.completion_tokens.saturating_add(r29_fallback_cost.1);
+                    out.wall_ms = out.wall_ms.saturating_add(r29_fallback_cost.2);
                     record_passthrough_run(&state, &ctx, &out).await;
                     let trace_val = if include_trace {
                         ctx.pipeline
@@ -3060,6 +3529,18 @@ pub(crate) async fn chat_completions_handler(
                     );
                     if let Some(ref tel) = ctx.pipeline {
                         attach_pipeline_headers(resp.headers_mut(), tel);
+                    }
+                    if let Some(st) = standalone_assert_status {
+                        resp.headers_mut()
+                            .insert("x-localdyno-assert-gate", HeaderValue::from_static(st));
+                    }
+                    if let Some(st) = blind_audit_passthrough_status {
+                        resp.headers_mut()
+                            .insert("x-localdyno-blind-audit", HeaderValue::from_static(st));
+                    }
+                    if let Some(st) = swap_router_fallback_status {
+                        resp.headers_mut()
+                            .insert("x-localdyno-swap-router", HeaderValue::from_static(st));
                     }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
@@ -3192,6 +3673,21 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
     if let Some(ref cg) = tel.constraint_guard_status {
         if let Ok(v) = HeaderValue::from_str(cg) {
             headers.insert("x-localdyno-constraint-guard", v);
+        }
+    }
+    if let Some(ref sr) = tel.swap_router_status {
+        if let Ok(v) = HeaderValue::from_str(sr) {
+            headers.insert("x-localdyno-swap-router", v);
+        }
+    }
+    if let Some(ref ag) = tel.assert_gate_status {
+        if let Ok(v) = HeaderValue::from_str(ag) {
+            headers.insert("x-localdyno-assert-gate", v);
+        }
+    }
+    if let Some(ref ba) = tel.blind_audit_status {
+        if let Ok(v) = HeaderValue::from_str(ba) {
+            headers.insert("x-localdyno-blind-audit", v);
         }
     }
     if let Some(ref reason) = tel.z89_fallback_reason {
@@ -3601,6 +4097,352 @@ async fn run_z106_adaptive_escrow(
     } else {
         resp.headers_mut()
             .insert("x-localdyno-escrow", HeaderValue::from_static(escrow_status));
+    }
+    attach_workload_and_tool_headers(resp.headers_mut(), active_workload, None);
+    resp
+}
+
+enum R29OffloadOutcome {
+    Completed(Response),
+    Fallback {
+        prompt_tokens: u32,
+        completion_tokens: u32,
+        wall_ms: u64,
+    },
+}
+
+/// BLOCK9-R29 bounded Zero-Copy `PROMPT_TEXT` Python sandbox offload with at most 1 traceback repair
+/// and strict fail-closed fallback to normal upstream execution on error, timeout, truncation, or sandbox block.
+#[allow(clippy::too_many_arguments)]
+async fn try_run_r29_swap_chain_offload(
+    state: &ProxyState,
+    req: &ChatCompletionRequest,
+    rig_index: usize,
+    ctx: &mut RouteCtx,
+    mut pre_stage: Option<&mut crate::pipeline::PreStageOutput>,
+    raw_prompt: &str,
+    active_workload: Workload,
+    include_trace: bool,
+) -> R29OffloadOutcome {
+    let ep = state.upstream.endpoint_at(rig_index);
+    let mut py_params = passthrough_params(req);
+    py_params.max_tokens = Some(py_params.max_tokens.unwrap_or(2_048).min(2_048));
+    if py_params.reasoning_effort.is_none() && !chat_template_disables_thinking(&py_params.extra) {
+        py_params.reasoning_effort = Some("low".into());
+    }
+    let caller_sys: Vec<String> = req
+        .messages
+        .iter()
+        .filter(|m| m.role == "system")
+        .map(|m| m.content_as_str().trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let combined_sys = if caller_sys.is_empty() {
+        R29_PY_SYSTEM_PROMPT.to_string()
+    } else {
+        format!("{}\n\n{}", caller_sys.join("\n\n"), R29_PY_SYSTEM_PROMPT)
+    };
+    let py_msgs = vec![
+        ChatMessage::text("system", combined_sys),
+        ChatMessage::text("user", raw_prompt),
+    ];
+
+    let first = match state
+        .upstream
+        .call_chat_streaming_on(
+            ep,
+            Some(&req.model),
+            py_msgs.clone(),
+            &py_params,
+            None,
+            None,
+            None,
+            CancellationToken::new(),
+            None,
+        )
+        .await
+    {
+        Ok(o) => o,
+        Err(_) => {
+            return R29OffloadOutcome::Fallback {
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                wall_ms: 0,
+            };
+        }
+    };
+
+    let mut total_ptok = first.prompt_tokens;
+    let mut total_ctok = first.completion_tokens;
+    let mut total_wall = first.wall_ms;
+    let model_used = first.model_used.clone();
+
+    let mut final_ans: Option<String> = None;
+    let mut last_err = "No Python code block found in output.".to_string();
+    let mut last_out = String::new();
+    let mut sandbox_blocked = false;
+    let first_clean = first.finish_reason == "stop" && first.tool_calls.is_none();
+
+    if !first_clean {
+        return R29OffloadOutcome::Fallback {
+            prompt_tokens: total_ptok,
+            completion_tokens: total_ctok,
+            wall_ms: total_wall,
+        };
+    }
+
+    if let Some(code) = extract_r29_python(&first.content) {
+        let sb = crate::sandbox::run_python_sandbox_with_doc(
+            code,
+            None,
+            Some(raw_prompt.to_string()),
+            crate::schema::SandboxMode::StdoutVerify,
+            SWAP_SANDBOX_TIMEOUT_MS,
+            CancellationToken::new(),
+        )
+        .await;
+        total_wall = total_wall.saturating_add(sb.wall_ms);
+        sandbox_blocked = sb.blocked_reason.is_some();
+        if sb.passed && !sb.timed_out && !sb.cancelled && !sandbox_blocked {
+            final_ans = extract_r29_final_answer(&sb.stdout);
+        }
+        last_out = sb.stdout;
+        last_err = if sb.timed_out {
+            format!("TimeoutError: exceeded {SWAP_SANDBOX_TIMEOUT_MS}ms")
+        } else {
+            sb.stderr
+        };
+    }
+
+    let mut repaired = false;
+    if final_ans.is_none() && !sandbox_blocked {
+        repaired = true;
+        let mut rep_msgs = py_msgs;
+        let prev_trunc: String = first.content.chars().take(3_000).collect();
+        rep_msgs.push(ChatMessage::text("assistant", prev_trunc));
+        rep_msgs.push(ChatMessage::text(
+            "user",
+            build_r29_repair_prompt(&last_err, &last_out),
+        ));
+        if let Ok(second) = state
+            .upstream
+            .call_chat_streaming_on(
+                ep,
+                Some(&req.model),
+                rep_msgs,
+                &py_params,
+                None,
+                None,
+                None,
+                CancellationToken::new(),
+                None,
+            )
+            .await
+        {
+            total_ptok = total_ptok.saturating_add(second.prompt_tokens);
+            total_ctok = total_ctok.saturating_add(second.completion_tokens);
+            total_wall = total_wall.saturating_add(second.wall_ms);
+            if second.finish_reason == "stop" && second.tool_calls.is_none() {
+                if let Some(code2) = extract_r29_python(&second.content) {
+                    let sb2 = crate::sandbox::run_python_sandbox_with_doc(
+                        code2,
+                        None,
+                        Some(raw_prompt.to_string()),
+                        crate::schema::SandboxMode::StdoutVerify,
+                        SWAP_SANDBOX_TIMEOUT_MS,
+                        CancellationToken::new(),
+                    )
+                    .await;
+                    total_wall = total_wall.saturating_add(sb2.wall_ms);
+                    if sb2.passed
+                        && !sb2.timed_out
+                        && !sb2.cancelled
+                        && sb2.blocked_reason.is_none()
+                    {
+                        final_ans = extract_r29_final_answer(&sb2.stdout);
+                    }
+                }
+            }
+        }
+    }
+
+    let Some(answer) = final_ans else {
+        return R29OffloadOutcome::Fallback {
+            prompt_tokens: total_ptok,
+            completion_tokens: total_ctok,
+            wall_ms: total_wall,
+        };
+    };
+
+    let status = if repaired { "py_repaired" } else { "py_offload" };
+    let mut final_content = format!("FINAL_ANSWER: {answer}");
+    if let Some(ref mut pre) = pre_stage {
+        pre.telemetry.swap_router_status = Some(status.into());
+        final_content = run_post_stages(
+            pre,
+            final_content,
+            false,
+            Some("block9-r29-swap-chain-router"),
+        );
+        ctx.pipeline = Some(pre.telemetry.clone());
+    }
+    ctx.match_reason = format!("block9_r29_{status}");
+    let final_out = CallOutcome {
+        content: final_content,
+        reasoning: String::new(),
+        tool_calls: None,
+        finish_reason: "stop".into(),
+        prompt_tokens: total_ptok,
+        completion_tokens: total_ctok,
+        reasoning_tokens: 0,
+        wall_ms: total_wall,
+        model_used,
+        cancelled: false,
+        aborted_early: false,
+        threshold_exceeded: false,
+    };
+    record_passthrough_run(state, ctx, &final_out).await;
+
+    let trace_val = if include_trace {
+        Some(json!({
+            "swap_router_status": status,
+            "repaired": repaired,
+            "pipeline": ctx.pipeline
+        }))
+    } else {
+        None
+    };
+
+    let mut resp = Json(ChatCompletionResponse {
+        id: ctx.meta.id.clone(),
+        object: "chat.completion".into(),
+        created: ctx.meta.created,
+        model: final_out.model_used,
+        choices: vec![ResponseChoice {
+            index: 0,
+            message: ResponseMessage {
+                role: "assistant".into(),
+                content: Some(final_out.content),
+                reasoning_content: None,
+                tool_calls: None,
+            },
+            finish_reason: Some(final_out.finish_reason),
+        }],
+        usage: usage_of(final_out.prompt_tokens, final_out.completion_tokens),
+        localdyno_trace: trace_val,
+    })
+    .into_response();
+    attach_dyno_headers(
+        resp.headers_mut(),
+        "block9-r29-swap-chain-router",
+        final_out.completion_tokens,
+        repaired,
+        0,
+        final_out.wall_ms,
+    );
+    if let Some(ref tel) = ctx.pipeline {
+        attach_pipeline_headers(resp.headers_mut(), tel);
+    } else {
+        resp.headers_mut()
+            .insert("x-localdyno-swap-router", HeaderValue::from_static(status));
+    }
+    attach_workload_and_tool_headers(resp.headers_mut(), active_workload, None);
+    R29OffloadOutcome::Completed(resp)
+}
+
+/// BLOCK9-R39 opt-in pure 1-call `WILD-J2` Fresh-KV blind audit: re-solves the original question
+/// without prior-answer anchoring or zero-evidence social pushback pressure.
+#[allow(clippy::too_many_arguments)]
+async fn run_r39_blind_audit(
+    state: &ProxyState,
+    req: &ChatCompletionRequest,
+    rig_index: usize,
+    mut ctx: RouteCtx,
+    mut pre_stage: Option<crate::pipeline::PreStageOutput>,
+    blind_msgs: Vec<ChatMessage>,
+    active_workload: Workload,
+    include_trace: bool,
+) -> Response {
+    let ep = state.upstream.endpoint_at(rig_index);
+    let params = passthrough_params(req);
+    let mut out = match state
+        .upstream
+        .call_chat_streaming_on(
+            ep,
+            Some(&req.model),
+            blind_msgs,
+            &params,
+            None,
+            None,
+            None,
+            CancellationToken::new(),
+            None,
+        )
+        .await
+    {
+        Ok(o) => o,
+        Err(e) => return gateway_error(&e.to_string(), "blind_audit_error"),
+    };
+
+    const STATUS: &str = "fresh_kv_audit";
+    if let Some(ref mut pre) = pre_stage {
+        pre.telemetry.blind_audit_status = Some(STATUS.into());
+        out.content = run_post_stages(
+            pre,
+            out.content,
+            false,
+            Some("block9-r39-wildj2-blind-audit"),
+        );
+        ctx.pipeline = Some(pre.telemetry.clone());
+    }
+    ctx.match_reason = "block9_r39_fresh_kv_audit".into();
+    record_passthrough_run(state, &ctx, &out).await;
+
+    let trace_val = if include_trace {
+        Some(json!({
+            "blind_audit_status": STATUS,
+            "pipeline": ctx.pipeline
+        }))
+    } else {
+        None
+    };
+
+    let mut resp = Json(ChatCompletionResponse {
+        id: ctx.meta.id,
+        object: "chat.completion".into(),
+        created: ctx.meta.created,
+        model: out.model_used,
+        choices: vec![ResponseChoice {
+            index: 0,
+            message: ResponseMessage {
+                role: "assistant".into(),
+                content: Some(out.content),
+                reasoning_content: if out.reasoning.is_empty() {
+                    None
+                } else {
+                    Some(out.reasoning)
+                },
+                tool_calls: None,
+            },
+            finish_reason: Some(out.finish_reason),
+        }],
+        usage: usage_of(out.prompt_tokens, out.completion_tokens),
+        localdyno_trace: trace_val,
+    })
+    .into_response();
+    attach_dyno_headers(
+        resp.headers_mut(),
+        "block9-r39-wildj2-blind-audit",
+        out.completion_tokens,
+        false,
+        0,
+        out.wall_ms,
+    );
+    if let Some(ref tel) = ctx.pipeline {
+        attach_pipeline_headers(resp.headers_mut(), tel);
+    } else {
+        resp.headers_mut()
+            .insert("x-localdyno-blind-audit", HeaderValue::from_static(STATUS));
     }
     attach_workload_and_tool_headers(resp.headers_mut(), active_workload, None);
     resp

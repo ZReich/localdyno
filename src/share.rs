@@ -51,6 +51,8 @@ pub fn card_for_target(registry: &LoadedRegistry, target: &str) -> Result<(Strin
             receipt.strategy_id
         )
     })?;
+    let (lab_ids, is_dual_rig) =
+        crate::registry::canonical_lab_ids_for_model(&receipt.fingerprint.model_id);
     let record = VerifiedReceiptRecord {
         // File name only: the card and JSON output must never echo a local directory.
         file: path
@@ -59,6 +61,8 @@ pub fn card_for_target(registry: &LoadedRegistry, target: &str) -> Result<(Strin
             .unwrap_or_default(),
         computed: compute_receipt_stats(&receipt, Some(&summary.manifest)),
         receipt,
+        lab_ids,
+        is_dual_rig,
     };
     Ok((summary.id.clone(), render_dyno_card(summary, Some(&record))))
 }

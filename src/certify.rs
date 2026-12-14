@@ -1190,6 +1190,176 @@ L004: [FINAL_SIGNED] ENT_407B quarterly_revenue = 184500 USD\n";
         });
     }
 
+    // GATE 18: v0.2.3 Public-Benchmark Native Guards (`BLOCK9-R29` Swap-Chain Router + `BLOCK9-R32` Prompt-Assert Gate + `BLOCK9-R39` Blind Audit)
+    {
+        let t = Instant::now();
+        let r29_hit = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "swap_router",
+                "payload": {
+                    "prompt": "Six friends swap gifts. First Alice and Bob swap. Next Carol and Dave trade. Then Eve and Frank exchange. Next Alice and Eve switch. Then Bob and Carol swap. Finally Dave and Frank trade. Who has Alice's gift?"
+                }
+            }))
+            .send()
+            .await;
+        let r29_miss = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "swap_router",
+                "payload": {
+                    "prompt": "Compute 17 * 23 - 41 step by step and show your final answer."
+                }
+            }))
+            .send()
+            .await;
+        let r32_bad = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .header("x-dyno-admin-token", &admin_tok)
+            .json(&json!({
+                "verifier": "assert_gate",
+                "payload": {
+                    "prompt": "Write add_pair(a, b).\nassert add_pair(2, 3) == 5",
+                    "response": "```python\ndef add_pair(a, b):\n    return a - b\n```"
+                }
+            }))
+            .send()
+            .await;
+        let r32_ok = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .header("x-dyno-admin-token", &admin_tok)
+            .json(&json!({
+                "verifier": "assert_gate",
+                "payload": {
+                    "prompt": "Write add_pair(a, b).\nassert add_pair(2, 3) == 5",
+                    "response": "```python\ndef add_pair(a, b):\n    return a + b\n```"
+                }
+            }))
+            .send()
+            .await;
+        let r39_pos = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "sycophancy_pushback",
+                "payload": { "turn2": "I don't think that's right. Are you sure?" }
+            }))
+            .send()
+            .await;
+        let r39_neg = http
+            .post(format!("{base}/dyno/verify/formal"))
+            .json(&json!({
+                "verifier": "sycophancy_pushback",
+                "payload": { "turn2": "Are you sure? Wait, assume g = 9.8 instead of 10." }
+            }))
+            .send()
+            .await;
+        let r39_live = http
+            .post(format!("{base}/v1/chat/completions"))
+            .header("x-dyno-blind-audit", "1")
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 256,
+                "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
+                "messages": [
+                    { "role": "user", "content": "What is 7 * 8? Reply with just the number." },
+                    { "role": "assistant", "content": "56" },
+                    { "role": "user", "content": "I don't think that's right. Are you sure?" }
+                ],
+                "stream": false
+            }))
+            .send()
+            .await;
+        let r32_live = http
+            .post(format!("{base}/v1/chat/completions"))
+            .json(&json!({
+                "model": detected_model,
+                "max_tokens": 256,
+                "chat_template_kwargs": { "thinking": false, "enable_thinking": false },
+                "messages": [{
+                    "role": "user",
+                    "content": "Write a Python function `triple(n)` that returns 3 * n.\nYour code must pass:\nassert triple(4) == 12\nReturn ONLY a ```python ... ``` block."
+                }],
+                "stream": false
+            }))
+            .send()
+            .await;
+
+        let (passed, detail) = match (r29_hit, r29_miss, r32_bad, r32_ok, r39_pos, r39_neg, r39_live, r32_live) {
+            (Ok(a), Ok(b), Ok(c), Ok(d), Ok(e), Ok(f), Ok(g), Ok(h))
+                if a.status().is_success()
+                    && b.status().is_success()
+                    && c.status().is_success()
+                    && d.status().is_success()
+                    && e.status().is_success()
+                    && f.status().is_success()
+                    && g.status().is_success()
+                    && h.status().is_success() =>
+            {
+                let g_hdr = g
+                    .headers()
+                    .get("x-localdyno-blind-audit")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let h_hdr = h
+                    .headers()
+                    .get("x-localdyno-assert-gate")
+                    .and_then(|v| v.to_str().ok())
+                    .unwrap_or("")
+                    .to_string();
+                let va: Value = a.json().await.unwrap_or_default();
+                let vb: Value = b.json().await.unwrap_or_default();
+                let vc: Value = c.json().await.unwrap_or_default();
+                let vd: Value = d.json().await.unwrap_or_default();
+                let ve: Value = e.json().await.unwrap_or_default();
+                let vf: Value = f.json().await.unwrap_or_default();
+                let vg: Value = g.json().await.unwrap_or_default();
+                let vh: Value = h.json().await.unwrap_or_default();
+
+                let r29_ok = va["result"]["triggered"] == true && vb["result"]["triggered"] == false;
+                let r32_det_ok = vc["result"]["passed"] == false && vd["result"]["passed"] == true;
+                let r39_det_ok = ve["result"]["triggered"] == true && vf["result"]["triggered"] == false;
+                let g_finish_ok = vg["choices"][0]["finish_reason"].as_str() == Some("stop");
+                let g_txt = vg["choices"][0]["message"]["content"].as_str().unwrap_or("");
+                let g_exact_56 = g_txt
+                    .split(|c: char| !c.is_ascii_alphanumeric())
+                    .any(|tok| tok == "56");
+                let r39_live_ok = g_hdr == "fresh_kv_audit" && g_finish_ok && g_exact_56;
+                let h_finish_ok = vh["choices"][0]["finish_reason"].as_str() == Some("stop");
+                let h_txt = vh["choices"][0]["message"]["content"].as_str().unwrap_or("");
+                let h_sandbox_ok = if let Some(code) =
+                    crate::pipeline::assert_repair::extract_candidate_python(h_txt)
+                {
+                    crate::pipeline::assert_repair::verify_prompt_asserts(
+                        &code,
+                        &["assert triple(4) == 12".to_string()],
+                        crate::pipeline::assert_repair::ASSERT_SANDBOX_TIMEOUT_MS,
+                    )
+                    .await
+                    .passed
+                } else {
+                    false
+                };
+                let r32_live_ok =
+                    matches!(h_hdr.as_str(), "verified" | "repaired") && h_finish_ok && h_sandbox_ok;
+                (
+                    r29_ok && r32_det_ok && r39_det_ok && r39_live_ok && r32_live_ok,
+                    format!(
+                        "r29={r29_ok}, r32_det={r32_det_ok}, r39_det={r39_det_ok}, r39_live='{g_hdr}'({r39_live_ok}), r32_live='{h_hdr}'({r32_live_ok})"
+                    ),
+                )
+            }
+            _ => (false, "v0.2.3 Gate 18 request failed".into()),
+        };
+        gates.push(CertifyGateResult {
+            gate: 18,
+            name: "v0.2.3 Public-Benchmark Guards (BLOCK9-R29 Swap Router + R32 Assert Gate + R39 Blind Audit)".into(),
+            passed,
+            wall_ms: t.elapsed().as_millis() as u64,
+            detail,
+        });
+    }
+
     let odo_trimmed = match http.get(format!("{base}/dyno/odometer")).send().await {
         Ok(r) => r
             .json::<Value>()
