@@ -1,0 +1,5140 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block9-r8-zerogold-ifeval510-glm53-flash-spark2",
+  "strategy_id": "block9-r8-zerogold-ifeval510-prompt-constraint-rust-guard",
+  "created_at": "2026-12-14T00:21:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": true,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "tensorfold-glm53-spark-d9244d16f2dc",
+    "model_id": "GLM-5.3-Flash-EXL3-2.5bpw",
+    "quant_format": "EXL3-2.5bpw+DFlash2",
+    "hardware_chip": "NVIDIA DGX Spark GB10 #2 (spark-2:8896)",
+    "patch_stack": "mia-glm53-1spark-mul1-dflash2-nothink-1536",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "real_google_ifeval_510_english",
+    "split": "all_510_non_langdetect_strict",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "raw_google_ifeval_510",
+    "candidate_arm": "b9_r8_zerogold_ifeval510_prompt_constraint_rust_guard"
+  },
+  "negative_controls": [
+    {
+      "name": "real_google_ifeval510_4th_lab_nontrunc_and_s1_audit",
+      "passed": true,
+      "detail": "4TH-LAB UNIVERSAL REAL GOOGLE IFEVAL-510 (GLM-5.3-Flash-EXL3-2.5bpw, spark-2, 100% zero-gold, 0.3242ms CPU): Raw 406/510 -> S1_0FLOP 412/510 (+6/-0 FREE, p=0.03125) -> S2_Hybrid 431/510 (+4.9pp, +25/-0 ZERO REGRESSIONS, p=5.96e-08, non-trunc +25/-0 p_nt=5.96e-08 @ 1.276x tok, esc=63/510). 4-Lab Pooled n=2,040: +94/-0 LITERAL ZERO REGRESSIONS (p=1.01e-28)!"
+    }
+  ],
+  "items": [
+    {
+      "id": "1000",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 657,
+      "candidate_tok": 657,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1001",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 714,
+      "candidate_tok": 2155,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1005",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 470,
+      "candidate_tok": 470,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1012",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 347,
+      "candidate_tok": 347,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1019",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 55,
+      "candidate_tok": 55,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "102",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 193,
+      "candidate_tok": 193,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1021",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 497,
+      "candidate_tok": 497,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1040",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 466,
+      "candidate_tok": 1405,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1051",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 251,
+      "candidate_tok": 251,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1069",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 872,
+      "candidate_tok": 872,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1072",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 747,
+      "candidate_tok": 747,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1075",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 625,
+      "candidate_tok": 625,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1082",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 406,
+      "candidate_tok": 1239,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1087",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 795,
+      "candidate_tok": 795,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1092",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 391,
+      "candidate_tok": 391,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1094",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 139,
+      "candidate_tok": 139,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1098",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 42,
+      "candidate_tok": 42,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1107",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 67,
+      "candidate_tok": 67,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1122",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 97,
+      "candidate_tok": 97,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1127",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 285,
+      "candidate_tok": 285,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1128",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 119,
+      "candidate_tok": 119,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1129",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 316,
+      "candidate_tok": 316,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1130",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 266,
+      "candidate_tok": 266,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1131",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 659,
+      "candidate_tok": 659,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1132",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 540,
+      "candidate_tok": 540,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1137",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 274,
+      "candidate_tok": 274,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1139",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 116,
+      "candidate_tok": 116,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1147",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 160,
+      "candidate_tok": 160,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1148",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 139,
+      "candidate_tok": 139,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1153",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 251,
+      "candidate_tok": 251,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1162",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 132,
+      "candidate_tok": 132,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1174",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 178,
+      "candidate_tok": 494,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1180",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 655,
+      "candidate_tok": 655,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1187",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 74,
+      "candidate_tok": 74,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1203",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 633,
+      "candidate_tok": 633,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1216",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1414,
+      "candidate_tok": 1414,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1217",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 243,
+      "candidate_tok": 243,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1219",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 518,
+      "candidate_tok": 518,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "122",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 723,
+      "candidate_tok": 723,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1220",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 322,
+      "candidate_tok": 322,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1233",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 241,
+      "candidate_tok": 241,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1236",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 442,
+      "candidate_tok": 442,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1237",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 483,
+      "candidate_tok": 483,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1242",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 50,
+      "candidate_tok": 50,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1246",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 366,
+      "candidate_tok": 366,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1248",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 250,
+      "candidate_tok": 250,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1251",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 545,
+      "candidate_tok": 545,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1258",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 976,
+      "candidate_tok": 976,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1262",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 191,
+      "candidate_tok": 568,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1265",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1126,
+      "candidate_tok": 1126,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1268",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 143,
+      "candidate_tok": 143,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "127",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1034,
+      "candidate_tok": 1034,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1281",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 178,
+      "candidate_tok": 178,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1286",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 279,
+      "candidate_tok": 279,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1287",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 151,
+      "candidate_tok": 151,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "13",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 746,
+      "candidate_tok": 746,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1300",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 424,
+      "candidate_tok": 1265,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1305",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 123,
+      "candidate_tok": 123,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1307",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1153,
+      "candidate_tok": 1153,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1314",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 532,
+      "candidate_tok": 532,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1322",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 625,
+      "candidate_tok": 625,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1325",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 410,
+      "candidate_tok": 410,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1332",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 486,
+      "candidate_tok": 486,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1342",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 644,
+      "candidate_tok": 644,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1348",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 310,
+      "candidate_tok": 310,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "136",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 172,
+      "candidate_tok": 172,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1361",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 455,
+      "candidate_tok": 455,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1367",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1564,
+      "candidate_tok": 4720,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1372",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 632,
+      "candidate_tok": 632,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1375",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 470,
+      "candidate_tok": 470,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1377",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 940,
+      "candidate_tok": 940,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1379",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 108,
+      "candidate_tok": 108,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1381",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 261,
+      "candidate_tok": 756,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1389",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 398,
+      "candidate_tok": 398,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1392",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 321,
+      "candidate_tok": 908,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1393",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 512,
+      "candidate_tok": 512,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1402",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 371,
+      "candidate_tok": 371,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1418",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 246,
+      "candidate_tok": 246,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "142",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 127,
+      "candidate_tok": 127,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "143",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 217,
+      "candidate_tok": 627,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1436",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 427,
+      "candidate_tok": 427,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1446",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 851,
+      "candidate_tok": 851,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1466",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 279,
+      "candidate_tok": 279,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1476",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 91,
+      "candidate_tok": 91,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1480",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 602,
+      "candidate_tok": 602,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1481",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 594,
+      "candidate_tok": 1740,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1498",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 373,
+      "candidate_tok": 1206,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1508",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 53,
+      "candidate_tok": 53,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1512",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 579,
+      "candidate_tok": 579,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1516",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 272,
+      "candidate_tok": 272,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1518",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1164,
+      "candidate_tok": 1164,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "152",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1574,
+      "candidate_tok": 1574,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1531",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1559,
+      "candidate_tok": 1559,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1535",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 137,
+      "candidate_tok": 412,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1537",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 307,
+      "candidate_tok": 307,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1546",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 337,
+      "candidate_tok": 337,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1548",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 609,
+      "candidate_tok": 609,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1551",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 640,
+      "candidate_tok": 640,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1561",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 239,
+      "candidate_tok": 239,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1566",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1058,
+      "candidate_tok": 1058,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1571",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 187,
+      "candidate_tok": 187,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1580",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 467,
+      "candidate_tok": 467,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1591",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 133,
+      "candidate_tok": 133,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1592",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 227,
+      "candidate_tok": 227,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1593",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 263,
+      "candidate_tok": 263,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "16",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 345,
+      "candidate_tok": 345,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1601",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 190,
+      "candidate_tok": 190,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1609",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 365,
+      "candidate_tok": 365,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1619",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 375,
+      "candidate_tok": 375,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1620",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 269,
+      "candidate_tok": 269,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1627",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 591,
+      "candidate_tok": 591,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1629",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 172,
+      "candidate_tok": 172,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "163",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 475,
+      "candidate_tok": 475,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1634",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 271,
+      "candidate_tok": 271,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "164",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 406,
+      "candidate_tok": 1246,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1643",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1353,
+      "candidate_tok": 1353,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1644",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 411,
+      "candidate_tok": 411,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1645",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 50,
+      "candidate_tok": 50,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1646",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 518,
+      "candidate_tok": 518,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1653",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 398,
+      "candidate_tok": 1187,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1656",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 316,
+      "candidate_tok": 316,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1658",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 525,
+      "candidate_tok": 525,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1659",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 457,
+      "candidate_tok": 457,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1667",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1019,
+      "candidate_tok": 1019,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "167",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1342,
+      "candidate_tok": 1342,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1670",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1600,
+      "candidate_tok": 1600,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1675",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 218,
+      "candidate_tok": 218,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "168",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1022,
+      "candidate_tok": 1022,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1686",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 792,
+      "candidate_tok": 792,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1691",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 961,
+      "candidate_tok": 961,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1705",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 383,
+      "candidate_tok": 383,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1713",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1205,
+      "candidate_tok": 1205,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1730",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 550,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1733",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 656,
+      "candidate_tok": 656,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1738",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 211,
+      "candidate_tok": 494,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1746",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1285,
+      "candidate_tok": 1285,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1759",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 814,
+      "candidate_tok": 814,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1773",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 277,
+      "candidate_tok": 277,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1776",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 444,
+      "candidate_tok": 444,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1779",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 889,
+      "candidate_tok": 889,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1781",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1533,
+      "candidate_tok": 1533,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "179",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 967,
+      "candidate_tok": 3124,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1793",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 295,
+      "candidate_tok": 295,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1800",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 497,
+      "candidate_tok": 497,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1802",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 161,
+      "candidate_tok": 161,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "181",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 693,
+      "candidate_tok": 693,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1813",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 110,
+      "candidate_tok": 110,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1823",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 786,
+      "candidate_tok": 786,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1825",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 409,
+      "candidate_tok": 409,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1834",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 552,
+      "candidate_tok": 1664,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1837",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 496,
+      "candidate_tok": 1397,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1843",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 51,
+      "candidate_tok": 51,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1845",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 655,
+      "candidate_tok": 655,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1857",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 147,
+      "candidate_tok": 147,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1858",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 514,
+      "candidate_tok": 514,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1879",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 846,
+      "candidate_tok": 2505,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1880",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 318,
+      "candidate_tok": 318,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1883",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 260,
+      "candidate_tok": 799,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1886",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 175,
+      "candidate_tok": 175,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1893",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 377,
+      "candidate_tok": 377,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1897",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 409,
+      "candidate_tok": 1224,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "19",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 983,
+      "candidate_tok": 983,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1902",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 425,
+      "candidate_tok": 425,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1906",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 67,
+      "candidate_tok": 67,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1908",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 952,
+      "candidate_tok": 952,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1922",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 171,
+      "candidate_tok": 171,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1927",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 252,
+      "candidate_tok": 252,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1928",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 346,
+      "candidate_tok": 346,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1934",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 163,
+      "candidate_tok": 163,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1936",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 215,
+      "candidate_tok": 215,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1939",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 432,
+      "candidate_tok": 432,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1943",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 501,
+      "candidate_tok": 501,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1944",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 799,
+      "candidate_tok": 799,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1954",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 771,
+      "candidate_tok": 771,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1964",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 175,
+      "candidate_tok": 175,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1967",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 218,
+      "candidate_tok": 649,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1980",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 550,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1996",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 493,
+      "candidate_tok": 493,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "1999",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 528,
+      "candidate_tok": 528,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "201",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 329,
+      "candidate_tok": 1009,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2010",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 468,
+      "candidate_tok": 468,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2015",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 45,
+      "candidate_tok": 45,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "202",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 29,
+      "candidate_tok": 29,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2023",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 476,
+      "candidate_tok": 476,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2028",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 194,
+      "candidate_tok": 194,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2034",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 230,
+      "candidate_tok": 230,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2035",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 109,
+      "candidate_tok": 109,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2041",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 581,
+      "candidate_tok": 2144,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2063",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 251,
+      "candidate_tok": 251,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2069",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 202,
+      "candidate_tok": 202,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2070",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 443,
+      "candidate_tok": 443,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2071",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 228,
+      "candidate_tok": 228,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2078",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 185,
+      "candidate_tok": 185,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2084",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 456,
+      "candidate_tok": 456,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "209",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 717,
+      "candidate_tok": 717,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2097",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 310,
+      "candidate_tok": 310,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2100",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 136,
+      "candidate_tok": 136,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2107",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 175,
+      "candidate_tok": 175,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2118",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 516,
+      "candidate_tok": 516,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2136",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 57,
+      "candidate_tok": 57,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2139",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 362,
+      "candidate_tok": 362,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2142",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 985,
+      "candidate_tok": 985,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2143",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 174,
+      "candidate_tok": 174,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2162",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 243,
+      "candidate_tok": 243,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2164",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 514,
+      "candidate_tok": 514,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2169",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 386,
+      "candidate_tok": 386,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "218",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 793,
+      "candidate_tok": 793,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2180",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 461,
+      "candidate_tok": 461,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "219",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 191,
+      "candidate_tok": 191,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2192",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 108,
+      "candidate_tok": 108,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2195",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 286,
+      "candidate_tok": 286,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2207",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 312,
+      "candidate_tok": 312,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2209",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 866,
+      "candidate_tok": 866,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2215",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 302,
+      "candidate_tok": 302,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2216",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 943,
+      "candidate_tok": 2789,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2229",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 811,
+      "candidate_tok": 811,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2230",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 113,
+      "candidate_tok": 330,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2239",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 42,
+      "candidate_tok": 42,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2243",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 174,
+      "candidate_tok": 174,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2245",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 193,
+      "candidate_tok": 193,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2246",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 674,
+      "candidate_tok": 674,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2247",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 550,
+      "candidate_tok": 550,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2250",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 544,
+      "candidate_tok": 544,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2253",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1122,
+      "candidate_tok": 1122,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2265",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 271,
+      "candidate_tok": 271,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2266",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 224,
+      "candidate_tok": 683,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2268",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 259,
+      "candidate_tok": 259,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "227",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 154,
+      "candidate_tok": 154,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2273",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1200,
+      "candidate_tok": 3131,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2275",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 703,
+      "candidate_tok": 703,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2284",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 533,
+      "candidate_tok": 533,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2292",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 728,
+      "candidate_tok": 728,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2303",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 560,
+      "candidate_tok": 560,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2304",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 720,
+      "candidate_tok": 720,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2305",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 82,
+      "candidate_tok": 82,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2311",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 544,
+      "candidate_tok": 544,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2314",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 51,
+      "candidate_tok": 51,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2323",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 493,
+      "candidate_tok": 493,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2324",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 97,
+      "candidate_tok": 97,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2328",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 641,
+      "candidate_tok": 641,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2337",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 331,
+      "candidate_tok": 331,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2341",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 198,
+      "candidate_tok": 198,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2350",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 327,
+      "candidate_tok": 1081,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2355",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 402,
+      "candidate_tok": 402,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2357",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 614,
+      "candidate_tok": 614,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2359",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 66,
+      "candidate_tok": 66,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2362",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 153,
+      "candidate_tok": 153,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2372",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 403,
+      "candidate_tok": 403,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2374",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 857,
+      "candidate_tok": 2594,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2380",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 234,
+      "candidate_tok": 234,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2381",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 381,
+      "candidate_tok": 1171,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2383",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 149,
+      "candidate_tok": 149,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2386",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 391,
+      "candidate_tok": 391,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2391",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 497,
+      "candidate_tok": 497,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2392",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 425,
+      "candidate_tok": 425,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2395",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 211,
+      "candidate_tok": 211,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2396",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 508,
+      "candidate_tok": 508,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2398",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 192,
+      "candidate_tok": 192,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "24",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 395,
+      "candidate_tok": 395,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2404",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 171,
+      "candidate_tok": 171,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2416",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 666,
+      "candidate_tok": 666,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2417",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 302,
+      "candidate_tok": 302,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2422",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 285,
+      "candidate_tok": 285,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2432",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 382,
+      "candidate_tok": 382,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2436",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 335,
+      "candidate_tok": 335,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2439",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 205,
+      "candidate_tok": 205,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2441",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 245,
+      "candidate_tok": 245,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2447",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 171,
+      "candidate_tok": 535,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2449",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 579,
+      "candidate_tok": 579,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2457",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 183,
+      "candidate_tok": 183,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2465",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 233,
+      "candidate_tok": 233,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2467",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 188,
+      "candidate_tok": 188,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "247",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 801,
+      "candidate_tok": 801,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2471",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1215,
+      "candidate_tok": 1215,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2475",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 301,
+      "candidate_tok": 301,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2482",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 169,
+      "candidate_tok": 169,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2485",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 283,
+      "candidate_tok": 283,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2497",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 460,
+      "candidate_tok": 460,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2505",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 333,
+      "candidate_tok": 333,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "251",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1131,
+      "candidate_tok": 2487,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2515",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 470,
+      "candidate_tok": 470,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2517",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 81,
+      "candidate_tok": 81,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2531",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 301,
+      "candidate_tok": 301,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2532",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 343,
+      "candidate_tok": 343,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2534",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 392,
+      "candidate_tok": 392,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2549",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 479,
+      "candidate_tok": 1396,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2563",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 225,
+      "candidate_tok": 225,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2567",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 754,
+      "candidate_tok": 754,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2571",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 146,
+      "candidate_tok": 146,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2577",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 351,
+      "candidate_tok": 351,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2583",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 234,
+      "candidate_tok": 234,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2585",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 365,
+      "candidate_tok": 365,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2589",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 194,
+      "candidate_tok": 194,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2590",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 492,
+      "candidate_tok": 492,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2591",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 707,
+      "candidate_tok": 707,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "260",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 115,
+      "candidate_tok": 115,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2602",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 85,
+      "candidate_tok": 85,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2605",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 393,
+      "candidate_tok": 393,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2616",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 264,
+      "candidate_tok": 264,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2617",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 173,
+      "candidate_tok": 173,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2622",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 330,
+      "candidate_tok": 330,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2628",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 413,
+      "candidate_tok": 1241,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2637",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 969,
+      "candidate_tok": 969,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2649",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 114,
+      "candidate_tok": 114,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2653",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 278,
+      "candidate_tok": 829,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2662",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 74,
+      "candidate_tok": 74,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2667",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 153,
+      "candidate_tok": 153,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2674",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 260,
+      "candidate_tok": 782,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2677",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 103,
+      "candidate_tok": 103,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2683",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 581,
+      "candidate_tok": 581,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2691",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 469,
+      "candidate_tok": 469,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2704",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 121,
+      "candidate_tok": 121,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2713",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 434,
+      "candidate_tok": 1265,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2716",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 198,
+      "candidate_tok": 198,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2728",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 368,
+      "candidate_tok": 368,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2736",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 436,
+      "candidate_tok": 436,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2739",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 167,
+      "candidate_tok": 167,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2749",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 801,
+      "candidate_tok": 801,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2751",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 677,
+      "candidate_tok": 677,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2752",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 186,
+      "candidate_tok": 186,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2759",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 320,
+      "candidate_tok": 320,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2765",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1046,
+      "candidate_tok": 1046,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2768",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 320,
+      "candidate_tok": 320,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2779",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 211,
+      "candidate_tok": 211,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2780",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 159,
+      "candidate_tok": 159,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2785",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 650,
+      "candidate_tok": 650,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2787",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 546,
+      "candidate_tok": 546,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "279",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 351,
+      "candidate_tok": 351,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2790",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 456,
+      "candidate_tok": 456,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2798",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 202,
+      "candidate_tok": 202,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2801",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 142,
+      "candidate_tok": 142,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2807",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 394,
+      "candidate_tok": 394,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "281",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 50,
+      "candidate_tok": 50,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2811",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 320,
+      "candidate_tok": 320,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2817",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 349,
+      "candidate_tok": 349,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2820",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 227,
+      "candidate_tok": 227,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2825",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 233,
+      "candidate_tok": 233,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2828",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 425,
+      "candidate_tok": 425,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2829",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 201,
+      "candidate_tok": 201,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2832",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 366,
+      "candidate_tok": 366,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2844",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 431,
+      "candidate_tok": 431,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2849",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 173,
+      "candidate_tok": 173,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2853",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 325,
+      "candidate_tok": 325,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2857",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1109,
+      "candidate_tok": 1109,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2859",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 502,
+      "candidate_tok": 1171,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "286",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 265,
+      "candidate_tok": 265,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2870",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 617,
+      "candidate_tok": 617,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2871",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 513,
+      "candidate_tok": 513,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "288",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 263,
+      "candidate_tok": 263,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2880",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 443,
+      "candidate_tok": 443,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2887",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 404,
+      "candidate_tok": 404,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2889",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 142,
+      "candidate_tok": 142,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2904",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 666,
+      "candidate_tok": 666,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2905",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 817,
+      "candidate_tok": 817,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2908",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 734,
+      "candidate_tok": 2213,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2909",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 501,
+      "candidate_tok": 501,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2912",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 651,
+      "candidate_tok": 1945,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2918",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 815,
+      "candidate_tok": 815,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "292",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 612,
+      "candidate_tok": 612,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2921",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 172,
+      "candidate_tok": 172,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2925",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 153,
+      "candidate_tok": 153,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2929",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 239,
+      "candidate_tok": 239,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2941",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 291,
+      "candidate_tok": 291,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2943",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 828,
+      "candidate_tok": 828,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "295",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 512,
+      "candidate_tok": 512,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2957",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 134,
+      "candidate_tok": 134,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "296",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 183,
+      "candidate_tok": 183,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2969",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 377,
+      "candidate_tok": 377,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2977",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 307,
+      "candidate_tok": 307,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2985",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 438,
+      "candidate_tok": 438,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "2997",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 501,
+      "candidate_tok": 501,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "30",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1204,
+      "candidate_tok": 1204,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3001",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 321,
+      "candidate_tok": 321,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "301",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 373,
+      "candidate_tok": 373,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3025",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 154,
+      "candidate_tok": 154,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3035",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 445,
+      "candidate_tok": 445,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3041",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 200,
+      "candidate_tok": 590,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3048",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 435,
+      "candidate_tok": 435,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3057",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 177,
+      "candidate_tok": 177,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3069",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 260,
+      "candidate_tok": 260,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3071",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 686,
+      "candidate_tok": 2065,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3073",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 355,
+      "candidate_tok": 355,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3079",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 560,
+      "candidate_tok": 560,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3081",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 452,
+      "candidate_tok": 452,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3084",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 63,
+      "candidate_tok": 63,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3089",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 524,
+      "candidate_tok": 524,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3091",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 534,
+      "candidate_tok": 534,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3098",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 418,
+      "candidate_tok": 1264,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3109",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 455,
+      "candidate_tok": 1405,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3114",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1412,
+      "candidate_tok": 1412,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3126",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 830,
+      "candidate_tok": 830,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3131",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1199,
+      "candidate_tok": 1199,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3150",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 271,
+      "candidate_tok": 271,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3156",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 544,
+      "candidate_tok": 544,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3166",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 251,
+      "candidate_tok": 251,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3186",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 621,
+      "candidate_tok": 621,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3188",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 384,
+      "candidate_tok": 1133,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3198",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 260,
+      "candidate_tok": 260,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "32",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 102,
+      "candidate_tok": 102,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3203",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 519,
+      "candidate_tok": 519,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3204",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 974,
+      "candidate_tok": 974,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "321",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1137,
+      "candidate_tok": 1137,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "322",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 160,
+      "candidate_tok": 160,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3221",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 824,
+      "candidate_tok": 824,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3223",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1174,
+      "candidate_tok": 3565,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3224",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 297,
+      "candidate_tok": 297,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3243",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 316,
+      "candidate_tok": 316,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3245",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 502,
+      "candidate_tok": 502,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3256",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 209,
+      "candidate_tok": 627,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3263",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 354,
+      "candidate_tok": 354,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3272",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 143,
+      "candidate_tok": 143,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3276",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 206,
+      "candidate_tok": 206,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3280",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 278,
+      "candidate_tok": 278,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3281",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 481,
+      "candidate_tok": 481,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3287",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 474,
+      "candidate_tok": 474,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3294",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 328,
+      "candidate_tok": 328,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "331",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 484,
+      "candidate_tok": 484,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3315",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 536,
+      "candidate_tok": 1605,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "332",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 123,
+      "candidate_tok": 369,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3323",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 60,
+      "candidate_tok": 60,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3324",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1276,
+      "candidate_tok": 1276,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3326",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 451,
+      "candidate_tok": 451,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3327",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 725,
+      "candidate_tok": 725,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3329",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 609,
+      "candidate_tok": 2040,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "334",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 90,
+      "candidate_tok": 90,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3345",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 378,
+      "candidate_tok": 1132,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3350",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 474,
+      "candidate_tok": 474,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3351",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 257,
+      "candidate_tok": 257,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3362",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 201,
+      "candidate_tok": 569,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3367",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 397,
+      "candidate_tok": 397,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3369",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 132,
+      "candidate_tok": 398,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "337",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 655,
+      "candidate_tok": 655,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3371",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 383,
+      "candidate_tok": 383,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3376",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 88,
+      "candidate_tok": 88,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3380",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 431,
+      "candidate_tok": 431,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3386",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 213,
+      "candidate_tok": 213,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "340",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 81,
+      "candidate_tok": 81,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3401",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 415,
+      "candidate_tok": 415,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3407",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 173,
+      "candidate_tok": 534,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3409",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 124,
+      "candidate_tok": 124,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3414",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 345,
+      "candidate_tok": 345,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3415",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 265,
+      "candidate_tok": 265,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3424",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 498,
+      "candidate_tok": 498,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3425",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1567,
+      "candidate_tok": 1567,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3428",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 166,
+      "candidate_tok": 166,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3429",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1384,
+      "candidate_tok": 4289,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "343",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 519,
+      "candidate_tok": 519,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3434",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 448,
+      "candidate_tok": 448,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3439",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1576,
+      "candidate_tok": 1576,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3442",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 81,
+      "candidate_tok": 81,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3445",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 130,
+      "candidate_tok": 130,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3453",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 480,
+      "candidate_tok": 480,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3455",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 439,
+      "candidate_tok": 439,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3456",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1230,
+      "candidate_tok": 1230,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3478",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 121,
+      "candidate_tok": 121,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3479",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 308,
+      "candidate_tok": 308,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3484",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1255,
+      "candidate_tok": 3766,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "349",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 126,
+      "candidate_tok": 126,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3505",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 739,
+      "candidate_tok": 2212,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3506",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1612,
+      "candidate_tok": 1612,
+      "baseline_trunc": true,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3513",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 828,
+      "candidate_tok": 828,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3518",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 255,
+      "candidate_tok": 255,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3534",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 579,
+      "candidate_tok": 579,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3536",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 428,
+      "candidate_tok": 428,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3538",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 711,
+      "candidate_tok": 711,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3540",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 475,
+      "candidate_tok": 475,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3549",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 80,
+      "candidate_tok": 80,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3557",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 467,
+      "candidate_tok": 467,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3563",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 136,
+      "candidate_tok": 136,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3565",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 243,
+      "candidate_tok": 243,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3569",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 545,
+      "candidate_tok": 545,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "357",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 626,
+      "candidate_tok": 626,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3572",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 92,
+      "candidate_tok": 92,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3595",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 61,
+      "candidate_tok": 61,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3606",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 423,
+      "candidate_tok": 423,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3608",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 782,
+      "candidate_tok": 782,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3615",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 51,
+      "candidate_tok": 51,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3617",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 90,
+      "candidate_tok": 90,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3619",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 521,
+      "candidate_tok": 521,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3624",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 505,
+      "candidate_tok": 505,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3629",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 519,
+      "candidate_tok": 519,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3631",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 284,
+      "candidate_tok": 284,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3633",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 410,
+      "candidate_tok": 410,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3644",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 748,
+      "candidate_tok": 748,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3672",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 76,
+      "candidate_tok": 76,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3680",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 807,
+      "candidate_tok": 807,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3690",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 597,
+      "candidate_tok": 597,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3691",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 159,
+      "candidate_tok": 485,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3697",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1198,
+      "candidate_tok": 1198,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3703",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 71,
+      "candidate_tok": 71,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3709",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 209,
+      "candidate_tok": 209,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "371",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 100,
+      "candidate_tok": 100,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3710",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 517,
+      "candidate_tok": 1522,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3718",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 864,
+      "candidate_tok": 2493,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3719",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 406,
+      "candidate_tok": 406,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3724",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 170,
+      "candidate_tok": 170,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3732",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 655,
+      "candidate_tok": 655,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3739",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 95,
+      "candidate_tok": 271,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "374",
+      "domain": "general",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 210,
+      "candidate_tok": 210,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3743",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 186,
+      "candidate_tok": 186,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3748",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 116,
+      "candidate_tok": 116,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3749",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 52,
+      "candidate_tok": 52,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3750",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 320,
+      "candidate_tok": 320,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3751",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 188,
+      "candidate_tok": 188,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3752",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 60,
+      "candidate_tok": 60,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3753",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 59,
+      "candidate_tok": 59,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3754",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 68,
+      "candidate_tok": 68,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3755",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 48,
+      "candidate_tok": 48,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3756",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 195,
+      "candidate_tok": 195,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "3757",
+      "domain": "general",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 48,
+      "candidate_tok": 48,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    }
+  ]
+}
