@@ -171,7 +171,7 @@ Failed ideas are published with the same detail as wins so nobody wastes GPU hou
 | Verified wins | 238 (189 with p < 0.05) |
 | Published failures | 104 |
 | Split or inconclusive | 6 |
-| Compiled Rust mechanisms | 37 |
+| Compiled Rust mechanisms | 38 |
 | Paired test runs | 586, covering 56,101 scored questions |
 | Models tested | 10 model families |
 | Independent contributors | 1 |

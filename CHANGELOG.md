@@ -3,6 +3,18 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.1] - 2026-12-14
+
+### Added
+- **Default `reasoning_effort="low"` Throttle for Unmodified Multi-Turn Coding Agents (`BLOCK10-T16`, `src/pipeline/thinking_cache.rs`, `src/proxy.rs`):**
+  - Empirically proven across 2 local model families on Official `SWE-bench` (`n = 58` pooled: `12/58 (20.7%) -> 29/58 (50.0%)`, `+17/-0` ZERO regressions, McNemar `p = 1.53e-5` — `Inkling-2-Mini`: `4 -> 15/26`, `+42.3 pp`, `0.694x` wall, `-40%` output tokens; `Qwen4-35B`: `8 -> 14/32`, `+18.8 pp`, `0.499x` (`2.00x` faster!) wall, `-59%` output tokens, `+3.4 pp` KV cache).
+  - Automatically injects `reasoning_effort = "low"` on non-empty `tools[]` turns targeting local/self-hosted `qwen*` and `inkling*` servers ONLY when the caller omitted `reasoning_effort` (NEVER overwrites an explicit caller effort or disabled thinking, NEVER fires on empty-tool single-turn reasoning, NEVER auto-sent to hosted cloud APIs like OpenRouter/DeepSeek/Z.AI).
+  - Overrideable via `X-Dyno-Effort-Throttle: 0|1|low|medium|high` and reported on `X-LocalDyno-Effort-Throttle: injected=<level>`.
+- **Native Mechanism Inventory (`src/pipeline/mod.rs`, `docs/index.html`):** Expanded to **38 compiled pure-Rust mechanisms**.
+
+### Fixed
+- **NVIDIA Nemotron Interleaved-Thinking Allowlist (`src/pipeline/thinking_cache.rs`):** Added `nemotron` to `BLOCK10-T1`'s auto-ON interleaved-thinking family list so `nvidia/nemotron-3-super-120b-a12b` on OpenRouter restores `reasoning` between multi-turn tool calls alongside `BLOCK10-T4/T8`.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

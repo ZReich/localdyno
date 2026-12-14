@@ -63,6 +63,7 @@ The table below maps every compiled Rust mechanism in `src/pipeline/mod.rs` (`NA
 | Selected-tool full-schema invocation MicroAudit | `BLOCK9-R6 S2_MicroAudit` | header opt-in (X-Dyno-Tool-Micro-Audit: 1) | [`src/proxy.rs`](../src/proxy.rs) |
 | Stateful tool_call_id-keyed interleaved-thinking cache and DeepSeek 400-guard | `BLOCK10-T1` | model-class auto (X-Dyno-Thinking-Cache: 0|1) | [`src/pipeline/thinking_cache.rs`](../src/pipeline/thinking_cache.rs) |
 | Empty-tool-turn prose rescue and same-prompt thinking-truncation cap escalation | `BLOCK10-T4/T8` | model-class auto on tools[] (X-Dyno-Empty-Tool-Rescue: 0|1) | [`src/pipeline/empty_tool_rescue.rs`](../src/pipeline/empty_tool_rescue.rs) |
+| Default low reasoning-effort throttle for unmodified local coding agents | `BLOCK10-T16` | model-class auto on local tools[] (X-Dyno-Effort-Throttle: 0|1|low|medium|high) | [`src/pipeline/thinking_cache.rs`](../src/pipeline/thinking_cache.rs) |
 <!-- LOCALDYNO:AUTO-MECHANISMS:END -->
 
 ### Execution Maturity Levels
@@ -74,7 +75,7 @@ Not every strategy in the registry runs the same way. All **348 strategies** fal
 | :--- | :--- | :--- |
 | **1. Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar p, Wilson CI, negative-control and privacy checks). | **238 Verified Wins** (+ **104 published failures** archived) |
 | **2. Faithfully Wired YAML DAG** | Every declared DAG node is reachable via real executable ops in `localdyno serve` (no unimplemented `depends_on` placeholders). | **193 / 348** strategies |
-| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **37 mechanisms** (listed in the table above) |
+| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **38 mechanisms** (listed in the table above) |
 | **4. Live Proxy Certified** | End-to-end paired receipt and live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **48/48 vs 42/48** (`2.16x` faster wall) + **`lab certify` live GPU gates** |
 | **5. Cross-Model Reproduced** | Independent verified-win receipts on models from 3 or more unrelated model families. | **42 strategies** across 3+ model families |
 <!-- LOCALDYNO:AUTO-MATURITY:END -->

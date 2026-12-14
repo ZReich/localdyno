@@ -68,7 +68,9 @@ use crate::pipeline::swap_router::{
 use crate::pipeline::sycophancy_guard::{
     build_fresh_kv_blind_audit_messages, detect_zero_evidence_pushback,
 };
-use crate::pipeline::thinking_cache::ThinkingCache;
+use crate::pipeline::thinking_cache::{
+    parse_effort_throttle_header, resolve_default_reasoning_effort, ThinkingCache,
+};
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
 use crate::pipeline::{
@@ -2683,6 +2685,10 @@ pub(crate) async fn chat_completions_handler(
     let explicit_thinking_cache = parse_bool_header(&headers, "x-dyno-thinking-cache");
     let explicit_lazy_handles = parse_bool_header(&headers, "x-dyno-lazy-handles");
     let explicit_empty_tool_rescue = parse_bool_header(&headers, "x-dyno-empty-tool-rescue");
+    let explicit_effort_throttle = headers
+        .get("x-dyno-effort-throttle")
+        .and_then(|v| v.to_str().ok())
+        .and_then(parse_effort_throttle_header);
     let include_trace = headers
         .get("x-dyno-trace")
         .and_then(|v| v.to_str().ok())
@@ -2862,6 +2868,34 @@ pub(crate) async fn chat_completions_handler(
             req.tool_choice.as_ref(),
             crate::proxy_stream::effective_max_tokens(&req),
         )
+    } else {
+        None
+    };
+
+    // BLOCK10-T16 (v0.6.1): Proxy Default `reasoning_effort="low"` Throttle for unmodified
+    // multi-turn coding agents (auto-ON for local Inkling/Qwen when `tools[]` is non-empty and
+    // caller omitted `reasoning_effort`; never overwrites explicit caller effort or disabled thinking).
+    let effort_throttle_header: Option<String> = if !bypass {
+        let has_tools = has_non_empty_tool_calls(req.tools.as_ref());
+        let thinking_off = chat_template_disables_thinking(&req.extra)
+            || req
+                .extra
+                .get("enable_thinking")
+                .and_then(|v| v.as_bool())
+                == Some(false);
+        if let Some(level) = resolve_default_reasoning_effort(
+            explicit_effort_throttle,
+            has_tools,
+            req.reasoning_effort.as_deref(),
+            thinking_off,
+            served_model_id,
+            &target_ep.base_url,
+        ) {
+            req.reasoning_effort = Some(level.to_string());
+            Some(format!("injected={level}"))
+        } else {
+            None
+        }
     } else {
         None
     };
@@ -4089,6 +4123,11 @@ pub(crate) async fn chat_completions_handler(
                             resp.headers_mut().insert("x-localdyno-thinking-cache", v);
                         }
                     }
+                    if let Some(ref et_hdr) = effort_throttle_header {
+                        if let Ok(v) = HeaderValue::from_str(et_hdr) {
+                            resp.headers_mut().insert("x-localdyno-effort-throttle", v);
+                        }
+                    }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
                         active_workload,
@@ -4153,6 +4192,11 @@ pub(crate) async fn chat_completions_handler(
                 if let Some(ref tc_hdr) = thinking_cache_header {
                     if let Ok(v) = HeaderValue::from_str(tc_hdr) {
                         resp.headers_mut().insert("x-localdyno-thinking-cache", v);
+                    }
+                }
+                if let Some(ref et_hdr) = effort_throttle_header {
+                    if let Ok(v) = HeaderValue::from_str(et_hdr) {
+                        resp.headers_mut().insert("x-localdyno-effort-throttle", v);
                     }
                 }
                 if let Ok(v) = HeaderValue::from_str(active_workload.as_str()) {
@@ -5055,6 +5099,11 @@ pub(crate) async fn chat_completions_handler(
                     if let Some(ref tc_hdr) = thinking_cache_header {
                         if let Ok(v) = HeaderValue::from_str(tc_hdr) {
                             resp.headers_mut().insert("x-localdyno-thinking-cache", v);
+                        }
+                    }
+                    if let Some(ref et_hdr) = effort_throttle_header {
+                        if let Ok(v) = HeaderValue::from_str(et_hdr) {
+                            resp.headers_mut().insert("x-localdyno-effort-throttle", v);
                         }
                     }
                     if let Some(st) = empty_rescue_status {
