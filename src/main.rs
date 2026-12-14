@@ -75,6 +75,10 @@ enum Commands {
         /// Format: URL or LABEL=URL (e.g. --rig spark-1=http://127.0.0.1:8895/v1 --rig spark-2=http://127.0.0.1:8896/v1)
         #[arg(long = "rig", value_name = "[LABEL=]URL")]
         rigs: Vec<String>,
+        /// Optional per-rig Bearer API key(s) — repeat per rig, or set LOCALDYNO_RIG_KEY_<LABEL> in env.
+        /// Format: LABEL=KEY (e.g. --rig-key zai=sk-...)
+        #[arg(long = "rig-key", value_name = "LABEL=KEY")]
+        rig_keys: Vec<String>,
         /// Optional Bearer API key for the primary `--upstream` only
         #[arg(long)]
         api_key: Option<String>,
@@ -992,6 +996,7 @@ async fn async_main() -> Result<()> {
             secondary,
             secondary_model,
             rigs,
+            rig_keys,
             api_key,
             share_api_key,
             bind,
@@ -1027,6 +1032,8 @@ async fn async_main() -> Result<()> {
                 secondary,
                 secondary_model,
                 rigs,
+                rig_keys,
+                allow_env_rig_keys: true,
                 api_key,
                 share_api_key,
             })

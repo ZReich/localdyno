@@ -3,6 +3,17 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.2.4] - 2026-12-14
+
+### Fixed
+- **Upstream KV Prompt-Cache Preservation (`--chain` + `/v1/chat/completions` + `/v1/messages` + `/v1/responses`):**
+  - Preserved all provider cache/reasoning usage fields (`Usage.extra`: `prompt_tokens_details.cached_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens`, `prompt_cache_hit_tokens`) across OpenAI SSE/JSON, Anthropic Messages (`cache_read_input_tokens` / `cache_creation_input_tokens` on JSON and SSE `message_delta`), and OpenAI Responses (`input_tokens_details.cached_tokens` on JSON and SSE).
+  - Preserved Anthropic `cache_control` breakpoints on `system` block arrays, text-block message arrays, `tool_result` turns, and `tools[]` definitions in `src/adapters.rs`, and added `ChatMessage.extra` pass-through in `src/openai.rs`.
+  - Enforced strict byte-identical prefix preservation in `src/pipeline/mod.rs` (`preserve_prefix_cache`) whenever `req.tools.is_some()`, `req.messages.len() > 2`, or explicit `cache_control` is present: `Z93` never reorders `system` or historical turns, and automatic Stage-3 notes (`Z82`, `Z101`, `Z111`, `Z43b`, `Z71`, `Z17d`) never prepend `[LOCALDYNO RUNTIME CONTEXT]` into Turn 1 of multi-turn/agent sessions, preserving 100% upstream prompt cache hits on Turn 2+ while keeping all post-GPU guards (`LoopBreaker`, `ModelRescue`, `Z22b + S1_Ground`, `AgentGuard`) active.
+
+### Added
+- **Full Native Guards on All `--rig` Models + Per-Rig API Keys:** Lifted the `rig_route.is_none()` gate on `BLOCK9-R29`, `BLOCK9-R39`, and `WILD-Z106` (resolving `served_model_id` from the routed rig and preserving `x-dyno-rig`), and added repeatable `--rig-key LABEL=KEY` (plus `LOCALDYNO_RIG_KEY_<LABEL>` env fallback) in `src/upstreams.rs` and `src/main.rs` so cloud APIs (e.g. Z.AI) and local GPU rigs can share one `localdyno serve --chain` port with isolated credentials and full guards on every model.
+
 ## [0.2.3] - 2026-12-14
 
 ### Added

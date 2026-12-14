@@ -48,6 +48,18 @@ pub(crate) fn usage_of(prompt_tokens: u32, completion_tokens: u32) -> Usage {
         prompt_tokens,
         completion_tokens,
         total_tokens: prompt_tokens + completion_tokens,
+        extra: BTreeMap::new(),
+    }
+}
+
+/// Preserves provider cache/reasoning usage metadata (`prompt_tokens_details.cached_tokens`,
+/// `cache_read_input_tokens`, `cache_creation_input_tokens`, etc.) from a `CallOutcome`.
+pub(crate) fn usage_of_outcome(out: &CallOutcome) -> Usage {
+    Usage {
+        prompt_tokens: out.prompt_tokens,
+        completion_tokens: out.completion_tokens,
+        total_tokens: out.prompt_tokens + out.completion_tokens,
+        extra: out.usage_extra.clone(),
     }
 }
 
@@ -533,7 +545,7 @@ pub(crate) async fn stream_passthrough_live(
             drop(client_tx);
             record_passthrough_run(&state, &ctx, &out).await;
             return Ok(StreamFinal {
-                usage: usage_of(out.prompt_tokens, out.completion_tokens),
+                usage: usage_of_outcome(&out),
                 finish_reason: std::mem::take(&mut out.finish_reason),
             });
         }
@@ -675,7 +687,7 @@ pub(crate) async fn stream_passthrough_live(
         drop(client_tx);
         record_passthrough_run(&state, &ctx, &out).await;
         Ok(StreamFinal {
-            usage: usage_of(out.prompt_tokens, out.completion_tokens),
+            usage: usage_of_outcome(&out),
             finish_reason: std::mem::take(&mut out.finish_reason),
         })
     });

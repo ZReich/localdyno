@@ -21,6 +21,9 @@ pub struct ChatMessage {
     pub tool_calls: Option<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_call_id: Option<String>,
+    /// Preserves vendor/cache fields (e.g. `cache_control`, `reasoning_content`) untouched.
+    #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub extra: BTreeMap<String, Value>,
 }
 
 impl ChatMessage {
@@ -31,6 +34,7 @@ impl ChatMessage {
             name: None,
             tool_calls: None,
             tool_call_id: None,
+            extra: BTreeMap::new(),
         }
     }
 
@@ -80,6 +84,85 @@ pub struct Usage {
     pub completion_tokens: u32,
     #[serde(default)]
     pub total_tokens: u32,
+    /// Preserves provider cache/reasoning usage metadata (`prompt_tokens_details.cached_tokens`,
+    /// `completion_tokens_details`, `cache_read_input_tokens`, `cache_creation_input_tokens`, etc.).
+    #[serde(flatten, default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub extra: BTreeMap<String, Value>,
+}
+
+impl Usage {
+    pub fn cached_input_tokens(&self) -> Option<u64> {
+        self.extra
+            .get("prompt_tokens_details")
+            .and_then(|d| d.get("cached_tokens"))
+            .and_then(|v| v.as_u64())
+            .or_else(|| {
+                self.extra
+                    .get("input_tokens_details")
+                    .and_then(|d| d.get("cached_tokens"))
+                    .and_then(|v| v.as_u64())
+            })
+            .or_else(|| {
+                self.extra
+                    .get("cache_read_input_tokens")
+                    .and_then(|v| v.as_u64())
+            })
+            .or_else(|| {
+                self.extra
+                    .get("prompt_cache_hit_tokens")
+                    .and_then(|v| v.as_u64())
+            })
+    }
+
+    pub fn cache_creation_tokens(&self) -> Option<u64> {
+        self.extra
+            .get("cache_creation_input_tokens")
+            .and_then(|v| v.as_u64())
+            .or_else(|| {
+                self.extra
+                    .get("prompt_tokens_details")
+                    .and_then(|d| d.get("cache_creation_tokens"))
+                    .and_then(|v| v.as_u64())
+            })
+    }
+
+    /// True when `prompt_tokens` follows OpenAI's inclusive convention (cached tokens included in `prompt_tokens`).
+    pub fn is_inclusive_prompt_accounting(&self) -> bool {
+        self.extra.contains_key("prompt_tokens_details")
+            || self.extra.contains_key("input_tokens_details")
+            || self.extra.contains_key("prompt_cache_hit_tokens")
+    }
+}
+
+/// Accumulates recognized cache token counters across multi-call internal rounds/retries cleanly.
+pub fn merge_usage_extra(dst: &mut BTreeMap<String, Value>, src: &BTreeMap<String, Value>) {
+    let add_nested = |dst: &mut BTreeMap<String, Value>, parent: &str, key: &str, delta: u64| {
+        let entry = dst
+            .entry(parent.to_string())
+            .or_insert_with(|| Value::Object(serde_json::Map::new()));
+        if let Some(map) = entry.as_object_mut() {
+            let cur = map.get(key).and_then(|v| v.as_u64()).unwrap_or(0);
+            map.insert(key.to_string(), json!(cur.saturating_add(delta)));
+        }
+    };
+    if let Some(d) = src.get("prompt_tokens_details").and_then(|v| v.as_object()) {
+        for (k, v) in d {
+            if let Some(n) = v.as_u64() {
+                add_nested(dst, "prompt_tokens_details", k, n);
+            }
+        }
+    }
+    for flat_key in [
+        "cache_read_input_tokens",
+        "cache_creation_input_tokens",
+        "prompt_cache_hit_tokens",
+        "prompt_cache_miss_tokens",
+    ] {
+        if let Some(n) = src.get(flat_key).and_then(|v| v.as_u64()) {
+            let cur = dst.get(flat_key).and_then(|v| v.as_u64()).unwrap_or(0);
+            dst.insert(flat_key.to_string(), json!(cur.saturating_add(n)));
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -114,13 +197,24 @@ pub struct ChatCompletionResponse {
     pub localdyno_trace: Option<Value>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct UpstreamEndpoint {
     pub base_url: String,
     pub model: Option<String>,
     pub api_key: Option<String>,
     /// Human-readable rig name (e.g. `spark-2`), shown in the Hub and accepted by `endpoint_by_target`.
     pub label: Option<String>,
+}
+
+impl std::fmt::Debug for UpstreamEndpoint {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("UpstreamEndpoint")
+            .field("base_url", &self.base_url)
+            .field("model", &self.model)
+            .field("api_key", &self.api_key.as_ref().map(|_| "[REDACTED]"))
+            .field("label", &self.label)
+            .finish()
+    }
 }
 
 /// Parses one rig spec: `LABEL=URL` (e.g. `spark-2=http://127.0.0.1:8896/v1`) or a bare `URL` / `mock`,
@@ -216,6 +310,8 @@ pub struct CallOutcome {
     pub cancelled: bool,
     pub wall_ms: u64,
     pub model_used: String,
+    /// Extra upstream `usage` keys (`prompt_tokens_details`, `cache_read_input_tokens`, etc.).
+    pub usage_extra: BTreeMap<String, Value>,
 }
 
 /// One incremental upstream SSE delta, forwarded to a downstream client as it arrives.
@@ -618,6 +714,7 @@ impl UpstreamClient {
         let mut finish_reason = "stop".to_string();
         let mut prompt_tokens = 0u32;
         let mut completion_tokens = 0u32;
+        let mut usage_extra: BTreeMap<String, Value> = BTreeMap::new();
         let mut est_reasoning_tokens = 0u32;
         let mut est_content_tokens = 0u32;
         let mut inside_think_tag = false;
@@ -679,6 +776,13 @@ impl UpstreamClient {
                     }
                     if let Some(ct) = usage.get("completion_tokens").and_then(|v| v.as_u64()) {
                         completion_tokens = ct as u32;
+                    }
+                    for (k, v) in usage {
+                        if !matches!(k.as_str(), "prompt_tokens" | "completion_tokens" | "total_tokens")
+                            && !v.is_null()
+                        {
+                            usage_extra.insert(k.clone(), v.clone());
+                        }
                     }
                 }
                 if let Some(choice) = val
@@ -808,6 +912,7 @@ impl UpstreamClient {
             cancelled,
             wall_ms: t0.elapsed().as_millis() as u64,
             model_used,
+            usage_extra,
         })
     }
 }
@@ -826,6 +931,7 @@ fn cancelled_outcome(model: String, t0: Instant) -> CallOutcome {
         cancelled: true,
         wall_ms: t0.elapsed().as_millis() as u64,
         model_used: model,
+        usage_extra: BTreeMap::new(),
     }
 }
 
@@ -906,6 +1012,16 @@ fn parse_non_stream_json(
         .map(|v| v as u32)
         .unwrap_or_else(|| estimate_tokens(&content) + estimate_tokens(&reasoning));
     let reasoning_tokens = estimate_tokens(&reasoning);
+    let mut usage_extra: BTreeMap<String, Value> = BTreeMap::new();
+    if let Some(u_obj) = val.get("usage").and_then(|u| u.as_object()) {
+        for (k, v) in u_obj {
+            if !matches!(k.as_str(), "prompt_tokens" | "completion_tokens" | "total_tokens")
+                && !v.is_null()
+            {
+                usage_extra.insert(k.clone(), v.clone());
+            }
+        }
+    }
 
     let threshold_exceeded = watch
         .map(|w| {
@@ -931,6 +1047,7 @@ fn parse_non_stream_json(
         cancelled: false,
         wall_ms,
         model_used,
+        usage_extra,
     }
 }
 

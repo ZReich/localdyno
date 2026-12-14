@@ -1050,6 +1050,7 @@ mod tests {
                 name: Some("read_ticket".into()),
                 tool_calls: None,
                 tool_call_id: Some("c1".into()),
+                extra: Default::default(),
             },
         ];
         let seal = guard.diode.seal_messages(&mut msgs);

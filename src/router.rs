@@ -336,8 +336,8 @@ pub fn strategy_matches_workload(strategy: &StrategySummary, workload: Workload)
     }
 }
 
-/// True when a conversation contains prior tool results or multi-turn agent state that
-/// `fresh_kv: true` strategies would destroy by rebuilding the prompt from only the last user turn!
+/// True when a conversation contains prior tool results, multi-turn assistant history, or
+/// explicit upstream `cache_control` breakpoints that `fresh_kv: true` strategies would destroy!
 pub fn requires_history_preservation(req: &ChatCompletionRequest) -> bool {
     let has_tool_history = req
         .messages
@@ -345,7 +345,9 @@ pub fn requires_history_preservation(req: &ChatCompletionRequest) -> bool {
         .any(|m| m.role == "tool" || m.tool_calls.is_some());
     let has_multiturn_assistant = req.messages.iter().any(|m| m.role == "assistant")
         && req.messages.iter().filter(|m| m.role == "user").count() >= 2;
-    has_tool_history || (has_multiturn_assistant && req.tools.is_some())
+    has_tool_history
+        || has_multiturn_assistant
+        || crate::pipeline::request_has_cache_control(req)
 }
 
 /// Checks if the served model's own family has a receipt for `strategy` that violates the

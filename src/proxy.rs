@@ -56,7 +56,7 @@ use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route
 use crate::proxy_stream::{
     apply_loop_recovery_params, gateway_error, mark_stream_mode, passthrough_params,
     record_passthrough_run, record_strategy_run, stream_passthrough_live, stream_strategy_live,
-    usage_of, RouteCtx,
+    usage_of, usage_of_outcome, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware, HardwareProfile};
@@ -2010,7 +2010,7 @@ pub(crate) async fn chat_completions_handler(
 
     let served_model_id = state
         .upstream
-        .primary
+        .endpoint_at(rig_route.as_ref().map(|r| r.index).unwrap_or(0))
         .model
         .as_deref()
         .unwrap_or(&req.model);
@@ -2029,7 +2029,6 @@ pub(crate) async fn chat_completions_handler(
         && !want_stream
         && req.tools.is_none()
         && explicit_strategy.is_none()
-        && rig_route.is_none()
         && !preserve_history
         && (explicit_escrow == Some(true)
             || (explicit_escrow != Some(false)
@@ -2174,11 +2173,10 @@ pub(crate) async fn chat_completions_handler(
         && !req.extra.contains_key("response_format")
         && !has_forced_slot
         && explicit_strategy.is_none()
-        && rig_route.is_none()
     {
         let (det, maybe_blind_msgs) = build_fresh_kv_blind_audit_messages(&req.messages);
         if let Some(blind_msgs) = maybe_blind_msgs {
-            return run_r39_blind_audit(
+            let mut resp = run_r39_blind_audit(
                 &state,
                 &req,
                 rig_index,
@@ -2189,6 +2187,10 @@ pub(crate) async fn chat_completions_handler(
                 include_trace,
             )
             .await;
+            if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
+                resp.headers_mut().insert("x-dyno-rig", v);
+            }
+            return resp;
         } else if det.evidence_present {
             blind_audit_passthrough_status = Some("passed_evidence_present");
             chosen_strategy = None;
@@ -2215,7 +2217,6 @@ pub(crate) async fn chat_completions_handler(
         && !req.extra.contains_key("response_format")
         && !has_forced_slot
         && explicit_strategy.is_none()
-        && rig_route.is_none()
         && !preserve_history
         && is_single_user_turn
         && !matches!(
@@ -2253,7 +2254,14 @@ pub(crate) async fn chat_completions_handler(
             )
             .await
             {
-                R29OffloadOutcome::Completed(resp) => return resp,
+                R29OffloadOutcome::Completed(mut resp) => {
+                    if let Some(v) =
+                        rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok())
+                    {
+                        resp.headers_mut().insert("x-dyno-rig", v);
+                    }
+                    return resp;
+                }
                 R29OffloadOutcome::Fallback {
                     prompt_tokens,
                     completion_tokens,
@@ -2274,7 +2282,7 @@ pub(crate) async fn chat_completions_handler(
     // parallel fresh-KV vote ONLY on truncation (`length`) or missing/unextracted final answer!
     if escrow_eligible {
         let is_math = matches!(domain, Some(TaskDomain::OlympiadMath));
-        return run_z106_adaptive_escrow(
+        let mut resp = run_z106_adaptive_escrow(
             &state,
             &req,
             rig_index,
@@ -2285,6 +2293,10 @@ pub(crate) async fn chat_completions_handler(
             is_math,
         )
         .await;
+        if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
+            resp.headers_mut().insert("x-dyno-rig", v);
+        }
+        return resp;
     }
 
     // Stage 2 Z92 Phantom Dependency instant `0ms` cache-hit short-circuit (zero GPU call!).
@@ -2377,6 +2389,9 @@ pub(crate) async fn chat_completions_handler(
                 pre.telemetry.total_overhead_ms,
             );
             attach_pipeline_headers(resp.headers_mut(), &pre.telemetry);
+            if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
+                resp.headers_mut().insert("x-dyno-rig", v);
+            }
             return resp;
         }
     }
@@ -3478,6 +3493,7 @@ pub(crate) async fn chat_completions_handler(
                     } else {
                         None
                     };
+                    let resp_usage = usage_of_outcome(&out);
                     let mut resp = if want_stream {
                         let meta = ChunkMeta {
                             model: out.model_used,
@@ -3490,7 +3506,7 @@ pub(crate) async fn chat_completions_handler(
                                 out.reasoning,
                                 out.tool_calls.as_ref(),
                                 &out.finish_reason,
-                                Some(&usage_of(out.prompt_tokens, out.completion_tokens)),
+                                Some(&resp_usage),
                             ),
                             "buffered",
                         )
@@ -3514,7 +3530,7 @@ pub(crate) async fn chat_completions_handler(
                                 },
                                 finish_reason: Some(out.finish_reason),
                             }],
-                            usage: usage_of(out.prompt_tokens, out.completion_tokens),
+                            usage: resp_usage,
                             localdyno_trace: trace_val,
                         };
                         Json(body).into_response()
@@ -4056,6 +4072,11 @@ async fn run_z106_adaptive_escrow(
         None
     };
 
+    let resp_usage = if escalated {
+        usage_of(final_out.prompt_tokens, final_out.completion_tokens)
+    } else {
+        usage_of_outcome(&final_out)
+    };
     let mut resp = Json(ChatCompletionResponse {
         id: ctx.meta.id,
         object: "chat.completion".into(),
@@ -4079,7 +4100,7 @@ async fn run_z106_adaptive_escrow(
             },
             finish_reason: Some(final_out.finish_reason),
         }],
-        usage: usage_of(final_out.prompt_tokens, final_out.completion_tokens),
+        usage: resp_usage,
         localdyno_trace: trace_val,
     })
     .into_response();
@@ -4300,6 +4321,7 @@ async fn try_run_r29_swap_chain_offload(
         cancelled: false,
         aborted_early: false,
         threshold_exceeded: false,
+        usage_extra: Default::default(),
     };
     record_passthrough_run(state, ctx, &final_out).await;
 
@@ -4407,6 +4429,7 @@ async fn run_r39_blind_audit(
         None
     };
 
+    let resp_usage = usage_of_outcome(&out);
     let mut resp = Json(ChatCompletionResponse {
         id: ctx.meta.id,
         object: "chat.completion".into(),
@@ -4426,7 +4449,7 @@ async fn run_r39_blind_audit(
             },
             finish_reason: Some(out.finish_reason),
         }],
-        usage: usage_of(out.prompt_tokens, out.completion_tokens),
+        usage: resp_usage,
         localdyno_trace: trace_val,
     })
     .into_response();

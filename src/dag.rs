@@ -968,6 +968,7 @@ fn eval_node_uncached<'a>(
                     name: None,
                     tool_calls: prev.tool_calls.clone(),
                     tool_call_id: None,
+                    extra: Default::default(),
                 });
                 let prompt = resolve_prompt(
                     &env.frames,

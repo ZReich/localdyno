@@ -667,7 +667,7 @@ async fn wave4_premature_eof_is_incomplete_and_drops_partial_tool_calls() {
 #[tokio::test]
 async fn wave4_buffered_sse_carries_usage_on_terminal_chunk() {
     let meta = ChunkMeta { id: "chatcmpl-w4".into(), created: 1, model: MODEL.into() };
-    let usage = Usage { prompt_tokens: 11, completion_tokens: 7, total_tokens: 18 };
+    let usage = Usage { prompt_tokens: 11, completion_tokens: 7, total_tokens: 18, extra: Default::default() };
     let resp = buffered_sse(&meta, "hi".into(), String::new(), None, "stop", Some(&usage));
     let bytes = axum::body::to_bytes(resp.into_body(), 1 << 20).await.unwrap();
     let body = String::from_utf8_lossy(&bytes);

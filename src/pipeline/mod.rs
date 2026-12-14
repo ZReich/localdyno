@@ -631,6 +631,28 @@ struct GrainTableInput {
     distinct_keys: usize,
 }
 
+/// True when the request carries explicit upstream prompt-cache breakpoints (`cache_control`)
+/// in any message content block, message metadata, or tool definition.
+pub fn request_has_cache_control(req: &ChatCompletionRequest) -> bool {
+    let msg_has_cc = req.messages.iter().any(|m| {
+        m.extra.contains_key("cache_control")
+            || m.content.as_array().is_some_and(|parts| {
+                parts
+                    .iter()
+                    .any(|p| p.get("cache_control").is_some_and(|v| !v.is_null()))
+            })
+    });
+    let tool_has_cc = req
+        .tools
+        .as_ref()
+        .and_then(|v| v.as_array())
+        .is_some_and(|arr| {
+            arr.iter()
+                .any(|t| t.get("cache_control").is_some_and(|v| !v.is_null()))
+        });
+    msg_has_cc || tool_has_cc
+}
+
 /// Executes **Stage 1 (Prefix Layout) -> Stage 2 (Memory/Bitemporal/Phantom Ledger) -> Stage 3 Pre-Decode**
 /// in deterministic order on a mutable `ChatCompletionRequest`.
 ///
@@ -800,16 +822,34 @@ pub async fn run_pre_stages(
         .map(|m| m.content_as_str())
         .unwrap_or_default();
 
+    // STRICT UPSTREAM KV PROMPT-CACHE PRESERVATION:
+    // For multi-turn conversations (`messages.len() > 2`), tool-calling agent sessions
+    // (`tools.is_some()`), or requests with explicit `cache_control` breakpoints, NEVER reorder
+    // `system` or historical turns via Z93 and NEVER prepend automatic runtime context notes into
+    // `user` messages (which would break byte-for-byte KV prefix caching on Turn 2+!).
+    let preserve_prefix_cache =
+        req.tools.is_some() || req.messages.len() > 2 || request_has_cache_control(req);
+
     let (s1_applied, s1_reordered, s1_blocks, s1_us, prefix_tokens_preserved, s2_short, s2_report) =
         if stateful_session {
             store
                 .with_session_mut(&sess_key, |sess| {
-                    apply_stage1_and_stage2(sess, &mut req.messages, &last_user_text)
+                    apply_stage1_and_stage2(
+                        sess,
+                        &mut req.messages,
+                        &last_user_text,
+                        preserve_prefix_cache,
+                    )
                 })
                 .await
         } else {
             let mut ephemeral = PipelineSession::default();
-            apply_stage1_and_stage2(&mut ephemeral, &mut req.messages, &last_user_text)
+            apply_stage1_and_stage2(
+                &mut ephemeral,
+                &mut req.messages,
+                &last_user_text,
+                preserve_prefix_cache,
+            )
         };
 
     stages.push(StageReport {
@@ -886,8 +926,20 @@ pub async fn run_pre_stages(
     let tool_firewall = CompiledToolRegistry::from_openai_tools(req.tools.as_ref());
 
     // ── Stage 3a: WILD-Z96 FORCED-SLOT EXPRESS (compile flat `response_format.json_schema`) ──
+    // Only strip `response_format` when we can actually inject the slot directive into a plain
+    // string user turn AND we are not in prefix-cache preservation mode (prevents losing native
+    // schema enforcement on structured-array user messages or cached conversations!).
+    let last_user_is_plain_str = req
+        .messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .is_some_and(|m| m.content.is_string());
     let mut forced_slot_plan: Option<ForcedSlotPlan> = None;
-    if forced_slot_override != Some(false) {
+    if forced_slot_override != Some(false)
+        && last_user_is_plain_str
+        && (!preserve_prefix_cache || forced_slot_override == Some(true))
+    {
         if let Some(rf) = req.extra.get("response_format") {
             if let Some(plan) = compile_forced_slot_plan(rf) {
                 user_context_notes.push(plan.prompt_directive.clone());
@@ -900,8 +952,10 @@ pub async fn run_pre_stages(
     if let Some(mem_block) = memory_context_to_inject {
         user_context_notes.push(mem_block);
     }
-    if let Some(ref hint) = dialect.system_hint {
-        user_context_notes.push(hint.clone());
+    if !preserve_prefix_cache {
+        if let Some(ref hint) = dialect.system_hint {
+            user_context_notes.push(hint.clone());
+        }
     }
 
     // Opt-in Z89 compiler check (NEVER opportunistically hijacks arbitrary app JSON!)
@@ -952,7 +1006,7 @@ pub async fn run_pre_stages(
                     grain_profile = Some(prof);
                 }
                 cleaned = strip_tag_block(&cleaned, "grain_schema");
-            } else if matches!(workload, Workload::SqlAnalytics) {
+            } else if !preserve_prefix_cache && matches!(workload, Workload::SqlAnalytics) {
                 if let Some(prof) = auto_profile_sql_ddl(&cleaned) {
                     user_context_notes.push(prof.summary_map.clone());
                     grain_profile = Some(prof);
@@ -960,7 +1014,7 @@ pub async fn run_pre_stages(
             }
 
             // Native `Z43b` CSV/TSV/Markdown Table X-Ray profiler (zero XML!)
-            if matches!(workload, Workload::TabularAnalytics) {
+            if !preserve_prefix_cache && matches!(workload, Workload::TabularAnalytics) {
                 if let Some(xray) = auto_profile_embedded_table(&cleaned) {
                     table_xray_note = Some(xray.summary.clone());
                     user_context_notes.push(xray.summary);
@@ -968,25 +1022,30 @@ pub async fn run_pre_stages(
             }
 
             // Native `Z101` Type Ripple broken-caller analyzer (zero XML on refactored diffs!)
-            let ripple = analyze_type_ripple(&cleaned);
-            if ripple.active {
-                type_ripple_note = Some(format!(
-                    "{} sig(s), {}/{} broken caller(s)",
-                    ripple.changes.len(),
-                    ripple.broken_call_sites.len(),
-                    ripple.total_call_sites
-                ));
-                user_context_notes.push(ripple.summary);
+            if !preserve_prefix_cache {
+                let ripple = analyze_type_ripple(&cleaned);
+                if ripple.active {
+                    type_ripple_note = Some(format!(
+                        "{} sig(s), {}/{} broken caller(s)",
+                        ripple.changes.len(),
+                        ripple.broken_call_sites.len(),
+                        ripple.total_call_sites
+                    ));
+                    user_context_notes.push(ripple.summary);
+                }
             }
 
             // Native `Z111` Locale Tomography zero-XML date disambiguator
-            if let Some(loc_hint) = auto_detect_locale_tomography_hint(&cleaned) {
-                exact_ops_note = Some(loc_hint.clone());
-                user_context_notes.push(loc_hint);
+            if !preserve_prefix_cache {
+                if let Some(loc_hint) = auto_detect_locale_tomography_hint(&cleaned) {
+                    exact_ops_note = Some(loc_hint.clone());
+                    user_context_notes.push(loc_hint);
+                }
             }
 
             // Native `Z17d/Z19` Verbatim Block Index & 2-Hop Alias Slicer for ordinary long prompts (zero XML!)
-            if !s1_applied
+            if !preserve_prefix_cache
+                && !s1_applied
                 && matches!(workload, Workload::TargetedDocument)
                 && short_circuit_content.is_none()
             {
@@ -1316,6 +1375,7 @@ fn apply_stage1_and_stage2(
     sess: &mut PipelineSession,
     messages: &mut [crate::openai::ChatMessage],
     last_user_text: &str,
+    preserve_prefix_cache: bool,
 ) -> (bool, usize, usize, u64, usize, Option<String>, memory_ledger::Stage2Report) {
     let mut s1_applied = false;
     let mut s1_reordered = 0usize;
@@ -1323,25 +1383,16 @@ fn apply_stage1_and_stage2(
     let mut s1_us = 0u64;
     let mut prefix_tokens_preserved = 0usize;
 
-    // Apply Z93 ONLY to the latest user message (or system message if user has <2 blocks),
-    // never touching assistant/tool historical turns!
-    let candidate_idx = messages
-        .iter()
-        .rposition(|m| {
-            m.role == "user"
-                && m.content
-                    .as_str()
-                    .map(|t| {
-                        t.contains("<context_block")
-                            || t.contains("<attachment")
-                            || t.contains("<file")
-                            || t.contains("--- BLOCK:")
-                    })
-                    .unwrap_or(false)
-        })
-        .or_else(|| {
-            messages.iter().position(|m| {
-                m.role == "system"
+    // Never reorder `system` or any message when upstream KV prompt caching is active
+    // (multi-turn conversations, tool-calling agent sessions, or explicit `cache_control`),
+    // because reordering Turn 1 mutates the prefix that Turn 2 replays verbatim!
+    let candidate_idx = if preserve_prefix_cache {
+        None
+    } else {
+        messages
+            .iter()
+            .rposition(|m| {
+                m.role == "user"
                     && m.content
                         .as_str()
                         .map(|t| {
@@ -1352,7 +1403,21 @@ fn apply_stage1_and_stage2(
                         })
                         .unwrap_or(false)
             })
-        });
+            .or_else(|| {
+                messages.iter().position(|m| {
+                    m.role == "system"
+                        && m.content
+                            .as_str()
+                            .map(|t| {
+                                t.contains("<context_block")
+                                    || t.contains("<attachment")
+                                    || t.contains("<file")
+                                    || t.contains("--- BLOCK:")
+                            })
+                            .unwrap_or(false)
+                })
+            })
+    };
 
     if let Some(idx) = candidate_idx {
         if let Some(text) = messages[idx].content.as_str() {

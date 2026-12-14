@@ -631,3 +631,427 @@ async fn astra_p0_p1_regressions_forced_slot_multiturn_truncation_usage_and_admi
         .unwrap();
     assert!(auth_ok.status().is_success());
 }
+
+#[tokio::test]
+async fn v024_prompt_cache_turn1_to_turn2_prefix_byte_identical_and_cached_usage_preserved() {
+    use axum::http::HeaderMap;
+    use axum::response::sse::{Event, KeepAlive, Sse};
+    use axum::response::IntoResponse;
+    use futures_util::stream;
+    use std::convert::Infallible;
+
+    #[derive(Default)]
+    struct CacheMockState {
+        seen_bodies: Mutex<Vec<Value>>,
+        seen_auth: Mutex<Vec<Option<String>>>,
+    }
+
+    async fn cache_chat(
+        State(st): State<Arc<CacheMockState>>,
+        headers: HeaderMap,
+        Json(body): Json<Value>,
+    ) -> impl IntoResponse {
+        let auth = headers
+            .get("authorization")
+            .and_then(|v| v.to_str().ok())
+            .map(String::from);
+        st.seen_auth.lock().unwrap().push(auth);
+        let mut seen = st.seen_bodies.lock().unwrap();
+        let prev_prefix = seen.first().and_then(|first| {
+            let m = first["messages"].as_array()?;
+            Some((
+                serde_json::to_string(&m[..m.len().min(2)]).unwrap(),
+                serde_json::to_string(&first["tools"]).unwrap(),
+            ))
+        });
+        let cur_msgs = body["messages"].as_array().cloned().unwrap_or_default();
+        let cur_prefix = if cur_msgs.len() >= 2 {
+            Some((
+                serde_json::to_string(&cur_msgs[..2]).unwrap(),
+                serde_json::to_string(&body["tools"]).unwrap(),
+            ))
+        } else {
+            None
+        };
+        let cached_tokens: u64 = if prev_prefix.is_some() && prev_prefix == cur_prefix {
+            12_000
+        } else {
+            0
+        };
+        seen.push(body.clone());
+
+        let chunk1 = json!({
+            "id": "chatcmpl-cache-1",
+            "object": "chat.completion.chunk",
+            "created": 1700000000,
+            "model": "glm-5.4-mock",
+            "choices": [{ "index": 0, "delta": { "role": "assistant", "content": "OK" }, "finish_reason": null }]
+        });
+        let chunk2 = json!({
+            "id": "chatcmpl-cache-1",
+            "object": "chat.completion.chunk",
+            "created": 1700000000,
+            "model": "glm-5.4-mock",
+            "choices": [{ "index": 0, "delta": {}, "finish_reason": "stop" }],
+            "usage": {
+                "prompt_tokens": 12_500,
+                "completion_tokens": 8,
+                "total_tokens": 12_508,
+                "prompt_tokens_details": {
+                    "cached_tokens": cached_tokens,
+                    "cache_creation_tokens": if cached_tokens == 0 { 12_000 } else { 0 }
+                }
+            }
+        });
+        let events: Vec<Result<Event, Infallible>> = vec![
+            Ok(Event::default().data(chunk1.to_string())),
+            Ok(Event::default().data(chunk2.to_string())),
+            Ok(Event::default().data("[DONE]")),
+        ];
+        Sse::new(stream::iter(events)).keep_alive(KeepAlive::default())
+    }
+
+    let mock_st = Arc::new(CacheMockState::default());
+    let mock_app = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "object": "list", "data": [{ "id": "glm-5.4-mock" }] })) }))
+        .route("/v1/chat/completions", post(cache_chat))
+        .with_state(mock_st.clone());
+    let mock_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mock_addr = mock_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(mock_listener, mock_app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok(), "{:?}", report.errors);
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{mock_addr}/v1"),
+            model: Some("glm-5.4-mock".into()),
+            api_key: Some("zai-cache-key".into()),
+            label: Some("zai".into()),
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+
+    let client = reqwest::Client::new();
+    let base = format!("http://{proxy_addr}");
+
+    // Realistic Antigravity agent payload with <file>, <attachment>, <context_block>, diff, date, and tools[]!
+    let system_prompt = "You are a coding agent.\n\
+<file path=\"b.rs\">volatile file</file>\n\
+<file path=\"a.rs\">stable spec 1234567890</file>";
+    let user_turn1 = "<context_block id=\"volatile\" volatile=\"true\">tick 1</context_block>\n\
+<context_block id=\"spec\">LONG SPEC DOC 1234567890</context_block>\n\
+Compare 03/04/2026 and check diff:\n\
+-def foo(a: int):\n+def foo(a: int, b: str):\nfoo(1)";
+    let tools = json!([{
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "Read a file from disk",
+            "parameters": { "type": "object", "properties": { "path": { "type": "string" } }, "required": ["path"] }
+        }
+    }]);
+
+    // 1. OpenAI Turn 1 (non-streaming) -> establishes prefix
+    let t1: Value = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "stream": false,
+            "tools": tools,
+            "messages": [
+                { "role": "system", "content": system_prompt },
+                { "role": "user", "content": user_turn1 }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(t1["usage"]["prompt_tokens_details"]["cached_tokens"], 0);
+
+    // 2. OpenAI Turn 2 (non-streaming) -> MUST have byte-identical prefix -> 12,000 cached tokens!
+    let t2: Value = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "stream": false,
+            "tools": tools,
+            "messages": [
+                { "role": "system", "content": system_prompt },
+                { "role": "user", "content": user_turn1 },
+                { "role": "assistant", "content": "OK" },
+                { "role": "user", "content": "Now inspect line 20." }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        t2["usage"]["prompt_tokens_details"]["cached_tokens"], 12_000,
+        "Turn 2 non-streaming must preserve 12,000 cached_tokens; got: {t2}"
+    );
+
+    // 3. OpenAI Turn 2 (LIVE STREAMING SSE) -> MUST also forward `prompt_tokens_details.cached_tokens = 12000`!
+    let sse_text = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "stream": true,
+            "tools": tools,
+            "messages": [
+                { "role": "system", "content": system_prompt },
+                { "role": "user", "content": user_turn1 },
+                { "role": "assistant", "content": "OK" },
+                { "role": "user", "content": "Stream follow-up." }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(
+        sse_text.contains("\"cached_tokens\":12000"),
+        "Live SSE closing chunk must preserve cached_tokens=12000; got: {sse_text}"
+    );
+
+    // 3b. Live SSE with `X-Dyno-Bypass: 1` MUST ALSO preserve `cached_tokens=12000`!
+    let bypass_sse = client
+        .post(format!("{base}/v1/chat/completions"))
+        .header("x-dyno-bypass", "1")
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "stream": true,
+            "tools": tools,
+            "messages": [
+                { "role": "system", "content": system_prompt },
+                { "role": "user", "content": user_turn1 },
+                { "role": "assistant", "content": "OK" },
+                { "role": "user", "content": "Bypass stream follow-up." }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(
+        bypass_sse.contains("\"cached_tokens\":12000"),
+        "Bypass live SSE must also preserve cached_tokens=12000; got: {bypass_sse}"
+    );
+
+    // 4. Verify Turn 1 & Turn 2 upstream prefixes were 100% byte-identical and never mutated by Z93/Z101/Z111!
+    {
+        let bodies = mock_st.seen_bodies.lock().unwrap();
+        assert_eq!(bodies[0]["messages"][0], bodies[1]["messages"][0]);
+        assert_eq!(bodies[0]["messages"][1], bodies[1]["messages"][1]);
+        assert_eq!(bodies[0]["messages"][0]["content"], system_prompt);
+        assert_eq!(bodies[0]["messages"][1]["content"], user_turn1);
+    }
+
+    // 5. Anthropic `/v1/messages` preserves `cache_control` breakpoints AND surfaces `cache_read_input_tokens`!
+    let anth_json: Value = client
+        .post(format!("{base}/v1/messages"))
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "max_tokens": 128,
+            "stream": false,
+            "system": [
+                { "type": "text", "text": "System instructions.", "cache_control": { "type": "ephemeral" } }
+            ],
+            "tools": [{
+                "name": "read_file",
+                "description": "Read a file",
+                "input_schema": { "type": "object", "properties": {} },
+                "cache_control": { "type": "ephemeral" }
+            }],
+            "messages": [
+                { "role": "user", "content": [{ "type": "text", "text": "Hello", "cache_control": { "type": "ephemeral" } }] }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        anth_json["usage"]["input_tokens"], 500,
+        "Anthropic input_tokens must be exclusive of cached tokens (12500 - 12000 = 500): {anth_json}"
+    );
+    assert_eq!(
+        anth_json["usage"]["cache_creation_input_tokens"], 12_000,
+        "Anthropic JSON must surface cache_creation_input_tokens: {anth_json}"
+    );
+    {
+        let bodies = mock_st.seen_bodies.lock().unwrap();
+        let last_anth = bodies.last().unwrap();
+        assert_eq!(
+            last_anth["messages"][0]["content"][0]["cache_control"]["type"], "ephemeral",
+            "Anthropic system cache_control must be preserved: {last_anth}"
+        );
+        assert_eq!(
+            last_anth["messages"][1]["content"][0]["cache_control"]["type"], "ephemeral",
+            "Anthropic user cache_control must be preserved: {last_anth}"
+        );
+        assert_eq!(
+            last_anth["tools"][0]["cache_control"]["type"], "ephemeral",
+            "Anthropic tool cache_control must be preserved: {last_anth}"
+        );
+    }
+
+    // 6. OpenAI `/v1/responses` surfaces `input_tokens_details.cached_tokens` AND forwards `prompt_cache_key`!
+    let resp_api: Value = client
+        .post(format!("{base}/v1/responses"))
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "instructions": system_prompt,
+            "prompt_cache_key": "antigravity-sess-42",
+            "tools": tools,
+            "input": [
+                { "role": "user", "content": user_turn1 },
+                { "role": "assistant", "content": "OK" },
+                { "role": "user", "content": "Responses API follow-up." }
+            ]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        resp_api["usage"]["input_tokens_details"]["cached_tokens"], 12_000,
+        "Responses API must preserve input_tokens_details.cached_tokens=12000: {resp_api}"
+    );
+    {
+        let bodies = mock_st.seen_bodies.lock().unwrap();
+        assert_eq!(bodies.last().unwrap()["prompt_cache_key"], "antigravity-sess-42");
+    }
+}
+
+#[tokio::test]
+async fn v024_multi_rig_models_get_full_native_guards_and_isolated_keys() {
+    use axum::http::HeaderMap;
+
+    #[derive(Default)]
+    struct RigMock {
+        auths: Mutex<Vec<Option<String>>>,
+        calls: AtomicUsize,
+    }
+
+    async fn rig2_chat(
+        State(st): State<Arc<RigMock>>,
+        headers: HeaderMap,
+        Json(_body): Json<Value>,
+    ) -> Json<Value> {
+        st.calls.fetch_add(1, Ordering::SeqCst);
+        st.auths.lock().unwrap().push(
+            headers
+                .get("authorization")
+                .and_then(|v| v.to_str().ok())
+                .map(String::from),
+        );
+        Json(json!({
+            "id": "rig2-1",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "glm-5.4-rig2",
+            "choices": [{
+                "index": 0,
+                "message": { "role": "assistant", "content": "```python\nprint('FINAL_ANSWER: Rig2Won')\n```" },
+                "finish_reason": "stop"
+            }],
+            "usage": { "prompt_tokens": 15, "completion_tokens": 10, "total_tokens": 25 }
+        }))
+    }
+
+    let primary_st = Arc::new(RigMock::default());
+    let rig2_st = Arc::new(RigMock::default());
+
+    let p_app = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "object": "list", "data": [{ "id": "local-primary" }] })) }))
+        .route("/v1/chat/completions", post(rig2_chat))
+        .with_state(primary_st.clone());
+    let r2_app = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "object": "list", "data": [{ "id": "glm-5.4-rig2" }] })) }))
+        .route("/v1/chat/completions", post(rig2_chat))
+        .with_state(rig2_st.clone());
+
+    let p_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let p_addr = p_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(p_l, p_app).await; });
+
+    let r2_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let r2_addr = r2_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(r2_l, r2_app).await; });
+
+    let upstream = localdyno::upstreams::build_upstream_endpoints(localdyno::upstreams::RigArgs {
+        upstream: format!("local=http://{p_addr}/v1"),
+        rigs: vec![format!("zai=http://{r2_addr}/v1")],
+        rig_keys: vec!["zai=zai-only-key".into()],
+        api_key: Some("local-only-key".into()),
+        share_api_key: false,
+        ..Default::default()
+    })
+    .await
+    .unwrap();
+
+    let (loaded, _) = validate_and_load(Path::new(".")).unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    let proxy_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_addr = proxy_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(proxy_l, build_router(state)).await; });
+
+    // Route by model name (`glm-5.4-rig2`) to `--rig zai` and verify BLOCK9-R29 fires on rig-2
+    // with `x-dyno-rig: secondary` AND isolated `zai-only-key`!
+    let client = reqwest::Client::new();
+    let resp = client
+        .post(format!("http://{proxy_addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.4-rig2",
+            "stream": false,
+            "messages": [{ "role": "user", "content": SWAP_PROMPT }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(resp.status().is_success());
+    assert_eq!(
+        resp.headers().get("x-dyno-rig").and_then(|v| v.to_str().ok()),
+        Some("secondary")
+    );
+    assert_eq!(
+        resp.headers()
+            .get("x-localdyno-swap-router")
+            .and_then(|v| v.to_str().ok()),
+        Some("py_offload")
+    );
+    let body: Value = resp.json().await.unwrap();
+    assert_eq!(body["choices"][0]["message"]["content"], "FINAL_ANSWER: Rig2Won");
+    assert_eq!(primary_st.calls.load(Ordering::SeqCst), 0);
+    assert_eq!(rig2_st.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        rig2_st.auths.lock().unwrap()[0].as_deref(),
+        Some("Bearer zai-only-key")
+    );
+}

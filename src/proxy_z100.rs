@@ -137,6 +137,7 @@ pub(crate) async fn resolve_internal_z100_tool_calls(
             name: None,
             tool_calls: Some(Value::Array(internal.clone())),
             tool_call_id: None,
+            extra: Default::default(),
         });
         for (call_id, result) in results {
             convo.push(ChatMessage {
@@ -145,6 +146,7 @@ pub(crate) async fn resolve_internal_z100_tool_calls(
                 name: Some(Z100_TOOL_NAME.into()),
                 tool_calls: None,
                 tool_call_id: Some(call_id),
+                extra: Default::default(),
             });
         }
 
@@ -215,6 +217,7 @@ pub(crate) async fn resolve_internal_z100_for_dag(
         cancelled: false,
         wall_ms: res.wall_ms,
         model_used: std::mem::take(&mut res.model_used),
+        usage_extra: Default::default(),
     };
     let rep = resolve_internal_z100_tool_calls(state, 0, req, session_id, &mut out, sink, cancel).await;
     res.content = out.content;
@@ -280,6 +283,7 @@ fn merge_round(out: &mut CallOutcome, next: CallOutcome) {
     out.completion_tokens = out.completion_tokens.saturating_add(next.completion_tokens);
     out.reasoning_tokens = out.reasoning_tokens.saturating_add(next.reasoning_tokens);
     out.wall_ms = out.wall_ms.saturating_add(next.wall_ms);
+    crate::openai::merge_usage_extra(&mut out.usage_extra, &next.usage_extra);
     out.content = next.content;
     out.reasoning = next.reasoning;
     out.tool_calls = next.tool_calls;

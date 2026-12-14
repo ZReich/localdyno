@@ -905,6 +905,7 @@ mod tests {
                 name: Some("fetch_orders".into()),
                 tool_calls: None,
                 tool_call_id: Some("call_42".into()),
+                extra: Default::default(),
             },
         ];
 

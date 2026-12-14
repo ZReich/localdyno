@@ -75,6 +75,8 @@ pub struct AnthropicMessagesRequest {
     pub tool_choice: Option<Value>,
     #[serde(default)]
     pub thinking: Option<Value>,
+    #[serde(default)]
+    pub cache_control: Option<Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -90,6 +92,14 @@ pub struct AnthropicTool {
     pub description: Option<String>,
     #[serde(default)]
     pub input_schema: Option<Value>,
+    #[serde(default)]
+    pub cache_control: Option<Value>,
+}
+
+fn blocks_have_cache_control(blocks: &[Value]) -> bool {
+    blocks
+        .iter()
+        .any(|b| b.get("cache_control").is_some_and(|v| !v.is_null()))
 }
 
 fn extract_anthropic_text_blocks(v: &Value) -> String {
@@ -114,9 +124,26 @@ fn extract_anthropic_text_blocks(v: &Value) -> String {
 pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletionRequest {
     let mut messages = Vec::new();
     if let Some(sys) = req.system {
-        let sys_txt = extract_anthropic_text_blocks(&sys);
-        if !sys_txt.trim().is_empty() {
-            messages.push(ChatMessage::text("system", sys_txt));
+        match sys {
+            Value::Array(blocks) if blocks_have_cache_control(&blocks) => {
+                // Preserve structured system blocks with `cache_control` breakpoints intact!
+                if !blocks.is_empty() {
+                    messages.push(ChatMessage {
+                        role: "system".into(),
+                        content: Value::Array(blocks),
+                        name: None,
+                        tool_calls: None,
+                        tool_call_id: None,
+                        extra: BTreeMap::new(),
+                    });
+                }
+            }
+            other => {
+                let sys_txt = extract_anthropic_text_blocks(&other);
+                if !sys_txt.trim().is_empty() {
+                    messages.push(ChatMessage::text("system", sys_txt));
+                }
+            }
         }
     }
 
@@ -126,9 +153,24 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
                 messages.push(ChatMessage::text(msg.role, s));
             }
             Value::Array(blocks) => {
+                let only_text_blocks = blocks.iter().all(|b| {
+                    matches!(b.get("type").and_then(|v| v.as_str()), Some("text") | None)
+                });
+                if only_text_blocks && blocks_have_cache_control(&blocks) {
+                    // Preserve Anthropic `cache_control` breakpoints on pure text-block turns!
+                    messages.push(ChatMessage {
+                        role: msg.role,
+                        content: Value::Array(blocks),
+                        name: None,
+                        tool_calls: None,
+                        tool_call_id: None,
+                        extra: BTreeMap::new(),
+                    });
+                    continue;
+                }
                 let mut text_parts = Vec::new();
                 let mut assistant_tool_calls = Vec::new();
-                let mut pending_tool_results: Vec<(String, String)> = Vec::new();
+                let mut pending_tool_results: Vec<(String, String, Option<Value>)> = Vec::new();
 
                 for block in blocks {
                     let btype = block.get("type").and_then(|v| v.as_str()).unwrap_or("text");
@@ -169,7 +211,8 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
                                 .get("content")
                                 .map(extract_anthropic_text_blocks)
                                 .unwrap_or_default();
-                            pending_tool_results.push((call_id, content_str));
+                            let cc = block.get("cache_control").filter(|v| !v.is_null()).cloned();
+                            pending_tool_results.push((call_id, content_str, cc));
                         }
                         _ => {}
                     }
@@ -177,13 +220,18 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
 
                 // Emit tool results as OpenAI `role: "tool"` turns so Z100 Lazy Materialization
                 // & multi-turn history preservation engage natively!
-                for (call_id, content_str) in pending_tool_results {
+                for (call_id, content_str, cc) in pending_tool_results {
+                    let mut extra = BTreeMap::new();
+                    if let Some(cache_ctrl) = cc {
+                        extra.insert("cache_control".into(), cache_ctrl);
+                    }
                     messages.push(ChatMessage {
                         role: "tool".into(),
                         content: Value::String(content_str),
                         name: None,
                         tool_calls: None,
                         tool_call_id: Some(call_id),
+                        extra,
                     });
                 }
 
@@ -198,6 +246,7 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
                         name: None,
                         tool_calls: Some(Value::Array(assistant_tool_calls)),
                         tool_call_id: None,
+                        extra: BTreeMap::new(),
                     });
                 } else if !text_parts.is_empty() {
                     messages.push(ChatMessage::text(msg.role, text_parts.join("\n")));
@@ -213,14 +262,20 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
         Value::Array(
             list.into_iter()
                 .map(|t| {
-                    json!({
+                    let mut obj = json!({
                         "type": "function",
                         "function": {
                             "name": t.name,
                             "description": t.description.unwrap_or_default(),
                             "parameters": t.input_schema.unwrap_or_else(|| json!({ "type": "object", "properties": {} }))
                         }
-                    })
+                    });
+                    if let Some(cc) = t.cache_control.filter(|v| !v.is_null()) {
+                        if let Some(map) = obj.as_object_mut() {
+                            map.insert("cache_control".into(), cc);
+                        }
+                    }
+                    obj
                 })
                 .collect(),
         )
@@ -245,6 +300,9 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
         if !stops.is_empty() {
             extra.insert("stop".into(), json!(stops));
         }
+    }
+    if let Some(cc) = req.cache_control.filter(|v| !v.is_null()) {
+        extra.insert("cache_control".into(), cc);
     }
     let reasoning_effort = req.thinking.as_ref().and_then(|t| {
         match t.get("type").and_then(|v| v.as_str()) {
@@ -348,6 +406,26 @@ fn chat_resp_to_anthropic_json(resp: &ChatCompletionResponse) -> Value {
         has_tools,
     );
     let msg_id = format!("msg_{}", resp.id.trim_start_matches("chatcmpl-"));
+    let cr = resp.usage.cached_input_tokens();
+    let cc = resp.usage.cache_creation_tokens();
+    let uncached_input = if resp.usage.is_inclusive_prompt_accounting() {
+        let cached_total = cr.unwrap_or(0).saturating_add(cc.unwrap_or(0));
+        (resp.usage.prompt_tokens as u64).saturating_sub(cached_total)
+    } else {
+        resp.usage.prompt_tokens as u64
+    };
+    let mut usage_obj = json!({
+        "input_tokens": uncached_input,
+        "output_tokens": resp.usage.completion_tokens
+    });
+    if let Some(m) = usage_obj.as_object_mut() {
+        if let Some(v) = cr {
+            m.insert("cache_read_input_tokens".into(), json!(v));
+        }
+        if let Some(v) = cc {
+            m.insert("cache_creation_input_tokens".into(), json!(v));
+        }
+    }
     json!({
         "id": msg_id,
         "type": "message",
@@ -356,10 +434,7 @@ fn chat_resp_to_anthropic_json(resp: &ChatCompletionResponse) -> Value {
         "content": content_blocks,
         "stop_reason": stop_reason,
         "stop_sequence": Value::Null,
-        "usage": {
-            "input_tokens": resp.usage.prompt_tokens,
-            "output_tokens": resp.usage.completion_tokens
-        }
+        "usage": usage_obj
     })
 }
 
@@ -433,7 +508,11 @@ pub async fn anthropic_messages_handler(
         let mut open_block: Option<(usize, &'static str)> = None; // (index, "thinking" | "text")
         let mut tool_calls: Vec<Value> = Vec::new();
         let mut finish_reason: Option<String> = None;
+        let mut in_tokens: Option<u32> = None;
         let mut out_tokens: u32 = 0;
+        let mut cache_read_tokens: Option<u64> = None;
+        let mut cache_creation_tokens: Option<u64> = None;
+        let mut inclusive_prompt_accounting = false;
 
         let mut stream = body_stream;
         while let Some(chunk_res) = stream.next().await {
@@ -464,8 +543,37 @@ pub async fn anthropic_messages_handler(
                     return;
                 }
                 if let Some(u) = val.get("usage") {
+                    if u.get("prompt_tokens_details").is_some()
+                        || u.get("input_tokens_details").is_some()
+                        || u.get("prompt_cache_hit_tokens").is_some()
+                    {
+                        inclusive_prompt_accounting = true;
+                    }
+                    if let Some(pt) = u.get("prompt_tokens").and_then(|v| v.as_u64()) {
+                        in_tokens = Some(pt as u32);
+                    }
                     if let Some(ct) = u.get("completion_tokens").and_then(|v| v.as_u64()) {
                         out_tokens = ct as u32;
+                    }
+                    if let Some(cr) = u
+                        .get("prompt_tokens_details")
+                        .and_then(|d| d.get("cached_tokens"))
+                        .and_then(|v| v.as_u64())
+                        .or_else(|| u.get("cache_read_input_tokens").and_then(|v| v.as_u64()))
+                        .or_else(|| u.get("prompt_cache_hit_tokens").and_then(|v| v.as_u64()))
+                    {
+                        cache_read_tokens = Some(cr);
+                    }
+                    if let Some(cc) = u
+                        .get("cache_creation_input_tokens")
+                        .and_then(|v| v.as_u64())
+                        .or_else(|| {
+                            u.get("prompt_tokens_details")
+                                .and_then(|d| d.get("cache_creation_tokens"))
+                                .and_then(|v| v.as_u64())
+                        })
+                    {
+                        cache_creation_tokens = Some(cc);
                     }
                 }
                 let Some(choice) = val.get("choices").and_then(|c| c.as_array()).and_then(|a| a.first()) else {
@@ -596,11 +704,31 @@ pub async fn anthropic_messages_handler(
         }
 
         let stop_reason = openai_finish_to_anthropic_stop(finish_reason.as_deref(), has_tools);
+        let mut delta_usage = json!({ "output_tokens": out_tokens });
+        if let Some(m) = delta_usage.as_object_mut() {
+            if let Some(pt) = in_tokens {
+                let uncached = if inclusive_prompt_accounting {
+                    let cached_sum = cache_read_tokens
+                        .unwrap_or(0)
+                        .saturating_add(cache_creation_tokens.unwrap_or(0));
+                    (pt as u64).saturating_sub(cached_sum)
+                } else {
+                    pt as u64
+                };
+                m.insert("input_tokens".into(), json!(uncached));
+            }
+            if let Some(cr) = cache_read_tokens {
+                m.insert("cache_read_input_tokens".into(), json!(cr));
+            }
+            if let Some(cc) = cache_creation_tokens {
+                m.insert("cache_creation_input_tokens".into(), json!(cc));
+            }
+        }
         let _ = tx.send(Ok(Event::default().event("message_delta").data(
             json!({
                 "type": "message_delta",
                 "delta": { "stop_reason": stop_reason, "stop_sequence": Value::Null },
-                "usage": { "output_tokens": out_tokens }
+                "usage": delta_usage
             })
             .to_string(),
         )));
@@ -640,6 +768,8 @@ pub struct OpenAiResponsesRequest {
     pub tool_choice: Option<Value>,
     #[serde(default)]
     pub reasoning: Option<Value>,
+    #[serde(default)]
+    pub prompt_cache_key: Option<String>,
 }
 
 fn extract_responses_content(v: &Value) -> String {
@@ -706,6 +836,7 @@ pub fn responses_to_chat_request(req: OpenAiResponsesRequest) -> ChatCompletionR
                                 "function": { "name": name, "arguments": arguments }
                             }])),
                             tool_call_id: None,
+                            extra: BTreeMap::new(),
                         });
                     }
                     "function_call_output" => {
@@ -724,6 +855,7 @@ pub fn responses_to_chat_request(req: OpenAiResponsesRequest) -> ChatCompletionR
                             name: None,
                             tool_calls: None,
                             tool_call_id: Some(call_id),
+                            extra: BTreeMap::new(),
                         });
                     }
                     _ => {
@@ -775,6 +907,11 @@ pub fn responses_to_chat_request(req: OpenAiResponsesRequest) -> ChatCompletionR
         .and_then(|v| v.as_str())
         .map(String::from);
 
+    let mut extra = BTreeMap::new();
+    if let Some(pck) = req.prompt_cache_key.filter(|s| !s.trim().is_empty()) {
+        extra.insert("prompt_cache_key".into(), json!(pck));
+    }
+
     ChatCompletionRequest {
         model: req.model,
         messages,
@@ -786,7 +923,7 @@ pub fn responses_to_chat_request(req: OpenAiResponsesRequest) -> ChatCompletionR
         reasoning_effort,
         tools,
         tool_choice: req.tool_choice,
-        extra: BTreeMap::new(),
+        extra,
     }
 }
 
@@ -855,6 +992,19 @@ fn chat_resp_to_responses_json(resp: &ChatCompletionResponse) -> Value {
     }
 
     let resp_id = format!("resp_{}", resp.id.trim_start_matches("chatcmpl-"));
+    let mut usage_obj = json!({
+        "input_tokens": resp.usage.prompt_tokens,
+        "output_tokens": resp.usage.completion_tokens,
+        "total_tokens": resp.usage.total_tokens
+    });
+    if let Some(cached) = resp.usage.cached_input_tokens() {
+        if let Some(m) = usage_obj.as_object_mut() {
+            m.insert(
+                "input_tokens_details".into(),
+                json!({ "cached_tokens": cached }),
+            );
+        }
+    }
     json!({
         "id": resp_id,
         "object": "response",
@@ -864,11 +1014,7 @@ fn chat_resp_to_responses_json(resp: &ChatCompletionResponse) -> Value {
         "model": resp.model,
         "output": output_items,
         "output_text": output_text,
-        "usage": {
-            "input_tokens": resp.usage.prompt_tokens,
-            "output_tokens": resp.usage.completion_tokens,
-            "total_tokens": resp.usage.total_tokens
-        }
+        "usage": usage_obj
     })
 }
 
@@ -941,6 +1087,7 @@ pub async fn openai_responses_handler(
         let mut tool_calls: Vec<Value> = Vec::new();
         let mut in_tok: u32 = 0;
         let mut out_tok: u32 = 0;
+        let mut cached_tok: Option<u64> = None;
         let mut finish_reason: Option<String> = None;
         let failed_event = |message: &str| {
             Event::default().event("response.failed").data(
@@ -992,6 +1139,15 @@ pub async fn openai_responses_handler(
                     }
                     if let Some(ct) = u.get("completion_tokens").and_then(|v| v.as_u64()) {
                         out_tok = ct as u32;
+                    }
+                    if let Some(c) = u
+                        .get("prompt_tokens_details")
+                        .and_then(|d| d.get("cached_tokens"))
+                        .and_then(|v| v.as_u64())
+                        .or_else(|| u.get("cache_read_input_tokens").and_then(|v| v.as_u64()))
+                        .or_else(|| u.get("prompt_cache_hit_tokens").and_then(|v| v.as_u64()))
+                    {
+                        cached_tok = Some(c);
                     }
                 }
                 let Some(choice) = val.get("choices").and_then(|c| c.as_array()).and_then(|a| a.first()) else {
@@ -1071,6 +1227,16 @@ pub async fn openai_responses_handler(
         } else {
             "response.incomplete"
         };
+        let mut usage_obj = json!({
+            "input_tokens": in_tok,
+            "output_tokens": out_tok,
+            "total_tokens": in_tok + out_tok
+        });
+        if let Some(c) = cached_tok {
+            if let Some(m) = usage_obj.as_object_mut() {
+                m.insert("input_tokens_details".into(), json!({ "cached_tokens": c }));
+            }
+        }
         let _ = tx.send(Ok(Event::default().event(terminal).data(
             json!({
                 "type": terminal,
@@ -1083,11 +1249,7 @@ pub async fn openai_responses_handler(
                     "model": req_model,
                     "output": output_items,
                     "output_text": full_text,
-                    "usage": {
-                        "input_tokens": in_tok,
-                        "output_tokens": out_tok,
-                        "total_tokens": in_tok + out_tok
-                    }
+                    "usage": usage_obj
                 }
             })
             .to_string(),
