@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: block10-t11-blind-diff-only-cross-family-critic-kill
+version: 1.0.0
+title: "BLOCK10-T11 [HONEST KILL: BLIND DIFF-ONLY CROSS-FAMILY CRITIC (QWEN4 AUTHOR -> INKLING REVIEWER)] Raw 14/26 (53.8%) -> T11 13/26 (50.0%, +1/-2, wall=2.064x) — diff-only reviews without surrounding file context caused 2 false-alarm re-edits!"
+plain_summary: >-
+  **HONEST KILL ON REAL MULTI-TURN `SWE-bench_Lite` (`n = 26`, `$0` Dual-Local-GPU `Qwen4-35B` Author + Cold
+  `Inkling-2-Mini` Reviewer):** Sending only the GitHub issue + raw edit hunks to an independent reviewer (`19/26`
+  audited, `4` flagged `FAIL`, all `4` triggered a `Qwen4` repair edit!) yielded `+1` true rescue but `-2` false-alarm
+  regressions (`14/26 -> 13/26`, `2.064x` wall). Without surrounding file context, a blind diff reviewer misflags
+  valid patches. **Verdict:** KILLED.
+engineer_summary: >-
+  Honest Kill on paired `n=26` Official `SWE-bench_Lite` (`server1` `Qwen4-35B` author -> `spark-2` `Inkling-2-Mini`
+  blind diff reviewer): 19 audits triggered 4 `FAIL` verdicts and 4 corrective edits, but produced `+1/-2` (`14/26 ->
+  13/26, p=1.0, wall=2.064x`). Diff-only review lacking full surrounding file context causes false alarms. Killed.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: blind_diff_only_cross_family_critic_kill
+  mechanism: "Reviewing raw edit hunks without full file context triggers false-alarm FAIL verdicts (+1/-2, 14->13/26, 2.06x wall)."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, cross_family_review, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: raw_qwen4_multiturn_swebench
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t11_blind_critic_kill
+  nodes:
+    - id: raw_qwen4_multiturn_swebench
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b10_t11_blind_critic_kill
+      op: chat_call
+      depends_on: [raw_qwen4_multiturn_swebench]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: killed

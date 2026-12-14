@@ -1,0 +1,52 @@
+schema_version: localdyno-strategy-v1
+id: block10-t10-localization-checkpoint-marginal-read-win
+version: 1.0.0
+title: "BLOCK10-T10 [0-EXTRA-CALL KV-SAFE LOCALIZATION CHECKPOINT ON DEEPSEEK-1214 (MODEL-CLASS GATED)] DeepSeek-V4.1-Flash-1214 8->12/26 (+15.4pp, +4/-0 ZERO REGRESSIONS, 0.975x FASTER wall, 90.0% KV cache!) + Inkling-2-Mini boundary 12->11/26 (+2/-3)"
+plain_summary: >-
+  **ZERO-EXTRA-CALL, 90.0%-KV-CACHE LOCALIZATION CHECKPOINT FOR OVERTHINKING CODING AGENTS (`DeepSeek-1214`)!**
+  When an agent spends `>=6` read/search turns with overlapping reads and `0` edits applied, `BLOCK10-T10` appends a
+  single 2-line factual checkpoint strictly to the newest trailing tool output (listing observed file coordinates and
+  asking the model to stop broad browsing and commit to a reproduction test or minimal `edit_file` — zero history
+  mutation, zero extra LLM calls). On `DeepSeek-V4.1-Flash-1214` (`4K` thinking, `n = 26` Official `SWE-bench_Lite`):
+  jumped **`8/26 (30.8%) -> 12/26 (46.2%)` (`+15.4 pp`, `+4/-0` ZERO REGRESSIONS, `0.975x` faster wall, `90.0%` KV
+  cache)**! Cross-family boundary on `Inkling-2-Mini` (`n = 26`): `12/26 -> 11/26 (+2/-3)`, confirming model-class
+  gating (auto-ON for heavy browsers like `deepseek*`/`gemma-4*`, auto-OFF for `inkling*`).
+engineer_summary: >-
+  Zero-extra-call, 1-shot append-only trailing tool-output localization checkpoint firing once when `edits_applied==0`
+  and (`turn>=6` with overlapping read/search OR `turn>=7` with `>=5` read/search turns). Strictly preserves prior KV
+  prefix (`90.2% -> 90.0%` KV on DeepSeek-1214). On `DeepSeek-V4.1-Flash-1214` (`n=26`): `8/26 -> 12/26 (+15.4pp,
+  +4/-0, p=0.125, 0.975x wall)`; model-class boundary on `Inkling-2-Mini` (`n=26`): `12/26 -> 11/26 (+2/-3)`.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: localization_checkpoint_marginal_read
+  mechanism: "One-shot trailing tool-output checkpoint after >=6 zero-edit read/search turns breaks browsing paralysis on DeepSeek-1214 (+4/-0, 0.975x wall, 90.0% KV) with zero extra LLM calls."
+tags: [swebench_lite, multiturn_coding_agent, localization_checkpoint, zero_extra_flops, kv_cache, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: raw_multiturn_swebench_agent
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t10_localization_checkpoint
+  nodes:
+    - id: raw_multiturn_swebench_agent
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: b10_t10_localization_checkpoint
+      op: chat_call
+      depends_on: [raw_multiturn_swebench_agent]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: verified_win

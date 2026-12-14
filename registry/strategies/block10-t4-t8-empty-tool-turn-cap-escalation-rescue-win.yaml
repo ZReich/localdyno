@@ -1,0 +1,60 @@
+schema_version: localdyno-strategy-v1
+id: block10-t4-t8-empty-tool-turn-cap-escalation-rescue-win
+version: 1.0.0
+title: "BLOCK10-T4/T8 [3-FAMILY REAL MULTI-TURN SWE-BENCH BREAKTHROUGH: EMPTY-TOOL-TURN & THINKING-TRUNCATION CAP-ESCALATION RESCUE] Pooled 4->18/78 (5.1%->23.1%, 4.50x solve rate, +16/-2, McNemar p=0.00131!): GLM-5.3 3->10/26 (+8/-1, p=0.0391), Nemotron-120B 0->5/26 (+5/-0 ZERO REGRESSIONS), MiniMax-M3.1 1->3/26 (+3/-1, +7.4pp KV cache!)"
+plain_summary: >-
+  **3-FAMILY REAL MULTI-TURN `SWE-bench_Lite` BREAKTHROUGH (`n = 78`, ZERO GOLD, ZERO CLIENT CODE CHANGES)!**
+  Live wire forensics caught why `GLM-5.3-Flash` (`73%` 0-edit early-stop), `MiniMax-M3.1-Flash` (`77%`), and
+  `NVIDIA Nemotron-3-Super-120B` (`62%`) died with `0` edits: they located the exact buggy Django files in 2 turns,
+  then exhausted `max_tokens=2048` mid-thought (`finish_reason="length"`, `content=""`, `tool_calls=[]`) or emitted
+  premature prose without a tool call, causing unmodified coding agents to terminate immediately!
+  `BLOCK10-T4/T8` intercepts empty-tool turns transparently inside the proxy BEFORE returning to the client:
+  (A) on `length` cutoffs (`T8`), resends the **exact byte-identical prompt** (`100%` KV-cache hit!) with bumped
+  `max_tokens` (`2048->8192`); (B) on premature 0-edit prose stops (`T4`), runs one bounded continuation nudge.
+  **3-family verified results (`n=78`):** `Z.AI GLM-5.3-Flash` jumped **`3/26 -> 10/26 (+27.0pp, +8/-1, p=0.0391,
+  4->18 edited tasks)`**; `NVIDIA Nemotron-120B` jumped **`0/26 -> 5/26 (+5/-0 ZERO REGRESSIONS, 32/33 rescues ok)`**;
+  `OpenRouter MiniMax-M3.1-Flash` jumped **`1/26 -> 3/26 (3.0x, +3/-1, +7.4pp KV cache 81.4%->88.8%, 18/19 retries ok)`**!
+  **Pooled 3-family total: `4/78 (5.1%) -> 18/78 (23.1%)` (`4.50x`, `+16/-2`, `p = 0.00131`)!**
+engineer_summary: >-
+  Unified proxy-side empty-tool-turn & thinking-truncation rescue (`BLOCK10-T4/T8`) for multi-turn coding agents
+  when `tools[]` is non-empty and upstream returns `tool_calls=[]` before `submit_fix`: Branch A (`T8`) detects
+  `finish_reason="length"` (or `ctok >= max_tokens - 16`) and retries with byte-identical `messages[]`/`tools[]`
+  (`100%` KV prefix reuse) at `max_tokens=min(max(orig*3, 6144), 8192)`; Branch B (`T4`) catches premature 0-edit
+  prose stops with one bounded continuation retry. Verified across 3 families on Official `SWE-bench_Lite` (`n=78`):
+  `GLM-5.3` `3->10/26 (+8/-1, p=0.0391)`, `Nemotron-120B` `0->5/26 (+5/-0, p=0.0625)`, `MiniMax-M3.1` `1->3/26
+  (+3/-1, +7.4pp KV)` -> pooled `4/78 -> 18/78 (4.50x, +16/-2, p=0.00131)`. Model-class gated auto-ON for thinking
+  families (`glm-5*`, `nemotron*`, `minimax*`, `deepseek*`, `inkling*`, `gemma-4*`, `mimo*`); auto-OFF for `qwen*`.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: empty_tool_turn_and_cap_escalation_rescue
+  mechanism: "Intercepts upstream `tool_calls=[]` mid-thought `length` cutoffs (byte-identical KV-safe `max_tokens` escalation) and premature 0-edit prose stops before returning a dead stop to the coding agent."
+tags: [swebench_lite, multiturn_coding_agent, empty_tool_rescue, cap_escalation, kv_cache, triple_lab, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: raw_multiturn_agent_2048_cap
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t4_t8_rescue
+  nodes:
+    - id: raw_multiturn_agent_2048_cap
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: b10_t4_t8_rescue
+      op: chat_call
+      depends_on: [raw_multiturn_agent_2048_cap]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 8192 }
+declared_status: verified_win

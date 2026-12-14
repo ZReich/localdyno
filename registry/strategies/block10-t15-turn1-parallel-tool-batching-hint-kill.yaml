@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: block10-t15-turn1-parallel-tool-batching-hint-kill
+version: 1.0.0
+title: "BLOCK10-T15 [HONEST KILL: TURN-1 PARALLEL TOOL-CALL BATCHING HINT ON INKLING-2-MINI] Raw 14/26 (53.8%) == T15 14/26 (53.8%, +2/-2, tc/turn 1.00->1.01, wall=0.958x) — Inkling ignores parallel batching hints!"
+plain_summary: >-
+  **HONEST KILL ON REAL MULTI-TURN `SWE-bench_Lite` (`n = 26`, `server1` `Inkling-2-Mini + T1`):** Appending a Turn-1
+  efficiency hint encouraging parallel `search_code` / `read_file` tool calls nudged `parallel_turns` from `1 -> 6`
+  across 26 episodes (`1.00 -> 1.01` tool calls/turn) and shaved `4.2%` wall (`0.958x`), but left solve rate flat at
+  `14/26 == 14/26 (+2/-2, p = 1.0)`. Prompt-level batching hints do not unlock true multi-tool parallelism on
+  single-call-trained models. **Verdict:** KILLED.
+engineer_summary: >-
+  Honest Kill on paired `n=26` Official `SWE-bench_Lite` (`server1` `Inkling-2-Mini + T1`): Turn-1 parallel-batching
+  hint barely moved `tc/turn` (`1.00 -> 1.01`, `parallel_turns 1 -> 6`), yielded `14/26 == 14/26 (+2/-2, p=1.0)` at
+  `0.958x` wall and `89.3%` KV cache. Killed.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: turn1_parallel_tool_batching_hint_kill
+  mechanism: "Turn-1 prompt hint for parallel tool calls fails to move Inkling-2-Mini beyond 1.01 tool calls/turn (14==14/26, +2/-2)."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, parallel_tools, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: inkling_t1_multiturn_swebench
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t15_parallel_hint_kill
+  nodes:
+    - id: inkling_t1_multiturn_swebench
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b10_t15_parallel_hint_kill
+      op: chat_call
+      depends_on: [inkling_t1_multiturn_swebench]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: killed
