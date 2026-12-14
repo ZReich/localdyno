@@ -42,6 +42,7 @@ pub mod stage3_decode;
 pub mod stage4_compilers;
 pub mod swap_router;
 pub mod sycophancy_guard;
+pub mod thinking_cache;
 pub mod tool_firewall;
 pub mod type_ripple;
 
@@ -294,6 +295,12 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         codename: "BLOCK9-R6 S2_MicroAudit",
         activation: "header opt-in (X-Dyno-Tool-Micro-Audit: 1)",
         source: "src/proxy.rs",
+    },
+    NativeMechanism {
+        name: "Stateful tool_call_id-keyed interleaved-thinking cache and DeepSeek 400-guard",
+        codename: "BLOCK10-T1",
+        activation: "model-class auto (X-Dyno-Thinking-Cache: 0|1)",
+        source: "src/pipeline/thinking_cache.rs",
     },
 ];
 

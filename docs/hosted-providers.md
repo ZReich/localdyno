@@ -94,9 +94,12 @@ Note on consumer subscriptions: pointing a client at LocalDyno only works with p
 
 | Hosted Provider | Endpoint Pattern | Live Protocol Check | Verified Prompt-Cache Preservation (`--chain --profile fast-agent`) |
 | --- | --- | --- | --- |
+| **Z.AI Coding Plan** (`glm-5.3-flash`) | `https://api.z.ai/api/coding/paas/v4` | `/v1/chat/completions`, SSE, `/v1/messages`, `/v1/responses` all `200 OK` | **99.5% bit-exact** (`6,784 / 6,816` with `tools[]` direct == `6,784 / 6,816` via LocalDyno; `99.2%` plain) |
 | **DeepSeek API** (`deepseek-chat` / `deepseek-flash`) | `https://api.deepseek.com/v1` | `/v1/chat/completions`, SSE, `/v1/messages`, `/v1/responses` all `200 OK` | **97.4% bit-exact** (`7,040 / 7,229` cached tokens direct == `7,040 / 7,229` via LocalDyno, both plain and with `tools[]`) |
 | **OpenRouter** (Gemma-4, Mistral, Nemotron, MiniMax, etc.) | `https://openrouter.ai/api/v1` | `/v1/chat/completions`, SSE, `/v1/messages`, `/v1/responses` all `200 OK` | **99.3% Turn-3 cache hit** (`7,168 / 7,222` cached tokens preserved through `--chain`) |
-| **Z.AI / GLM & Gemini OpenAI-compat** | `.../paas/v4`, `.../v1beta/openai` | Native non-`/v1` path preservation (`v0.4.4+`) | Prefix-preserving pass-through without duplicate `/v1` injection |
+| **Google Gemini OpenAI-compat & BigModel** | `.../v1beta/openai`, `.../paas/v4` | Native non-`/v1` path preservation (`v0.4.4+`) | Prefix-preserving pass-through without duplicate `/v1` injection |
+
+- **Automatic Interleaved-Thinking Recovery & DeepSeek Hybrid 400-Guard (`BLOCK10-T1`, `v0.5.0+`):** Many OpenAI-compatible agent clients drop `reasoning_content` from assistant tool turns on Turn `t+1`. LocalDyno transparently caches `tool_call_id -> reasoning_content` in ephemeral RAM (model-class gated: auto-on for `Inkling`, `DeepSeek`, `GLM-5`, `Gemma-4`, `MiMo`, `Kimi`, `MiniMax`; auto-off for `Qwen3/Qwen4`; overrideable with `X-Dyno-Thinking-Cache: 0|1`) and synthesizes `""` on older uncached local turns during hybrid local -> DeepSeek thinking-mode escalation so handoffs never fail with `HTTP 400`.
 
 - **Zero telemetry leaves your machine:** LocalDyno never phones home. Lifetime token-savings counters are stored only locally in `~/.localdyno/token_odometer.json`.
 - **Stateless by default:** Requests without `X-Dyno-Session` never share memory or handles across requests.

@@ -3,6 +3,21 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.5.0] - 2026-12-14
+
+### Added
+- **Stateful `tool_call_id`-Keyed Interleaved-Thinking Proxy Cache (`BLOCK10-T1`, `src/pipeline/thinking_cache.rs`):**
+  - Transparently caches upstream `reasoning_content` by `(tool_call_id, fn_name+args_hash)` (plus high-entropy `tool_call_id` fallback) in a bounded in-memory LRU + TTL store (`cap = 4096`, `TTL = 30m`, `64 KiB` max entry, strictly RAM-only) on BOTH streaming SSE (recorded BEFORE `data: [DONE]` to prevent Turn `t+1` races) and non-streaming replies.
+  - Automatically restores dropped `reasoning_content` on Turn `t+1` assistant `tool_calls` turns for OpenAI-compatible clients that only persist `{role, content, tool_calls}` — empirically verified on real Official `SWE-bench` multi-turn repos (`Inkling-2-Mini`: `1/16 -> 9/16`, `+8/-0`, `p = 0.00781`, `0.801x` wall, `+8.3 pp` KV cache hits, `< 0.05 ms` lookup, zero extra LLM calls).
+  - **Model-class gated (`X-Dyno-Thinking-Cache: 0|1` override):** AUTO-ON for interleaved-thinking families (`inkling*`, `deepseek*`, `glm-5*`, `gemma-4*`, `mimo*`, `kimi*`, `minimax*`); AUTO-OFF for `qwen*` (whose official chat template intentionally strips prior-turn `<think>` blocks). Never runs under `X-Dyno-Bypass: 1`.
+  - **DeepSeek Hybrid Escalation 400-Guard:** Synthesizes `"reasoning_content": ""` on uncached prior local assistant tool turns when escalating to DeepSeek thinking endpoints so hybrid local -> DeepSeek handoffs never fail with `HTTP 400`.
+- **Native Mechanism Inventory (`src/pipeline/mod.rs`, `docs/index.html`):** Expanded to **36 compiled pure-Rust mechanisms**.
+
+### Fixed
+- **RepoSlicer Monorepo Code-Block Budget (`src/pipeline/repo_slicer.rs`):** Default `BLOCK9-R56b` budgets (`16,384` / `22,000` on `>= 80 KB` monorepos) now apply strictly to selected code blocks rather than subtracting the `~10 KB` 20-file skeleton header, keeping 15–25 targeted methods while preserving `< orig_bytes` cuts and strict caps for smaller explicit budgets.
+- **Official ICLR `MuSR` Multi-Person Team Allocation + Pair Synergy (`src/pipeline/neuro_symbolic.rs`):** `TeamAllocationSpec` now accepts both single-person and multi-person role assignments (`["Ben", "Cara"]` or `"Ben and Cara"`) and scores same-task `pair_bonuses` in Mode A MCQ evaluation.
+- **Streaming Retry Reasoning Sync (`src/proxy_stream.rs`):** `LoopBreaker` and `ExecGuard` streaming recovery retries now also replace `out.reasoning = rec.reasoning` so stale reasoning is never cached against retried tool calls.
+
 ## [0.4.4] - 2026-12-14
 
 ### Added

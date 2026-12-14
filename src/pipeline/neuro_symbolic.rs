@@ -300,18 +300,49 @@ pub fn solve_object_placements(spec: &ObjectPlacementSpec) -> NeuroSymbolicSolve
 // ── Solver 2: Team-Allocation Exact Backtracking CSP (`BLOCK9-R49`) ──
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum AssignedPeople {
+    Single(String),
+    Multiple(Vec<String>),
+}
+
+impl AssignedPeople {
+    /// Expands either a JSON array `["Ben", "Cara"]` or a natural string `"Ben and Cara"`
+    /// into clean individual person names.
+    fn into_names(&self) -> Vec<String> {
+        let split_one = |raw: &str| -> Vec<String> {
+            let mut out = Vec::new();
+            for part in raw.split(',') {
+                for sub in part.split(" and ").flat_map(|s| s.split(" & ")) {
+                    let t = sub.trim();
+                    if !t.is_empty() {
+                        out.push(t.to_string());
+                    }
+                }
+            }
+            out
+        };
+        match self {
+            AssignedPeople::Single(s) => split_one(s),
+            AssignedPeople::Multiple(list) => list.iter().flat_map(|s| split_one(s)).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct TeamAllocationSpec {
     pub people: Vec<String>,
     pub tasks: Vec<String>,
     /// Skill score: `person -> task -> score` (e.g., `bad=-1, ok=0, good=1, great=2`).
     pub skill_scores: BTreeMap<String, BTreeMap<String, i32>>,
-    /// Optional synergy bonuses/penalties for two people assigned to the same or paired tasks:
+    /// Optional synergy bonuses/penalties for two people assigned to the same task:
     /// `[person_a, person_b, bonus]`.
     #[serde(default)]
     pub pair_bonuses: Vec<(String, String, i32)>,
-    /// Candidate assignments to score when evaluating an MCQ (`choice_label -> { task -> person }`).
+    /// Candidate assignments to score when evaluating an MCQ
+    /// (`choice_label -> { task -> person | [person1, person2] }`).
     #[serde(default)]
-    pub candidate_assignments: BTreeMap<String, BTreeMap<String, String>>,
+    pub candidate_assignments: BTreeMap<String, BTreeMap<String, AssignedPeople>>,
 }
 
 /// Deterministic `<0.2ms` exact solver for `TeamAllocationSpec`.
@@ -335,10 +366,6 @@ pub fn solve_team_allocation(spec: &TeamAllocationSpec) -> NeuroSymbolicSolveRes
         || spec.candidate_assignments.len() > MAX_CANDIDATES
     {
         return fail("unsupported_or_empty_dimensions");
-    }
-    // Single-person-per-task map cannot represent multi-person same-task pair bonuses: fail closed!
-    if !spec.pair_bonuses.is_empty() {
-        return fail("unsupported_pair_constraint_on_single_person_tasks");
     }
 
     let mut people_idx: HashMap<String, usize> = HashMap::with_capacity(spec.people.len());
@@ -379,7 +406,28 @@ pub fn solve_team_allocation(spec: &TeamAllocationSpec) -> NeuroSymbolicSolveRes
         }
     }
 
-    // Mode A: Score explicit MCQ candidate assignments (validates full task coverage & distinct valid people!).
+    // Pre-index validated same-task pair synergy bonuses `(min(p1,p2), max(p1,p2)) -> bonus`.
+    let mut indexed_pairs: Vec<(usize, usize, i64)> = Vec::with_capacity(spec.pair_bonuses.len());
+    let mut seen_pairs: HashSet<(usize, usize)> = HashSet::with_capacity(spec.pair_bonuses.len());
+    for (p1, p2, bonus) in &spec.pair_bonuses {
+        let Some(&i1) = people_idx.get(&norm(p1)) else {
+            return fail("undeclared_person_in_pair_bonus");
+        };
+        let Some(&i2) = people_idx.get(&norm(p2)) else {
+            return fail("undeclared_person_in_pair_bonus");
+        };
+        if i1 == i2 {
+            return fail("self_pair_bonus");
+        }
+        let pair = if i1 < i2 { (i1, i2) } else { (i2, i1) };
+        if !seen_pairs.insert(pair) {
+            return fail("duplicate_pair_bonus");
+        }
+        indexed_pairs.push((pair.0, pair.1, i64::from(*bonus)));
+    }
+
+    // Mode A: Score explicit MCQ candidate assignments (supports 1-to-1 AND multi-person roles
+    // like Official ICLR MuSR `Role1: A, Role2: B and C` + same-task pair synergy bonuses!).
     if !spec.candidate_assignments.is_empty() {
         let mut scored: Vec<(String, i64)> = Vec::with_capacity(spec.candidate_assignments.len());
         for (label, assign) in &spec.candidate_assignments {
@@ -388,23 +436,47 @@ pub fn solve_team_allocation(spec: &TeamAllocationSpec) -> NeuroSymbolicSolveRes
             }
             let mut seen_tasks = vec![false; spec.tasks.len()];
             let mut seen_people = vec![false; spec.people.len()];
+            let mut person_task: Vec<Option<usize>> = vec![None; spec.people.len()];
             let mut total = 0i64;
-            for (t_name, p_name) in assign {
+            for (t_name, assigned) in assign {
                 let Some(&ti) = task_idx.get(&norm(t_name)) else {
                     return fail("undeclared_task_in_candidate");
                 };
-                let Some(&pi) = people_idx.get(&norm(p_name)) else {
-                    return fail("undeclared_person_in_candidate");
-                };
-                if seen_tasks[ti] || seen_people[pi] {
-                    return fail("duplicate_task_or_person_in_candidate");
+                if seen_tasks[ti] {
+                    return fail("duplicate_task_in_candidate");
                 }
                 seen_tasks[ti] = true;
-                seen_people[pi] = true;
-                let Some(next) = total.checked_add(dense_matrix[pi][ti]) else {
-                    return fail("score_overflow");
-                };
-                total = next;
+                let names = assigned.into_names();
+                if names.is_empty() {
+                    return fail("empty_task_assignment_in_candidate");
+                }
+                for p_name in names {
+                    let Some(&pi) = people_idx.get(&norm(&p_name)) else {
+                        return fail("undeclared_person_in_candidate");
+                    };
+                    if seen_people[pi] {
+                        return fail("duplicate_person_in_candidate");
+                    }
+                    seen_people[pi] = true;
+                    person_task[pi] = Some(ti);
+                    let Some(next) = total.checked_add(dense_matrix[pi][ti]) else {
+                        return fail("score_overflow");
+                    };
+                    total = next;
+                }
+            }
+            if seen_people.iter().any(|&seen| !seen) {
+                return fail("omitted_person_in_candidate");
+            }
+            for &(p1, p2, bonus) in &indexed_pairs {
+                if let (Some(t1), Some(t2)) = (person_task[p1], person_task[p2]) {
+                    if t1 == t2 {
+                        let Some(next) = total.checked_add(bonus) else {
+                            return fail("score_overflow");
+                        };
+                        total = next;
+                    }
+                }
             }
             scored.push((label.clone(), total));
         }
@@ -424,6 +496,9 @@ pub fn solve_team_allocation(spec: &TeamAllocationSpec) -> NeuroSymbolicSolveRes
     }
 
     // Mode B: Exact pre-indexed permutation backtracking for 1-to-1 people -> tasks assignment (<= 8 tasks).
+    if !spec.pair_bonuses.is_empty() {
+        return fail("unsupported_pair_constraint_on_single_person_tasks");
+    }
     if spec.people.len() != spec.tasks.len() {
         return fail("non_bijective_without_candidates");
     }
@@ -519,8 +594,8 @@ pub fn extraction_prompt_for(kind: ClosedSchemaKind) -> &'static str {
         ClosedSchemaKind::TeamAllocation => {
             "Extract ONLY the explicit facts from the problem as strict JSON with keys: \
              {\"people\": [...], \"tasks\": [...], \"skill_scores\": {\"person\": {\"task\": int}}, \
-             \"pair_bonuses\": [[\"p1\",\"p2\",int]], \"candidate_assignments\": {\"A\": {\"task\": \"person\"}}}. \
-             Use integer scores (terrible=-2, bad=-1, ok=0, good=1, great=2). Output ONLY valid JSON."
+             \"pair_bonuses\": [[\"p1\",\"p2\",int]], \"candidate_assignments\": {\"A\": {\"task\": [\"person1\", \"person2\"]}}}. \
+             Use integer scores (terrible=-2, bad=-1, ok=0, good=1, great=2) and positive/negative pair_bonuses when two people work well or poorly together on the same task. Output ONLY valid JSON."
         }
     }
 }
@@ -595,13 +670,38 @@ mod tests {
             ]),
             pair_bonuses: vec![],
             candidate_assignments: BTreeMap::from([
-                ("A".into(), BTreeMap::from([("Backend".into(), "Ada".into()), ("UI".into(), "Ben".into())])),
-                ("B".into(), BTreeMap::from([("Backend".into(), "Ben".into()), ("UI".into(), "Ada".into())])),
+                ("A".into(), BTreeMap::from([("Backend".into(), AssignedPeople::Single("Ada".into())), ("UI".into(), AssignedPeople::Single("Ben".into()))])),
+                ("B".into(), BTreeMap::from([("Backend".into(), AssignedPeople::Single("Ben".into())), ("UI".into(), AssignedPeople::Single("Ada".into()))])),
             ]),
         };
         let rt = solve_team_allocation(&team);
         assert!(rt.solved);
         assert_eq!(rt.matched_choice.as_deref(), Some("A"));
+
+        // Official ICLR MuSR 3-person / 2-role allocation with pair synergy bonus!
+        let musr_team = TeamAllocationSpec {
+            people: vec!["Ada".into(), "Ben".into(), "Cara".into()],
+            tasks: vec!["Backend".into(), "Frontend".into()],
+            skill_scores: BTreeMap::from([
+                ("Ada".into(), BTreeMap::from([("Backend".into(), 2), ("Frontend".into(), 0)])),
+                ("Ben".into(), BTreeMap::from([("Backend".into(), 1), ("Frontend".into(), 1)])),
+                ("Cara".into(), BTreeMap::from([("Backend".into(), 1), ("Frontend".into(), 1)])),
+            ]),
+            pair_bonuses: vec![("Ben".into(), "Cara".into(), 2)],
+            candidate_assignments: BTreeMap::from([
+                ("A".into(), BTreeMap::from([
+                    ("Backend".into(), AssignedPeople::Multiple(vec!["Ada".into()])),
+                    ("Frontend".into(), AssignedPeople::Multiple(vec!["Ben".into(), "Cara".into()])),
+                ])),
+                ("B".into(), BTreeMap::from([
+                    ("Backend".into(), AssignedPeople::Single("Ben".into())),
+                    ("Frontend".into(), AssignedPeople::Single("Ada and Cara".into())),
+                ])),
+            ]),
+        };
+        let rm = solve_team_allocation(&musr_team);
+        assert!(rm.solved);
+        assert_eq!(rm.matched_choice.as_deref(), Some("A"));
 
         // Tie fails closed cleanly.
         let tied = TeamAllocationSpec {

@@ -61,6 +61,7 @@ The table below maps every compiled Rust mechanism in `src/pipeline/mod.rs` (`NA
 | Multi-file AST-block and whole-repo symbol skeleton slicer | `BLOCK9-R56b` | header opt-in (X-Dyno-Repo-Slice: 1) / endpoint | [`src/pipeline/repo_slicer.rs`](../src/pipeline/repo_slicer.rs) |
 | Closed-schema neuro-symbolic state-tracking and allocation solver | `BLOCK9-R48/R49/R50` | header opt-in (X-Dyno-Neuro-Symbolic: 1) / endpoint | [`src/pipeline/neuro_symbolic.rs`](../src/pipeline/neuro_symbolic.rs) |
 | Selected-tool full-schema invocation MicroAudit | `BLOCK9-R6 S2_MicroAudit` | header opt-in (X-Dyno-Tool-Micro-Audit: 1) | [`src/proxy.rs`](../src/proxy.rs) |
+| Stateful tool_call_id-keyed interleaved-thinking cache and DeepSeek 400-guard | `BLOCK10-T1` | model-class auto (X-Dyno-Thinking-Cache: 0|1) | [`src/pipeline/thinking_cache.rs`](../src/pipeline/thinking_cache.rs) |
 <!-- LOCALDYNO:AUTO-MECHANISMS:END -->
 
 ### Execution Maturity Levels
@@ -72,7 +73,7 @@ Not every strategy in the registry runs the same way. All **338 strategies** fal
 | :--- | :--- | :--- |
 | **1. Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar p, Wilson CI, negative-control and privacy checks). | **237 Verified Wins** (+ **95 published failures** archived) |
 | **2. Faithfully Wired YAML DAG** | Every declared DAG node is reachable via real executable ops in `localdyno serve` (no unimplemented `depends_on` placeholders). | **193 / 338** strategies |
-| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **35 mechanisms** (listed in the table above) |
+| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **36 mechanisms** (listed in the table above) |
 | **4. Live Proxy Certified** | End-to-end paired receipt and live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **48/48 vs 42/48** (`2.16x` faster wall) + **`lab certify` live GPU gates** |
 | **5. Cross-Model Reproduced** | Independent verified-win receipts on models from 3 or more unrelated model families. | **42 strategies** across 3+ model families |
 <!-- LOCALDYNO:AUTO-MATURITY:END -->

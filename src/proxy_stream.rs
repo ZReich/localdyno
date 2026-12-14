@@ -254,6 +254,7 @@ async fn finalize_streamed_tool_firewall(
     ephemeral_guard: &mut Option<AgentGuardState>,
     tool_calls: &mut Option<Value>,
     content: &mut String,
+    reasoning: &mut String,
     finish_reason: &mut String,
     prompt_tokens: &mut u32,
     completion_tokens: &mut u32,
@@ -318,6 +319,7 @@ async fn finalize_streamed_tool_firewall(
         let rep2 = fw.audit_and_repair_with_grounding(&mut retry_calls, grounding_context);
         if rep2.violations.is_empty() {
             *tool_calls = retry_calls;
+            *reasoning = retry_out.reasoning;
             // The retry does not see the Z100 loop's answers and may re-ask for the synthetic tool.
             if strip_z100 {
                 strip_internal_calls(content, tool_calls, finish_reason, Some(client_tx));
@@ -662,6 +664,8 @@ pub(crate) async fn stream_passthrough_live(
     fg_guard: ForegroundGuard,
     rig_index: usize,
     bypass: bool,
+    record_thinking_cache: bool,
+    thinking_session_scope: Option<String>,
     tool_firewall: Option<CompiledToolRegistry>,
     grounding_context: Option<ToolGroundingContext>,
     guard_session_key: Option<String>,
@@ -762,6 +766,7 @@ pub(crate) async fn stream_passthrough_live(
                 merge_usage_extra(&mut out.usage_extra, &attempt.usage_extra);
                 if let Some(rec) = attempt.accepted {
                     out.content = rec.content;
+                    out.reasoning = rec.reasoning;
                     out.tool_calls = rec.tool_calls;
                     out.finish_reason = rec.finish_reason;
                     if !out.content.is_empty() {
@@ -884,6 +889,7 @@ pub(crate) async fn stream_passthrough_live(
                                         && valid_replacement
                                     {
                                         out.content = rec.content;
+                                        out.reasoning = rec.reasoning;
                                         out.tool_calls = rec.tool_calls;
                                         out.finish_reason = rec.finish_reason;
                                         if !out.content.is_empty() {
@@ -936,6 +942,7 @@ pub(crate) async fn stream_passthrough_live(
                     &mut ephemeral_guard,
                     &mut out.tool_calls,
                     &mut out.content,
+                    &mut out.reasoning,
                     &mut out.finish_reason,
                     &mut out.prompt_tokens,
                     &mut out.completion_tokens,
@@ -979,6 +986,19 @@ pub(crate) async fn stream_passthrough_live(
                 );
             }
         }
+        // Record interleaved thinking BEFORE dropping `client_tx` so a fast client receiving
+        // `data: [DONE]` never races with the cache write on Turn t+1.
+        if record_thinking_cache
+            && !generation_rejected
+            && !out.reasoning.is_empty()
+            && out.tool_calls.is_some()
+        {
+            state.thinking_cache.record(
+                thinking_session_scope.as_deref(),
+                &out.reasoning,
+                out.tool_calls.as_ref(),
+            );
+        }
         drop(client_tx);
         record_passthrough_run(&state, &ctx, &out).await;
         Ok(StreamFinal {
@@ -1016,6 +1036,8 @@ pub(crate) async fn stream_strategy_live(
     req: ChatCompletionRequest,
     mut ctx: RouteCtx,
     fg_guard: ForegroundGuard,
+    record_thinking_cache: bool,
+    thinking_session_scope: Option<String>,
     tool_firewall: Option<CompiledToolRegistry>,
     grounding_context: Option<ToolGroundingContext>,
     guard_session_key: Option<String>,
@@ -1092,6 +1114,7 @@ pub(crate) async fn stream_strategy_live(
                     res.total_reasoning_tokens =
                         res.total_reasoning_tokens.saturating_add(rec.reasoning_tokens);
                     res.content = rec.content;
+                    res.reasoning = rec.reasoning;
                     res.tool_calls = rec.tool_calls;
                     res.finish_reason = rec.finish_reason;
                     if !res.content.is_empty() {
@@ -1159,6 +1182,7 @@ pub(crate) async fn stream_strategy_live(
                         &mut ephemeral_guard,
                         &mut res.tool_calls,
                         &mut res.content,
+                        &mut res.reasoning,
                         &mut res.finish_reason,
                         &mut res.total_prompt_tokens,
                         &mut res.total_completion_tokens,
@@ -1195,6 +1219,19 @@ pub(crate) async fn stream_strategy_live(
                     }
                 }
             }
+        }
+        // Record interleaved thinking BEFORE dropping `client_tx` so a fast client receiving
+        // `data: [DONE]` never races with the cache write on Turn t+1.
+        if record_thinking_cache
+            && !generation_rejected
+            && !res.reasoning.is_empty()
+            && res.tool_calls.is_some()
+        {
+            state.thinking_cache.record(
+                thinking_session_scope.as_deref(),
+                &res.reasoning,
+                res.tool_calls.as_ref(),
+            );
         }
         drop(client_tx);
         record_strategy_run(&state, &ctx, &res).await;

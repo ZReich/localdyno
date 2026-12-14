@@ -443,7 +443,15 @@ pub fn slice_multi_file_repo(
     );
 
     let mut chosen_indices: Vec<usize> = Vec::new();
-    let mut used_bytes = header.len();
+    // Apply the default monorepo budget strictly to code blocks (matching W401v2 so a 10 KB
+    // 20-file skeleton never starves code block selection), while honoring tight caller-supplied
+    // total-byte budgets (< DEFAULT_REPO_SLICE_CHAR_BUDGET) strictly.
+    let block_budget = if char_budget < DEFAULT_REPO_SLICE_CHAR_BUDGET {
+        effective_budget.saturating_sub(header.len())
+    } else {
+        effective_budget
+    };
+    let mut block_bytes = 0usize;
     for idx in order {
         let b = &all_blocks[idx];
         let rendered_len = format!(
@@ -451,16 +459,19 @@ pub fn slice_multi_file_repo(
             b.file_path, b.start_line, b.end_line, b.symbol, b.text
         )
         .len();
-        if used_bytes + rendered_len > effective_budget {
+        if block_bytes + rendered_len > block_budget {
+            continue;
+        }
+        if header.len() + block_bytes + rendered_len >= orig_bytes {
             continue;
         }
         chosen_indices.push(idx);
-        used_bytes += rendered_len;
-        if used_bytes >= effective_budget {
+        block_bytes += rendered_len;
+        if block_bytes >= block_budget {
             break;
         }
     }
-    if chosen_indices.is_empty() || used_bytes > effective_budget {
+    if chosen_indices.is_empty() || header.len() + block_bytes >= orig_bytes {
         return RepoSliceResult {
             applied: false,
             file_count: files.len(),
@@ -634,5 +645,33 @@ mod tests {
         assert!(res.skeleton.contains("resolve_null_coalesce"));
         assert!(res.sliced_prompt.contains("GiantQuery.resolve_null_coalesce"));
         assert!(res.sliced_prompt.contains("def resolve_null_coalesce"));
+    }
+
+    #[test]
+    fn monorepo_default_budget_applies_to_code_blocks_without_skeleton_starvation() {
+        let mut files = Vec::new();
+        for fi in 0..16 {
+            let mut body = String::new();
+            for mi in 0..20 {
+                body.push_str(&format!(
+                    "def fn_{fi}_{mi}(x):\n{}\n    return x + {mi}\n\n",
+                    "    y = x * 2\n".repeat(16)
+                ));
+            }
+            files.push(RepoFileInput {
+                path: format!("pkg/module_{fi}.py"),
+                content: body,
+            });
+        }
+        let res = slice_multi_file_repo(
+            "Fix bug in fn_0_5 and fn_1_7 inside pkg/module_0.py",
+            &files,
+            DEFAULT_REPO_SLICE_CHAR_BUDGET,
+        );
+        assert!(res.applied);
+        assert!(res.original_bytes >= 80_000);
+        // Must keep plenty of code blocks (not starved by the 16-file skeleton header) while still cutting size sharply.
+        assert!(res.kept_blocks >= 15, "kept only {} blocks", res.kept_blocks);
+        assert!(res.sliced_bytes < res.original_bytes / 2);
     }
 }

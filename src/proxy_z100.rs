@@ -127,6 +127,23 @@ pub(crate) async fn resolve_internal_z100_tool_calls(
 
         let internal = with_call_ids(internal, rep.rounds);
         let results = answer_handle_queries(state, session_id, &internal).await;
+        let mut assistant_extra = std::collections::BTreeMap::new();
+        let ep = state.upstream.endpoint_at(rig_index);
+        let target_model = ep.model.as_deref().unwrap_or(&req.model);
+        if !out.reasoning.is_empty() {
+            assistant_extra.insert(
+                "reasoning_content".to_string(),
+                Value::String(out.reasoning.clone()),
+            );
+        } else if crate::pipeline::thinking_cache::is_deepseek_thinking_target(
+            target_model,
+            &ep.base_url,
+        ) {
+            assistant_extra.insert(
+                "reasoning_content".to_string(),
+                Value::String(String::new()),
+            );
+        }
         convo.push(ChatMessage {
             role: "assistant".into(),
             content: if out.content.is_empty() {
@@ -137,7 +154,7 @@ pub(crate) async fn resolve_internal_z100_tool_calls(
             name: None,
             tool_calls: Some(Value::Array(internal.clone())),
             tool_call_id: None,
-            extra: Default::default(),
+            extra: assistant_extra,
         });
         for (call_id, result) in results {
             convo.push(ChatMessage {

@@ -64,6 +64,7 @@ use crate::pipeline::swap_router::{
 use crate::pipeline::sycophancy_guard::{
     build_fresh_kv_blind_audit_messages, detect_zero_evidence_pushback,
 };
+use crate::pipeline::thinking_cache::ThinkingCache;
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
 use crate::pipeline::{
@@ -211,6 +212,9 @@ pub struct ProxyState {
     pub disable_python_sandbox: bool,
     /// Per-session state store for Stage 1 (Z93 Prefix Thermodynamics) & Stage 2 (Z65/Z72/Z92 Ledger).
     pub pipeline_sessions: Arc<SessionStore>,
+    /// BLOCK10-T1: Bounded ephemeral LRU cache (`tool_call_id -> reasoning_content`) restoring
+    /// dropped interleaved thinking on multi-turn tool loops (model-class gated).
+    pub thinking_cache: Arc<ThinkingCache>,
 }
 
 impl ProxyState {
@@ -246,6 +250,7 @@ impl ProxyState {
             chain_enabled: false,
             disable_python_sandbox: false,
             pipeline_sessions: Arc::new(SessionStore::new()),
+            thinking_cache: Arc::new(ThinkingCache::new()),
         }
     }
 
@@ -1378,6 +1383,7 @@ async fn apply_live_exec_feedback_guard(
     req: &ChatCompletionRequest,
     obs: &ToolExecObservation,
     content: &mut String,
+    reasoning: &mut String,
     tool_calls: &mut Option<serde_json::Value>,
     finish_reason: &mut String,
     prompt_tokens: &mut u32,
@@ -1428,6 +1434,7 @@ async fn apply_live_exec_feedback_guard(
                     .is_some_and(|a| !a.is_empty()));
         if !audit2.triggered && !rec.cancelled && !rec.aborted_early && valid_replacement {
             *content = rec.content;
+            *reasoning = rec.reasoning;
             *tool_calls = rec.tool_calls;
             *finish_reason = rec.finish_reason;
             return if audit.status == "repeat_failed_tool" {
@@ -2666,6 +2673,7 @@ pub(crate) async fn chat_completions_handler(
     let explicit_neuro_symbolic = parse_bool_header(&headers, "x-dyno-neuro-symbolic");
     let explicit_tool_micro_audit = parse_bool_header(&headers, "x-dyno-tool-micro-audit")
         .or_else(|| parse_bool_header(&headers, "x-dyno-tool-microaudit"));
+    let explicit_thinking_cache = parse_bool_header(&headers, "x-dyno-thinking-cache");
     let include_trace = headers
         .get("x-dyno-trace")
         .and_then(|v| v.to_str().ok())
@@ -2798,12 +2806,38 @@ pub(crate) async fn chat_completions_handler(
         }
     }
 
-    let served_model_id = state
+    let target_ep = state
         .upstream
-        .endpoint_at(rig_route.as_ref().map(|r| r.index).unwrap_or(0))
-        .model
-        .as_deref()
-        .unwrap_or(&req.model);
+        .endpoint_at(rig_route.as_ref().map(|r| r.index).unwrap_or(0));
+    let served_model_id = target_ep.model.as_deref().unwrap_or(&req.model);
+
+    // BLOCK10-T1 (v0.5.0): Restore dropped `reasoning_content` on multi-turn assistant `tool_calls`
+    // turns (model-class gated: AUTO-ON for Inkling/DeepSeek/GLM-5/Gemma-4/MiMo/Kimi/MiniMax,
+    // AUTO-OFF for Qwen3/Qwen4 unless `X-Dyno-Thinking-Cache: 1`). Never runs under `X-Dyno-Bypass: 1`.
+    let record_thinking_cache = !bypass && explicit_thinking_cache != Some(false);
+    let thinking_session_scope: Option<String> = headers
+        .get("x-dyno-session")
+        .or_else(|| headers.get("x-session-id"))
+        .and_then(|v| v.to_str().ok())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from);
+    let thinking_cache_header: Option<String> = if !bypass {
+        let rep = state.thinking_cache.restore_messages(
+            thinking_session_scope.as_deref(),
+            &mut req.messages,
+            explicit_thinking_cache,
+            served_model_id,
+            &target_ep.base_url,
+        );
+        if rep.restored > 0 || rep.synthesized > 0 || explicit_thinking_cache.is_some() {
+            rep.header_value()
+        } else {
+            None
+        }
+    } else {
+        None
+    };
 
     let z89_opt_in = pre_stage
         .as_ref()
@@ -3326,6 +3360,8 @@ pub(crate) async fn chat_completions_handler(
                     req,
                     ctx,
                     fg_guard,
+                    record_thinking_cache,
+                    thinking_session_scope,
                     tool_firewall,
                     tool_grounding_ctx,
                     guard_sid,
@@ -3411,6 +3447,7 @@ pub(crate) async fn chat_completions_handler(
                                 &req,
                                 obs,
                                 &mut res.content,
+                                &mut res.reasoning,
                                 &mut res.tool_calls,
                                 &mut res.finish_reason,
                                 &mut res.total_prompt_tokens,
@@ -3458,6 +3495,7 @@ pub(crate) async fn chat_completions_handler(
                                 res.wall_ms = res.wall_ms.saturating_add(retry_out.wall_ms);
                                 if rep2.violations.is_empty() {
                                     res.tool_calls = retry_calls;
+                                    res.reasoning = retry_out.reasoning;
                                     if !retry_out.content.is_empty() {
                                         res.content = retry_out.content;
                                     }
@@ -3947,6 +3985,13 @@ pub(crate) async fn chat_completions_handler(
                     let mut dag_usage =
                         usage_of(res.total_prompt_tokens, res.total_completion_tokens);
                     dag_usage.extra = dag_usage_extra;
+                    if record_thinking_cache && !res.reasoning.is_empty() && res.tool_calls.is_some() {
+                        state.thinking_cache.record(
+                            thinking_session_scope.as_deref(),
+                            &res.reasoning,
+                            res.tool_calls.as_ref(),
+                        );
+                    }
                     let mut resp = if want_stream {
                         mark_stream_mode(
                             buffered_sse(
@@ -4012,6 +4057,11 @@ pub(crate) async fn chat_completions_handler(
                             resp.headers_mut().insert("x-localdyno-exec-guard", v);
                         }
                     }
+                    if let Some(ref tc_hdr) = thinking_cache_header {
+                        if let Ok(v) = HeaderValue::from_str(tc_hdr) {
+                            resp.headers_mut().insert("x-localdyno-thinking-cache", v);
+                        }
+                    }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
                         active_workload,
@@ -4055,6 +4105,8 @@ pub(crate) async fn chat_completions_handler(
                     fg_guard,
                     rig_index,
                     bypass,
+                    record_thinking_cache,
+                    thinking_session_scope,
                     tool_firewall,
                     tool_grounding_ctx,
                     guard_sid,
@@ -4069,6 +4121,11 @@ pub(crate) async fn chat_completions_handler(
                 }
                 if let Some(ref tel) = pipe_tel {
                     attach_pipeline_headers(resp.headers_mut(), tel);
+                }
+                if let Some(ref tc_hdr) = thinking_cache_header {
+                    if let Ok(v) = HeaderValue::from_str(tc_hdr) {
+                        resp.headers_mut().insert("x-localdyno-thinking-cache", v);
+                    }
                 }
                 if let Ok(v) = HeaderValue::from_str(active_workload.as_str()) {
                     resp.headers_mut().insert("x-localdyno-workload", v);
@@ -4213,6 +4270,7 @@ pub(crate) async fn chat_completions_handler(
                                 &req,
                                 obs,
                                 &mut out.content,
+                                &mut out.reasoning,
                                 &mut out.tool_calls,
                                 &mut out.finish_reason,
                                 &mut out.prompt_tokens,
@@ -4259,6 +4317,7 @@ pub(crate) async fn chat_completions_handler(
                                 out.wall_ms = out.wall_ms.saturating_add(retry_out.wall_ms);
                                 if rep2.violations.is_empty() {
                                     out.tool_calls = retry_calls;
+                                    out.reasoning = retry_out.reasoning;
                                     if !retry_out.content.is_empty() {
                                         out.content = retry_out.content;
                                     }
@@ -4788,6 +4847,13 @@ pub(crate) async fn chat_completions_handler(
                     out.completion_tokens =
                         out.completion_tokens.saturating_add(r29_fallback_cost.1);
                     out.wall_ms = out.wall_ms.saturating_add(r29_fallback_cost.2);
+                    if record_thinking_cache && !out.reasoning.is_empty() && out.tool_calls.is_some() {
+                        state.thinking_cache.record(
+                            thinking_session_scope.as_deref(),
+                            &out.reasoning,
+                            out.tool_calls.as_ref(),
+                        );
+                    }
                     record_passthrough_run(&state, &ctx, &out).await;
                     let trace_val = if include_trace {
                         ctx.pipeline
@@ -4878,6 +4944,11 @@ pub(crate) async fn chat_completions_handler(
                     if let Some(ref st) = exec_guard_status {
                         if let Ok(v) = HeaderValue::from_str(st) {
                             resp.headers_mut().insert("x-localdyno-exec-guard", v);
+                        }
+                    }
+                    if let Some(ref tc_hdr) = thinking_cache_header {
+                        if let Ok(v) = HeaderValue::from_str(tc_hdr) {
+                            resp.headers_mut().insert("x-localdyno-thinking-cache", v);
                         }
                     }
                     attach_workload_and_tool_headers(
