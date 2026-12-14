@@ -4,9 +4,9 @@
 
 # LocalDyno
 
-LocalDyno is a small Rust proxy that sits between your apps and your local LLM server. It trims wasted prompt tokens, repairs bad or hallucinated tool calls before they reach your app, and can spend extra passes on hard questions when you ask it to.
+LocalDyno is a small Rust proxy that sits between your apps or coding agents and any OpenAI-compatible LLM upstream -- local engines (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3 behind TabbyAPI) or hosted cloud APIs (Z.AI, OpenRouter, DeepSeek, Together, Fireworks, Groq, and others). It trims wasted prompt tokens, preserves upstream KV prompt caching, repairs bad or hallucinated tool calls before they reach your app, and can spend extra passes on hard questions when you ask it to.
 
-It speaks the OpenAI API on both sides, so nothing else changes. You keep your engine (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3 behind TabbyAPI), your model weights, and your apps. You change one URL.
+It speaks the OpenAI API on both sides (plus Anthropic `/v1/messages` and OpenAI `/v1/responses`), so nothing else changes. You keep your local engine or hosted provider, your models, and your apps. You change one URL.
 
 [Quickstart](#quickstart) | [What it does](#what-it-does) | [Profiles](#pick-a-profile) | [Measured results](#measured-results) | [Known limits](#known-limits) | [Docs](#docs)
 
@@ -27,11 +27,34 @@ cargo build --release
 ./target/release/localdyno serve --upstream mock --chain --open
 ```
 
-**2. Put it in front of your real engine.** Replace the URL with wherever your engine already listens.
+**2. Put it in front of your local engine, a hosted API, or both at once.**
+
+Local engine (TensorFold, vLLM, SGLang, llama.cpp, TabbyAPI):
 
 ```sh
 ./target/release/localdyno serve --upstream http://127.0.0.1:8890/v1 --chain
 ```
+
+Hosted OpenAI-compatible provider (for example Z.AI / GLM, OpenRouter, DeepSeek API, Together, Fireworks):
+
+```sh
+./target/release/localdyno serve \
+  --upstream https://api.z.ai/api/paas/v4 \
+  --api-key "$ZAI_API_KEY" \
+  --chain
+```
+
+Local GPU rig + hosted API together behind one port (each rig gets full native guards and its own isolated key via `--rig-key LABEL=KEY` or `LOCALDYNO_RIG_KEY_<LABEL>`):
+
+```sh
+./target/release/localdyno serve \
+  --upstream http://127.0.0.1:8890/v1 \
+  --rig zai=https://api.z.ai/api/paas/v4 \
+  --rig-key zai="$ZAI_API_KEY" \
+  --chain
+```
+
+Prompt caching (`prompt_tokens_details.cached_tokens`, Anthropic `cache_control` breakpoints and `cache_read_input_tokens`, OpenAI `prompt_cache_key`, and byte-identical Turn 1->2 prefixes on multi-turn and tool-calling sessions) is preserved end-to-end across local engines and hosted providers.
 
 **3. Point your app at LocalDyno instead of the engine.**
 
@@ -166,7 +189,7 @@ The full list is in [docs/benchmarks.md](docs/benchmarks.md#what-did-not-work).
 Generated from `registry/` by `localdyno build-index` (digest `1ccc10c05296`). CI fails if this table drifts.
 <!-- LOCALDYNO:AUTO-STATS:END -->
 
-A strategy "on record" is a research result, not automatically a feature. 24 mechanisms are compiled into the proxy today, and they are the ones described in [What it does](#what-it-does). Many other registry entries were measured with experiment scripts, and the proxy filters out manifests that declare unimplemented `depends_on` edges so it never runs a placeholder in place of the experiment. [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) lists which is which.
+A strategy "on record" is a research result, not automatically a feature. 28 mechanisms are compiled into the proxy today, and they are the ones described in [What it does](#what-it-does). Many other registry entries were measured with experiment scripts, and the proxy filters out manifests that declare unimplemented `depends_on` edges so it never runs a placeholder in place of the experiment. [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) lists which is which.
 
 ## Use it from a coding agent
 
@@ -187,7 +210,7 @@ Other agents: run `localdyno agent-init` for the matching snippet. Every command
 <!-- LOCALDYNO:AUTO-LIMITS:END -->
 - **Custom tests are not leaderboards.** Public benchmarks and project-written tests are kept in separate tables for that reason.
 - **Low-effort baseline.** The reasoning gains are measured against a fast single call, not against the model thinking at full budget.
-- **The code sandbox is not a security boundary.** Strategies that run model-written Python use an allowlist, a cleared environment, and a timeout. That is not a container or a VM. Do not expose those strategies to untrusted users.
+- **The code sandbox is not a security boundary.** Optional code-offload strategies (`BLOCK9-R29` swap-chain offload, `BLOCK9-R32` prompt-assert repair, and `sandbox_exec` YAML DAGs) run model-written Python with an AST allowlist, a cleared environment, and a timeout -- not a container or VM. Interactive streaming and `tools[]` coding-agent turns do not trigger `R29` or `R32`, and you can also disable them explicitly via `X-Dyno-Swap-Router: 0` and `X-Dyno-Assert-Gate: 0`. Do not expose `sandbox_exec` strategies to untrusted users.
 - **Engine speed is out of scope.** Faster kernels and better quantization belong in your engine. LocalDyno works on what is sent to the engine and what comes back.
 
 ## Docs

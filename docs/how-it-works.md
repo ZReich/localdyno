@@ -6,7 +6,7 @@ For quick setup, see [README.md](../README.md). For flags, headers, and endpoint
 
 ## Request Flow
 
-Every local AI setup has two halves: your apps or agents sending OpenAI-compatible requests, and your local inference engine running weights on GPU. LocalDyno sits between them as a single compiled Rust binary.
+Every LLM setup has two halves: your apps or coding agents sending OpenAI-compatible requests (or Anthropic `/v1/messages` / OpenAI `/v1/responses`), and your upstream model server -- either a local inference engine running weights on GPU (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`) or a hosted OpenAI-compatible API (`Z.AI`, `OpenRouter`, `DeepSeek`, `Together`, `Fireworks`, etc.), or a hybrid mix of both via `--rig` and `--rig-key`. LocalDyno sits between them as a single compiled Rust binary.
 
 <p align="center">
   <img src="assets/readme/shim_architecture_dark.svg" width="100%" alt="LocalDyno 4-Stage Chained Rust Proxy Architecture">

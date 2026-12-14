@@ -2,6 +2,25 @@
 
 This repository is built **Agent-First**. Whether you are **Claude Code, OMP (Oh My Pi), Pi, Antigravity, Codex, Cursor, Windsurf, or OpenCode**, use the structured Rust interfaces below instead of hand-editing generated files or scraping HTML.
 
+## Supported Upstreams (Local Engines AND Hosted OpenAI-Compatible APIs)
+
+LocalDyno is **not restricted to local inference engines**. It sits in front of **any OpenAI-compatible upstream** -- local servers (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3/TabbyAPI`) **or** hosted cloud APIs (`Z.AI` / GLM Coding Plan, `OpenRouter`, `DeepSeek API`, `Together`, `Fireworks`, `Groq`, etc.) -- or mixes both behind one single port with isolated per-rig API keys:
+
+```bash
+# Hosted API directly (e.g. Z.AI):
+localdyno serve --upstream https://api.z.ai/api/paas/v4 --api-key "$ZAI_API_KEY" --chain --profile fast-agent
+
+# Local GPU rig + hosted API together behind one port (full native guards + isolated keys):
+localdyno serve \
+  --upstream http://127.0.0.1:8890/v1 \
+  --rig zai=https://api.z.ai/api/paas/v4 \
+  --rig-key zai="$ZAI_API_KEY" \
+  --chain
+```
+
+- **Prompt caching preserved:** Multi-turn, `tools[]`, and `cache_control` requests preserve byte-identical Turn 1->2 prefixes and pass through `prompt_tokens_details.cached_tokens`, Anthropic `cache_control` / `cache_read_input_tokens` / `cache_creation_input_tokens`, and OpenAI Responses `prompt_cache_key` / `input_tokens_details.cached_tokens`.
+- **Interactive coding-agent safety:** Streaming and `tools[]` agent turns do not trigger `BLOCK9-R29` or `BLOCK9-R32` host Python execution (and non-streaming callers can also disable them via `X-Dyno-Swap-Router: 0` and `X-Dyno-Assert-Gate: 0`).
+
 ## Quick Start for Agents
 
 1. **MCP Server (Recommended):** Run `localdyno mcp --registry .` (pure-Rust stdio JSON-RPC 2.0, zero external runtimes). Exposes **15 tools** (`localdyno_list_slots`, `localdyno_rig_and_stack`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`, `localdyno_list_bounties`, `localdyno_stack_sweep`, `localdyno_crunch_bounties`, `localdyno_scout_repos`, `localdyno_next_mission`, `localdyno_research_frontier`, `localdyno_import_repo`, `localdyno_pipeline_session`), **2 prompts** (`onboard_researcher`, `import_research_repo`), and 4 resources (`localdyno://llms.txt`, `localdyno://hub.json`, `localdyno://schemas/strategy-v1.json`, `localdyno://schemas/receipt-v1.json`).

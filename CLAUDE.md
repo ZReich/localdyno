@@ -12,6 +12,16 @@ claude mcp add localdyno -- localdyno mcp --registry .
 
 Once connected, prefer MCP tool calls (`localdyno_rig_and_stack`, `localdyno_list_slots`, `localdyno_validate_submission`, `localdyno_reproduce_champion`, `localdyno_zombie_sweep`, `localdyno_submit`, `localdyno_sync_hub`) over manual YAML/JSON guesswork.
 
+## Supported Upstreams (Local Engines and Hosted Cloud APIs)
+
+LocalDyno works in front of **any OpenAI-compatible upstream** -- local GPU engines (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`) **and** hosted cloud providers (`Z.AI`, `OpenRouter`, `DeepSeek API`, `Together`, `Fireworks`, `Groq`), or both behind one port with isolated `--rig-key LABEL=KEY` credentials and full prompt-cache preservation:
+
+```bash
+localdyno serve --upstream https://api.z.ai/api/paas/v4 --api-key "$ZAI_API_KEY" --chain --profile fast-agent
+```
+
+Interactive streaming and `tools[]` agent turns preserve Turn 1->2 KV caches and do not run `BLOCK9-R29` / `BLOCK9-R32` host Python offload.
+
 ## CLI Workflow (with `--json`)
 
 ```bash

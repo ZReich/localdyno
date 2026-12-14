@@ -18,11 +18,12 @@ Key flags:
 
 | Flag | Default | Purpose |
 | :--- | :--- | :--- |
-| `--upstream <URL \| LABEL=URL>` | required | Primary OpenAI-compatible upstream server, or `mock` for the built-in zero-GPU demo |
+| `--upstream <URL \| LABEL=URL>` | required | Primary OpenAI-compatible upstream (local engine like `http://127.0.0.1:8890/v1`, hosted API like `https://api.z.ai/api/paas/v4`, or `mock` for zero-GPU demo) |
 | `--model <id>` | none | Optional primary upstream model override |
-| `--rig <[LABEL=]URL>` | none | Repeatable additional upstream rigs for multi-machine routing (`--rig spark1=... --rig spark2=...`) |
+| `--rig <[LABEL=]URL>` | none | Repeatable additional local or hosted OpenAI-compatible upstreams (`--rig spark1=... --rig zai=https://api.z.ai/api/paas/v4`) |
+| `--rig-key <LABEL=KEY>` | none | Repeatable isolated Bearer API key for a named `--rig` (CLI `serve` also reads `LOCALDYNO_RIG_KEY_<LABEL>` env vars; keys never leak across rigs) |
 | `--secondary <URL>` | none | Optional secondary upstream URL for dual-rig strategies |
-| `--api-key <key>` | none | Bearer API key sent to `--upstream` only (add `--share-api-key` to forward to additional rigs) |
+| `--api-key <key>` | none | Bearer API key sent to `--upstream` only (add `--share-api-key` only if all additional rigs share that exact same key) |
 | `--chain` | off | Enable the 4-stage native Rust request pipeline (`Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z100`, `Z96`, `A15`, `BLOCK8-N35`, etc.) |
 | `--profile <name>` | `balanced` | Compute and latency budget profile (see below) |
 | `--bind <addr:port>` | `127.0.0.1:8080` | Bind address for the proxy and local Hub UI |
@@ -31,6 +32,38 @@ Key flags:
 | `--cors-origin <origin>` | same-origin | Allow cross-origin browser access from one explicit origin |
 | `--open` | off | Open the local Hub Cockpit UI in your default browser on startup |
 | `--auto-crunch` | off | Opt-in idle GPU bounty runner (yields immediately when foreground traffic arrives) |
+
+## Hosted OpenAI-Compatible APIs and Hybrid Local + Cloud Routing
+
+LocalDyno works identically in front of **hosted OpenAI-compatible providers** (Z.AI / GLM Coding Plan or standard API, OpenRouter, DeepSeek API, Together, Fireworks, Groq, etc.) as well as local inference engines.
+
+**Single hosted provider (for example Z.AI):**
+
+```sh
+./target/release/localdyno serve \
+  --upstream https://api.z.ai/api/paas/v4 \
+  --api-key "$ZAI_API_KEY" \
+  --chain \
+  --profile fast-agent
+```
+
+If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint), pass that exact OpenAI-compatible base URL to `--upstream` (or `--rig zai=<base-url>`).
+
+**Hybrid local GPUs + hosted API behind one proxy port:**
+
+```sh
+./target/release/localdyno serve \
+  --upstream http://127.0.0.1:8890/v1 \
+  --rig spark1=http://127.0.0.1:8895/v1 \
+  --rig zai=https://api.z.ai/api/paas/v4 \
+  --rig-key zai="$ZAI_API_KEY" \
+  --chain
+```
+
+- Every `--rig` gets full LocalDyno native guards (`x-dyno-rig` identifies which rig served the request) and isolated credentials (`--rig-key LABEL=KEY` or `LOCALDYNO_RIG_KEY_<LABEL>`).
+- Requests route automatically by model name or explicitly with `X-Dyno-Rig: zai`.
+- **Prompt caching preserved:** Multi-turn, tool-calling, and `cache_control` requests keep Turn 1's `[system, user_1]` + `tools[]` prefix byte-identical across turns and pass through cached-token telemetry (`prompt_tokens_details.cached_tokens`, Anthropic `cache_control` / `cache_read_input_tokens` / `cache_creation_input_tokens`, and OpenAI Responses `prompt_cache_key` / `input_tokens_details.cached_tokens`).
+- **Interactive coding-agent safety:** Streaming and `tools[]` agent turns do not trigger `BLOCK9-R29` swap offload or `BLOCK9-R32` prompt-assert Python execution. You can also force them off on any non-streaming request with `X-Dyno-Swap-Router: 0` and `X-Dyno-Assert-Gate: 0`.
 
 ## Goal Profiles
 
@@ -58,6 +91,10 @@ Key flags:
 | `X-Dyno-Compiler` | `z89` | Opt-in `WILD-Z89` recurrence-IR DP compiler lowering |
 | `X-Dyno-Provenance` | `1` | Force `BLOCK4-G18` byte-span citation verification |
 | `X-Dyno-Forced-Slot` | `1` / `0` | Override `WILD-Z96` flat `response_format` slot compilation |
+| `X-Dyno-Constraints` | `1` / `0` | Enable or disable `BLOCK9-R8` zero-gold raw-prompt constraint guard |
+| `X-Dyno-Swap-Router` | `1` / `0` | Enable or disable `BLOCK9-R29` swap-chain Python offload (off on streaming/`tools[]` turns) |
+| `X-Dyno-Assert-Gate` | `1` / `0` | Enable or disable `BLOCK9-R32` prompt-visible `assert` gate + 1-shot repair (off on streaming turns) |
+| `X-Dyno-Blind-Audit` | `1` / `0` | Opt in to `BLOCK9-R39 + WILD-J2` zero-evidence Turn-2 pushback blind audit |
 | `X-Dyno-Max-Reasoning-Tokens` | integer | Cap reasoning tokens before `LoopBreaker` trips |
 | `X-Dyno-Trace` | `1` | Attach full per-node token, latency, and pipeline telemetry (`localdyno_trace`) to JSON responses |
 
@@ -70,7 +107,7 @@ Key flags:
 - `X-LocalDyno-Workload`: Classified workload (`plain_chat`, `tool_dispatch`, `source_edit`, `test_failure`, `algorithmic_dp`, `sql_analytics`, `tabular_analytics`, `targeted_document`, `relational_audit`, `science_mcq`, `olympiad_math`, `anti_sycophancy`, `unknown`)
 - `X-LocalDyno-Tool-Firewall`: `pass`, `repaired`, `retried_pass`, `refusal_preserved`, `blocked_invalid`, or `streaming_guarded`
 - `X-LocalDyno-Pipeline`: Compact summary of active pipeline stages and CPU overhead
-- `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Z89-Fallback`
+- `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Constraint-Guard`, `X-LocalDyno-Swap-Router`, `X-LocalDyno-Assert-Gate`, `X-LocalDyno-Blind-Audit`, `X-LocalDyno-Z89-Fallback`
 
 ## HTTP Endpoints
 
