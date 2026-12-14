@@ -1,0 +1,51 @@
+schema_version: localdyno-strategy-v1
+id: block10-p3-mid-transcript-hybrid-model-swap-kill
+version: 1.0.0
+title: "BLOCK10-P3 [HONEST KILL: MID-TRANSCRIPT LOCAL->CLOUD MODEL SWAP ON REAL MULTI-TURN SWE-BENCH] Swapping Qwen4-35B -> DeepSeek-1214 mid-episode regressed Local 11/26 (42.3%, $0) -> Hybrid 6/26 (23.1%, $0.0433, +0/-5, p=0.0625) — NEVER dump Model A's polluted 8-turn transcript into Model B!"
+plain_summary: >-
+  **HONEST KILL ON REAL MULTI-TURN `SWE-bench_Lite` (`n = 26`, 3-way paired on DGX Spark `Qwen4-35B` + Direct-HTTPS
+  `DeepSeek-1214 4K`):** Escalating a stuck local coding agent to a stronger cloud model by forwarding Model A's raw
+  6–8 turn tool transcript cut cloud spend to `38%` (`$0.0433` vs `$0.1129`), **but cratered solve rate from Local
+  `11/26 (42.3%)` and Cloud `12/26 (46.2%)` down to Hybrid `6/26 (23.1%)` (`+0/-5` vs Local, `p = 0.0625`)**!
+  Confirming our earlier `Inkling -> DeepSeek` negative result (`3/26 -> 2/26`): dumping Model A's messy trajectory
+  into Model B loses prompt-cache coherence and drags Model B down Model A's dead-end path. **Verdict:** KILLED —
+  never swap models mid-transcript; route cleanly at task start or via isolated blind side-briefs.
+engineer_summary: >-
+  Honest Kill on 3-way paired `n=26` Official `SWE-bench_Lite` (`spark-1` `Qwen4-35B` local vs `deepseek-flash 1214 4K`
+  cloud vs late-stuck mid-transcript escalation): Hybrid saved 62% of cloud USD (`$0.0433` vs `$0.1129`, 63% local
+  turns) but regressed solve rate `11/26 (42.3%) -> 6/26 (23.1%, +0/-5 vs Local, p=0.0625)` vs Cloud `12/26 (46.2%)`.
+  Cross-model transcript handoff destroys KV prefix locality and propagates Model A's stalled reasoning path. Killed.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: mid_transcript_local_to_cloud_swap_kill
+  mechanism: "Forwarding a stalled local model's full 6-8 turn tool transcript to a cloud model degrades solve rate (-19.2pp vs local alone, +0/-5) due to cold KV cache and inherited dead-end trajectory."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, hybrid_routing, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: local_qwen4_multiturn_swebench
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_p3_hybrid_swap_kill
+  nodes:
+    - id: local_qwen4_multiturn_swebench
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b10_p3_hybrid_swap_kill
+      op: chat_call
+      depends_on: [local_qwen4_multiturn_swebench]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: killed

@@ -1,0 +1,50 @@
+schema_version: localdyno-strategy-v1
+id: block10-t5-bounded-read-window-widening-kill
+version: 1.0.0
+title: "BLOCK10-T5 [HONEST KILL: PROXY-SIDE BOUNDED READ-WINDOW WIDENING ON INKLING-2-MINI] Early-stopped at n=12: Raw 9/12 (75.0%) -> T5 7/12 (58.3%, +0/-2), saved only 3 reads across 12 tasks (41->38) while extra lines hurt accuracy!"
+plain_summary: >-
+  **HONEST KILL ON REAL MULTI-TURN `SWE-bench_Lite` (`spark-2` `Inkling-2-Mini + T1`, early-stopped at `n = 12` per
+  pre-declared kill gate):** Transparently widening narrow or serial `read_file` line ranges up to `200` lines inside
+  assistant `tool_calls` before returning to the client preserved KV cache (`90.1% -> 89.8%`) and shaved wall (`0.957x`),
+  **but only reduced total read calls from `41 -> 38` (`-7.3%`, far below the 25% mechanism gate) while regressing
+  solve rate from `9/12 (75.0%) -> 7/12 (58.3%, +0/-2)`** because flooding the model with unsolicited extra code lines
+  distracted it from the exact lines it asked to inspect. **Verdict:** KILLED — never override model-chosen read ranges.
+engineer_summary: >-
+  Honest Kill on paired Official `SWE-bench_Lite` (`spark-2` `Inkling-2-Mini + T1`, halted at pre-declared `n=12`
+  futility gate): widening `read_file` ranges to 200 lines fired 23 times across 12 tasks (`wall=0.957x`, `kv=89.8%`),
+  cut reads only `41 -> 38 (-7.3%)`, and regressed solves `9/12 (75.0%) -> 7/12 (58.3%, +0/-2, p=0.50)`. Unsolicited
+  context lines dilute focus more than they save round trips. Killed.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: response_side_read_window_widening_kill
+  mechanism: "Widening model-requested read_file line spans to 200 lines saved only 7.3% of read calls while regressing Inkling-2-Mini solve rate 9/12 -> 7/12 (+0/-2)."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, read_widening, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: inkling_t1_multiturn_swebench
+  require_negative_control: true
+  min_paired_items: 12
+dag:
+  output: b10_t5_read_widening_kill
+  nodes:
+    - id: inkling_t1_multiturn_swebench
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b10_t5_read_widening_kill
+      op: chat_call
+      depends_on: [inkling_t1_multiturn_swebench]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: killed

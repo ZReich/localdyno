@@ -1,0 +1,51 @@
+schema_version: localdyno-strategy-v1
+id: block10-t6-same-model-presubmit-verify-gate-kill
+version: 1.0.0
+title: "BLOCK10-T6 [HONEST KILL: SAME-MODEL PRE-SUBMIT VERIFICATION GATE ON QWEN4-35B] Raw 12/26 (46.2%) -> T6 11/26 (42.3%, +1/-2, p=1.0, 0/8 triggered checks led to a repair edit!) — Qwen4 is blind to its own buggy patches!"
+plain_summary: >-
+  **HONEST KILL ON REAL MULTI-TURN `SWE-bench_Lite` (`n = 26`, `server1` `Qwen4-35B`):** Because `71%` of `Qwen4-35B`'s
+  failures are edited-but-wrong, we tested a KV-prefix-safe 1-shot proxy gate holding `submit_fix` once and forcing
+  `Qwen4` to run a focused edge-case `run_tests` check before submitting. The gate fired cleanly (`8/8` triggered runs
+  executed a valid verification test, boosting KV cache `60.9% -> 80.7%`), **but `0/8` triggered checks ever caused
+  `Qwen4` to revise a broken patch, and solve rate dipped `12/26 (46.2%) -> 11/26 (42.3%, +1/-2, p = 1.0)`**. Live wire
+  traces revealed why: on `effort=low`, `Qwen4` emits `0` thinking tokens on Turns 2–14 and validates its own flawed
+  assumption. **Verdict:** KILLED for same-model self-verification; use blind cross-family audit instead.
+engineer_summary: >-
+  Honest Kill on paired `n=26` Official `SWE-bench_Lite` (`server1` `Qwen4-35B`, `effort=low`): 1-shot KV-prefix-safe
+  pre-submit verification gate intercepted `8/26` submissions and produced `8/8` valid `run_tests` checks (wall `1.002x`,
+  KV `60.9%->80.7%`), but `0/8` led to a corrective `edit_file` and solve rate fell `12/26 (46.2%) -> 11/26 (42.3%,
+  +1/-2, p=1.0)`. Same-model self-checking under zero-reasoning reflex turns does not catch edited-but-wrong bugs. Killed.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: same_model_presubmit_verify_gate_kill
+  mechanism: "Forcing the same model to run one extra verification check before submit_fix produced 0/8 corrective edits on Qwen4-35B and dipped solve rate 12/26 -> 11/26 (+1/-2)."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, self_verification, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: raw_qwen4_multiturn_swebench
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t6_presubmit_kill
+  nodes:
+    - id: raw_qwen4_multiturn_swebench
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b10_t6_presubmit_kill
+      op: chat_call
+      depends_on: [raw_qwen4_multiturn_swebench]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: killed

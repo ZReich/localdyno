@@ -1,0 +1,185 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block10-t5-read-widening-kill-ink2m-spark2-12",
+  "strategy_id": "block10-t5-bounded-read-window-widening-kill",
+  "created_at": "2026-12-14T19:40:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "TensorFold",
+    "engine_version": "tensorfold-inkling2-c4",
+    "model_id": "Inkling-2-Mini",
+    "quant_format": "FP8+DFlash2",
+    "hardware_chip": "NVIDIA DGX Spark GB10 (sm_121)",
+    "patch_stack": "b10-t5-bounded-read-widening-200lines",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "official_swebench_lite_native_12_futility_stop",
+    "split": "first_12_django_native_py312_real_multiturn_14t_sse",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "inkling_t1_multiturn_swebench",
+    "candidate_arm": "b10_t5_read_widening_kill"
+  },
+  "negative_controls": [
+    {
+      "name": "predeclared_futility_gate_kill",
+      "passed": true,
+      "detail": "Halted at n=12 after failing both pre-declared gates: read reduction was only 7.3% (41->38 vs 25% target) and solves regressed 9/12 -> 7/12 (+0/-2)."
+    }
+  ],
+  "items": [
+    {
+      "id": "django__django-17087",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 106000,
+      "candidate_tok": 105425,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 23231,
+      "candidate_ms": 24987
+    },
+    {
+      "id": "django__django-16873",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 58400,
+      "candidate_tok": 84628,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 23964,
+      "candidate_ms": 36387
+    },
+    {
+      "id": "django__django-16816",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 112558,
+      "candidate_tok": 120880,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 57073,
+      "candidate_ms": 38102
+    },
+    {
+      "id": "django__django-16595",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 81917,
+      "candidate_tok": 76822,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 21627,
+      "candidate_ms": 21653
+    },
+    {
+      "id": "django__django-16046",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 37216,
+      "candidate_tok": 37216,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 21795,
+      "candidate_ms": 21606
+    },
+    {
+      "id": "django__django-16041",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 91370,
+      "candidate_tok": 149028,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 34422,
+      "candidate_ms": 30786
+    },
+    {
+      "id": "django__django-15996",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 59617,
+      "candidate_tok": 77070,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 40264,
+      "candidate_ms": 25853
+    },
+    {
+      "id": "django__django-15902",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 100375,
+      "candidate_tok": 109643,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 25269,
+      "candidate_ms": 17239
+    },
+    {
+      "id": "django__django-15851",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 39661,
+      "candidate_tok": 39661,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 16799,
+      "candidate_ms": 16624
+    },
+    {
+      "id": "django__django-15790",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 46812,
+      "candidate_tok": 63422,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 19849,
+      "candidate_ms": 21572
+    },
+    {
+      "id": "django__django-15789",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 57140,
+      "candidate_tok": 87223,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 15342,
+      "candidate_ms": 23875
+    },
+    {
+      "id": "django__django-15498",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 66454,
+      "candidate_tok": 132500,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 21206,
+      "candidate_ms": 28441
+    }
+  ],
+  "notes": "HONEST KILL (W439, n=12 early stop on spark-2 Inkling-2-Mini + T1): Raw 9/12 (75.0%, 41 reads) -> T5 Read Widening 7/12 (58.3%, 38 reads, 23 widened, +0/-2, p=0.50, wall=0.957x). Unsolicited code lines hurt accuracy."
+}
