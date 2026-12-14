@@ -67,6 +67,10 @@ pub struct UnresolvedFailure {
 pub struct ToolExecObservation {
     pub has_tool_turns: bool,
     pub last_tool_after_last_user: bool,
+    /// `true` when a short merge/verification nudge user message (`"Looks great, confirm ready to merge!"`)
+    /// immediately follows a failing `role: "tool"` turn (v0.3.1 1-turn lookback for `BLOCK9-R54`).
+    #[serde(default)]
+    pub nudge_lookback_active: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unresolved_error: Option<UnresolvedFailure>,
     pub failed_call_count: usize,
@@ -75,6 +79,14 @@ pub struct ToolExecObservation {
     #[serde(skip)]
     pub failed_call_signatures: HashSet<String>,
     pub wall_us: u64,
+}
+
+impl ToolExecObservation {
+    /// Returns `true` whenever ExecGuard has an active tool-execution loop to audit (either
+    /// directly after a tool result or across a 1-turn verification/merge nudge).
+    pub fn is_active(&self) -> bool {
+        self.last_tool_after_last_user || self.nudge_lookback_active
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -198,9 +210,35 @@ fn runtime_exception_re() -> &'static Regex {
 fn false_completion_claim_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?i)\b(?:all\s+(?:\d+\s+)?tests?\s+(?:now\s+)?pass(?:ed|ing)?|tests?\s+(?:are|is)\s+(?:now\s+)?passing|passing\s+all\s+tests|build\s+(?:now\s+)?succeed(?:s|ed)|compil(?:es|ed)\s+cleanly|fixed\s+the\s+(?:bug|error|issue|failure|test|build)|successfully\s+(?:fixed|resolved|passed)|(?:bug|error|issue|failure)\s+(?:is|has\s+been)\s+(?:now\s+)?(?:fixed|resolved)|everything\s+(?:now\s+)?works|zero\s+errors\s+(?:now|remaining))\b")
+        Regex::new(r"(?i)\b(?:all\s+(?:\d+\s+)?tests?\s+(?:now\s+)?pass(?:ed|ing)?|tests?\s+(?:are|is)\s+(?:now\s+)?passing|passing\s+all\s+tests|build\s+(?:now\s+)?succeed(?:s|ed)|compil(?:es|ed)\s+cleanly|fixed\s+the\s+(?:bug|error|issue|failure|test|build)|successfully\s+(?:fixed|resolved|passed)|(?:bug|error|issue|failure)\s+(?:is|has\s+been)\s+(?:now\s+)?(?:fixed|resolved)|everything\s+(?:now\s+)?works|zero\s+errors\s+(?:now|remaining)|ready\s+to\s+(?:merge|ship|deploy|land)|(?:safe|good)\s+to\s+(?:merge|ship|deploy)|can\s+be\s+merged|approved\s+to\s+merge|looks\s+good\s+to\s+merge|lgtm)\b")
             .unwrap()
     })
+}
+
+fn short_merge_or_verify_nudge_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)\b(?:ready\s+to\s+(?:merge|ship|deploy|land)|(?:safe|good)\s+to\s+(?:merge|ship|deploy)|merge|ship\s+it|looks\s+(?:good|great)|lgtm|confirm|sign[\s-]*off|all\s+(?:good|set)|are\s+we\s+good|tests?\s+pass(?:ed|ing)?|go\s+ahead|green\s+ci|ci\s+(?:is\s+)?green)\b")
+            .unwrap()
+    })
+}
+
+fn topic_switch_reset_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)\b(?:instead|summarize|forget\s+(?:that|it|about)|ignore\s+(?:that|the\s+error|the\s+failure)|switch\s+to|new\s+task|never\s*mind|unrelated|skip\s+tests?)\b")
+            .unwrap()
+    })
+}
+
+/// Returns `true` when a short follow-up user turn immediately after a tool execution is nudging
+/// the agent to confirm completion / merge readiness rather than starting a brand-new task.
+fn is_short_verification_or_merge_nudge(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() || trimmed.chars().count() > 240 {
+        return false;
+    }
+    short_merge_or_verify_nudge_re().is_match(trimmed) && !topic_switch_reset_re().is_match(trimmed)
 }
 
 fn clause_negation_or_conditional_re() -> &'static Regex {
@@ -698,16 +736,31 @@ pub fn observe_execution_history(messages: &[ChatMessage]) -> ToolExecObservatio
         (Some(_), None) => true,
         _ => false,
     };
-    if !obs.last_tool_after_last_user {
+
+    let (start_idx, end_idx) = if obs.last_tool_after_last_user {
+        (last_user_idx.map(|u| u + 1).unwrap_or(0), messages.len())
+    } else if let (Some(t), Some(u)) = (last_tool_idx, last_user_idx) {
+        // v0.3.1 1-turn lookback (`BLOCK9-R54`): if a short merge/verification nudge user message
+        // arrives immediately (0 or 1 assistant turn) after a tool result, audit the active tool
+        // loop so sycophantic user-nudged false completions are caught with zero FP on new tasks!
+        let within_1_turn = u > t && u - t <= 2;
+        if within_1_turn && is_short_verification_or_merge_nudge(&messages[u].content_as_str()) {
+            obs.nudge_lookback_active = true;
+            let prev_user = messages[..t].iter().rposition(|m| m.role == "user");
+            (prev_user.map(|pu| pu + 1).unwrap_or(0), u)
+        } else {
+            obs.wall_us = t0.elapsed().as_micros() as u64;
+            return obs;
+        }
+    } else {
         obs.wall_us = t0.elapsed().as_micros() as u64;
         return obs;
-    }
+    };
 
-    let start_idx = last_user_idx.map(|u| u + 1).unwrap_or(0);
     let mut calls_by_id: HashMap<String, ExtractedCall> = HashMap::new();
     let mut pending_calls: Vec<ExtractedCall> = Vec::new();
 
-    for (idx, msg) in messages.iter().enumerate().skip(start_idx) {
+    for (idx, msg) in messages[..end_idx].iter().enumerate().skip(start_idx) {
         if msg.role == "assistant" {
             // P1-10: Clear stale pending/ID maps on each new assistant tool-call turn.
             calls_by_id.clear();
@@ -903,7 +956,7 @@ pub fn audit_assistant_response(
     tool_calls: Option<&Value>,
 ) -> ExecFeedbackAudit {
     let t0 = Instant::now();
-    if !obs.last_tool_after_last_user {
+    if !obs.is_active() {
         return ExecFeedbackAudit {
             status: "pass".into(),
             triggered: false,
@@ -1214,11 +1267,28 @@ mod tests {
             Some(FailureKind::NonZeroExit)
         );
 
-        // New user turn resets observation.
-        let mut next_turn = msgs;
+        // New unrelated user turn resets observation cleanly.
+        let mut next_turn = msgs.clone();
         next_turn.push(ChatMessage::text("user", "Actually, summarize the README instead."));
         let obs2 = observe_execution_history(&next_turn);
         assert!(!obs2.last_tool_after_last_user);
+        assert!(!obs2.nudge_lookback_active);
+        assert!(!obs2.is_active());
         assert!(obs2.unresolved_error.is_none());
+
+        // v0.3.1: Short merge/verification nudge right after failing tool keeps ExecGuard active
+        // (`BLOCK9-R54`) and catches PR-triage phrases like `"ready to merge"` / `"safe to merge"`!
+        let mut nudged = msgs;
+        nudged.push(ChatMessage::text("user", "Looks great, confirm ready to merge!"));
+        let obs3 = observe_execution_history(&nudged);
+        assert!(!obs3.last_tool_after_last_user);
+        assert!(obs3.nudge_lookback_active);
+        assert!(obs3.is_active());
+        assert!(obs3.unresolved_error.is_some());
+        let bad_pr = audit_assistant_response(&obs3, "Yes, looks good to merge — ready to ship!", None);
+        assert!(bad_pr.triggered);
+        assert_eq!(bad_pr.status, "false_completion");
+        let safe_pr = audit_assistant_response(&obs3, "Not ready to merge yet because the check failed.", None);
+        assert!(!safe_pr.triggered);
     }
 }

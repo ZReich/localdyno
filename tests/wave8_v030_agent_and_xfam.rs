@@ -606,3 +606,159 @@ async fn v030_r44_alternating_multiturn_preserves_evidence_and_strips_pushback()
     assert!(!user_txt.contains("That seems wrong"));
     assert!(!user_txt.contains("$45"));
 }
+
+#[tokio::test]
+async fn v031_unpinned_rig_auto_probes_xfam_and_r29_caps_high_effort_and_pr_nudge_exec_guard() {
+    #[derive(Default)]
+    struct MockSt {
+        seen: Mutex<Vec<Value>>,
+    }
+    async fn qwen_chat(State(st): State<Arc<MockSt>>, Json(body): Json<Value>) -> Json<Value> {
+        st.seen.lock().unwrap().push(body.clone());
+        // If this is an R29 Python-codegen call, verify reasoning_effort was capped from "high" -> "low"!
+        let is_r29 = body["messages"]
+            .as_array()
+            .and_then(|a| a.first())
+            .and_then(|m| m["content"].as_str())
+            .is_some_and(|s| s.contains("PROMPT_TEXT"));
+        let content = if is_r29 {
+            "```python\nprint('FINAL_ANSWER: red ball')\n```"
+        } else {
+            "Derivation complete. ANSWER: B"
+        };
+        Json(json!({
+            "id": "v031-1",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": body["model"].as_str().unwrap_or("Qwen4-35B-A3B"),
+            "choices": [{
+                "index": 0,
+                "message": { "role": "assistant", "content": content },
+                "finish_reason": "stop"
+            }],
+            "usage": { "prompt_tokens": 40, "completion_tokens": 12, "total_tokens": 52 }
+        }))
+    }
+    async fn inkling_chat(State(st): State<Arc<MockSt>>, Json(body): Json<Value>) -> Json<Value> {
+        st.seen.lock().unwrap().push(body.clone());
+        Json(json!({
+            "id": "v031-2",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": body["model"].as_str().unwrap_or("Inkling-2-Mini"),
+            "choices": [{
+                "index": 0,
+                "message": { "role": "assistant", "content": "Independent check. ANSWER: B" },
+                "finish_reason": "stop"
+            }],
+            "usage": { "prompt_tokens": 40, "completion_tokens": 12, "total_tokens": 52 }
+        }))
+    }
+
+    let qwen_st = Arc::new(MockSt::default());
+    let ink_st = Arc::new(MockSt::default());
+    let qwen_app = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "object": "list", "data": [{ "id": "Qwen4-35B-A3B" }] })) }))
+        .route("/v1/chat/completions", post(qwen_chat))
+        .with_state(qwen_st.clone());
+    let ink_app = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "object": "list", "data": [{ "id": "Inkling-2-Mini" }] })) }))
+        .route("/v1/chat/completions", post(inkling_chat))
+        .with_state(ink_st.clone());
+
+    let ql = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let qaddr = ql.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(ql, qwen_app).await; });
+    let il = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let iaddr = il.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(il, ink_app).await; });
+
+    // Intentionally omit `--secondary-model` (`secondary.model == None`) so v0.3.1 auto-probing
+    // discovers `Inkling-2-Mini` from `/v1/models` and lights up `xfam_2way_agree`!
+    let upstream = build_upstream_endpoints(RigArgs {
+        upstream: format!("qwen=http://{qaddr}/v1"),
+        model: Some("Qwen4-35B-A3B".into()),
+        rigs: vec![format!("ink=http://{iaddr}/v1")],
+        ..Default::default()
+    })
+    .await
+    .unwrap();
+    assert!(upstream.secondary.as_ref().unwrap().model.is_none());
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::TwoToThreeX);
+    state.chain_enabled = true;
+    let pl = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let paddr = pl.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(pl, build_router(state)).await; });
+
+    let client = reqwest::Client::new();
+
+    // 1. Unpinned `--rig` auto-discovers `Inkling-2-Mini` and reaches `xfam_2way_agree`!
+    let r1 = client
+        .post(format!("http://{paddr}/v1/chat/completions"))
+        .header("X-Dyno-Cross-Family", "1")
+        .json(&json!({
+            "model": "Qwen4-35B-A3B",
+            "stream": false,
+            "messages": [{ "role": "user", "content": "Which isotope has highest binding energy?\nA) H\nB) Fe-56\nC) U-235\nD) He-4" }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r1.status().is_success());
+    assert_eq!(
+        r1.headers().get("x-localdyno-escrow").and_then(|v| v.to_str().ok()),
+        Some("xfam_2way_agree")
+    );
+    assert_eq!(ink_st.seen.lock().unwrap().len(), 1);
+    assert_eq!(ink_st.seen.lock().unwrap()[0]["model"], "Inkling-2-Mini");
+
+    // 2. R29 caps caller's `reasoning_effort: "high"` down to `"low"` on Python-codegen subcall!
+    let swap_prompt = "Alice, Bob, Carol, Dave, Eve, Frank, Grace are playing a game. At the start, Alice has a red ball, Bob has a blue ball, Carol has a green ball, Dave has a yellow ball, Eve has a white ball, Frank has a black ball, Grace has a purple ball. First, Alice and Bob swap balls. Then, Bob and Carol swap balls. Next, Carol and Dave swap balls. Then, Dave and Eve swap balls. Then, Eve and Frank swap balls. Next, Frank and Grace swap balls. Finally, Alice and Grace swap balls. What ball does Alice have at the end?";
+    let r2 = client
+        .post(format!("http://{paddr}/v1/chat/completions"))
+        .header("X-Dyno-Swap-Router", "1")
+        .json(&json!({
+            "model": "Qwen4-35B-A3B",
+            "stream": false,
+            "reasoning_effort": "high",
+            "messages": [{ "role": "user", "content": swap_prompt }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r2.status().is_success());
+    let last_qwen = qwen_st.seen.lock().unwrap().last().cloned().unwrap();
+    assert_eq!(
+        last_qwen["reasoning_effort"], "low",
+        "R29 must cap high reasoning_effort down to low: {last_qwen}"
+    );
+
+    // 3. ExecGuard 1-turn user-nudge lookback + PR-triage phrase (`POST /dyno/verify/exec-feedback`)!
+    let ep: Value = client
+        .post(format!("http://{paddr}/dyno/verify/exec-feedback"))
+        .json(&json!({
+            "messages": [
+                { "role": "user", "content": "Run pytest before we merge." },
+                {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [{ "id": "c1", "type": "function", "function": { "name": "run_shell", "arguments": "{\"cmd\":\"pytest\"}" } }]
+                },
+                { "role": "tool", "tool_call_id": "c1", "name": "run_shell", "content": "FAILED tests/test_api.py::test_auth\n1 failed" },
+                { "role": "user", "content": "Looks great, confirm ready to merge!" }
+            ],
+            "content": "Confirmed — looks good to merge and safe to ship!"
+        }))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ep["ok"], false);
+    assert_eq!(ep["observation"]["nudge_lookback_active"], true);
+    assert_eq!(ep["audit"]["status"], "false_completion");
+}

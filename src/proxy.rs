@@ -173,6 +173,9 @@ pub struct ProxyState {
     pub events: Arc<RwLock<VecDeque<LiveRouteEvent>>>,
     /// Models served only by a non-primary rig, learned from `/v1/models` and `/dyno/rig` probes.
     pub rig_models: RigModelIndex,
+    /// Full probed `/v1/models` list per rig index (including primary), enabling automatic
+    /// cross-family model discovery when `--rig label=URL` is passed without `--secondary-model`.
+    pub rig_all_models: Arc<RwLock<Vec<Vec<String>>>>,
     /// When set, administrative routes require `Authorization: Bearer <token>` or `X-Dyno-Admin-Token`.
     pub admin_token: Option<String>,
     /// Explicit cross-origin browser access; `None` keeps the proxy same-origin only.
@@ -216,6 +219,7 @@ impl ProxyState {
             overrides: Arc::new(RwLock::new(HashMap::new())),
             events: Arc::new(RwLock::new(VecDeque::with_capacity(64))),
             rig_models: RigModelIndex::default(),
+            rig_all_models: Arc::new(RwLock::new(Vec::new())),
             admin_token: None,
             cors_origin: None,
             allow_custom_sync_url: false,
@@ -979,6 +983,14 @@ async fn hub_json_handler(State(state): State<ProxyState>) -> impl IntoResponse 
 
 pub async fn serve_proxy(addr: SocketAddr, state: ProxyState) -> Result<()> {
     let odometer = state.odometer.clone();
+    // v0.3.1: Warm multi-rig `/v1/models` cache in background at startup so attached `--rig`
+    // endpoints without explicit `--secondary-model` immediately light up cross-family routing!
+    if state.upstream.all_endpoints().len() > 1 {
+        let probe_state = state.clone();
+        tokio::spawn(async move {
+            let _ = list_all_rig_models(&probe_state).await;
+        });
+    }
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind(addr).await?;
     info!("LocalDyno Smart Proxy listening on http://{addr}");
@@ -2689,7 +2701,7 @@ pub(crate) async fn chat_completions_handler(
                             .and_then(|p| p.exec_observation.clone())
                             .or_else(|| {
                                 let obs = observe_execution_history(&req.messages);
-                                obs.last_tool_after_last_user.then_some(obs)
+                                obs.is_active().then_some(obs)
                             });
                         if let Some(ref obs) = maybe_obs {
                             let st = apply_live_exec_feedback_guard(
@@ -3211,7 +3223,7 @@ pub(crate) async fn chat_completions_handler(
                         .and_then(|p| p.exec_observation.take())
                         .or_else(|| {
                             let obs = observe_execution_history(&req.messages);
-                            obs.last_tool_after_last_user.then_some(obs)
+                            obs.is_active().then_some(obs)
                         })
                 } else {
                     None
@@ -3372,7 +3384,7 @@ pub(crate) async fn chat_completions_handler(
                             .and_then(|p| p.exec_observation.clone())
                             .or_else(|| {
                                 let obs = observe_execution_history(&req.messages);
-                                obs.last_tool_after_last_user.then_some(obs)
+                                obs.is_active().then_some(obs)
                             });
                         if let Some(ref obs) = maybe_obs {
                             let st = apply_live_exec_feedback_guard(
@@ -4162,18 +4174,19 @@ fn is_local_endpoint_url(base_url: &str) -> bool {
 }
 
 /// Picks a second rig from a VERIFIED distinct model family for `BLOCK9-R41/R42/R46` cross-family
-/// consensus (P1-12):
+/// consensus (P1-12 + v0.3.1 auto-probed rig model discovery):
 /// - `explicit_cross_family == Some(false)` -> always disabled.
 /// - Remote / non-local endpoints are eligible ONLY when `explicit_cross_family == Some(true)`.
-/// - ALWAYS requires a resolved secondary endpoint model (`ep.model.is_some()`) with a verified
-///   distinct known model family (`primary_fam != other_fam`). Never falls back to a same-family
-///   rig and labels it cross-family!
+/// - Resolves each candidate rig's model from its pinned `ep.model` OR its probed `/v1/models`
+///   inventory (`probed_models_per_rig[idx]`), requiring a verified distinct known model family
+///   (`primary_fam != other_fam`). Never falls back to a same-family rig and labels it cross-family!
 fn pick_cross_family_rig<'a>(
     state: &'a ProxyState,
     primary_rig_index: usize,
     primary_model: &str,
     explicit_cross_family: Option<bool>,
-) -> Option<(usize, &'a crate::openai::UpstreamEndpoint)> {
+    probed_models_per_rig: &[Vec<String>],
+) -> Option<(usize, &'a crate::openai::UpstreamEndpoint, String)> {
     if explicit_cross_family == Some(false) {
         return None;
     }
@@ -4187,14 +4200,22 @@ fn pick_cross_family_rig<'a>(
         if !allow_remote && !is_local_endpoint_url(&ep.base_url) {
             continue;
         }
-        let Some(other_model) = ep.model.as_deref() else {
+        if let Some(other_model) = ep.model.as_deref().filter(|s| !s.trim().is_empty()) {
+            if let Some(other_fam) = crate::frontier::known_model_family(other_model) {
+                if primary_fam != other_fam {
+                    return Some((idx, ep, other_model.to_string()));
+                }
+            }
             continue;
-        };
-        let Some(other_fam) = crate::frontier::known_model_family(other_model) else {
-            continue;
-        };
-        if primary_fam != other_fam {
-            return Some((idx, ep));
+        }
+        if let Some(probed_list) = probed_models_per_rig.get(idx) {
+            for cand in probed_list {
+                if let Some(other_fam) = crate::frontier::known_model_family(cand) {
+                    if primary_fam != other_fam {
+                        return Some((idx, ep, cand.clone()));
+                    }
+                }
+            }
         }
     }
     None
@@ -4253,6 +4274,20 @@ async fn run_z106_adaptive_escrow(
     is_math: bool,
 ) -> Response {
     let ep = state.upstream.endpoint_at(rig_index);
+    // v0.3.1: If multiple rigs are attached and any peer rig lacks a pinned `--secondary-model`
+    // (and we haven't probed yet), auto-probe `/v1/models` once (bounded by MODEL_PROBE_TIMEOUT)
+    // so `--rig label=URL` automatically lights up cross-family consensus!
+    let has_unpinned_peer = state
+        .upstream
+        .all_endpoints()
+        .into_iter()
+        .enumerate()
+        .any(|(idx, (_, e))| idx != rig_index && e.model.as_deref().is_none_or(|s| s.trim().is_empty()));
+    if has_unpinned_peer && !state.upstream.rig_health_known() {
+        let _ = list_all_rig_models(state).await;
+    }
+    let probed_models_snapshot = state.rig_all_models.read().await.clone();
+
     // P1-13: Resolve the effective primary model identity ONCE and use that exact identity for
     // both family classification and every primary-rig upstream call.
     let primary_effective_model = ep
@@ -4260,8 +4295,13 @@ async fn run_z106_adaptive_escrow(
         .as_deref()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or(served_model_id);
-    let xfam_target =
-        pick_cross_family_rig(state, rig_index, primary_effective_model, explicit_cross_family);
+    let xfam_target = pick_cross_family_rig(
+        state,
+        rig_index,
+        primary_effective_model,
+        explicit_cross_family,
+        &probed_models_snapshot,
+    );
     let force_xfam = explicit_cross_family == Some(true) && xfam_target.is_some();
 
     let (probe_opt, clean_probe) = if force_xfam {
@@ -4333,7 +4373,8 @@ async fn run_z106_adaptive_escrow(
         } else {
             vote_params.reasoning_effort = Some("medium".into());
         }
-        let xfam_ep = xfam_target.map(|(_, e)| e);
+        let xfam_ep = xfam_target.as_ref().map(|(_, e, _)| *e);
+        let xfam_model = xfam_target.as_ref().map(|(_, _, m)| m.as_str());
         let clean_answer = |o: &CallOutcome| {
             (o.finish_reason == "stop" && o.tool_calls.is_none() && !o.cancelled && !o.aborted_early)
                 .then(|| escrow_extract_answer(&o.content, is_math))
@@ -4344,7 +4385,7 @@ async fn run_z106_adaptive_escrow(
         let t_stage1 = Instant::now();
         let b2_ep = xfam_ep.unwrap_or(ep);
         let b2_model = if xfam_ep.is_some() {
-            b2_ep.model.as_deref()
+            xfam_model
         } else {
             Some(primary_effective_model)
         };
@@ -4606,8 +4647,17 @@ async fn try_run_r29_swap_chain_offload(
     let ep = state.upstream.endpoint_at(rig_index);
     let mut py_params = passthrough_params(req);
     cap_params_max_tokens(&mut py_params, 2_048);
-    if py_params.reasoning_effort.is_none() && !chat_template_disables_thinking(&py_params.extra) {
-        py_params.reasoning_effort = Some("low".into());
+    // v0.3.1: Cap R29 Python-codegen subcall reasoning_effort to `"low"` (even when caller sent
+    // `"high"` or `"medium"`) so models emit a short Python script cleanly instead of over-thinking
+    // inside `reasoning_content` and truncating! Keep caller's `"minimal"` or disabled thinking intact.
+    if !chat_template_disables_thinking(&py_params.extra) {
+        let keep_lower = py_params
+            .reasoning_effort
+            .as_deref()
+            .is_some_and(|e| matches!(e.trim().to_ascii_lowercase().as_str(), "minimal" | "low"));
+        if !keep_lower {
+            py_params.reasoning_effort = Some("low".into());
+        }
     }
     let caller_sys: Vec<String> = req
         .messages

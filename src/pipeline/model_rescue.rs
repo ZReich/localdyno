@@ -272,7 +272,7 @@ impl LoopBreaker {
             self.reasoning_window.push_str(text);
             trim_utf8_tail(&mut self.reasoning_window, REASONING_WINDOW_CHARS * 3);
 
-            let est_tokens = (self.reasoning_chars / 4) as u32;
+            let est_tokens = (self.reasoning_chars / 3) as u32;
             if let Some(max_tok) = self.max_reasoning_tokens {
                 if est_tokens >= max_tok {
                     let msg = format!("reasoning_cap_exceeded(>={max_tok}tok)");
@@ -363,7 +363,7 @@ fn detect_char_run(s: &str, min_run: usize) -> Option<char> {
 
 /// Detects repeated 5–6 word non-stopword procedural phrases (`>= 5` times in reasoning, `>= 7`
 /// times in answer content, suppressing prompt-echoed n-grams up to `12` repeats so infinite
-/// prompt echoes are still caught), plus repeated exact reasoning clauses (`>= 4` chars, `>= 5`x).
+/// prompt echoes are still caught), plus repeated exact reasoning clauses (`>= 16` chars, `>= 5`x).
 fn detect_repeated_ngram(
     window: &str,
     prompt_ngrams: &HashSet<String>,
@@ -412,7 +412,7 @@ fn detect_repeated_ngram(
         let mut clause_counts: HashMap<String, usize> = HashMap::new();
         for raw in window.split(['\n', '.', '!', '?']) {
             let norm = raw.trim().to_ascii_lowercase();
-            if norm.len() >= 4 && !prompt_clauses.contains(&norm) {
+            if norm.len() >= 16 && !prompt_clauses.contains(&norm) {
                 let has_substantive = normalized_words(&norm)
                     .iter()
                     .any(|w| w.len() >= 3 && w.chars().any(|c| c.is_alphabetic()) && !is_stopword(w));
@@ -867,11 +867,11 @@ mod tests {
         let prompt = build_loop_recovery_prompt_with_context(&reason, Some(lb_bt.reasoning_tail()));
         assert!(prompt.contains("Soft-Landing Finalizer"));
 
-        // 2. 75% reasoning-budget soft-landing finalizer (max_tokens = 2000 -> soft cap = 1500 tok = 6000 chars)
+        // 2. 75% reasoning-budget soft-landing finalizer (max_tokens = 2000 -> soft cap = 1500 tok = 4500 chars at chars/3)
         let mut lb_soft = LoopBreaker::with_context(None, Some(2000), Some("Compute KE."));
         let mut soft_hit = None;
         for i in 0..80 {
-            if i == 55 {
+            if i == 40 {
                 let _ = lb_soft.push_delta("KE = 2000\nPE = 981\n", true);
             }
             let chunk = format!(
@@ -893,6 +893,18 @@ mod tests {
         let sprompt = build_loop_recovery_prompt_with_context(&sreason, Some(lb_soft.reasoning_tail()));
         assert!(sprompt.contains("Soft-Landing Finalizer"));
         assert!(sprompt.contains("KE"));
+
+        // 3. v0.3.1: Short repeated BBEH distractor tokens (< 16 chars) like `'discuss'` or `'- nothing'`
+        //    must NEVER false-trigger `procedural_loop`!
+        let mut lb_short = LoopBreaker::with_context(None, Some(8192), Some("Track swaps."));
+        for i in 0..8 {
+            let step = format!("Option {i}:\ndiscuss\n- nothing\nStep {i} checks ball {i}.\n");
+            assert!(
+                lb_short.push_delta(&step, true).is_none(),
+                "short BBEH distractor clauses (<16 chars) must not false-trigger: {:?}",
+                lb_short.triggered_reason()
+            );
+        }
     }
 
     #[test]

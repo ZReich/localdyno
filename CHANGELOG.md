@@ -3,6 +3,14 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.3.1] - 2026-12-14
+
+### Improved
+- **`BLOCK9-R29` Low-Effort Codegen Subcall (`src/proxy.rs`):** Caps `R29` Python-codegen subcalls at `reasoning_effort: "low"` even when the caller requested `"high"` or `"medium"` (keeping `"minimal"` or disabled thinking untouched), eliminating over-thinking fallbacks on cloud reasoning models like `glm-5.4`.
+- **Streaming `LoopBreaker` Dense-Math Tuning (`src/pipeline/model_rescue.rs`):** Switched 75% reasoning-budget soft-landing estimation from `chars / 4` to `chars / 3` (matching ~2.8 chars/token dense math/boolean traces) and raised exact reasoning clause-repeat minimum length from `4` to `>= 16` chars to prevent false positives on short BBEH distractor tokens (`'discuss'`, `'- nothing'`).
+- **Automatic Multi-Rig Model Discovery for Cross-Family Escalation (`src/proxy_rigs.rs`, `src/proxy.rs`):** Warms per-rig `/v1/models` in the background on `serve` startup and on first cross-family escalation when an attached `--rig label=URL` has no pinned `--secondary-model`, lighting up `BLOCK9-R41/R42/R46` cross-family consensus automatically.
+- **`ExecGuard` PR-Triage Phrases & 1-Turn User-Nudge Lookback (`src/pipeline/exec_feedback.rs`, `src/proxy.rs`):** Added PR-triage completion phrases (`ready to merge/ship/deploy/land`, `safe/good to merge`, `can be merged`, `approved to merge`, `looks good to merge`, `LGTM`) and a safe 1-turn lookback when a short user merge/verification nudge immediately follows a failing `role: "tool"` turn (matching `BLOCK9-R54` SWE-bench `+206/-1`), while preserving zero false positives on unrelated new user turns.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

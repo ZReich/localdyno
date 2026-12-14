@@ -42,12 +42,22 @@ pub(crate) async fn remember_rig_models(index: &RigModelIndex, probed: &[Option<
     }
 }
 
-/// Records one probe round: the model → rig index and the per-rig health dual-rig failover reads.
+/// Records one probe round: the model → rig index, per-rig full model lists (for automatic
+/// cross-family discovery even when `--secondary-model` is omitted), and per-rig health.
 pub(crate) async fn record_rig_probe(state: &ProxyState, probed: &[Option<&[String]>]) {
     state
         .upstream
         .set_rig_health(probed.iter().map(Option::is_some).collect());
     remember_rig_models(&state.rig_models, probed).await;
+    let mut all = state.rig_all_models.write().await;
+    if all.len() < probed.len() {
+        all.resize_with(probed.len(), Vec::new);
+    }
+    for (idx, models) in probed.iter().enumerate() {
+        if let Some(list) = models {
+            all[idx] = list.to_vec();
+        }
+    }
 }
 
 /// Probes every rig in parallel and returns the deduplicated model IDs, primary models first.

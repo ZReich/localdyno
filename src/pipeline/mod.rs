@@ -730,7 +730,7 @@ pub async fn run_pre_stages(
     // + SHA-256 failed tool-call hashes) STRICTLY AFTER A15 sealing when ExecGuard is enabled!
     let exec_observation = if exec_guard_enabled {
         let obs = exec_feedback::observe_execution_history(&req.messages);
-        obs.last_tool_after_last_user.then_some(obs)
+        obs.is_active().then_some(obs)
     } else {
         None
     };
