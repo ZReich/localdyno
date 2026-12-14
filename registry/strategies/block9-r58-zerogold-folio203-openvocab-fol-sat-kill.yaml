@@ -1,0 +1,57 @@
+schema_version: localdyno-strategy-v1
+id: block9-r58-zerogold-folio203-openvocab-fol-sat-kill
+version: 1.0.0
+title: "BLOCK9-R58 [HONEST KILL #94 — OPEN-VOCABULARY NATURAL-LANGUAGE -> FOL SAT ON OFFICIAL YALE FOLIO-203]: Raw 121/203 (59.6%) -> Open-Vocab Atomic-JSON PySAT 115/203 (56.7%, +52/-58, p=0.634 NS) at 2.19x tokens & 1.95x wall! Maps the exact neuro-symbolic boundary: closed-schema JSON wins (+20..+36pp on MuSR), open-vocab FOL predicate drift cancels out!"
+plain_summary: >-
+  **HONEST KILL #94 — MAPS THE EXACT SCIENTIFIC BOUNDARY OF NEURO-SYMBOLIC AI ON OFFICIAL YALE `FOLIO` (`n = 203`)!**
+  (Strategy #327, Receipt #495, `Qwen4-35B-A3B-FP8` on `server1:8891`):
+  After closed-schema Atomic-JSON → Python solvers crushed **ALL `3/3` Official `MuSR` splits by `+20 to +36 pp`**
+  (`BLOCK9-R48`, `R49`, `R50`, `R52`), we tested the exact same architecture on **open-vocabulary First-Order Logic
+  (`Official Yale FOLIO-203`, raw natural language only -> `<0.5 ms` pure-Python DPLL countermodel SAT solver)**:
+  - **Result (`n = 203`):** **`Raw 121/203 (59.6%) → Open-Vocab PySAT 115/203 (56.7%, -2.9 pp, +52 / -58, p = 0.634 NS)`** at **`2.192×` tokens** and **`1.948×` wall** (`177/203` parsed)!
+  - **Why it died (Profound Neuro-Symbolic Law):** Even though the exact SAT solver rescued **`+52`** hard deductive
+    items (eliminating affirming-the-consequent fallacies), open-vocabulary natural-language translation introduced
+    **`-58`** predicate-aliasing / binary-relation flattening drifts (naming the same concept `in_club(x)` in a fact
+    and `club_member(x)` in a rule -> SAT constructs a spurious countermodel!).
+  - **Actionable Shim Rule:** **DO NOT** run open-vocabulary NL→FOL SAT offloads in LocalDyno; restrict neuro-symbolic
+    JSON→Python offloads strictly to **closed-schema domains** (`BBEH` swaps `R29`, `MuSR` state/allocation/forensics
+    `R48/R49/R50/R52`) where predicate aliasing is structurally impossible!
+engineer_summary: >-
+  LocalDyno HONEST KILL #94 (Strategy #327, Receipt #495, BLOCK9-R58 Official Yale FOLIO validation n=203, Qwen4-35B-A3B-FP8
+  server1:8891). 1-call open-vocabulary NL->Atomic-FOL JSON + <0.5ms pure-Python DPLL SAT countermodel checker: Raw
+  121/203 (59.6%) -> PySAT 115/203 (56.7%, -2.9pp, +52/-58, p=0.6338 NS) at 2.192x tokens & 1.948x wall (177/203 parsed).
+  Establishes the exact closed-schema vs open-vocabulary neuro-symbolic boundary alongside R48/R49/R50/R52.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r48-zerogold-musr-object-placements-pytom-win, block9-r49-zerogold-musr-team-allocation-pyscorer-win]
+  combinator: zerogold_openvocab_nl_to_fol_dpll_sat
+  mechanism: "Killed: open-vocabulary NL->FOL predicate naming drift (-58 regressions) cancels exact DPLL countermodel gains (+52 rescues) at 2.19x tokens on Official Yale FOLIO-203."
+tags: [folio, first_order_logic, sat_solver, neuro_symbolic, honest_kill, real_benchmark, zero_gold, block9, timed_ms]
+controls:
+  baseline_arm: raw_folio_203
+  require_negative_control: true
+  min_paired_items: 203
+dag:
+  output: b9_r58_openvocab_fol_sat
+  nodes:
+    - id: raw_folio_203
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b9_r58_openvocab_fol_sat
+      op: chat_call
+      depends_on: [raw_folio_203]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+declared_status: honest_kill
