@@ -1,26 +1,27 @@
 schema_version: localdyno-strategy-v1
 id: block9-r50-zerogold-prospective-musr-neurosym-router-win
-version: 1.1.0
-title: "BLOCK9-R50 [3-LAB UNIVERSAL PROSPECTIVE UNSEEN <0.05ms NEURO-SYMBOLIC ROUTER — OFFICIAL MUSR+GPQA-240] (n=720 across Qwen4 + GLM-5.3 + Inkling-2-Mini, offset=180 DISJOINT held-out): 720/720 = 100.0% exact routing (0/360 FP!), pooled +105/-23 (p=1.1e-13), 1.18x-1.39x FASTER wall, plus beats Qwen4 effort=low thinking (+33/-9, p=0.00027)!"
+version: 1.2.0
+title: "BLOCK9-R50 [4-LAB UNIVERSAL PROSPECTIVE UNSEEN <0.1ms NEURO-SYMBOLIC ROUTER — OFFICIAL MUSR+GPQA-240] (n=960 across Qwen4 + local GLM-5.3 + Inkling-2-Mini + Z.AI Cloud GLM-5.3-Flash, offset=180 DISJOINT held-out): 960/960 = 100.0% exact routing (0/480 FP!), pooled +139/-30 (p=5.68e-18), FASTER wall on all 4 labs!"
 plain_summary: >-
-  **3-LAB UNIVERSAL PROSPECTIVE UNSEEN DEPLOYABLE ROUTER — 100% DISJOINT HELD-OUT `offset=180` OFFICIAL `MuSR` +
-  `GPQA-Diamond` (`n = 720` paired across `Qwen4-35B`, `GLM-5.3-Flash`, and `Inkling-2-Mini`, plus `Qwen4 effort=low`
-  thinking control `n = 240`!)** (Strategy #323, Receipts #482, #484, #485!):
-  Frozen `<0.05 ms` structural regex router inspects ONLY raw user prompt text (ZERO dataset metadata!) and dispatches
+  **4-LAB UNIVERSAL PROSPECTIVE UNSEEN DEPLOYABLE ROUTER — 100% DISJOINT HELD-OUT `offset=180` OFFICIAL `MuSR` +
+  `GPQA-Diamond` (`n = 960` paired across `Qwen4-35B`, local `GLM-5.3-Flash`, `Inkling-2-Mini`, and Z.AI Cloud
+  `GLM-5.3-Flash`, plus `Qwen4 effort=low` thinking control `n = 240`!)** (Strategy #323, Receipts #482, #484, #485, #509!):
+  Frozen `<0.1 ms` structural regex router inspects ONLY raw user prompt text (ZERO dataset metadata!) and dispatches
   each prompt to `TOM_SIM` (`BLOCK9-R48`), `TEAM_SCORER` (`BLOCK9-R49`), or exact `PASSTHROUGH`:
-  - **Prospective Classification Audit (`n = 720` UNSEEN prompts, `<0.05 ms` CPU):** **`720 / 720 = 100.00%` PERFECT (`0 / 360` FP on Murder Mysteries & GPQA-Diamond)!**
+  - **Prospective Classification Audit (`n = 960` UNSEEN prompts, `<0.1 ms` CPU):** **`960 / 960 = 100.00%` PERFECT (`0 / 480` FP on Murder Mysteries & GPQA-Diamond)!**
   - **`Qwen4-35B` (`spark-1`, `n = 240`):** **`149 → 171/240 (+9.2 pp overall / +18.3 pp routed, +32/-10, p = 0.000941)`** at **`0.847×` wall (`1.18×` FASTER; `1.71×` on routed!)**.
   - **`GLM-5.3-Flash` (`spark-2`, `n = 240`):** **`141 → 174/240 (+13.8 pp overall / +27.5 pp routed, +39/-6, p = 5.42e-7)`** at **`0.719×` wall (`1.39×` FASTER!)** and `0/120` FP.
   - **`Inkling-2-Mini` (`server1`, `n = 240`):** **`154 → 181/240 (+11.2 pp overall / +22.5 pp routed, +34/-7, p = 2.53e-5)`** and `0/120` FP.
-  - **3-Lab Universal Pooled (`n = 720`):** **`444 → 526/720 (61.7% → 73.1%, +11.4 pp overall / +22.8 pp routed, +105/-23, p = 1.1e-13, 0/360 FP)`**!
+  - **`GLM-5.3-Flash` (`Z.AI Cloud API`, `effort=low`, `n = 240`):** **`159 → 186/240 (+11.25 pp overall / +22.5 pp routed, +34/-7, p = 2.53e-5, p_nt = 2.53e-5)`** at **`0.965×` wall (`1.04×` FASTER!)** and `0/120` FP (`object_placements 34→49/60`, `team_allocation 39→51/60`).
+  - **4-Lab Universal Pooled (`n = 960`):** **`603 → 712/960 (62.8% → 74.2%, +11.4 pp overall / +22.7 pp routed, +139/-30, p = 5.68e-18, 0/480 FP)`**!
   - **Thinking Control (`Qwen4 effort=low`, `n = 240`):** **`158 → 182/240 (+10.0 pp overall / +20.0 pp routed, +33/-9, p = 0.000272, 0/120 FP)`**!
 engineer_summary: >-
-  LocalDyno 3-LAB UNIVERSAL PROSPECTIVE UNSEEN VERIFIED WIN (Strategy #323, Receipts #482/#484/#485, BLOCK9-R50 Disjoint
-  offset=180 Official MuSR-180 + GPQA-Diamond-60 = 240 mixed prompts x 3 labs = 720 paired + 240 thinking control).
-  Frozen <0.05ms structural router achieved 720/720 (100.0%) exact classification with 0/360 FP: Qwen4 149->171/240
-  (+32/-10, p=0.000941, 0.847x wall), GLM-5.3 141->174/240 (+39/-6, p=5.42e-7, 0.719x wall = 1.39x faster), Inkling
-  154->181/240 (+34/-7, p=2.53e-5). Pooled 3-lab: 444->526/720 (+105/-23, p=1.1e-13, 0/360 FP). Also wins with
-  effort=low thinking on spark-1 Qwen4 (158->182/240, +33/-9, p=0.000272).
+  LocalDyno 4-LAB UNIVERSAL PROSPECTIVE UNSEEN VERIFIED WIN (Strategy #323, Receipts #482/#484/#485/#509, BLOCK9-R50 Disjoint
+  offset=180 Official MuSR-180 + GPQA-Diamond-60 = 240 mixed prompts x 4 labs = 960 paired + 240 thinking control).
+  Frozen <0.1ms structural router achieved 960/960 (100.0%) exact classification with 0/480 FP: Qwen4 149->171/240
+  (+32/-10, p=0.000941, 0.847x wall), local GLM-5.3 141->174/240 (+39/-6, p=5.42e-7, 0.719x wall = 1.39x faster), Inkling
+  154->181/240 (+34/-7, p=2.53e-5), Z.AI Cloud GLM-5.3-Flash 159->186/240 (+34/-7, p=2.53e-5, 0.965x wall). Pooled 4-lab:
+  603->712/960 (+139/-30, p=5.68e-18, 0/480 FP). Also wins with effort=low thinking on spark-1 Qwen4 (158->182/240, +33/-9, p=0.000272).
 slot:
   layer: proxy_dag
   model_class: universal
@@ -32,8 +33,8 @@ lineage:
   is_zombie_synergy: false
   derived_from: [block9-r48-zerogold-musr-object-placements-pytom-win, block9-r49-zerogold-musr-team-allocation-pyscorer-win]
   combinator: zerogold_prospective_structural_neurosym_router
-  mechanism: "Frozen <0.05ms structural prompt router achieves 720/720 (100%) exact routing with 0/360 FP across 3 labs on disjoint unseen MuSR+GPQA-240, lifting pooled accuracy 444->526/720 (+105/-23, p=1.1e-13) while running 1.18x-1.39x faster wall."
-tags: [musr, gpqa, prospective, router, neuro_symbolic, real_benchmark, zero_gold, block9, timed_ms, universal_3lab]
+  mechanism: "Frozen <0.1ms structural prompt router achieves 960/960 (100%) exact routing with 0/480 FP across 4 labs on disjoint unseen MuSR+GPQA-240, lifting pooled accuracy 603->712/960 (+139/-30, p=5.68e-18) while running faster wall on all 4 labs."
+tags: [musr, gpqa, prospective, router, neuro_symbolic, real_benchmark, zero_gold, block9, timed_ms, universal_4lab]
 controls:
   baseline_arm: raw_unseen_musr_gpqa_240
   require_negative_control: true
