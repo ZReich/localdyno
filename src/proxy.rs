@@ -1683,6 +1683,7 @@ async fn apply_live_patch_guard(
     rig_index: usize,
     req: &ChatCompletionRequest,
     source_file: &str,
+    repair_advisory_undefined: bool,
     pre: Option<&mut crate::pipeline::PreStageOutput>,
     content: &mut String,
     tool_calls: &Option<serde_json::Value>,
@@ -1710,8 +1711,13 @@ async fn apply_live_patch_guard(
     let status = match first.status {
         PatchGuardStatus::Skipped => return None,
         PatchGuardStatus::Valid => "verified",
-        PatchGuardStatus::AdvisoryUndefinedSymbol => "advisory_undefined_symbol",
-        PatchGuardStatus::InvalidPatch | PatchGuardStatus::SyntaxError => {
+        PatchGuardStatus::AdvisoryUndefinedSymbol if !repair_advisory_undefined => {
+            "advisory_undefined_symbol"
+        }
+        PatchGuardStatus::InvalidPatch
+        | PatchGuardStatus::SyntaxError
+        | PatchGuardStatus::AdvisoryUndefinedSymbol => {
+            let was_advisory_only = first.status == PatchGuardStatus::AdvisoryUndefinedSymbol;
             let mut rep_msgs = req.messages.clone();
             let prev_trunc: String = content.chars().take(4_000).collect();
             rep_msgs.push(ChatMessage::text("assistant", prev_trunc));
@@ -1722,7 +1728,11 @@ async fn apply_live_patch_guard(
             {
                 rep_params.reasoning_effort = Some("low".into());
             }
-            let mut st = "flagged";
+            let mut st = if was_advisory_only {
+                "advisory_undefined_symbol"
+            } else {
+                "flagged"
+            };
             if let Ok(r_out) = state
                 .upstream
                 .call_chat_streaming_on(
@@ -1745,14 +1755,21 @@ async fn apply_live_patch_guard(
                     let recheck = audit_search_replace_patch(source_file, &r_out.content);
                     *wall_ms = wall_ms.saturating_add(recheck.wall_us / 1000);
                     // Astra P1-01: NEVER accept `Skipped` (prose with zero patches) as `repaired`!
-                    if recheck.block_count > 0
-                        && matches!(
-                            recheck.status,
-                            PatchGuardStatus::Valid | PatchGuardStatus::AdvisoryUndefinedSymbol
-                        )
-                    {
+                    // For explicit undefined-symbol repair, accept STRICTLY if repaired patch is `Valid`!
+                    let accepted = if was_advisory_only {
+                        recheck.block_count > 0 && recheck.status == PatchGuardStatus::Valid
+                    } else {
+                        recheck.block_count > 0
+                            && matches!(
+                                recheck.status,
+                                PatchGuardStatus::Valid | PatchGuardStatus::AdvisoryUndefinedSymbol
+                            )
+                    };
+                    if accepted {
                         *content = r_out.content;
-                        st = if recheck.status == PatchGuardStatus::AdvisoryUndefinedSymbol {
+                        st = if was_advisory_only {
+                            "repaired_undefined_symbol"
+                        } else if recheck.status == PatchGuardStatus::AdvisoryUndefinedSymbol {
                             "repaired_advisory"
                         } else {
                             "repaired"
@@ -1995,7 +2012,13 @@ async fn apply_live_prompt_constraint_guard(
         )
         || matches!(
             pre.telemetry.patch_guard_status.as_deref(),
-            Some("verified" | "repaired" | "repaired_advisory" | "advisory_undefined_symbol")
+            Some(
+                "verified"
+                    | "repaired"
+                    | "repaired_advisory"
+                    | "repaired_undefined_symbol"
+                    | "advisory_undefined_symbol"
+            )
         )
         || matches!(
             pre.telemetry.assert_gate_status.as_deref(),
@@ -2678,7 +2701,7 @@ pub(crate) async fn chat_completions_handler(
             .and_then(|v| v.to_str().ok())
             .map(str::trim)
             .filter(|s| !s.is_empty());
-        let forced_slot_override = headers
+        let mut forced_slot_override = headers
             .get("x-dyno-forced-slot")
             .and_then(|v| v.to_str().ok())
             .map(|s| s.trim())
@@ -2687,6 +2710,11 @@ pub(crate) async fn chat_completions_handler(
                 "0" | "false" | "off" => Some(false),
                 _ => None,
             });
+        // v0.4.3: Explicit `X-Dyno-Schema-Guard: 1` takes precedence over automatic `Z96 Forced-Slot`
+        // preemption on flat schemas unless caller ALSO explicitly opted into `X-Dyno-Forced-Slot: 1`.
+        if forced_slot_override.is_none() && explicit_schema_guard == Some(true) {
+            forced_slot_override = Some(false);
+        }
         let explicit_provenance = headers
             .get("x-dyno-provenance")
             .and_then(|v| v.to_str().ok())
@@ -3814,6 +3842,7 @@ pub(crate) async fn chat_completions_handler(
                                     rig_index,
                                     &req,
                                     &src_file,
+                                    explicit_patch_guard == Some(true),
                                     Some(pre),
                                     &mut res.content,
                                     &res.tool_calls,
@@ -4597,6 +4626,7 @@ pub(crate) async fn chat_completions_handler(
                                     rig_index,
                                     &req,
                                     &src_file,
+                                    explicit_patch_guard == Some(true),
                                     Some(pre),
                                     &mut out.content,
                                     &out.tool_calls,
@@ -4740,6 +4770,7 @@ pub(crate) async fn chat_completions_handler(
                                     rig_index,
                                     &req,
                                     &src_file,
+                                    true,
                                     None,
                                     &mut out.content,
                                     &out.tool_calls,

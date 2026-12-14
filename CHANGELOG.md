@@ -3,6 +3,13 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.4.3] - 2026-12-14
+
+### Fixed
+- **Protect Multi-File Repos from `Z19` Prose Block-Slicing (`src/pipeline/mod.rs`):** Guarded `Z17d/Z19` `slice_long_prompt_verbatim` with `!repo_slice_enabled && parse_multifile_prompt(&cleaned).is_none()` so `< 16 KB` multi-file `=== FILE:` prompts that intentionally skip `BLOCK9-R56b` slicing are never mangled by `Z19` prose chunking.
+- **Honor Explicit `X-Dyno-Schema-Guard: 1` Over `Z96 Forced-Slot` Preemption (`src/proxy.rs`):** When a caller explicitly sends `X-Dyno-Schema-Guard: 1` (without explicitly requesting `X-Dyno-Forced-Slot: 1`), `Z96` no longer preempts flat `json_schema` requests so `BLOCK9-R60` runs directly and emits `X-LocalDyno-Schema-Guard`.
+- **Opt-In Undefined-Symbol Repair under Explicit `X-Dyno-Patch-Guard: 1` (`src/proxy.rs`):** Keeps `AdvisoryUndefinedSymbol` strictly advisory under automatic `--chain`, while allowing explicit `X-Dyno-Patch-Guard: 1` callers to trigger a 1-shot undefined-symbol repair that accepts strictly when the repaired patch validates cleanly (`repaired_undefined_symbol`, rolling back cleanly on any failure).
+
 ## [0.4.2] - 2026-12-14
 
 ### Added

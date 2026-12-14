@@ -1195,9 +1195,13 @@ pub async fn run_pre_stages(
             }
 
             // Native `Z17d/Z19` Verbatim Block Index & 2-Hop Alias Slicer for ordinary long prompts (zero XML!)
+            // v0.4.3: NEVER run prose block-grep over multi-file `=== FILE:` repositories or when
+            // `X-Dyno-Repo-Slice: 1` is active (even when repo is < 16 KB and skipped R56b slicing!).
             if !preserve_prefix_cache
                 && !s1_applied
+                && !repo_slice_enabled
                 && repo_slice_original_messages.is_none()
+                && repo_slicer::parse_multifile_prompt(&cleaned).is_none()
                 && matches!(workload, Workload::TargetedDocument)
                 && short_circuit_content.is_none()
             {

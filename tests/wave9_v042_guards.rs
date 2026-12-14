@@ -699,3 +699,149 @@ async fn v042_sample_io_monotone_repair_and_no_python_sandbox_lockout() {
     assert!(r_locked.headers().get("x-localdyno-assert-gate").is_none());
     assert_eq!(st3.calls.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn v043_live_wire_fixes_multifile_z19_guard_explicit_schema_and_undef_patch_repair() {
+    #[derive(Default)]
+    struct Mock {
+        undef_calls: AtomicUsize,
+        seen: Mutex<Vec<Value>>,
+    }
+
+    async fn chat(State(st): State<Arc<Mock>>, Json(body): Json<Value>) -> axum::response::Response {
+        st.seen.lock().unwrap().push(body.clone());
+        let joined: String = body["messages"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|m| m["content"].as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        if body.get("response_format").is_some() {
+            return sse_reply("flat-s", r#"{"status":"ok","count":3}"#, None, "stop");
+        }
+        if joined.contains("case=undef_explicit") {
+            let n = st.undef_calls.fetch_add(1, Ordering::SeqCst);
+            if n == 0 {
+                return sse_reply(
+                    "u0",
+                    "<<<<<<< SEARCH\n    return items[key]\n=======\n    raise Http404(key)\n>>>>>>> REPLACE",
+                    None,
+                    "stop",
+                );
+            }
+            return sse_reply(
+                "u1",
+                "<<<<<<< SEARCH\nimport os\n=======\nimport os\nfrom django.http import Http404\n>>>>>>> REPLACE\n\
+                 <<<<<<< SEARCH\n    return items[key]\n=======\n    raise Http404(key)\n>>>>>>> REPLACE",
+                None,
+                "stop",
+            );
+        }
+        // Echo whether Z19 prose-sliced our 8 KB multi-file repo!
+        let last_u = body["messages"]
+            .as_array()
+            .and_then(|a| a.last())
+            .and_then(|m| m["content"].as_str())
+            .unwrap_or("");
+        if last_u.contains("=== FILE: billing/tax.py ===") && !last_u.contains("EVIDENCE SLICE") {
+            sse_reply("mf-clean", "INTACT_MULTIFILE_PROMPT", None, "stop")
+        } else {
+            sse_reply("mf-mangled", "MANGLED_BY_Z19", None, "stop")
+        }
+    }
+
+    let st = Arc::new(Mock::default());
+    let up = Router::new()
+        .route("/v1/models", get(|| async { Json(json!({ "data": [{ "id": "v042-mock" }] })) }))
+        .route("/v1/chat/completions", post(chat))
+        .with_state(st);
+    let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let a = l.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l, up).await.unwrap() });
+    let proxy = boot_proxy(format!("http://{a}/v1"), true).await;
+    let http = reqwest::Client::new();
+
+    // Fix #1: 8 KB 3-file repo (< 16 KB) with `X-Dyno-Repo-Slice: 1` MUST NOT get mangled by Z19!
+    let pad_8kb = "    x = 1\n".repeat(420);
+    let repo_8kb = format!(
+        "Fix compute_tax rounding in billing/tax.py\n\
+         === FILE: billing/tax.py ===\ndef compute_tax(subtotal, rate):\n    return round(subtotal * rate, 2)\n\n\
+         === FILE: auth/session.py ===\ndef verify_token(tok):\n{pad_8kb}    return bool(tok)\n\n\
+         === FILE: ui/banner.py ===\ndef render_banner(name):\n{pad_8kb}    return name\n"
+    );
+    let r_mf = http
+        .post(format!("{proxy}/v1/chat/completions"))
+        .header("X-Dyno-Repo-Slice", "1")
+        .json(&json!({
+            "model": "v042-mock",
+            "messages": [{ "role": "user", "content": repo_8kb }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    let b_mf: Value = r_mf.json().await.unwrap();
+    assert_eq!(
+        b_mf["choices"][0]["message"]["content"].as_str(),
+        Some("INTACT_MULTIFILE_PROMPT")
+    );
+
+    // Fix #2: Explicit `X-Dyno-Schema-Guard: 1` on a FLAT `json_schema` bypasses Z96 preemption!
+    let flat_schema = json!({
+        "type": "object",
+        "required": ["status", "count"],
+        "additionalProperties": false,
+        "properties": {
+            "status": { "type": "string", "enum": ["ok", "err"] },
+            "count": { "type": "integer" }
+        }
+    });
+    let r_flat = http
+        .post(format!("{proxy}/v1/chat/completions"))
+        .header("X-Dyno-Schema-Guard", "1")
+        .json(&json!({
+            "model": "v042-mock",
+            "messages": [{ "role": "user", "content": "Return status and count." }],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": { "name": "flat_status", "schema": flat_schema }
+            }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_flat
+            .headers()
+            .get("x-localdyno-schema-guard")
+            .and_then(|v| v.to_str().ok()),
+        Some("verified")
+    );
+    assert!(r_flat.headers().get("x-localdyno-forced-slot").is_none());
+
+    // Fix #3: Explicit `X-Dyno-Patch-Guard: 1` repairs missing `Http404` import cleanly!
+    let src_prompt = "case=undef_explicit\nFix `get_item`:\n```python\nimport os\n\ndef get_item(items, key):\n    if key not in items:\n        return None\n    return items[key]\n```\n";
+    let r_undef = http
+        .post(format!("{proxy}/v1/chat/completions"))
+        .header("X-Dyno-Patch-Guard", "1")
+        .json(&json!({
+            "model": "v042-mock",
+            "messages": [{ "role": "user", "content": src_prompt }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_undef
+            .headers()
+            .get("x-localdyno-patch-guard")
+            .and_then(|v| v.to_str().ok()),
+        Some("repaired_undefined_symbol")
+    );
+    let b_undef: Value = r_undef.json().await.unwrap();
+    assert!(b_undef["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap()
+        .contains("from django.http import Http404"));
+}
