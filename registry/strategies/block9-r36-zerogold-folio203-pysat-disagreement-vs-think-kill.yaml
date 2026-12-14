@@ -1,0 +1,61 @@
+schema_version: localdyno-strategy-v1
+id: block9-r36-zerogold-folio203-pysat-disagreement-vs-think-kill
+version: 1.0.0
+title: "BLOCK9-R36 [REAL YALE FOLIO-203 3-WAY CONTROL HONEST KILL #89] (Zero-Gold Python Countermodel SAT & Neuro-Symbolic Disagreement Gate vs Native AlwaysThink on Official Yale FOLIO-203, Qwen4-35B): Solo PySAT 155->149/203 (+26/-32); DisagGate beats FastCoT (+20/-4, p=0.0015) BUT LOSES to native AlwaysThink (171 vs 174/203, +8/-11) at 2.64x tokens & 2.58x wall!"
+plain_summary: >-
+  **HONEST KILL #89 — REAL PUBLIC HELD-OUT BENCHMARK (`Official Yale FOLIO Validation` First-Order Logic, `n = 203`
+  ALL validation items, `Qwen4-35B-A3B-FP8`)** (Strategy #310, Receipt #456!):
+  A textbook demonstration of why LocalDyno **always tests against strong native baselines (`AlwaysThink`)** instead
+  of only celebrating wins over `effort=none`:
+  - **`W380` Solo Zero-Gold Python Countermodel SAT (`itertools.product`, `<5 ms` CPU):**
+    - `FastCoT (effort=none)`: **`155 / 203 (76.4%)`** -> `PySAT`: **`149 / 203 (73.4%, +26/-32, p = 0.512 NS, 0.91× tok, 0.84× wall)`** (killed solo because NL→FOL quantifier formalization fails `32` times even as exact SAT fixes `26` prose errors!).
+    - Yet when `FastCoT == PySAT` (`139/203 = 68.5%`), precision was **`88.5%` (`123/139`)**, and on the `64` disagreements (`31.5%`), oracle UB was **`181/203 (89.2%)`**!
+  - **`W380b` Neuro-Symbolic `FastCoT × PySAT` Disagreement Gate vs Native `AlwaysThink (effort=high)` (paired receipt below):**
+    - `FastCoT (effort=none)`: `155 / 203 (76.4%)`
+    - `DisagGate (FastCoT + PySAT + 64/203 effort=high)`: `171 / 203 (84.2%, +20/-4 p = 0.00154 vs FastCoT)`
+    - **Native `AlwaysThink (effort=high)`:** **`174 / 203 (85.7%)`** — **BEATS `DisagGate` (`+11/-8`, `p = 0.648`) while using `2.64×` FEWER tokens AND `2.58×` FASTER wall-clock!**
+  - **Key Proxy Design Rule:** On natural-language First-Order Logic (`FOLIO`), native `reasoning_effort=high` emits
+    a concise thinking trace + 2-line verdict (~`1.01×` FastCoT tokens!), completely dominating both solo `PySAT` AND
+    the multi-call `FastCoT × PySAT` disagreement gate (`2.64×` cost for `-3` accuracy)! Never build a complex
+    multi-call neuro-symbolic proxy when native thinking is both faster AND smarter!
+engineer_summary: >-
+  LocalDyno HONEST KILL #89 (Strategy #310, Receipt #456, BLOCK9-R35/R36 Official Yale FOLIO Validation n=203,
+  Qwen4-35B-A3B-FP8). 3-way paired evaluation of zero-gold Python Countermodel SAT (`itertools.product`) and
+  FastCoT x PySAT Disagreement Gate (escalating 64/203 disagreements to effort=high) vs Fair AlwaysThink (effort=high):
+  FastCoT 155/203 (76.4%); Solo PySAT 149/203 (+26/-32 vs FastCoT, p=0.512); DisagGate 171/203 (+20/-4 vs FastCoT,
+  p=0.00154); Native AlwaysThink 174/203 (85.7%) -> DisagGate vs AlwaysThink is 171 vs 174/203 (+8/-11, p=0.648 NS) at
+  2.64x tokens and 2.58x wall-clock. Killed candidly: native reasoning_effort=high strictly dominates on FOLIO.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: general
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: zerogold_folio203_pysat_disag_vs_think_kill
+  mechanism: "Real Yale FOLIO-203 3-way negative result: FastCoT x PySAT disagreement gate beats FastCoT (+20/-4) but loses to native AlwaysThink (171 vs 174/203, +8/-11) at 2.64x tokens & 2.58x wall-clock."
+tags: [general, folio, logic, sat, neuro_symbolic, real_benchmark, zero_gold, honest_kill, negative_result, block9, timed_ms]
+controls:
+  baseline_arm: native_always_think_high_folio203
+  require_negative_control: true
+  min_paired_items: 203
+dag:
+  output: b9_r36_folio203_disag_gate_kill
+  nodes:
+    - id: native_always_think_high_folio203
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: b9_r36_folio203_disag_gate_kill
+      op: chat_call
+      depends_on: [native_always_think_high_folio203]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: honest_kill

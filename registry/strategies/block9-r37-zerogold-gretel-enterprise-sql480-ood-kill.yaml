@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: block9-r37-zerogold-gretel-enterprise-sql480-ood-kill
+version: 1.0.0
+title: "BLOCK9-R37 [DUAL-MODEL OOD GRETEL ENTERPRISE SQL-480 BOUNDARY KILL #90] (BLOCK9-R31 Semantic SQL Referee Out-of-Distribution on Gretel Synthetic Hard SQL Window/Join/Subquery, n=480 = 240x2): Exec 472->479/480 (+7/-0, 99.8% compile!), BUT exact result-set match is flat (+10/-8, p=0.815 NS @ 1.97x tok) — maps exact boundary where projection-ambiguous prompts limit semantic SQL editing!"
+plain_summary: >-
+  **DUAL-MODEL OUT-OF-DISTRIBUTION BOUNDARY KILL #90 — `Gretel Enterprise Hard Text-to-SQL` (`n = 480 = 240 × 2`
+  models across window functions, multiple joins, subqueries & set operations, graded on exact SQLite execution)**
+  (Strategy #311, Receipts #457 & #458!):
+  To honestly test out-of-distribution generalization of **`BLOCK9-R31`** (which won **`+21 / -2, p = 6.62e-5`** on
+  `900` official human-curated `Yale Spider Hard` queries!), we ran the EXACT same `EXPLAIN` + `VERIFIED_OK` 5-Trap
+  Semantic SQL Referee on `240 × 2 = 480` hard `Gretel` synthetic enterprise `CREATE TABLE` queries:
+  - **`Qwen4-35B-A3B-FP8` (`spark-1`, `n=240`):** `Exec 235->240/240 (+5/-0, 100%!)` | `Match Raw 110 -> S1 111 (+1/-0) -> S2_Sem 110 (vsRaw +5/-5, p = 1.000 NS @ 1.65× tok, chg = 55)`
+  - **`Inkling-2-Mini` (`server1`, `n=240`):** `Exec 237->239/240 (+2/-0, 99.6%!)` | `Match Raw 108 -> S1 108 (+0/-0) -> S2_Sem 110 (vsRaw +5/-3, p = 0.727 NS @ 2.29× tok, chg = 73)`
+  - **2-Model Pooled (`n = 480`):**
+    - Mechanical SQLite `EXPLAIN` executability: **`472/480 (98.3%) -> 479/480 (99.8%, +7/-0, p = 0.0156!)`** (clean syntax/dialect safety net!).
+    - Exact Result-Set Match: **`218/480 -> 220/480 (+10/-8, p = 0.815 NS @ 1.97× tok)`**.
+  - **Clean Boundary Condition Discovered:** Unlike human-curated **Yale Spider** (unambiguous FK schemas + strict
+    requested column projections where semantic auditing scores `10.5:1`), Gretel's synthetic enterprise prompts often
+    allow multiple valid SQL formulations with different row shapes (e.g., `GROUP BY` vs `OVER (PARTITION BY ...)`), so
+    semantic rewrites flip exact-match both ways (`+10/-8`). Keep `BLOCK9-R31` semantic SQL auditing strictly for
+    explicit-contract / FK-specified relational schemas, NOT open-ended synthetic analytics prompts!
+engineer_summary: >-
+  LocalDyno DUAL-MODEL OOD BOUNDARY KILL #90 (Strategy #311, Receipts #457 & #458, BLOCK9-R37 Gretel Enterprise Hard
+  Text-to-SQL n=480 = 240x2 across Qwen4-35B-A3B-FP8 and Inkling-2-Mini: window functions, multiple joins, subqueries,
+  set operations). S1 SQLite EXPLAIN dry-run lifted executability 472->479/480 (+7/-0, 99.8% compile!), while S2
+  5-trap semantic SQL referee was flat on exact result-set match: Qwen4 110->110/240 (+5/-5, p=1.0 @ 1.65x); Inkling
+  108->110/240 (+5/-3, p=0.727 @ 2.29x); Pooled +10/-8 (p=0.815 NS @ 1.97x). Establishes clean OOD boundary vs Yale
+  Spider (+21/-2, p=6.62e-5) when prompts have ambiguous projection/window semantics.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r31-zerogold-spider-semantic-sql-referee]
+  combinator: zerogold_gretel_enterprise_sql_ood_kill
+  mechanism: "Out-of-distribution boundary check of BLOCK9-R31 semantic SQL referee on Gretel Enterprise Hard SQL-480: EXPLAIN dry-run fixes compilation (472->479/480, +7/-0), but semantic rewriting is flat (+10/-8, p=0.815) on projection-ambiguous synthetic analytics prompts."
+tags: [hard_coding, sql, gretel, ood, boundary_condition, real_benchmark, zero_gold, honest_kill, negative_result, cross_model, block9, timed_ms]
+controls:
+  baseline_arm: raw_gretel_enterprise_sql240
+  require_negative_control: true
+  min_paired_items: 240
+dag:
+  output: b9_r37_gretel_enterprise_sql_ood_kill
+  nodes:
+    - id: raw_gretel_enterprise_sql240
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+    - id: b9_r37_gretel_enterprise_sql_ood_kill
+      op: chat_call
+      depends_on: [raw_gretel_enterprise_sql240]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1536 }
+declared_status: honest_kill
