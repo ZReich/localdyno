@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="docs/assets/logo.png" width="104" alt="LocalDyno logo">
 </p>
 
@@ -81,6 +81,9 @@ With `--chain` enabled, LocalDyno inspects each request in pure Rust and applies
 
 | Problem you hit | What LocalDyno does (compiled Rust) | How it turns on |
 | :--- | :--- | :--- |
+| Coding agent drops `reasoning_content` / OpenRouter `reasoning` between tool turns (or crashes with HTTP 400 on DeepSeek hybrid handoffs) | Caches `tool_call_id -> reasoning` in ephemeral RAM (canonical JSON args, session-scoped, `<0.05ms`) and transparently restores it on Turn `t+1` (model-class gated: auto-ON for Inkling, DeepSeek, GLM-5, Gemma-4, MiMo, Kimi, MiniMax, Nemotron; auto-OFF for Qwen3/4; synthesizes `""` on DeepSeek handoffs). | Automatic (`X-Dyno-Thinking-Cache: 0\|1`) |
+| Unmodified local coding agent omits `reasoning_effort`, causing 2x thinking bloat or dropped edits on Qwen / Inkling | Injects `reasoning_effort="low"` on non-empty `tools[]` turns for local/self-hosted `qwen*` and `inkling*` ONLY when the caller left it unset (never overwrites explicit effort or disabled thinking; never auto-sent to cloud APIs). | Automatic on local `tools[]` (`X-Dyno-Effort-Throttle: 0\|1\|low\|medium\|high`) |
+| Tool-calling model hits `finish_reason="length"` mid-thought or stops with plain prose before making any file edit | `BLOCK10-T4/T8`: byte-identical cap escalation (`6144-8192`, 100% KV reuse) on `length` cutoffs, or 1 bounded continuation nudge on premature 0-edit prose stops (`<= 3` rescues/convo). | Automatic on allowlisted `tools[]` (`X-Dyno-Empty-Tool-Rescue: 0\|1`) |
 | Coding agent claims "all tests pass" after a failing test or repeats the exact same failed tool call | Scans recent `role: "tool"` outputs in pure Rust (zero Python), catches false completion claims and duplicate failed tool calls, and runs 1 targeted repair before releasing tools. | Automatic with `--chain` (`X-Dyno-Exec-Guard: 0` to opt out) |
 | Model invents tool arguments, URLs, emails, or calls the wrong tool | Validates every tool call against your `tools[]` schema and conversation grounding, blocks hallucinated IDs/URLs, preserves valid refusals, and optionally runs a Stage-2 full-schema semantic MicroAudit (`X-Dyno-Tool-Micro-Audit: 1`). | Automatic whenever `tools[]` is present |
 | Structured `response_format` JSON breaks a complex nested schema | Validates JSON locally in pure Rust (`jsonschema`, zero network fetches), unwraps valid JSON cleanly, and runs 1 surgical JSON-Pointer repair accepting only fully valid output. | Automatic with `--chain` on non-streaming `json_schema` |
@@ -120,11 +123,24 @@ All flags, headers, and endpoints are in [docs/configuration.md](docs/configurat
 
 ## Measured Results
 
-Every row below comes from a paired A-vs-B run: the exact same questions sent to the exact same model with and without LocalDyno, scored per question with raw per-question JSON receipts in [`registry/receipts/`](registry/receipts). Full tables, auto-generated charts, and methodology are in [docs/benchmarks.md](docs/benchmarks.md) and interactively on the [Live Hub](https://zreich.github.io/localdyno/).
+Every row below comes from a paired A-vs-B run: the exact same tasks sent to the exact same model with and without LocalDyno, graded per task with raw per-question JSON receipts in [`registry/receipts/`](registry/receipts). Full tables, auto-generated charts, and methodology are in [docs/benchmarks.md](docs/benchmarks.md) and interactively on the [Live Hub](https://zreich.github.io/localdyno/).
+
+### Flagship Multi-Turn Official `SWE-bench` Results (Live Compiled-Rust `LocalDyno v0.6.1`, Zero Custom Headers)
+
+Real multi-turn repository bug-fixing loops on Official `SWE-bench_Verified + Lite` (Django + SymPy repos, native `runtests.py` / `pytest`, real `search_code`/`read_file`/`edit_file`/`run_tests`/`git_diff`/`submit_fix` over up to 14 turns, zero gold leakage, zero client code changes, **zero extra LLM calls**):
+
+| Live Compiled-Rust Test (`v0.6.0` / `v0.6.1`) | Hardware / Provider | Direct Stock | + LocalDyno | Paired Flips & Exact `p` | Speed, Tokens & KV Cache |
+| :--- | :--- | ---: | ---: | :--- | :--- |
+| **Flagship `Inkling-2-Mini` (`n = 61`, `BLOCK10-T1 + T16`)** | Local RTX PRO 6000 (`server1`) | 11.5% (7/61) | **55.7% (34/61)** | **`+27 / -0`** (**`4.86x`**, `p = 1.49e-8`, **0 regressions**) | **`1.75x` faster wall (`0.571x`)**, **`-49%` output tokens**, `2,684` thinking turns restored |
+| **Dual-Hardware `Qwen4-35B` (`n = 61` + `n = 26`, `BLOCK10-T16`)** | RTX PRO 6000 + DGX Spark GB10 | 32.8% (20/61) / 38.5% (10/26) | **41.0% (25/61)** / **42.3% (11/26)** | `+9 / -4` (`1.57x` edits) & **`+1 / -0`** | **`1.69x-1.75x` faster wall**, **`-42%` to `-50%` output tokens**, **`+6.2 pp` KV** |
+| **OpenRouter `MiniMax-M3.1-Flash` (`n = 26`, `v0.6.0` SSE)** | OpenRouter HTTPS (no GPU) | 0.0% (0/26) | **15.4% (4/26)** | **`+4 / -0`** (**0 regressions**, `6x` edits) | `826` `delta.reasoning` turns restored live over HTTPS |
+| **3-Family `BLOCK10-T4/T8` Empty-Tool & Cap Rescue (`n = 78`)** | Z.AI `GLM-5.3`, NVIDIA `Nemotron-120B`, `MiniMax-M3.1` | 5.1% (4/78) | **23.1% (18/78)** | **`+16 / -2`** (**`4.50x`**, `p = 0.00131`) | Z.AI `GLM-5.3`: `3 -> 10/26` (`+27.0 pp`, `p = 0.039`); Nemotron: `0 -> 5/26` (`+5/-0`) |
+| **Live Compiled-Rust `v0.5.0` `MuSR + GPQA-240` (`BLOCK9-R50`)** | Local RTX PRO 6000 (`Qwen4-35B`) | 62.1% (149/240) | **72.1% (173/240)** | **`+38 / -14`** (`+10.0 pp`, `p = 0.00120`) | `team_allocation`: `65.0% -> 86.7% (+21.7 pp)`; **`0 / 120` false positives** |
+| **Hosted Prompt-Cache Preservation (`--chain --profile fast-agent`)** | Z.AI `/v4`, OpenRouter, DeepSeek `1214` | Direct HTTPS | Live `v0.4.4+` | **All 4 wire protocols `200 OK`** | **Z.AI `99.5%` bit-exact**, **OpenRouter `99.3%`**, **DeepSeek `97.4%` bit-exact** |
 
 ### Everyday Coding-Agent & Reliability Wins (Zero-Gold, Fast or Faster Than Raw)
 
-These mechanisms run on real public benchmarks with zero answer keys or benchmark hints and are compiled directly into the Rust proxy (`v0.4.3`).
+These mechanisms run on real public benchmarks with zero answer keys or benchmark hints and are compiled directly into the Rust proxy (`v0.6.1`, 38 compiled pure-Rust mechanisms).
 
 | Public Benchmark & Guard | Model Families Verified | Pooled Paired Flips | Exact McNemar `p` | Speed / Token Cost |
 | :--- | :--- | :---: | :---: | :--- |

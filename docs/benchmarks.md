@@ -19,6 +19,19 @@ These four SVGs are regenerated deterministically from `registry/` on every `loc
 <p align="center"><img src="assets/readme/auto-transfer.svg" width="100%" alt="Cross-lab transfer matrix across evaluated model families"></p>
 <p align="center"><img src="assets/readme/auto-paired-effects.svg" width="100%" alt="Paired accuracy deltas with 90 percent confidence intervals"></p>
 
+## Live Compiled-Rust Multi-Turn Official `SWE-bench` Certification (`v0.6.1`, `Block 10`)
+
+End-to-end paired certification through the compiled `localdyno serve --chain --no-python-sandbox --profile fast-agent` binary with **zero custom headers, zero extra LLM calls, and zero client code changes** on real Official `SWE-bench_Verified + Lite` repos (Django + SymPy, native `runtests.py` / `pytest`, real multi-turn tool loop up to 14 turns):
+
+| Live Compiled-Rust Test | Hardware / Provider | Direct Stock | + LocalDyno | Paired Flips & Exact `p` | Wall, Tokens & Wire Telemetry |
+| :--- | :--- | ---: | ---: | :--- | :--- |
+| **`W449e` Flagship `Inkling-2-Mini` (`n = 61`, `BLOCK10-T1 + T16`)** | Local RTX PRO 6000 (`server1`) | 11.5% (7/61) | **55.7% (34/61)** | **`+27 / -0`** (**`4.86x`**, `p = 1.49e-8`, zero regressions) | **`0.571x` wall (`1.75x` faster)**, **`0.51x` output tokens (`-49%`)**, `2,684` restored thinking turns + `780` `injected=low` turns |
+| **`W449b + b2` `Qwen4-35B` (`n = 61`, `BLOCK10-T16`)** | Local RTX PRO 6000 (`server1`) | 32.8% (20/61) | **41.0% (25/61)** | `+9 / -4` (`1.57x` edits) | **`0.593x` wall (`1.69x` faster)**, **`0.50x` output tokens (`-50%`)**, `706` `injected=low` turns |
+| **`W449c` `Qwen4-35B` (`n = 26`, `BLOCK10-T16`)** | DGX Spark GB10 (`spark-1`) | 38.5% (10/26) | **42.3% (11/26)** | **`+1 / -0`** (zero regressions) | **`0.571x` wall (`1.75x` faster)**, `0.58x` tokens, **`+6.2 pp` KV cache** (`52.3% -> 58.5%`) |
+| **`W447b` `MiniMax-M3.1-Flash` (`n = 26`, `v0.6.0` SSE)** | OpenRouter HTTPS (no GPU) | 0.0% (0/26) | **15.4% (4/26)** | **`+4 / -0`** (zero regressions, `6x` edits) | `826` `delta.reasoning` turns restored live over HTTPS |
+| **`W436/W437` 3-Family `BLOCK10-T4/T8` (`n = 78` pooled)** | Z.AI `GLM-5.3`, NVIDIA `Nemotron-120B`, `MiniMax-M3.1` | 5.1% (4/78) | **23.1% (18/78)** | **`+16 / -2`** (**`4.50x`**, `p = 0.00131`) | Z.AI `GLM-5.3`: `3 -> 10/26` (`+27.0 pp`, `p = 0.039`); Nemotron: `0 -> 5/26` (`+5/-0`); MiniMax: `+7.4 pp` KV |
+| **`W425` Live Compiled-Rust `v0.5.0` `MuSR + GPQA-240`** | Local RTX PRO 6000 (`Qwen4-35B`) | 62.1% (149/240) | **72.1% (173/240)** | **`+38 / -14`** (`+10.0 pp`, `p = 0.00120`) | `team_allocation`: `65.0% -> 86.7% (+21.7 pp)`; **`0 / 120` false positives** on murder/GPQA |
+
 ## Live Compiled Proxy Certification (`Receipt #191`)
 
 End-to-end paired certification through the compiled HTTP `localdyno serve --chain` binary against a live GPU engine: Stock Model (`X-Dyno-Bypass: 1`) vs. Compiled `localdyno serve --chain` on identical tasks.
