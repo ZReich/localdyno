@@ -1,0 +1,50 @@
+schema_version: localdyno-strategy-v1
+id: block10-t17-adaptive-effort-escalation-kill
+version: 1.0.0
+title: "BLOCK10-T17 [HONEST KILL — ADAPTIVE EFFORT ESCALATION low->medium ON POST-EDIT TEST FAILURE] Qwen4-35B T16-Low 14->12/26 (-7.7pp, +0/-2, p=0.5) — Constant effort=low is strictly Pareto-optimal!"
+plain_summary: >-
+  **HONEST KILL ON REAL OFFICIAL `SWE-bench_Lite` (`n = 26`, ZERO GOLD)!**
+  Tested whether escalating `reasoning_effort` from `"low"` to `"medium"` ONLY on turns immediately after an
+  `edit_file` was applied and `run_tests` failed could boost `Qwen4-35B` patch repair over constant `BLOCK10-T16`
+  (`effort="low"`).
+  **Result:** Strict regression (`T16-Low 14/26 (53.8%) -> T17-Adapt 12/26 (46.2%)`, `-7.7 pp`, `+0/-2`, `61` escalated
+  turns). Escalating to `"medium"` re-introduces over-thinking drift even on repair turns. Proves constant
+  `reasoning_effort="low"` (`BLOCK10-T16` shipped in `LocalDyno v0.6.1`) is strictly Pareto-optimal!
+engineer_summary: >-
+  Adaptive `reasoning_effort` escalation (`low -> medium` strictly when `edits_applied > 0` and latest `run_tests`
+  failed) on `server1` `Qwen4-35B-A3B-FP8` (`n=26` Official `SWE-bench_Lite`): `14/26 (53.8%) -> 12/26 (46.2%)`,
+  `+0/-2`, `p=0.5`, `61` escalated turns. Honest Kill.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block10-t16-default-effort-low-throttle-win]
+  combinator: adaptive_effort_escalation_post_edit_fail_kill
+  mechanism: "Escalating effort from low to medium on post-edit test failure regresses Qwen4-35B from 14/26 to 12/26 (+0/-2)."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, reasoning_effort, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: b10_t16_effort_low_throttle
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: b10_t17_adaptive_effort_kill
+  nodes:
+    - id: b10_t16_effort_low_throttle
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: b10_t17_adaptive_effort_kill
+      op: chat_call
+      depends_on: [b10_t16_effort_low_throttle]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: killed

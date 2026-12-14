@@ -180,7 +180,7 @@ Dead ends are published with the exact same visibility and contributor credit as
 | Blind one-pass document REPL on long context (`WILD-Z17a`) | `-35 pts` (`14/40 -> 0/40`) |
 
 <!-- LOCALDYNO:AUTO-KILLS:START -->
-**Registry Kill Ledger (105 published failures):** `80` honest kills | `21` control rejections | `4` saturated. All failures are published with the same contributor credit as wins.
+**Registry Kill Ledger (106 published failures):** `81` honest kills | `21` control rejections | `4` saturated. All failures are published with the same contributor credit as wins.
 
 **Zombie Synergies (`8` experiments -> `6` Verified Wins, `1` inconclusive/split, `1` kill):** Failed solo ideas are not always dead ends. Several pairs of killed or weak solo mechanisms flipped into verified wins when composed, and `localdyno lab zombie-sweep` searches for new pairs automatically.
 <!-- LOCALDYNO:AUTO-KILLS:END -->
