@@ -20,7 +20,8 @@ plain_summary: >-
   - **2-Model Paired Results on FULL Official `Yale Spider Hard-450` (`n = 450 × 2 = 900`, `0` truncs):**
     - **`Qwen4-35B-A3B-FP8` (`server1:8891`, `effort=none`):** `Raw 295/450 (65.6%) -> Audit 306/450 (68.0%, +2.44 pp, +12/-1, non-trunc +12/-1, p = 0.00342 @ 1.46× tok)` (Static `<0.25 ms` `SemLint` ablation: `+5/-0, p=0.0625 @ 1.14×`)
     - **`Inkling-2-Mini` (`server1:8892`, `effort=minimal`):** `Raw 260/450 (57.8%) -> Audit 268/450 (59.6%, +1.78 pp, +9/-1, non-trunc +9/-1, p = 0.0215 @ 1.99× tok)` (Static `SemLint` ablation: `+2/-0 @ 1.13×`)
-    - **2-Model Pooled (`n = 900`, `0` truncs):** **`555/900 (61.67%) -> 574/900 (63.78%): +21 / -2` (`10.5:1` win-to-regression ratio, exact McNemar `p = 6.62e-5`, non-trunc `p_nt = 6.62e-5`, mean `1.73×` tokens <= `2.0×` ROI gate!)**
+    - **`GLM-5.3-Flash-EXL3-2.5bpw` (`spark-2:8896`, `--no-thinking`, 3rd-lab check):** `Raw 283/450 (62.9%) -> Audit 284/450 (63.1%, +1/-0 ZERO REGRESSIONS, p = 1.0, chg = 21/450 = 4.7% ultra-conservative fast-exit @ 1.20× tok)`
+    - **3-Lab Pooled (`n = 1,350`, `0` truncs):** **`838/1,350 (62.07%) -> 858/1,350 (63.56%): +22 / -2` (`11.0:1` win-to-regression ratio, exact McNemar `p = 3.55e-5`, non-trunc `p_nt = 3.55e-5`, mean `1.55×` tokens <= `2.0×` ROI gate!)**
   - **Why SQL Succeeded Where Imperative Python (`W377`/`W378`/`W379`) Hit a Ceiling:** Declarative SQL queries carry
     an explicit schema contract (`tables`, `columns`, `FKs`) inside the prompt, giving the conservative 5-trap referee
     concrete checkable invariants (`10.5:1` precision) — directly pairing with `LocalDyno v0.2.1`'s native SQL routing!
