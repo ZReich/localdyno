@@ -1,0 +1,64 @@
+schema_version: localdyno-strategy-v1
+id: block9-r38-zerogold-xfam-nversion-mbpp378-kill
+version: 1.0.0
+title: "BLOCK9-R38 [DUAL-GPU CROSS-FAMILY EVALPLUS MBPP+-378 HONEST KILL #91] (Qwen4-35B x Inkling-2-Mini Parallel N-Version Differential Fuzzing): OracleUB jumps +6.1pp (302->325/378) & fuzzer finds 106 real counterexamples, BUT zero-gold effort=high referee nets only +7 (309/378; vs Qwen4 +14/-7 p=0.189 NS, vs Ink2M +18/-11 p=0.265 NS) at 8.26x tokens & 7.37x wall!"
+plain_summary: >-
+  **HONEST KILL #91 — DUAL-GPU CROSS-FAMILY REAL PUBLIC BENCHMARK (`Official EvalPlus MBPP+`, ALL `378` tasks,
+  `Qwen4-35B-A3B-FP8` GPU 0 × `Inkling-2-Mini` GPU 1 on `server1` 2× RTX PRO 6000)** (Strategy #312, Receipt #459!):
+  After proving that same-model semantic Python add-ons over `S1` (`W377` self-audit, `W378` blind self-asserts,
+  `W379` same-model N-version fuzzing, `n = 920`) hit a correlated spec-blindness ceiling (`+1/-2`, `+2/-4`, `+1/-1`),
+  we tested whether **true cross-family diversity** (`Qwen4-35B` × `Inkling-2-Mini` running in parallel on 2 GPUs!)
+  could break that ceiling via differential property fuzzing + `effort=high` counterexample adjudication:
+  - **`Qwen4-35B-A3B-FP8` (`S1` Prompt-Assert):** **`302 / 378 (79.89%)`** (`23` unique solves missed by Inkling)
+  - **`Inkling-2-Mini` (`S1` Prompt-Assert):** **`302 / 378 (79.89%)`** (`23` unique solves missed by Qwen4)
+  - **Cross-Family Oracle Upper Bound (`A or B`):** **`325 / 378 (85.98%, +6.08 pp)`** — proving real complementary diversity!
+  - **Differential Fuzzer:** Found **`106 / 378`** concrete counterexample inputs `(x, y_A != y_B)` where the two families disagreed!
+  - **Zero-Gold `effort=high` Counterexample Referee (`XFam_NVer`):** **`309 / 378 (81.75%)`** — ONLY `+7` net:
+    - vs `Qwen4_S1`: **`+14 / -7` (`p = 0.1892` NS)**
+    - vs `Ink2M_S1`: **`+18 / -11` (`p = 0.2649` NS)**
+    - Cost: **`8.26×` completion tokens** and **`7.37×` wall time** vs `Qwen4_S1`!
+  - **Landmark Finding Across `n = 1,298` Real EvalPlus Runs (`W377`, `W378`, `W379`, `W382`):**
+    Mechanical execution of the user's own prompt examples (`BLOCK9-R32`: **`+14/-0`, `p = 0.000122`, ZERO regressions**)
+    is a rock-solid universal win, whereas zero-gold semantic Python verification without an external spec oracle hits a
+    hard referee-accuracy ceiling even across two completely independent model families.
+engineer_summary: >-
+  LocalDyno HONEST KILL #91 (Strategy #312, Receipt #459, BLOCK9-R38 Dual-GPU Cross-Family N-Version Differential
+  Fuzzing on ALL 378 official EvalPlus MBPP+ tasks: Qwen4-35B-A3B-FP8 on server1:8891 x Inkling-2-Mini on server1:8892).
+  Qwen4_S1 302/378 (79.89%, 5 truncs) | Ink2M_S1 302/378 (79.89%, 11 truncs) | OracleUB 325/378 (85.98%, 23 unique each) |
+  106 concrete counterexample inputs discovered | XFam_NVer (effort=high referee): 309/378 (81.75%), vs Qwen4 +14/-7
+  (exact McNemar p=0.1892 NS), vs Ink2M +18/-11 (p=0.2649 NS) at 8.26x tokens & 7.37x wall vs Qwen4_S1. Killed candidly:
+  fails both statistical significance (p<0.05) and dual_rig ROI bar despite genuine cross-family diversity.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r32-mbppplus378-prompt-assert-win, block9-r34-zerogold-mbppplus378-nversion-fuzzing-kill]
+  combinator: dual_gpu_cross_family_nversion_differential_fuzzing_kill
+  mechanism: "Dual-GPU Qwen4 x Inkling-2-Mini N-version differential fuzzing on EvalPlus MBPP+-378 finds 106 real counterexamples (+6.1pp OracleUB), but zero-gold effort=high referee nets only +7 (p=0.189/0.265 NS) at 8.26x tokens."
+tags: [hard_coding, evalplus, mbpp_plus, cross_family, dual_rig, n_version, fuzzing, real_benchmark, zero_gold, honest_kill, negative_result, block9, timed_ms]
+controls:
+  baseline_arm: qwen4_s1_prompt_assert_mbpp378
+  require_negative_control: true
+  min_paired_items: 378
+dag:
+  output: b9_r38_xfam_nversion_mbpp378_kill
+  nodes:
+    - id: qwen4_s1_prompt_assert_mbpp378
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: b9_r38_xfam_nversion_mbpp378_kill
+      op: chat_call
+      depends_on: [qwen4_s1_prompt_assert_mbpp378]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: honest_kill
