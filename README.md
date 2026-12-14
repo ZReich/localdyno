@@ -156,14 +156,14 @@ The full list is in [docs/benchmarks.md](docs/benchmarks.md#what-did-not-work).
 <!-- LOCALDYNO:AUTO-STATS:START -->
 | | |
 | :--- | :--- |
-| Strategies on record | 314 |
-| Verified wins | 215 (170 with p < 0.05) |
-| Published failures | 93 |
-| Paired test runs | 463, covering 38,186 scored questions |
+| Strategies on record | 315 |
+| Verified wins | 217 (172 with p < 0.05) |
+| Published failures | 92 |
+| Paired test runs | 464, covering 38,384 scored questions |
 | Models tested | 5 model families |
 | Independent contributors | 1 |
 
-Generated from `registry/` by `localdyno build-index` (digest `7e06d834d2cb`). CI fails if this table drifts.
+Generated from `registry/` by `localdyno build-index` (digest `3bf28d98b35c`). CI fails if this table drifts.
 <!-- LOCALDYNO:AUTO-STATS:END -->
 
 A strategy "on record" is a research result, not automatically a feature. 24 mechanisms are compiled into the proxy today, and they are the ones described in [What it does](#what-it-does). Many other registry entries were measured with experiment scripts, and the proxy filters out manifests that declare unimplemented `depends_on` edges so it never runs a placeholder in place of the experiment. [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) lists which is which.
@@ -181,9 +181,9 @@ Other agents: run `localdyno agent-init` for the matching snippet. Every command
 ## Known limits
 
 <!-- LOCALDYNO:AUTO-LIMITS:START -->
-- **One contributor.** All 463 test runs came from the author's hardware. Independent reproductions on other machines, engines and models are the most useful thing you can contribute.
+- **One contributor.** All 464 test runs came from the author's hardware. Independent reproductions on other machines, engines and models are the most useful thing you can contribute.
 - **5 model families.** DeepSeek, Qwen, Z.AI, Thinking Machines Lab, incoai. That is enough to see patterns and too few to promise results on your model.
-- **Timing coverage.** 389 of 463 test runs recorded per-question wall time. Older runs recorded only pass or fail and token counts.
+- **Timing coverage.** 390 of 464 test runs recorded per-question wall time. Older runs recorded only pass or fail and token counts.
 <!-- LOCALDYNO:AUTO-LIMITS:END -->
 - **Custom tests are not leaderboards.** Public benchmarks and project-written tests are kept in separate tables for that reason.
 - **Low-effort baseline.** The reasoning gains are measured against a fast single call, not against the model thinking at full budget.
