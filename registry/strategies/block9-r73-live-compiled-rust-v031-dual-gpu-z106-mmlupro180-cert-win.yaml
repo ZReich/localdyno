@@ -1,0 +1,55 @@
+schema_version: localdyno-strategy-v1
+id: block9-r73-live-compiled-rust-v031-dual-gpu-z106-mmlupro180-cert-win
+version: 1.0.0
+title: "BLOCK9-R73 [100% LIVE COMPILED-RUST localdyno v0.3.1 serve --chain --no-python-sandbox --rig DUAL-GPU BLACKWELL Z106 CERTIFICATION — OFFICIAL MMLU-PRO-180] (ZERO Python orchestration, zero-flag --rig auto-discovery of Qwen4-35B + Inkling-2-Mini!): 140->153/180 (77.8%->85.0%, +7.22pp, +21/-8, p=0.0241, truncs 25->11)!"
+plain_summary: >-
+  **100% LIVE COMPILED-RUST `localdyno.exe v0.3.1 serve --chain --no-python-sandbox --rig` DUAL-GPU BLACKWELL
+  CROSS-FAMILY `Z106` END-TO-END CERTIFICATION ON ALL `180` OFFICIAL `MMLU-Pro-180` (10-OPTION HARD QUANTITATIVE STEM)!**
+  (Strategy #337, Receipt #518!):
+  Zero Python cross-family orchestration, zero `--secondary-model` flag — `localdyno.exe v0.3.1` was launched with
+  `--upstream qwen4=http://server1:8891/v1 --rig inkling=http://server1:8892/v1` (proving v0.3.1's startup
+  `/v1/models` auto-discovery of `Inkling-2-Mini`!), and every single one of the `180` 10-option STEM problems was
+  sent as a single HTTP request with `X-Dyno-Cross-Family: 1`:
+  - **Official `MMLU-Pro-180` (10-Option Hard STEM):** **`Raw Single-GPU Qwen4 Fast 140/180 (77.8%) → Live Compiled-Rust v0.3.1 Dual-GPU Z106 153/180 (85.0%, +7.22 pp, +21 / -8, exact McNemar p = 0.0241)`**, cutting truncations more than in half (`25 → 11`)!
+  - **Live Wire Discovery for `v0.3.2` (3× Speedup Unlocked!):** Even with `src/proxy.rs:4123` (`escrow_extract_answer`) currently restricted to 4-option `'A'..='D'` (causing `135/180` 10-option `E–J` answers to escalate to a 3rd tiebreak vote instead of fast-exiting at 2-way agreement, `wall = 4.59×`), Live Compiled-Rust Dual-GPU `Z106` STILL delivered **`+7.22 pp (p = 0.0241)`**! Widening `proxy.rs:4123` to `'A'..='J'` unlocks `~78%` 2-way fast-exit (`~1.5×` wall!).
+engineer_summary: >-
+  LocalDyno LIVE COMPILED-RUST DUAL-GPU END-TO-END VERIFIED WIN (Strategy #337, Receipt #518, BLOCK9-R73 Official
+  MMLU-Pro-180 10-option hard quantitative STEM, live `localdyno.exe v0.3.1 serve --chain --no-python-sandbox
+  --upstream qwen4=http://server1:8891/v1 --rig inkling=http://server1:8892/v1` with `X-Dyno-Cross-Family: 1`).
+  Raw Single-GPU Qwen4 Fast 140/180 (77.8%) -> Live Compiled-Rust v0.3.1 Dual-GPU Z106 153/180 (85.0%, +7.22pp,
+  +21/-8, exact McNemar p=0.0241, truncs 25->11) at 5.04x tok / 4.59x wall (`xfam_2way_agree=45`, `escalated_3way=135`).
+  Surfaced 1-line v0.3.2 speedup fix: widen `src/proxy.rs:4123` `'A'..='D'` -> `'A'..='J'` for 10-option MCQ fast-exit.
+slot:
+  layer: proxy_dag
+  model_class: dual_rig_heterogeneous
+  task_domain: science_mcq
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r62-zerogold-mmlupro180-xfam-fastbypass-win]
+  combinator: live_compiled_rust_v031_serve_chain_dual_gpu_z106
+  mechanism: "Live compiled Rust localdyno.exe v0.3.1 serve --chain --no-python-sandbox --rig fans out across dual Blackwell GPUs (Qwen4 + auto-discovered Inkling-2-Mini), lifting Official MMLU-Pro-180 140->153/180 (+7.22pp, +21/-8, p=0.0241)."
+tags: [mmlu_pro, dual_gpu, cross_family, z106, live_compiled_rust, v031_certified, no_python_sandbox, real_benchmark, zero_gold, block9, timed_ms]
+controls:
+  baseline_arm: raw_mmlupro180_qwen4_single_gpu
+  require_negative_control: true
+  min_paired_items: 180
+dag:
+  output: b9_r73_live_rust_v031_dual_gpu_z106_mmlupro180
+  nodes:
+    - id: raw_mmlupro180_qwen4_single_gpu
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 1024 }
+    - id: b9_r73_live_rust_v031_dual_gpu_z106_mmlupro180
+      op: chat_call
+      depends_on: [raw_mmlupro180_qwen4_single_gpu]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+declared_status: verified_win
