@@ -109,6 +109,10 @@ pub fn is_deepseek_thinking_target(model_id: &str, upstream_url: &str) -> bool {
     m.contains("deepseek") || u.contains("deepseek.com")
 }
 
+pub fn is_openrouter_target(upstream_url: &str) -> bool {
+    upstream_url.to_ascii_lowercase().contains("openrouter.ai")
+}
+
 struct CacheEntry {
     reasoning: String,
     inserted_at: Instant,
@@ -338,6 +342,12 @@ impl ThinkingCache {
         }
 
         let need_deepseek_fallback = is_deepseek_thinking_target(model_id, upstream_url);
+        let openrouter = is_openrouter_target(upstream_url);
+        let (rc_field, alt_field) = if openrouter {
+            ("reasoning", "reasoning_content")
+        } else {
+            ("reasoning_content", "reasoning")
+        };
         let now = Instant::now();
         let Ok(inner) = self.inner.lock() else {
             return ThinkingRestoreReport {
@@ -361,24 +371,37 @@ impl ThinkingCache {
             if tc.as_array().map(|a| a.is_empty()).unwrap_or(true) {
                 continue;
             }
-            let has_non_empty_rc = msg
+            let has_target_rc = msg
                 .extra
-                .get("reasoning_content")
+                .get(rc_field)
                 .and_then(|v| v.as_str())
                 .is_some_and(|s| !s.trim().is_empty());
-            if has_non_empty_rc {
+            if has_target_rc {
+                continue;
+            }
+            // Cross-provider field translation: if client carried the alternate reasoning field
+            // (e.g. OpenRouter `reasoning` -> DeepSeek `reasoning_content` or vice versa), copy it!
+            if let Some(alt_rc) = msg
+                .extra
+                .get(alt_field)
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .map(String::from)
+            {
+                msg.extra
+                    .insert(rc_field.to_string(), Value::String(alt_rc));
+                restored += 1;
                 continue;
             }
             if let Some(rc) = Self::lookup_locked(&inner, session_scope, tc, now) {
-                msg.extra
-                    .insert("reasoning_content".to_string(), Value::String(rc));
+                msg.extra.insert(rc_field.to_string(), Value::String(rc));
                 restored += 1;
             } else if need_deepseek_fallback
-                && !matches!(msg.extra.get("reasoning_content"), Some(Value::String(_)))
+                && !matches!(msg.extra.get(rc_field), Some(Value::String(_)))
             {
                 // Covers both omitted `reasoning_content` AND explicit JSON `"reasoning_content": null`.
                 msg.extra
-                    .insert("reasoning_content".to_string(), Value::String(String::new()));
+                    .insert(rc_field.to_string(), Value::String(String::new()));
                 synthesized += 1;
             }
         }
@@ -484,5 +507,20 @@ mod tests {
         assert_eq!(msgs[1].extra.get("reasoning_content").and_then(|v| v.as_str()), Some(""));
         assert_eq!(msgs[2].extra.get("reasoning_content").and_then(|v| v.as_str()), Some("client-kept"));
         assert_eq!(rep.header_value().as_deref(), Some("synthesized=2"));
+
+        // OpenRouter upstreams restore under `"reasoning"` (not `"reasoning_content"`).
+        let tc_or = json!([{
+            "id": "call_or_1",
+            "type": "function",
+            "function": { "name": "read_file", "arguments": "{\"path\":\"app.py\"}" }
+        }]);
+        cache.record(None, "Checking app.py on OpenRouter.", Some(&tc_or));
+        let mut or_msgs = vec![assistant_with_tc("call_or_1", "read_file", "{\"path\":\"app.py\"}", None)];
+        let rep_or = cache.restore_messages(None, &mut or_msgs, None, "minimax/minimax-m3.1-flash", "https://openrouter.ai/api/v1");
+        assert_eq!(rep_or.restored, 1);
+        assert_eq!(
+            or_msgs[0].extra.get("reasoning").and_then(|v| v.as_str()),
+            Some("Checking app.py on OpenRouter.")
+        );
     }
 }

@@ -9,6 +9,10 @@ use crate::openai::{
     StreamDelta, Usage,
 };
 use crate::pipeline::agent_guard::AgentGuardState;
+use crate::pipeline::empty_tool_rescue::{
+    build_t4_continuation_messages, evaluate_empty_tool_rescue, has_non_empty_tool_calls,
+    EmptyToolRescueContext, EmptyToolRescuePlan,
+};
 use crate::pipeline::exec_feedback::{
     audit_assistant_response, build_exec_feedback_repair_prompt, build_exec_feedback_stream_warning,
     ToolExecObservation,
@@ -382,6 +386,7 @@ async fn finalize_streamed_tool_firewall(
 struct StreamGuardResult {
     loop_reason: Option<String>,
     content_emitted: bool,
+    held_content: String,
     reasoning_tail: String,
 }
 
@@ -422,6 +427,19 @@ pub(crate) fn cap_params_max_tokens(params: &mut CallParams, cap: u32) {
     }
     params.extra.remove("max_completion_tokens");
     params.max_tokens = Some(params.max_tokens.unwrap_or(cap).min(cap));
+}
+
+/// Sets whichever token-budget field the caller used (`max_completion_tokens` vs `max_tokens`)
+/// to `new_cap` without ever sending both conflicting fields.
+pub(crate) fn set_params_max_tokens(params: &mut CallParams, new_cap: u32) {
+    if params.max_tokens.is_none() && params.extra.contains_key("max_completion_tokens") {
+        params
+            .extra
+            .insert("max_completion_tokens".into(), json!(new_cap));
+    } else {
+        params.extra.remove("max_completion_tokens");
+        params.max_tokens = Some(new_cap);
+    }
 }
 
 fn soft_landing_cap_for_req(req: &ChatCompletionRequest) -> Option<u32> {
@@ -484,6 +502,7 @@ fn spawn_stream_guard_filter(
     client_tx: UnboundedSender<StreamDelta>,
     upstream_cancel: CancellationToken,
     hold_tools: bool,
+    hold_content: bool,
     max_reasoning_tokens: Option<u32>,
     soft_landing_max_tokens: Option<u32>,
     user_prompt: Option<String>,
@@ -500,6 +519,7 @@ fn spawn_stream_guard_filter(
         );
         let mut loop_reason: Option<String> = None;
         let mut content_emitted = false;
+        let mut held_content = String::new();
         while let Some(delta) = up_rx.recv().await {
             match delta {
                 StreamDelta::Reasoning(ref s) => {
@@ -518,12 +538,16 @@ fn spawn_stream_guard_filter(
                         upstream_cancel.cancel();
                         break;
                     }
-                    let has_text = !s.trim().is_empty();
-                    if client_tx.send(delta).is_err() {
-                        break;
-                    }
-                    if has_text {
-                        content_emitted = true;
+                    if hold_content {
+                        held_content.push_str(s);
+                    } else {
+                        let has_text = !s.trim().is_empty();
+                        if client_tx.send(delta).is_err() {
+                            break;
+                        }
+                        if has_text {
+                            content_emitted = true;
+                        }
                     }
                 }
                 StreamDelta::ToolCalls(_) => {
@@ -536,6 +560,7 @@ fn spawn_stream_guard_filter(
         StreamGuardResult {
             loop_reason,
             content_emitted,
+            held_content,
             reasoning_tail: breaker.reasoning_tail().to_string(),
         }
     });
@@ -666,6 +691,7 @@ pub(crate) async fn stream_passthrough_live(
     bypass: bool,
     record_thinking_cache: bool,
     thinking_session_scope: Option<String>,
+    empty_tool_rescue: Option<EmptyToolRescueContext>,
     tool_firewall: Option<CompiledToolRegistry>,
     grounding_context: Option<ToolGroundingContext>,
     guard_session_key: Option<String>,
@@ -679,6 +705,9 @@ pub(crate) async fn stream_passthrough_live(
     let (client_tx, client_rx) = mpsc::unbounded_channel();
     let meta = ctx.meta.clone();
     let fw_armed = !bypass && tool_firewall.is_some();
+    let empty_rescue_armed = !bypass && empty_tool_rescue.is_some();
+    let hold_content_for_rescue =
+        !bypass && empty_tool_rescue.as_ref().is_some_and(|c| c.t4_eligible);
     let guard_armed = !bypass && (fw_armed || guard_session_key.is_some() || ephemeral_guard.is_some());
     let task = tokio::spawn(async move {
         if bypass {
@@ -712,6 +741,7 @@ pub(crate) async fn stream_passthrough_live(
             client_tx.clone(),
             up_cancel.clone(),
             guard_armed,
+            hold_content_for_rescue,
             max_reasoning_tokens,
             soft_cap,
             user_prompt.clone(),
@@ -734,6 +764,7 @@ pub(crate) async fn stream_passthrough_live(
         let guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
             loop_reason: None,
             content_emitted: false,
+            held_content: String::new(),
             reasoning_tail: String::new(),
         });
         let mut out = outcome.map_err(|e| e.to_string())?;
@@ -793,6 +824,103 @@ pub(crate) async fn stream_passthrough_live(
             }
         }
 
+        // BLOCK10-T4/T8 (v0.6.0): Empty-Tool-Turn & Thinking-Truncation Cap-Escalation Rescue.
+        // Skip entirely when LoopBreaker already ran (`guard_res.loop_reason.is_some()`), and
+        // extract textual/XML tool calls BEFORE evaluating empty-tool rescue so valid XML calls
+        // are never replaced or flushed as raw XML.
+        let mut flush_held = guard_res.loop_reason.is_none() && !guard_res.held_content.is_empty();
+        let mut cleaned_content_for_flush: Option<String> = None;
+        if !generation_rejected && guard_res.loop_reason.is_none() && !guard_res.content_emitted {
+            if let Some(ref rc_ctx) = empty_tool_rescue {
+                if !has_non_empty_tool_calls(out.tool_calls.as_ref()) && !out.content.is_empty() {
+                    let pre_xml = rescue_text_tool_calls(
+                        &mut out.content,
+                        &mut out.tool_calls,
+                        req.tools.as_ref(),
+                        req.tool_choice.as_ref(),
+                    );
+                    if pre_xml.rescued_count > 0 {
+                        out.finish_reason = "tool_calls".into();
+                        cleaned_content_for_flush = Some(out.content.clone());
+                    }
+                }
+                if let Some(plan) = evaluate_empty_tool_rescue(
+                    rc_ctx,
+                    out.tool_calls.as_ref(),
+                    &out.finish_reason,
+                    out.completion_tokens,
+                ) {
+                    if state
+                        .empty_tool_rescue_tracker
+                        .try_consume_slot(&rc_ctx.convo_key)
+                    {
+                        let (retry_msgs, new_cap) = match plan {
+                            EmptyToolRescuePlan::T8CapEscalation { new_max_tokens } => {
+                                (req.messages.clone(), new_max_tokens)
+                            }
+                            EmptyToolRescuePlan::T4ProseNudge { new_max_tokens } => (
+                                build_t4_continuation_messages(
+                                    &req.messages,
+                                    &out.content,
+                                    &out.reasoning,
+                                    &rc_ctx.model_id,
+                                    &rc_ctx.upstream_url,
+                                ),
+                                new_max_tokens,
+                            ),
+                        };
+                        let mut retry_params = passthrough_params(&req);
+                        set_params_max_tokens(&mut retry_params, new_cap);
+                        if let Ok(rec) = state
+                            .upstream
+                            .call_chat_streaming_on(
+                                state.upstream.endpoint_at(rig_index),
+                                Some(&req.model),
+                                retry_msgs,
+                                &retry_params,
+                                req.tools.as_ref(),
+                                req.tool_choice.as_ref(),
+                                None,
+                                cancel.clone(),
+                                None,
+                            )
+                            .await
+                        {
+                            out.prompt_tokens = out.prompt_tokens.saturating_add(rec.prompt_tokens);
+                            out.completion_tokens =
+                                out.completion_tokens.saturating_add(rec.completion_tokens);
+                            out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
+                            merge_usage_extra(&mut out.usage_extra, &rec.usage_extra);
+                            if !rec.cancelled
+                                && !rec.aborted_early
+                                && !rec.finish_reason.eq_ignore_ascii_case("length")
+                                && !rec.finish_reason.eq_ignore_ascii_case("content_filter")
+                                && has_non_empty_tool_calls(rec.tool_calls.as_ref())
+                            {
+                                out.content = rec.content;
+                                out.reasoning = rec.reasoning;
+                                out.tool_calls = rec.tool_calls;
+                                out.finish_reason = rec.finish_reason;
+                                flush_held = false;
+                                if !out.content.is_empty() {
+                                    let _ = client_tx.send(StreamDelta::Content(out.content.clone()));
+                                }
+                                if let Some(ref mut tel) = ctx.pipeline {
+                                    tel.model_rescue_status = Some(plan.header_status().into());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if flush_held && !generation_rejected {
+            let to_emit = cleaned_content_for_flush.unwrap_or(guard_res.held_content);
+            if !to_emit.is_empty() {
+                let _ = client_tx.send(StreamDelta::Content(to_emit));
+            }
+        }
+
         // Transparent Z100 loop: synthetic tool deltas stay held; follow-up text streams live, and
         // the loop breaker can cancel a runaway follow-up round.
         let z100_sid = (!generation_rejected)
@@ -804,6 +932,7 @@ pub(crate) async fn stream_passthrough_live(
                 client_tx.clone(),
                 z_cancel.clone(),
                 true,
+                false,
                 max_reasoning_tokens,
                 soft_cap,
                 user_prompt,
@@ -1022,6 +1151,12 @@ pub(crate) async fn stream_passthrough_live(
             HeaderValue::from_static("streaming_guarded"),
         );
     }
+    if empty_rescue_armed {
+        resp.headers_mut().insert(
+            "x-localdyno-empty-rescue",
+            HeaderValue::from_static("streaming_armed"),
+        );
+    }
     resp
 }
 
@@ -1062,6 +1197,7 @@ pub(crate) async fn stream_strategy_live(
             client_tx.clone(),
             up_cancel.clone(),
             guard_armed,
+            false,
             max_reasoning_tokens,
             soft_cap,
             user_prompt.clone(),
@@ -1086,6 +1222,7 @@ pub(crate) async fn stream_strategy_live(
         let guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
             loop_reason: None,
             content_emitted: false,
+            held_content: String::new(),
             reasoning_tail: String::new(),
         });
 
@@ -1149,6 +1286,7 @@ pub(crate) async fn stream_strategy_live(
                     client_tx.clone(),
                     z_cancel.clone(),
                     true,
+                    false,
                     max_reasoning_tokens,
                     soft_cap,
                     user_prompt,

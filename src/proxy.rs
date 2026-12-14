@@ -12,6 +12,10 @@ use crate::openai::{
     ResponseMessage, UpstreamClient,
 };
 use crate::pipeline::agent_guard::WorkflowTransition;
+use crate::pipeline::empty_tool_rescue::{
+    build_t4_continuation_messages, evaluate_empty_tool_rescue, has_non_empty_tool_calls,
+    prepare_empty_tool_rescue, EmptyToolRescuePlan, EmptyToolRescueTracker,
+};
 use crate::pipeline::assert_repair::{
     build_r1_sample_io_repair_prompt, build_r32_repair_prompt, extract_candidate_python,
     extract_candidate_python_for_sample_io, extract_prompt_asserts, extract_prompt_sample_io,
@@ -215,6 +219,8 @@ pub struct ProxyState {
     /// BLOCK10-T1: Bounded ephemeral LRU cache (`tool_call_id -> reasoning_content`) restoring
     /// dropped interleaved thinking on multi-turn tool loops (model-class gated).
     pub thinking_cache: Arc<ThinkingCache>,
+    /// BLOCK10-T4/T8: Bounded rescue-budget tracker (`<= 3` rescues per session/conversation).
+    pub empty_tool_rescue_tracker: Arc<EmptyToolRescueTracker>,
 }
 
 impl ProxyState {
@@ -251,6 +257,7 @@ impl ProxyState {
             disable_python_sandbox: false,
             pipeline_sessions: Arc::new(SessionStore::new()),
             thinking_cache: Arc::new(ThinkingCache::new()),
+            empty_tool_rescue_tracker: Arc::new(EmptyToolRescueTracker::new()),
         }
     }
 
@@ -2674,6 +2681,8 @@ pub(crate) async fn chat_completions_handler(
     let explicit_tool_micro_audit = parse_bool_header(&headers, "x-dyno-tool-micro-audit")
         .or_else(|| parse_bool_header(&headers, "x-dyno-tool-microaudit"));
     let explicit_thinking_cache = parse_bool_header(&headers, "x-dyno-thinking-cache");
+    let explicit_lazy_handles = parse_bool_header(&headers, "x-dyno-lazy-handles");
+    let explicit_empty_tool_rescue = parse_bool_header(&headers, "x-dyno-empty-tool-rescue");
     let include_trace = headers
         .get("x-dyno-trace")
         .and_then(|v| v.to_str().ok())
@@ -2734,6 +2743,8 @@ pub(crate) async fn chat_completions_handler(
             .and_then(|v| v.to_str().ok())
             .map(|s| matches!(s.trim().to_ascii_lowercase().as_str(), "0" | "false" | "off"))
             .unwrap_or(false);
+        let allow_lazy_handles = explicit_lazy_handles
+            .unwrap_or(!matches!(req_profile, GoalProfile::FastAgent));
         let mut pre_out = run_pre_stages(
             &state.pipeline_sessions,
             session_id,
@@ -2747,6 +2758,7 @@ pub(crate) async fn chat_completions_handler(
             !constraints_disabled,
             explicit_exec_guard != Some(false),
             explicit_repo_slice == Some(true) && !want_stream,
+            allow_lazy_handles,
         )
         .await;
         if explicit_provenance {
@@ -2835,6 +2847,21 @@ pub(crate) async fn chat_completions_handler(
         } else {
             None
         }
+    } else {
+        None
+    };
+
+    let empty_tool_rescue_ctx = if !bypass {
+        prepare_empty_tool_rescue(
+            explicit_empty_tool_rescue,
+            thinking_session_scope.as_deref(),
+            served_model_id,
+            &target_ep.base_url,
+            &req.messages,
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            crate::proxy_stream::effective_max_tokens(&req),
+        )
     } else {
         None
     };
@@ -4107,6 +4134,7 @@ pub(crate) async fn chat_completions_handler(
                     bypass,
                     record_thinking_cache,
                     thinking_session_scope,
+                    empty_tool_rescue_ctx,
                     tool_firewall,
                     tool_grounding_ctx,
                     guard_sid,
@@ -4150,6 +4178,7 @@ pub(crate) async fn chat_completions_handler(
                 Ok(mut out) => {
                     let mut tool_fw_status: Option<String> = None;
                     let mut rescue_status: Option<String> = None;
+                    let mut empty_rescue_status: Option<&'static str> = None;
                     if !bypass {
                         // Non-streaming DeepSeek/GLM loop detection + 1-shot detoxed recovery retry
                         // (explicit `match` avoids calling a sticky already-triggered breaker on `out.content`!).
@@ -4233,6 +4262,83 @@ pub(crate) async fn chat_completions_handler(
                         } else if rrep.stripped_for_tool_choice_none {
                             out.finish_reason = "stop".into();
                             rescue_status = Some("tool_choice_none_enforced".into());
+                        }
+
+                        // BLOCK10-T4/T8 (v0.6.0): Empty-Tool-Turn & Thinking-Truncation Rescue
+                        // Runs BEFORE Z100, ExecGuard, Z22b Tool Firewall, and ThinkingCache!
+                        if let Some(ref rc_ctx) = empty_tool_rescue_ctx {
+                            if let Some(plan) = evaluate_empty_tool_rescue(
+                                rc_ctx,
+                                out.tool_calls.as_ref(),
+                                &out.finish_reason,
+                                out.completion_tokens,
+                            ) {
+                                if state
+                                    .empty_tool_rescue_tracker
+                                    .try_consume_slot(&rc_ctx.convo_key)
+                                {
+                                    let (retry_msgs, new_cap) = match plan {
+                                        EmptyToolRescuePlan::T8CapEscalation { new_max_tokens } => {
+                                            (req.messages.clone(), new_max_tokens)
+                                        }
+                                        EmptyToolRescuePlan::T4ProseNudge { new_max_tokens } => (
+                                            build_t4_continuation_messages(
+                                                &req.messages,
+                                                &out.content,
+                                                &out.reasoning,
+                                                &rc_ctx.model_id,
+                                                &rc_ctx.upstream_url,
+                                            ),
+                                            new_max_tokens,
+                                        ),
+                                    };
+                                    let mut retry_params = passthrough_params(&req);
+                                    crate::proxy_stream::set_params_max_tokens(
+                                        &mut retry_params,
+                                        new_cap,
+                                    );
+                                    if let Ok(rec) = state
+                                        .upstream
+                                        .call_chat_streaming_on(
+                                            state.upstream.endpoint_at(rig_index),
+                                            Some(&req.model),
+                                            retry_msgs,
+                                            &retry_params,
+                                            req.tools.as_ref(),
+                                            req.tool_choice.as_ref(),
+                                            None,
+                                            CancellationToken::new(),
+                                            None,
+                                        )
+                                        .await
+                                    {
+                                        out.prompt_tokens =
+                                            out.prompt_tokens.saturating_add(rec.prompt_tokens);
+                                        out.completion_tokens = out
+                                            .completion_tokens
+                                            .saturating_add(rec.completion_tokens);
+                                        out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
+                                        crate::openai::merge_usage_extra(
+                                            &mut out.usage_extra,
+                                            &rec.usage_extra,
+                                        );
+                                        if !rec.cancelled
+                                            && !rec.aborted_early
+                                            && !rec.finish_reason.eq_ignore_ascii_case("length")
+                                            && !rec
+                                                .finish_reason
+                                                .eq_ignore_ascii_case("content_filter")
+                                            && has_non_empty_tool_calls(rec.tool_calls.as_ref())
+                                        {
+                                            out.content = rec.content;
+                                            out.reasoning = rec.reasoning;
+                                            out.tool_calls = rec.tool_calls;
+                                            out.finish_reason = rec.finish_reason;
+                                            empty_rescue_status = Some(plan.header_status());
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     // Transparent Z100 loop: answer `dyno_slice_handle` calls before Z22b/guard.
@@ -4950,6 +5056,10 @@ pub(crate) async fn chat_completions_handler(
                         if let Ok(v) = HeaderValue::from_str(tc_hdr) {
                             resp.headers_mut().insert("x-localdyno-thinking-cache", v);
                         }
+                    }
+                    if let Some(st) = empty_rescue_status {
+                        resp.headers_mut()
+                            .insert("x-localdyno-empty-rescue", HeaderValue::from_static(st));
                     }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),

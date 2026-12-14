@@ -22,6 +22,7 @@
 pub mod agent_guard;
 pub mod assert_repair;
 pub mod block_index;
+pub mod empty_tool_rescue;
 pub mod equation_salvage;
 pub mod exact_ops;
 pub mod exec_feedback;
@@ -301,6 +302,12 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         codename: "BLOCK10-T1",
         activation: "model-class auto (X-Dyno-Thinking-Cache: 0|1)",
         source: "src/pipeline/thinking_cache.rs",
+    },
+    NativeMechanism {
+        name: "Empty-tool-turn prose rescue and same-prompt thinking-truncation cap escalation",
+        codename: "BLOCK10-T4/T8",
+        activation: "model-class auto on tools[] (X-Dyno-Empty-Tool-Rescue: 0|1)",
+        source: "src/pipeline/empty_tool_rescue.rs",
     },
 ];
 
@@ -766,6 +773,7 @@ pub async fn run_pre_stages(
     constraints_enabled: bool,
     exec_guard_enabled: bool,
     repo_slice_enabled: bool,
+    allow_lazy_handles: bool,
 ) -> PreStageOutput {
     let t_total = std::time::Instant::now();
     let stateful_session = session_id.map(|s| !s.trim().is_empty()).unwrap_or(false);
@@ -904,9 +912,10 @@ pub async fn run_pre_stages(
         };
 
     // ── Stage 1b: WILD-Z100 LAZY MATERIALIZATION (intercept giant `role: "tool"` payloads) ──
-    // Strictly requires a stateful session (`X-Dyno-Session`) so every materialized `$LD_H` handle
-    // remains retrievable via `/dyno/handle/query` or MCP on follow-up turns (zero dead handles!).
-    let mat_rep = if stateful_session {
+    // Strictly requires BOTH a stateful session (`X-Dyno-Session`) AND `allow_lazy_handles`
+    // (disabled by default under `--profile fast-agent` so KV prefix caches stay intact unless
+    // explicitly opted in via `X-Dyno-Lazy-Handles: 1`).
+    let mat_rep = if stateful_session && allow_lazy_handles {
         store
             .with_session_mut(&sess_key, |sess| {
                 sess.handles
@@ -1687,6 +1696,7 @@ mod tests {
             true,
             true,
             false,
+            true,
         )
         .await;
 
@@ -1724,12 +1734,12 @@ mod tests {
         let mut req1 = sample_req(
             "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"secret\",\"value\":\"userA\"}]}</dyno_memory>Hi",
         );
-        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None, true, true, false).await;
+        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None, true, true, false, true).await;
         assert!(!pre1.telemetry.stateful_session);
         assert_eq!(store.session_count().await, 0);
 
         let mut req2 = sample_req("Hello from anonymous user B");
-        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None, true, true, false).await;
+        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None, true, true, false, true).await;
         assert!(!req2.messages[0].content_as_str().contains("userA"));
     }
 
@@ -1750,6 +1760,7 @@ mod tests {
             true,
             true,
             false,
+            true,
         )
         .await;
         assert!(
@@ -1794,6 +1805,7 @@ mod tests {
             true,
             true,
             false,
+            true,
         )
         .await;
         assert!(pre.telemetry.cache_hit);

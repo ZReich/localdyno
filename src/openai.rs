@@ -839,11 +839,7 @@ impl UpstreamClient {
                         }
                     }
                     if let Some(delta) = choice.get("delta") {
-                        if let Some(rc) = delta
-                            .get("reasoning_content")
-                            .or_else(|| delta.get("reasoning"))
-                            .and_then(|v| v.as_str())
-                        {
+                        if let Some(rc) = extract_reasoning_str(delta) {
                             reasoning.push_str(rc);
                             est_reasoning_tokens += estimate_delta_tokens(rc);
                             emit_delta(sink, StreamDelta::Reasoning(rc.to_string()));
@@ -1018,8 +1014,7 @@ fn parse_non_stream_json(
         .to_string();
     let mut reasoning = choice
         .and_then(|c| c.get("message"))
-        .and_then(|m| m.get("reasoning_content").or_else(|| m.get("reasoning")))
-        .and_then(|v| v.as_str())
+        .and_then(extract_reasoning_str)
         .unwrap_or("")
         .to_string();
     let tool_calls = choice
@@ -1137,6 +1132,20 @@ pub fn estimate_tokens(text: &str) -> u32 {
     let by_words = ((words as f64) * 1.3).round() as u32;
     let by_chars = ((chars + 3) / 4) as u32;
     by_words.max(by_chars).max(1)
+}
+
+/// Extracts reasoning text from an OpenAI-compatible `delta` or `message` object,
+/// falling back to `reasoning` even when `reasoning_content` is present as `null` or `""`
+/// (OpenRouter's standard wire format for MiniMax, Nemotron, Gemma-4, MiMo, etc.).
+fn extract_reasoning_str(obj: &Value) -> Option<&str> {
+    obj.get("reasoning_content")
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            obj.get("reasoning")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+        })
 }
 
 fn estimate_delta_tokens(delta: &str) -> u32 {
@@ -1302,6 +1311,18 @@ mod tests {
         ];
         let out = stream_once(&raw_sse_server(pieces).await).await.unwrap();
         assert_eq!(out.content, "caf\u{e9} \u{1F600}");
+    }
+
+    #[tokio::test]
+    async fn sse_decoder_extracts_openrouter_delta_reasoning_when_reasoning_content_is_null() {
+        let pieces = vec![
+            b"data: {\"choices\":[{\"delta\":{\"reasoning_content\":null,\"reasoning\":\"step 1 \",\"content\":\"\"}}]}\n\n".to_vec(),
+            b"data: {\"choices\":[{\"delta\":{\"reasoning\":\"step 2\",\"content\":\"done\"}}]}\n\n".to_vec(),
+            b"data: [DONE]\n\n".to_vec(),
+        ];
+        let out = stream_once(&raw_sse_server(pieces).await).await.unwrap();
+        assert_eq!(out.reasoning, "step 1 step 2");
+        assert_eq!(out.content, "done");
     }
 
     #[tokio::test]

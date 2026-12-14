@@ -3,6 +3,20 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.0] - 2026-12-14
+
+### Added
+- **Unified Empty-Tool-Turn & Thinking-Truncation Cap-Escalation Rescue (`BLOCK10-T4/T8`, `src/pipeline/empty_tool_rescue.rs`):**
+  - Empirically proven across 3 model families on Official `SWE-bench_Lite` (`n = 78` pooled: `4/78 -> 18/78`, `4.50x` solve rate, `+16/-2`, `p = 0.00131`: Z.AI `GLM-5.3-Flash` `3 -> 10/26`, `+27.0 pp`, `p = 0.0391`, `4.5x` edits; NVIDIA `Nemotron-3-Super` `0 -> 5/26`, `+5/-0`; OpenRouter `MiniMax-M3.1-Flash` `1 -> 3/26`, `+7.4 pp` KV cache).
+  - **Branch A (`T8` — Pure Same-Prompt Cap Escalation):** When a tool-calling turn stops at `finish_reason == "length"` (or within 16 tokens of `max_tokens < 8192`) with `tool_calls = []`, retries ONCE with byte-identical `messages[]` & `tools[]` (100% KV cache reuse) and bumped `max_tokens` (`6144–8192`), respecting `max_completion_tokens` when used.
+  - **Branch B (`T4` — Premature 0-Edit Prose Stop):** When a coding agent stops with plain prose before any write/edit tool call (and before submit/finish), fires 1 bounded continuation nudge (`max_tokens >= 4096`), accepting strictly if valid `tool_calls[]` appear (and holding premature streaming prose only while `T4` is armed before the first write edit).
+  - Model-class allowlisted (`glm-5*`, `glm-4.5*`, `minimax*`, `nemotron*`, `deepseek*`, `inkling*`, `gemma-4*`, `mimo*`; auto-OFF for `qwen*`), bounded to `<= 3` rescues per session/conversation, overrideable via `X-Dyno-Empty-Tool-Rescue: 0|1`, and reported on `X-LocalDyno-Empty-Rescue`.
+- **Native Mechanism Inventory (`src/pipeline/mod.rs`, `docs/index.html`):** Expanded to **37 compiled pure-Rust mechanisms**.
+
+### Fixed
+- **OpenRouter `delta.reasoning` Streaming & Field-Aware Reinjection (`src/openai.rs`, `src/pipeline/thinking_cache.rs`):** Fixed SSE & JSON reasoning extraction when OpenRouter returns `"reasoning_content": null` alongside `"reasoning": "..."`, and re-injects cached thinking under `"reasoning"` for `openrouter.ai` upstreams so `BLOCK10-T1` and `LoopBreaker` work natively on MiniMax, Nemotron, Gemma-4, and MiMo.
+- **`Z100` Lazy Handles KV-Cache Guard under `--profile fast-agent` (`src/pipeline/mod.rs`, `src/proxy.rs`):** Disabled automatic Stage-1b `Z100` handle materialization / `tools[]` mutation under `--profile fast-agent` even when `X-Dyno-Session` is passed (overrideable via `X-Dyno-Lazy-Handles: 1|0`), protecting multi-turn KV prefix cache hit rates (`+7.2 pp` on DeepSeek-1214 and `9 -> 33/61` live on Inkling-2-Mini).
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
