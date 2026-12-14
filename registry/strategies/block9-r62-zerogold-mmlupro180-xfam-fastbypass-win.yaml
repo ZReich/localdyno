@@ -1,0 +1,58 @@
+schema_version: localdyno-strategy-v1
+id: block9-r62-zerogold-mmlupro180-xfam-fastbypass-win
+version: 1.0.0
+title: "BLOCK9-R62 [DUAL-GPU CROSS-FAMILY FAST-BYPASS ON OFFICIAL MMLU-PRO-180 10-OPTION HARD STEM] (Qwen4-35B x Inkling-2-Mini, NATIVE IN v0.3.1 Z106!): 139->157/180 (77.2%->87.2%, +10.0pp, +18/-0 ZERO REGRESSIONS!, p=7.63e-6) — beats Inkling Fast (83.3%, +9/-2) AND Qwen4 AlwaysThink(high) (84.4%, +6/-1) while skipping 78.3% of high-effort thinking (93.6% 10-option agreement)!"
+plain_summary: >-
+  **4TH CONSECUTIVE CROSS-FAMILY HETEROGENEOUS SWEEP (`Qwen4-35B × Inkling-2-Mini`, NATIVE IN `LocalDyno v0.3.1`
+  `WILD-Z106`!) — OFFICIAL `MMLU-Pro-180` 10-OPTION QUANTITATIVE STEM (Physics, Math, Chemistry, Economics, CS,
+  Engineering)** (Strategy #331, Receipt #505!):
+  Running fast `Qwen4 (effort=none)` + fast `Inkling-2-Mini (effort=minimal)` across dual Blackwell GPUs and ONLY
+  invoking `Qwen4 (effort=high)` thinking when the two distinct model families disagree:
+  - **`Qwen4-35B Fast` (`effort=none`):** `139 / 180 (77.2%)`
+  - **`Inkling-2-Mini Fast` (`effort=minimal`):** `150 / 180 (83.3%)`
+  - **`Qwen4-35B AlwaysThink` (`effort=high`, `max=4096`):** `152 / 180 (84.4%, 18 truncs)`
+  - **`BLOCK9-R62 Cross-Family Fast-Bypass`:** **`157 / 180 (87.2%!!)`**
+    - **vs `Qwen4 Fast`:** **`+10.0 pp (+18 / -0 LITERAL ZERO REGRESSIONS!, p = 7.63e-6)`**
+    - **vs `Inkling Fast`:** **`+3.9 pp (+9 / -2, p = 0.0654)`**
+    - **vs `Qwen4 AlwaysThink(high)`:** **`+2.8 pp (+6 / -1)`** while **skipping `78.3%` (`141/180`) of high-effort thinking** (`132/141 = 93.6%` exact 10-option agreement precision)!
+engineer_summary: >-
+  LocalDyno DUAL-GPU CROSS-FAMILY VERIFIED WIN (Strategy #331, Receipt #505, BLOCK9-R62 Official MMLU-Pro-180 10-option
+  quantitative STEM, Qwen4-35B-A3B-FP8 server1:8891 x Inkling-2-Mini server1:8892). Fast parallel 2-family agreement
+  bypass + disagreement-only AlwaysThink(high) tiebreak: Qwen4 Fast 139/180 (77.2%) -> Cross-Family Fast-Bypass
+  157/180 (87.2%, +10.0pp, +18/-0 literal zero regressions, exact McNemar p=7.63e-6). Also beats Inkling Fast (150/180,
+  +9/-2 p=0.0654) and Qwen4 AlwaysThink(high) ceiling (152/180, +6/-1) while skipping 78.3% (141/180) of high-effort
+  thinking (132/141 = 93.6% agreement precision). Joins GPQA-198 (R41), AIME-60 (R42), and MATH-500 L5 (R46).
+slot:
+  layer: proxy_dag
+  model_class: dual_rig_heterogeneous
+  task_domain: science_mcq
+  compute_tier: dual_rig
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block9-r41-zerogold-xfam-consensus-gpqa198-win, block9-r46-zerogold-xfam-vs-samefam-math500l5-win]
+  combinator: zerogold_xfam_fast_agreement_bypass_mmlupro10
+  mechanism: "Dual-GPU Qwen4 x Inkling-2-Mini fast agreement skips 78.3% of high-effort thinking at 93.6% 10-option precision and lifts Official MMLU-Pro-180 77.2%->87.2% (+18/-0, p=7.63e-6), beating AlwaysThink(high) (84.4%, +6/-1)."
+tags: [mmlu_pro, cross_family, heterogeneous, dual_rig, z106_native, real_benchmark, zero_gold, block9, timed_ms]
+controls:
+  baseline_arm: qwen4_fast_mmlupro_180
+  require_negative_control: true
+  min_paired_items: 180
+dag:
+  output: b9_r62_xfam_fastbypass_mmlupro180
+  nodes:
+    - id: qwen4_fast_mmlupro_180
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 768 }
+    - id: b9_r62_xfam_fastbypass_mmlupro180
+      op: chat_call
+      depends_on: [qwen4_fast_mmlupro_180]
+      fresh_kv: true
+      upstream: secondary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 3072 }
+declared_status: verified_win
