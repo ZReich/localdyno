@@ -19,7 +19,7 @@ localdyno serve \
 ```
 
 - **Prompt caching preserved:** Multi-turn, `tools[]`, and `cache_control` requests preserve byte-identical Turn 1->2 prefixes and pass through `prompt_tokens_details.cached_tokens`, Anthropic `cache_control` / `cache_read_input_tokens` / `cache_creation_input_tokens`, and OpenAI Responses `prompt_cache_key` / `input_tokens_details.cached_tokens`.
-- **Interactive coding-agent safety:** Streaming and `tools[]` agent turns do not trigger `BLOCK9-R29` or `BLOCK9-R32` host Python execution (and non-streaming callers can also disable them via `X-Dyno-Swap-Router: 0` and `X-Dyno-Assert-Gate: 0`).
+- **Interactive coding-agent safety:** Pass `--no-python-sandbox` (or `LOCALDYNO_NO_PYTHON_SANDBOX=1`) to globally disable ALL host Python subprocesses (`R29`, `R32`, `/dyno/verify/formal` `assert_gate`, and DAG `op: sandbox_exec`; verified via `GET /dyno/pipeline` `"python_sandbox_enabled": false`). Without that flag, `tools[]` turns still never trigger `R29`, and `X-Dyno-Swap-Router: 0` / `X-Dyno-Assert-Gate: 0` disable them per request.
 
 ## Quick Start for Agents
 

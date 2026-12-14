@@ -20,7 +20,7 @@ LocalDyno works in front of **any OpenAI-compatible upstream** -- local GPU engi
 localdyno serve --upstream https://api.z.ai/api/paas/v4 --api-key "$ZAI_API_KEY" --chain --profile fast-agent
 ```
 
-Interactive streaming and `tools[]` agent turns preserve Turn 1->2 KV caches and do not run `BLOCK9-R29` / `BLOCK9-R32` host Python offload.
+Interactive streaming and `tools[]` agent turns preserve Turn 1->2 KV caches; pass `--no-python-sandbox` (or `LOCALDYNO_NO_PYTHON_SANDBOX=1`) to globally disable all host Python subprocesses (`R29`, `R32`, `/dyno/verify/formal` `assert_gate`, and DAG `sandbox_exec`).
 
 ## CLI Workflow (with `--json`)
 

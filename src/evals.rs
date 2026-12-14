@@ -225,6 +225,9 @@ const GRADE_FAIL_SENTINEL: &str = "LOCALDYNO_GRADE:FAIL";
 /// Only an explicit sentinel from the helper counts as a verdict; a timeout is a `Fail` (the
 /// candidate hung), anything else (no interpreter, Windows Store `python` stub, helper crash) is an `InfraError`.
 fn grade_python_code(root: &Path, response_text: &str, test_code: Option<&str>) -> GradeOutcome {
+    if crate::sandbox::is_python_sandbox_disabled() {
+        return GradeOutcome::InfraError("python_sandbox_disabled_by_server".into());
+    }
     let Some(tests) = test_code else {
         return GradeOutcome::InfraError("code_sandbox eval item has no test_code".into());
     };
@@ -321,6 +324,11 @@ fn scrub_detail(detail: &str) -> String {
 /// Proves the coding grader works on this machine before any `code_sandbox` item is scored:
 /// a known-good snippet must pass and a known-bad snippet must fail.
 pub fn preflight_coding_grader(root: &Path) -> Result<()> {
+    if crate::sandbox::is_python_sandbox_disabled() {
+        return Err(anyhow!(
+            "python_sandbox_disabled_by_server: hard_coding evals are disabled under --no-python-sandbox / LOCALDYNO_NO_PYTHON_SANDBOX=1"
+        ));
+    }
     const TESTS: &str = "assert add(2, 3) == 5";
     let cases = [
         ("```python\ndef add(a, b):\n    return a + b\n```", GradeOutcome::Pass),

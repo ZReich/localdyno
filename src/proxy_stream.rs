@@ -1,13 +1,16 @@
 //! Per-request response plumbing for the smart proxy's chat route: the shared routing context,
 //! live-event recording, and the two live (incremental) SSE responders.
 
-use crate::dag::{execute_strategy_dag_streaming, DagExecutionResult};
+use crate::dag::{
+    execute_strategy_dag_streaming_with_policy, terminal_chat_call_routing, DagExecutionResult,
+};
 use crate::openai::{
-    indexed_tool_calls, CallOutcome, ChatCompletionRequest, ChatMessage, StreamDelta, Usage,
+    indexed_tool_calls, merge_usage_extra, CallOutcome, ChatCompletionRequest, ChatMessage,
+    StreamDelta, Usage,
 };
 use crate::pipeline::agent_guard::AgentGuardState;
 use crate::pipeline::model_rescue::{
-    build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
+    build_loop_recovery_messages, rescue_text_tool_calls, LoopBreaker,
 };
 use crate::pipeline::tool_firewall::{
     build_tool_repair_prompt, CompiledToolRegistry, ToolGroundingContext,
@@ -373,12 +376,63 @@ async fn finalize_streamed_tool_firewall(
 struct StreamGuardResult {
     loop_reason: Option<String>,
     content_emitted: bool,
+    reasoning_tail: String,
+}
+
+fn extract_user_prompt_for_breaker(req: &ChatCompletionRequest) -> Option<String> {
+    req.messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content_as_str())
+        .filter(|s| !s.trim().is_empty())
+}
+
+/// Resolves the caller's effective token cap across `max_tokens` and `extra.max_completion_tokens`.
+pub(crate) fn effective_max_tokens(req: &ChatCompletionRequest) -> Option<u32> {
+    req.max_tokens.or_else(|| {
+        req.extra
+            .get("max_completion_tokens")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u32::try_from(n).ok())
+    })
+}
+
+/// Caps whichever token-budget field the caller used (`max_completion_tokens` vs `max_tokens`)
+/// without ever sending both conflicting fields to OpenAI/Z.AI providers!
+pub(crate) fn cap_params_max_tokens(params: &mut CallParams, cap: u32) {
+    if params.max_tokens.is_none() {
+        if let Some(mct) = params
+            .extra
+            .get("max_completion_tokens")
+            .and_then(|v| v.as_u64())
+            .and_then(|n| u32::try_from(n).ok())
+        {
+            params
+                .extra
+                .insert("max_completion_tokens".into(), json!(mct.min(cap)));
+            return;
+        }
+    }
+    params.extra.remove("max_completion_tokens");
+    params.max_tokens = Some(params.max_tokens.unwrap_or(cap).min(cap));
+}
+
+fn soft_landing_cap_for_req(req: &ChatCompletionRequest) -> Option<u32> {
+    // Enable 75% reasoning-budget soft-landing on non-tool reasoning requests with effective budget >= 1024
+    // (never cuts off coding-agent tool calls prematurely).
+    if req.tools.is_some() {
+        None
+    } else {
+        effective_max_tokens(req)
+    }
 }
 
 /// Applies shared anti-loop recovery parameters across streaming and non-streaming loop retries:
 /// disables `chat_template_kwargs.thinking` / `enable_thinking` when explicitly enabled (omitting
 /// conflicting `reasoning_effort` so TensorFold never returns HTTP 400), otherwise lowers
-/// `reasoning_effort` to `"low"`, and ensures `presence_penalty` is at least `0.3`.
+/// `reasoning_effort` to `"low"`, bounds `max_tokens`/`max_completion_tokens` so recovery cannot
+/// spiral, and ensures `presence_penalty` is at least `0.3`.
 pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
     let mut disabled_ctk_thinking = false;
     if let Some(Value::Object(map)) = params.extra.get_mut("chat_template_kwargs") {
@@ -401,6 +455,7 @@ pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
     } else {
         params.reasoning_effort = Some("low".into());
     }
+    cap_params_max_tokens(params, 1_536);
     let needs_penalty = params
         .extra
         .get("presence_penalty")
@@ -415,7 +470,8 @@ pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
 /// Spawns a lightweight filter that forwards `Reasoning` and `Content` deltas immediately for live
 /// TTFT while:
 /// 1. Monitoring live deltas with `LoopBreaker` (DeepSeek procedural thinking loops, GLM char runs,
-///    and optional reasoning-token cap) — cancelling `upstream_cancel` immediately on loop detection!
+///    GLM-5.4 backtrack spirals, 75% reasoning-budget soft-landing, and optional reasoning-token cap)
+///    — cancelling `upstream_cancel` immediately on detection!
 /// 2. Withholding raw `ToolCalls` deltas when `hold_tools == true` until `Z22b` + Agent Guard
 ///    validate & release them atomically.
 fn spawn_stream_guard_filter(
@@ -423,13 +479,19 @@ fn spawn_stream_guard_filter(
     upstream_cancel: CancellationToken,
     hold_tools: bool,
     max_reasoning_tokens: Option<u32>,
+    soft_landing_max_tokens: Option<u32>,
+    user_prompt: Option<String>,
 ) -> (
     UnboundedSender<StreamDelta>,
     tokio::task::JoinHandle<StreamGuardResult>,
 ) {
     let (up_tx, mut up_rx) = mpsc::unbounded_channel();
     let pump = tokio::spawn(async move {
-        let mut breaker = LoopBreaker::new(max_reasoning_tokens);
+        let mut breaker = LoopBreaker::with_context(
+            max_reasoning_tokens,
+            soft_landing_max_tokens,
+            user_prompt.as_deref(),
+        );
         let mut loop_reason: Option<String> = None;
         let mut content_emitted = false;
         while let Some(delta) = up_rx.recv().await {
@@ -450,7 +512,7 @@ fn spawn_stream_guard_filter(
                         upstream_cancel.cancel();
                         break;
                     }
-                    let has_text = !s.is_empty();
+                    let has_text = !s.trim().is_empty();
                     if client_tx.send(delta).is_err() {
                         break;
                     }
@@ -468,24 +530,71 @@ fn spawn_stream_guard_filter(
         StreamGuardResult {
             loop_reason,
             content_emitted,
+            reasoning_tail: breaker.reasoning_tail().to_string(),
         }
     });
     (up_tx, pump)
 }
 
-/// Runs 1 bounded detoxed retry when `LoopBreaker` aborts a runaway DeepSeek/GLM thinking loop.
+struct RecoveryAttempt {
+    accepted: Option<CallOutcome>,
+    prompt_tokens: u32,
+    completion_tokens: u32,
+    wall_ms: u64,
+    usage_extra: BTreeMap<String, Value>,
+}
+
+/// Runs 1 bounded detoxed retry / soft-landing finalizer when `LoopBreaker` aborts a runaway
+/// thinking loop, backtracking spiral, or 75% reasoning-budget soft-landing.
+/// Attaches a secondary `LoopBreaker` (`max_reasoning_tokens = Some(512)`) and caps `max_tokens`
+/// so recovery can never spiral. Rejects any secondary-tripped, cancelled, or incomplete recovery
+/// before publishing content or tool calls while still preserving incurred token/wall usage.
 async fn run_stream_loop_recovery(
     state: &ProxyState,
     rig_index: usize,
     req: &ChatCompletionRequest,
+    fresh_kv_only: bool,
     reason: &str,
+    reasoning_tail: Option<&str>,
     cancel: CancellationToken,
-) -> Option<CallOutcome> {
-    let mut retry_msgs = req.messages.clone();
-    retry_msgs.push(ChatMessage::text("user", build_loop_recovery_prompt(reason)));
+) -> RecoveryAttempt {
+    let mut retry_msgs = if fresh_kv_only {
+        req.messages
+            .iter()
+            .rev()
+            .find(|m| m.role == "user")
+            .cloned()
+            .into_iter()
+            .collect::<Vec<_>>()
+    } else {
+        req.messages.clone()
+    };
+    retry_msgs.extend(build_loop_recovery_messages(reason, reasoning_tail));
     let mut params = passthrough_params(req);
     apply_loop_recovery_params(&mut params);
-    state
+    let rec_cancel = cancel.child_token();
+    let (sink_tx, mut sink_rx) = mpsc::unbounded_channel();
+    let user_prompt = extract_user_prompt_for_breaker(req);
+    let rec_cancel_watch = rec_cancel.clone();
+    let watcher = tokio::spawn(async move {
+        let mut secondary_breaker =
+            LoopBreaker::with_context(Some(512), None, user_prompt.as_deref());
+        let mut tripped = false;
+        while let Some(delta) = sink_rx.recv().await {
+            let hit = match delta {
+                StreamDelta::Reasoning(ref s) => secondary_breaker.push_delta(s, true).is_some(),
+                StreamDelta::Content(ref s) => secondary_breaker.push_delta(s, false).is_some(),
+                StreamDelta::ToolCalls(_) => false,
+            };
+            if hit {
+                tripped = true;
+                rec_cancel_watch.cancel();
+                break;
+            }
+        }
+        tripped
+    });
+    let res = state
         .upstream
         .call_chat_streaming_on(
             state.upstream.endpoint_at(rig_index),
@@ -495,11 +604,47 @@ async fn run_stream_loop_recovery(
             req.tools.as_ref(),
             req.tool_choice.as_ref(),
             None,
-            cancel,
-            None,
+            rec_cancel,
+            Some(&sink_tx),
         )
         .await
-        .ok()
+        .ok();
+    drop(sink_tx);
+    let secondary_tripped = watcher.await.unwrap_or(false);
+    let Some(mut rec) = res else {
+        return RecoveryAttempt {
+            accepted: None,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            wall_ms: 0,
+            usage_extra: BTreeMap::new(),
+        };
+    };
+    let ptok = rec.prompt_tokens;
+    let ctok = rec.completion_tokens;
+    let wall = rec.wall_ms;
+    let extra = rec.usage_extra.clone();
+    let rejected = secondary_tripped
+        || rec.cancelled
+        || matches!(rec.finish_reason.as_str(), "cancelled" | "incomplete");
+    if rejected {
+        rec.tool_calls = None;
+        RecoveryAttempt {
+            accepted: None,
+            prompt_tokens: ptok,
+            completion_tokens: ctok,
+            wall_ms: wall,
+            usage_extra: extra,
+        }
+    } else {
+        RecoveryAttempt {
+            accepted: Some(rec),
+            prompt_tokens: ptok,
+            completion_tokens: ctok,
+            wall_ms: wall,
+            usage_extra: extra,
+        }
+    }
 }
 
 /// True incremental passthrough to rig `rig_index` (0 = primary): every upstream text/reasoning
@@ -518,6 +663,7 @@ pub(crate) async fn stream_passthrough_live(
     guard_session_key: Option<String>,
     mut ephemeral_guard: Option<AgentGuardState>,
     max_reasoning_tokens: Option<u32>,
+    r29_fallback_cost: (u32, u32, u64),
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -551,11 +697,15 @@ pub(crate) async fn stream_passthrough_live(
         }
 
         let up_cancel = cancel.child_token();
+        let user_prompt = extract_user_prompt_for_breaker(&req);
+        let soft_cap = soft_landing_cap_for_req(&req);
         let (up_tx, pump) = spawn_stream_guard_filter(
             client_tx.clone(),
             up_cancel.clone(),
             guard_armed,
             max_reasoning_tokens,
+            soft_cap,
+            user_prompt.clone(),
         );
         let outcome = state
             .upstream
@@ -575,20 +725,37 @@ pub(crate) async fn stream_passthrough_live(
         let guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
             loop_reason: None,
             content_emitted: false,
+            reasoning_tail: String::new(),
         });
         let mut out = outcome.map_err(|e| e.to_string())?;
+        out.prompt_tokens = out.prompt_tokens.saturating_add(r29_fallback_cost.0);
+        out.completion_tokens = out.completion_tokens.saturating_add(r29_fallback_cost.1);
+        out.wall_ms = out.wall_ms.saturating_add(r29_fallback_cost.2);
 
-        // If a runaway repetition loop tripped BEFORE any Content delta was streamed to the client
-        // (e.g. during Reasoning), recover cleanly with 1 bounded detoxed retry.
-        // If Content was already streamed, abort cleanly without splicing a second answer onto it!
+        // If a runaway repetition loop, backtrack spiral, or 75% soft-landing tripped BEFORE any
+        // meaningful Content delta was streamed to the client (e.g. during Reasoning), recover
+        // cleanly with 1 bounded detoxed / soft-landing finalizer retry!
+        // If Content was already streamed, abort honestly with `finish_reason = "length"` and
+        // discard any unverified tool calls without splicing a second answer onto it!
+        let mut generation_rejected = false;
         if let Some(ref reason) = guard_res.loop_reason {
             if !guard_res.content_emitted {
-                if let Some(rec) =
-                    run_stream_loop_recovery(&state, rig_index, &req, reason, cancel.clone()).await
-                {
-                    out.prompt_tokens = out.prompt_tokens.saturating_add(rec.prompt_tokens);
-                    out.completion_tokens = out.completion_tokens.saturating_add(rec.completion_tokens);
-                    out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
+                let attempt = run_stream_loop_recovery(
+                    &state,
+                    rig_index,
+                    &req,
+                    false,
+                    reason,
+                    Some(guard_res.reasoning_tail.as_str()),
+                    cancel.clone(),
+                )
+                .await;
+                out.prompt_tokens = out.prompt_tokens.saturating_add(attempt.prompt_tokens);
+                out.completion_tokens =
+                    out.completion_tokens.saturating_add(attempt.completion_tokens);
+                out.wall_ms = out.wall_ms.saturating_add(attempt.wall_ms);
+                merge_usage_extra(&mut out.usage_extra, &attempt.usage_extra);
+                if let Some(rec) = attempt.accepted {
                     out.content = rec.content;
                     out.tool_calls = rec.tool_calls;
                     out.finish_reason = rec.finish_reason;
@@ -598,9 +765,18 @@ pub(crate) async fn stream_passthrough_live(
                     if let Some(ref mut tel) = ctx.pipeline {
                         tel.model_rescue_status = Some("loop_broken_retried".into());
                     }
+                } else {
+                    generation_rejected = true;
+                    out.tool_calls = None;
+                    out.finish_reason = "length".into();
+                    if let Some(ref mut tel) = ctx.pipeline {
+                        tel.model_rescue_status = Some("loop_broken_aborted".into());
+                    }
                 }
             } else {
-                out.finish_reason = "stop".into();
+                generation_rejected = true;
+                out.tool_calls = None;
+                out.finish_reason = "length".into();
                 if let Some(ref mut tel) = ctx.pipeline {
                     tel.model_rescue_status = Some("loop_broken_aborted".into());
                 }
@@ -609,11 +785,19 @@ pub(crate) async fn stream_passthrough_live(
 
         // Transparent Z100 loop: synthetic tool deltas stay held; follow-up text streams live, and
         // the loop breaker can cancel a runaway follow-up round.
-        let z100_sid = ctx.pipeline.as_ref().and_then(z100_loop_session);
+        let z100_sid = (!generation_rejected)
+            .then(|| ctx.pipeline.as_ref().and_then(z100_loop_session))
+            .flatten();
         if let Some(ref sid) = z100_sid {
             let z_cancel = cancel.child_token();
-            let (z_tx, z_pump) =
-                spawn_stream_guard_filter(client_tx.clone(), z_cancel.clone(), true, max_reasoning_tokens);
+            let (z_tx, z_pump) = spawn_stream_guard_filter(
+                client_tx.clone(),
+                z_cancel.clone(),
+                true,
+                max_reasoning_tokens,
+                soft_cap,
+                user_prompt,
+            );
             let rep = resolve_internal_z100_tool_calls(
                 &state,
                 rig_index,
@@ -625,64 +809,74 @@ pub(crate) async fn stream_passthrough_live(
             )
             .await;
             drop(z_tx);
-            let _ = z_pump.await;
+            let z_guard = z_pump.await.ok();
+            if z_guard.as_ref().and_then(|g| g.loop_reason.as_ref()).is_some() {
+                generation_rejected = true;
+                out.tool_calls = None;
+                out.finish_reason = "length".into();
+                if let Some(ref mut tel) = ctx.pipeline {
+                    tel.model_rescue_status = Some("loop_broken_aborted".into());
+                }
+            }
             if let Some(ref mut tel) = ctx.pipeline {
                 rep.apply(tel);
             }
         }
 
-        if let Some(ref fw) = tool_firewall {
-            let (status, guard_st) = finalize_streamed_tool_firewall(
-                &state,
-                rig_index,
-                &req,
-                fw,
-                grounding_context.as_ref(),
-                guard_session_key.as_deref(),
-                &mut ephemeral_guard,
-                &mut out.tool_calls,
-                &mut out.content,
-                &mut out.finish_reason,
-                &mut out.prompt_tokens,
-                &mut out.completion_tokens,
-                &mut out.wall_ms,
-                &client_tx,
-                &cancel,
-                z100_sid.is_some(),
-            )
-            .await;
-            if let Some(ref mut tel) = ctx.pipeline {
-                tel.tool_firewall_status = Some(status);
-                if guard_st.is_some() {
-                    tel.agent_guard_status = guard_st;
+        if !generation_rejected {
+            if let Some(ref fw) = tool_firewall {
+                let (status, guard_st) = finalize_streamed_tool_firewall(
+                    &state,
+                    rig_index,
+                    &req,
+                    fw,
+                    grounding_context.as_ref(),
+                    guard_session_key.as_deref(),
+                    &mut ephemeral_guard,
+                    &mut out.tool_calls,
+                    &mut out.content,
+                    &mut out.finish_reason,
+                    &mut out.prompt_tokens,
+                    &mut out.completion_tokens,
+                    &mut out.wall_ms,
+                    &client_tx,
+                    &cancel,
+                    z100_sid.is_some(),
+                )
+                .await;
+                if let Some(ref mut tel) = ctx.pipeline {
+                    tel.tool_firewall_status = Some(status);
+                    if guard_st.is_some() {
+                        tel.agent_guard_status = guard_st;
+                    }
                 }
-            }
-        } else if guard_armed && out.tool_calls.is_some() {
-            let guard_st = enforce_stream_agent_guard(
-                &state,
-                guard_session_key.as_deref(),
-                &mut ephemeral_guard,
-                &mut out.tool_calls,
-                &mut out.content,
-                &mut out.finish_reason,
-                &client_tx,
-            )
-            .await;
-            if let Some(ref calls) = out.tool_calls {
-                let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
-            }
-            if let Some(ref mut tel) = ctx.pipeline {
-                if guard_st.is_some() {
-                    tel.agent_guard_status = guard_st;
+            } else if guard_armed && out.tool_calls.is_some() {
+                let guard_st = enforce_stream_agent_guard(
+                    &state,
+                    guard_session_key.as_deref(),
+                    &mut ephemeral_guard,
+                    &mut out.tool_calls,
+                    &mut out.content,
+                    &mut out.finish_reason,
+                    &client_tx,
+                )
+                .await;
+                if let Some(ref calls) = out.tool_calls {
+                    let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
                 }
+                if let Some(ref mut tel) = ctx.pipeline {
+                    if guard_st.is_some() {
+                        tel.agent_guard_status = guard_st;
+                    }
+                }
+            } else if req.tool_choice.as_ref().and_then(|v| v.as_str()) == Some("none") {
+                let _ = rescue_text_tool_calls(
+                    &mut out.content,
+                    &mut out.tool_calls,
+                    req.tools.as_ref(),
+                    req.tool_choice.as_ref(),
+                );
             }
-        } else if req.tool_choice.as_ref().and_then(|v| v.as_str()) == Some("none") {
-            let _ = rescue_text_tool_calls(
-                &mut out.content,
-                &mut out.tool_calls,
-                req.tools.as_ref(),
-                req.tool_choice.as_ref(),
-            );
         }
         drop(client_tx);
         record_passthrough_run(&state, &ctx, &out).await;
@@ -725,6 +919,8 @@ pub(crate) async fn stream_strategy_live(
     grounding_context: Option<ToolGroundingContext>,
     guard_session_key: Option<String>,
     mut ephemeral_guard: Option<AgentGuardState>,
+    max_reasoning_tokens: Option<u32>,
+    r29_fallback_cost: (u32, u32, u64),
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -733,105 +929,178 @@ pub(crate) async fn stream_strategy_live(
     let strategy_id = manifest.id.clone();
     let fw_armed = tool_firewall.is_some();
     let guard_armed = fw_armed || guard_session_key.is_some() || ephemeral_guard.is_some();
+    let (terminal_rig_index, terminal_fresh_kv) =
+        terminal_chat_call_routing(&manifest, &state.upstream);
     let task = tokio::spawn(async move {
-        let mut res = if guard_armed {
-            let up_cancel = cancel.child_token();
-            let (up_tx, pump) = spawn_stream_guard_filter(
-                client_tx.clone(),
-                up_cancel.clone(),
-                true,
-                None,
-            );
-            let mut res = execute_strategy_dag_streaming(
-                &manifest,
-                frames,
-                manifests,
-                state.upstream.clone(),
-                &req,
-                up_tx,
-                up_cancel,
-            )
-            .await
-            .map_err(|e| e.to_string())?;
-            let _ = pump.await;
+        let up_cancel = cancel.child_token();
+        let user_prompt = extract_user_prompt_for_breaker(&req);
+        let soft_cap = soft_landing_cap_for_req(&req);
+        let (up_tx, pump) = spawn_stream_guard_filter(
+            client_tx.clone(),
+            up_cancel.clone(),
+            guard_armed,
+            max_reasoning_tokens,
+            soft_cap,
+            user_prompt.clone(),
+        );
+        let mut res = execute_strategy_dag_streaming_with_policy(
+            &manifest,
+            frames,
+            manifests,
+            state.upstream.clone(),
+            &req,
+            up_tx,
+            up_cancel,
+            !state.disable_python_sandbox && !crate::sandbox::is_python_sandbox_disabled(),
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+        res.total_prompt_tokens = res.total_prompt_tokens.saturating_add(r29_fallback_cost.0);
+        res.total_completion_tokens =
+            res.total_completion_tokens.saturating_add(r29_fallback_cost.1);
+        res.wall_ms = res.wall_ms.saturating_add(r29_fallback_cost.2);
+        let mut usage_extra: BTreeMap<String, Value> = BTreeMap::new();
+        let guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
+            loop_reason: None,
+            content_emitted: false,
+            reasoning_tail: String::new(),
+        });
+
+        // Recover cleanly whenever LoopBreaker trips during a live streamed strategy (keeping
+        // recovery on the terminal node's actual rig & respecting `fresh_kv` isolation!).
+        let mut generation_rejected = false;
+        if let Some(ref reason) = guard_res.loop_reason {
+            if !guard_res.content_emitted {
+                let attempt = run_stream_loop_recovery(
+                    &state,
+                    terminal_rig_index,
+                    &req,
+                    terminal_fresh_kv,
+                    reason,
+                    Some(guard_res.reasoning_tail.as_str()),
+                    cancel.clone(),
+                )
+                .await;
+                res.total_prompt_tokens =
+                    res.total_prompt_tokens.saturating_add(attempt.prompt_tokens);
+                res.total_completion_tokens =
+                    res.total_completion_tokens.saturating_add(attempt.completion_tokens);
+                res.wall_ms = res.wall_ms.saturating_add(attempt.wall_ms);
+                merge_usage_extra(&mut usage_extra, &attempt.usage_extra);
+                if let Some(rec) = attempt.accepted {
+                    res.total_reasoning_tokens =
+                        res.total_reasoning_tokens.saturating_add(rec.reasoning_tokens);
+                    res.content = rec.content;
+                    res.tool_calls = rec.tool_calls;
+                    res.finish_reason = rec.finish_reason;
+                    if !res.content.is_empty() {
+                        let _ = client_tx.send(StreamDelta::Content(res.content.clone()));
+                    }
+                    if let Some(ref mut tel) = ctx.pipeline {
+                        tel.model_rescue_status = Some("loop_broken_retried".into());
+                    }
+                } else {
+                    generation_rejected = true;
+                    res.tool_calls = None;
+                    res.finish_reason = "length".into();
+                    if let Some(ref mut tel) = ctx.pipeline {
+                        tel.model_rescue_status = Some("loop_broken_aborted".into());
+                    }
+                }
+            } else {
+                generation_rejected = true;
+                res.tool_calls = None;
+                res.finish_reason = "length".into();
+                if let Some(ref mut tel) = ctx.pipeline {
+                    tel.model_rescue_status = Some("loop_broken_aborted".into());
+                }
+            }
+        }
+
+        if guard_armed && !generation_rejected {
             let z100_sid = ctx.pipeline.as_ref().and_then(z100_loop_session);
             if let Some(ref sid) = z100_sid {
                 let z_cancel = cancel.child_token();
-                let (z_tx, z_pump) =
-                    spawn_stream_guard_filter(client_tx.clone(), z_cancel.clone(), true, None);
+                let (z_tx, z_pump) = spawn_stream_guard_filter(
+                    client_tx.clone(),
+                    z_cancel.clone(),
+                    true,
+                    max_reasoning_tokens,
+                    soft_cap,
+                    user_prompt,
+                );
                 let rep =
                     resolve_internal_z100_for_dag(&state, &req, sid, &mut res, Some(&z_tx), &z_cancel)
                         .await;
                 drop(z_tx);
-                let _ = z_pump.await;
+                let z_guard = z_pump.await.ok();
+                if z_guard.as_ref().and_then(|g| g.loop_reason.as_ref()).is_some() {
+                    generation_rejected = true;
+                    res.tool_calls = None;
+                    res.finish_reason = "length".into();
+                    if let Some(ref mut tel) = ctx.pipeline {
+                        tel.model_rescue_status = Some("loop_broken_aborted".into());
+                    }
+                }
                 if let Some(ref mut tel) = ctx.pipeline {
                     rep.apply(tel);
                 }
             }
-            if let Some(ref fw) = tool_firewall {
-                let (status, guard_st) = finalize_streamed_tool_firewall(
-                    &state,
-                    0,
-                    &req,
-                    fw,
-                    grounding_context.as_ref(),
-                    guard_session_key.as_deref(),
-                    &mut ephemeral_guard,
-                    &mut res.tool_calls,
-                    &mut res.content,
-                    &mut res.finish_reason,
-                    &mut res.total_prompt_tokens,
-                    &mut res.total_completion_tokens,
-                    &mut res.wall_ms,
-                    &client_tx,
-                    &cancel,
-                    z100_sid.is_some(),
-                )
-                .await;
-                if let Some(ref mut tel) = ctx.pipeline {
-                    tel.tool_firewall_status = Some(status);
-                    if guard_st.is_some() {
-                        tel.agent_guard_status = guard_st;
+            if !generation_rejected {
+                if let Some(ref fw) = tool_firewall {
+                    let (status, guard_st) = finalize_streamed_tool_firewall(
+                        &state,
+                        terminal_rig_index,
+                        &req,
+                        fw,
+                        grounding_context.as_ref(),
+                        guard_session_key.as_deref(),
+                        &mut ephemeral_guard,
+                        &mut res.tool_calls,
+                        &mut res.content,
+                        &mut res.finish_reason,
+                        &mut res.total_prompt_tokens,
+                        &mut res.total_completion_tokens,
+                        &mut res.wall_ms,
+                        &client_tx,
+                        &cancel,
+                        z100_sid.is_some(),
+                    )
+                    .await;
+                    if let Some(ref mut tel) = ctx.pipeline {
+                        tel.tool_firewall_status = Some(status);
+                        if guard_st.is_some() {
+                            tel.agent_guard_status = guard_st;
+                        }
                     }
-                }
-            } else if res.tool_calls.is_some() {
-                let guard_st = enforce_stream_agent_guard(
-                    &state,
-                    guard_session_key.as_deref(),
-                    &mut ephemeral_guard,
-                    &mut res.tool_calls,
-                    &mut res.content,
-                    &mut res.finish_reason,
-                    &client_tx,
-                )
-                .await;
-                if let Some(ref calls) = res.tool_calls {
-                    let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
-                }
-                if let Some(ref mut tel) = ctx.pipeline {
-                    if guard_st.is_some() {
-                        tel.agent_guard_status = guard_st;
+                } else if res.tool_calls.is_some() {
+                    let guard_st = enforce_stream_agent_guard(
+                        &state,
+                        guard_session_key.as_deref(),
+                        &mut ephemeral_guard,
+                        &mut res.tool_calls,
+                        &mut res.content,
+                        &mut res.finish_reason,
+                        &client_tx,
+                    )
+                    .await;
+                    if let Some(ref calls) = res.tool_calls {
+                        let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+                    }
+                    if let Some(ref mut tel) = ctx.pipeline {
+                        if guard_st.is_some() {
+                            tel.agent_guard_status = guard_st;
+                        }
                     }
                 }
             }
-            drop(client_tx);
-            res
-        } else {
-            execute_strategy_dag_streaming(
-                &manifest,
-                frames,
-                manifests,
-                state.upstream.clone(),
-                &req,
-                client_tx,
-                cancel,
-            )
-            .await
-            .map_err(|e| e.to_string())?
-        };
+        }
+        drop(client_tx);
         record_strategy_run(&state, &ctx, &res).await;
+        let mut final_usage = usage_of(res.total_prompt_tokens, res.total_completion_tokens);
+        final_usage.extra = usage_extra;
         Ok(StreamFinal {
-            usage: usage_of(res.total_prompt_tokens, res.total_completion_tokens),
+            usage: final_usage,
             finish_reason: std::mem::take(&mut res.finish_reason),
         })
     });

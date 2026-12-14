@@ -5,7 +5,7 @@ description: Community-verified local AI Strategy Hub, O(1) Smart Inference Prox
 
 # LocalDyno Agent Skill
 
-Use **LocalDyno** (`localdyno`) as the structured source of truth for LLM inference strategies, paired A-vs-B verification, 5-layer stack composition, and community PR submissions. LocalDyno sits in front of **any OpenAI-compatible upstream** -- both local inference engines (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`) and hosted cloud APIs (`Z.AI`, `OpenRouter`, `DeepSeek`, `Together`, `Fireworks`, etc.) via `--upstream https://... --api-key "$KEY"` or hybrid multi-rig `--rig label=https://... --rig-key label="$KEY"` with full prompt-cache preservation. Interactive streaming and `tools[]` turns never run `BLOCK9-R29`/`BLOCK9-R32` host Python offload.
+Use **LocalDyno** (`localdyno`) as the structured source of truth for LLM inference strategies, paired A-vs-B verification, 5-layer stack composition, and community PR submissions. LocalDyno sits in front of **any OpenAI-compatible upstream** -- both local inference engines (`TensorFold`, `vLLM`, `SGLang`, `llama.cpp`, `ExLlamaV3`) and hosted cloud APIs (`Z.AI`, `OpenRouter`, `DeepSeek`, `Together`, `Fireworks`, etc.) via `--upstream https://... --api-key "$KEY"` or hybrid multi-rig `--rig label=https://... --rig-key label="$KEY"` with full prompt-cache preservation. Pass `--no-python-sandbox` (or `LOCALDYNO_NO_PYTHON_SANDBOX=1`) to globally disable all host Python subprocess execution on interactive coding agents.
 
 **Never scrape HTML or hand-guess schema fields.** Always prefer the built-in MCP server (`localdyno mcp`), `--json` CLI commands, or `/schemas/*.json` endpoints.
 

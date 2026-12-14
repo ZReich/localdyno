@@ -3,6 +3,21 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.2.5] - 2026-12-14
+
+### Fixed
+- **Streaming `LoopBreaker` v2 & `GLM-5.4` Backtrack-Spiral / Soft-Landing Rescue (`src/pipeline/model_rescue.rs`, `src/proxy_stream.rs`):**
+  - Fixed silent `LoopBreaker` drop in `stream_strategy_live` (`let _ = pump.await;`) so live streamed single-node strategies now run full bounded loop recovery instead of terminating silently with `finish_reason: "cancelled"` and empty content.
+  - Eliminated 3/4-gram false positives on boolean syntax (`"not not not"`) and prompt-echoed phrases (`"circles are tangent to"`, `"real part of"`): requires `n in [5, 6]` with `>= 2` non-stopword tokens repeating `>= 5` times and excludes n-grams/clauses present in the user prompt.
+  - Added **GLM-5.4 Backtrack-Density Breaker** (`>= 15` backtrack transitions in the last 4,000 reasoning chars with 0 content emitted) and **75% Reasoning-Budget Soft-Landing Finalizer** (for non-tool reasoning requests with `max_tokens >= 1024`), passing the compact reasoning tail and any `BLOCK4-A2` salvaged equations into a bounded low-effort finalizer before `max_tokens` blowout.
+  - Bounded `run_stream_loop_recovery` (`max_tokens <= 1536`) with a secondary `LoopBreaker` (`max_reasoning_tokens = 512`) so recovery retries can never spiral.
+- **Streaming `BLOCK9-R29` Swap Router & `block4-a2` 700-Token Budget Guard (`src/proxy.rs`, `src/router.rs`, `src/dag.rs`):**
+  - Enabled `BLOCK9-R29` on `stream: true` requests (emitting buffered OpenAI SSE on hit, falling back cleanly on miss).
+  - Excluded the research-only 700-token `block4-a2-equation-salvage` YAML manifest from automatic workload routing (native Rust Stage-4 `BLOCK4-A2` already runs on truncation without chopping caller `max_tokens`), and prevented auto-selected single-node DAGs from downgrading high-budget (`max_tokens >= 2048`) caller budgets below `1024`.
+
+### Added
+- **Hard `--no-python-sandbox` Flag (`src/main.rs`, `src/proxy.rs`, `src/dag.rs`):** Added `--no-python-sandbox` (also `LOCALDYNO_NO_PYTHON_SANDBOX=1`) on `localdyno serve` to globally lock out ALL host Python subprocess execution (`BLOCK9-R29`, `BLOCK9-R32`, `POST /dyno/verify/formal` `assert_gate` -> `403`, and DAG `op: sandbox_exec`), and exposed `python_sandbox_enabled` in `GET /dyno/pipeline`.
+
 ## [0.2.4] - 2026-12-14
 
 ### Fixed

@@ -1,4 +1,6 @@
-use crate::dag::{execute_strategy_dag_in_registry, uses_secondary_rig};
+use crate::dag::{
+    execute_strategy_dag_in_registry_with_policy, uses_python_sandbox, uses_secondary_rig,
+};
 use crate::evals::{
     grade_item_outcome, load_eval_pack, preflight_eval_pack, resolve_eval_pack, EvalItem,
     GraderKind,
@@ -510,13 +512,14 @@ async fn run_strategy_on_slice(
             tool_choice: None,
             extra: BTreeMap::new(),
         };
-        let dag_fut = execute_strategy_dag_in_registry(
+        let dag_fut = execute_strategy_dag_in_registry_with_policy(
             manifest,
             frames.clone(),
             manifests.clone(),
             client.clone(),
             &req,
             0,
+            !crate::sandbox::is_python_sandbox_disabled(),
         );
         let res = if let Some(tok) = cancel {
             tokio::select! {
@@ -2047,6 +2050,22 @@ pub async fn run_bounty_crunch_opts(
         }
         if !bounty_is_runnable(&bounty, registry) {
             continue;
+        }
+        if crate::sandbox::is_python_sandbox_disabled() {
+            let needs_sandbox = bounty.strategies.iter().any(|sid| {
+                registry
+                    .manifests
+                    .get(sid)
+                    .is_some_and(|m| uses_python_sandbox(m, &registry.manifests))
+            });
+            if needs_sandbox {
+                outcomes.push(skipped_outcome(
+                    bounty,
+                    "Skipped: strategy requires host Python sandbox (--no-python-sandbox active)"
+                        .into(),
+                ));
+                continue;
+            }
         }
         let outcomes_before = outcomes.len();
         // A domain with no pack, a missing pack, or a grader that fails preflight skips the

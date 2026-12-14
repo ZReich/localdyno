@@ -210,7 +210,7 @@ Other agents: run `localdyno agent-init` for the matching snippet. Every command
 <!-- LOCALDYNO:AUTO-LIMITS:END -->
 - **Custom tests are not leaderboards.** Public benchmarks and project-written tests are kept in separate tables for that reason.
 - **Low-effort baseline.** The reasoning gains are measured against a fast single call, not against the model thinking at full budget.
-- **The code sandbox is not a security boundary.** Optional code-offload strategies (`BLOCK9-R29` swap-chain offload, `BLOCK9-R32` prompt-assert repair, and `sandbox_exec` YAML DAGs) run model-written Python with an AST allowlist, a cleared environment, and a timeout -- not a container or VM. Interactive streaming and `tools[]` coding-agent turns do not trigger `R29` or `R32`, and you can also disable them explicitly via `X-Dyno-Swap-Router: 0` and `X-Dyno-Assert-Gate: 0`. Do not expose `sandbox_exec` strategies to untrusted users.
+- **The code sandbox is not a security boundary.** Optional code-offload strategies (`BLOCK9-R29` swap-chain offload, `BLOCK9-R32` prompt-assert repair, and `sandbox_exec` YAML DAGs) run model-written Python with an AST allowlist, a cleared environment, and a timeout -- not a container or VM. Interactive `tools[]` coding-agent turns do not trigger `R29`, and you can globally disable **all** host Python execution with a single server flag: `localdyno serve --no-python-sandbox` (or `LOCALDYNO_NO_PYTHON_SANDBOX=1`). Do not expose `sandbox_exec` strategies to untrusted users.
 - **Engine speed is out of scope.** Faster kernels and better quantization belong in your engine. LocalDyno works on what is sent to the engine and what comes back.
 
 ## Docs

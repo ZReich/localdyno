@@ -86,8 +86,8 @@ pub(crate) async fn resolve_internal_z100_tool_calls(
     let mut rep = Z100LoopReport::default();
     let mut convo = req.messages.clone();
     loop {
-        // Never execute internal tool calls from a truncated/incomplete stream!
-        if matches!(out.finish_reason.as_str(), "length" | "incomplete") {
+        // Never execute internal tool calls from a truncated, incomplete, or cancelled stream!
+        if matches!(out.finish_reason.as_str(), "length" | "incomplete" | "cancelled") {
             let dropped = strip_internal_calls(
                 &mut out.content,
                 &mut out.tool_calls,

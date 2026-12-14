@@ -158,6 +158,8 @@ struct ExecEnv {
     cancelled_branches: Arc<Mutex<usize>>,
     /// `(node id, sink)`: the one terminal `chat_call` whose upstream deltas are forwarded live.
     live_stream: Option<(String, DeltaSink)>,
+    /// When `false` (`--no-python-sandbox`), `op: sandbox_exec` refuses to spawn Python subprocesses.
+    allow_python_sandbox: bool,
 }
 
 /// Executes a strictly declarative StrategyManifest DAG against the configured upstream(s).
@@ -189,6 +191,22 @@ pub async fn execute_strategy_dag_in_registry(
     req: &ChatCompletionRequest,
     depth: usize,
 ) -> Result<DagExecutionResult> {
+    execute_strategy_dag_in_registry_with_policy(
+        manifest, frames, manifests, client, req, depth, true,
+    )
+    .await
+}
+
+/// Executes a declarative StrategyManifest DAG with an explicit `allow_python_sandbox` server policy.
+pub async fn execute_strategy_dag_in_registry_with_policy(
+    manifest: &StrategyManifest,
+    frames: Arc<FrameCatalog>,
+    manifests: Arc<BTreeMap<String, StrategyManifest>>,
+    client: Arc<UpstreamClient>,
+    req: &ChatCompletionRequest,
+    depth: usize,
+    allow_python_sandbox: bool,
+) -> Result<DagExecutionResult> {
     run_dag(
         manifest,
         frames,
@@ -198,8 +216,103 @@ pub async fn execute_strategy_dag_in_registry(
         depth,
         None,
         CancellationToken::new(),
+        allow_python_sandbox,
     )
     .await
+}
+
+/// True when any node runs `op: sandbox_exec`, directly or through a composed `call_strategy`/`stack`.
+pub fn uses_python_sandbox(
+    manifest: &StrategyManifest,
+    manifests: &BTreeMap<String, StrategyManifest>,
+) -> bool {
+    fn walk(
+        manifest: &StrategyManifest,
+        manifests: &BTreeMap<String, StrategyManifest>,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> bool {
+        let Some(dag) = manifest.dag.as_ref() else {
+            return false;
+        };
+        for node in &dag.nodes {
+            match &node.op {
+                DagOp::SandboxExec { .. } => return true,
+                DagOp::CallStrategy { strategy_id, .. } => {
+                    if seen.insert(strategy_id.clone())
+                        && manifests
+                            .get(strategy_id)
+                            .is_some_and(|m| walk(m, manifests, seen))
+                    {
+                        return true;
+                    }
+                }
+                DagOp::Stack { strategies, .. } => {
+                    for sid in strategies {
+                        if seen.insert(sid.clone())
+                            && manifests.get(sid).is_some_and(|m| walk(m, manifests, seen))
+                        {
+                            return true;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+    let mut seen = std::collections::HashSet::from([manifest.id.clone()]);
+    walk(manifest, manifests, &mut seen)
+}
+
+/// If `manifest` resolves directly to a single `chat_call` node, returns that node's hardcoded
+/// `params.max_tokens` (if any), so auto-routing can avoid silently downgrading a caller's higher
+/// token budget (e.g., 8192 -> 700 on `block4-a2-equation-salvage`).
+pub fn single_node_hardcoded_max_tokens(manifest: &StrategyManifest) -> Option<u32> {
+    let dag = manifest.dag.as_ref()?;
+    let terminal_id = streamable_terminal_node(manifest)?;
+    dag.nodes.iter().find_map(|n| {
+        if n.id == terminal_id {
+            if let DagOp::ChatCall { params, .. } = &n.op {
+                return params.max_tokens;
+            }
+        }
+        None
+    })
+}
+
+/// Returns `(rig_index, fresh_kv)` for the terminal `chat_call` of a streamable strategy so
+/// streaming loop recovery stays on the exact target rig (never leaking a `secondary` rig call
+/// to primary rig 0!) and respects `fresh_kv` isolation.
+pub fn terminal_chat_call_routing(
+    manifest: &StrategyManifest,
+    upstream: &UpstreamClient,
+) -> (usize, bool) {
+    let Some(dag) = manifest.dag.as_ref() else {
+        return (0, false);
+    };
+    let Some(terminal_id) = streamable_terminal_node(manifest) else {
+        return (0, false);
+    };
+    dag.nodes
+        .iter()
+        .find_map(|n| {
+            if n.id == terminal_id {
+                if let DagOp::ChatCall {
+                    fresh_kv,
+                    upstream: slot,
+                    ..
+                } = &n.op
+                {
+                    let rig_idx = match slot {
+                        UpstreamSlot::Secondary if upstream.secondary.is_some() => 1,
+                        _ => 0,
+                    };
+                    return Some((rig_idx, *fresh_kv));
+                }
+            }
+            None
+        })
+        .unwrap_or((0, false))
 }
 
 /// True when any node runs on the secondary rig (`upstream: secondary`), directly or through a
@@ -276,8 +389,36 @@ pub async fn execute_strategy_dag_streaming(
     sink: DeltaSink,
     cancel: CancellationToken,
 ) -> Result<DagExecutionResult> {
+    execute_strategy_dag_streaming_with_policy(
+        manifest, frames, manifests, client, req, sink, cancel, true,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub async fn execute_strategy_dag_streaming_with_policy(
+    manifest: &StrategyManifest,
+    frames: Arc<FrameCatalog>,
+    manifests: Arc<BTreeMap<String, StrategyManifest>>,
+    client: Arc<UpstreamClient>,
+    req: &ChatCompletionRequest,
+    sink: DeltaSink,
+    cancel: CancellationToken,
+    allow_python_sandbox: bool,
+) -> Result<DagExecutionResult> {
     let live_stream = streamable_terminal_node(manifest).map(|node_id| (node_id, sink));
-    run_dag(manifest, frames, manifests, client, req, 0, live_stream, cancel).await
+    run_dag(
+        manifest,
+        frames,
+        manifests,
+        client,
+        req,
+        0,
+        live_stream,
+        cancel,
+        allow_python_sandbox,
+    )
+    .await
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -290,6 +431,7 @@ async fn run_dag(
     depth: usize,
     live_stream: Option<(String, DeltaSink)>,
     root_cancel: CancellationToken,
+    allow_python_sandbox: bool,
 ) -> Result<DagExecutionResult> {
     if depth > MAX_STACK_DEPTH {
         return Err(anyhow!(
@@ -320,6 +462,7 @@ async fn run_dag(
         escalated: Arc::new(Mutex::new(false)),
         cancelled_branches: Arc::new(Mutex::new(0)),
         live_stream,
+        allow_python_sandbox,
     };
 
     let t0 = Instant::now();
@@ -367,6 +510,7 @@ async fn run_nested(
         env.depth + 1,
         None,
         cancel.child_token(),
+        env.allow_python_sandbox,
     ))
     .await
 }
@@ -1261,6 +1405,28 @@ async fn run_sandbox_exec_node(
     cancel: CancellationToken,
 ) -> Result<NodeOutput> {
     let prev = eval_node(env, input, cancel.clone()).await?;
+    if !env.allow_python_sandbox {
+        env.traces.lock().await.push(NodeTrace {
+            node_id: node_id.to_string(),
+            op: "sandbox_exec".into(),
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            reasoning_tokens: 0,
+            wall_ms: 0,
+            extracted: prev.extracted.clone(),
+            skipped: true,
+            cancelled: false,
+            threshold_exceeded: false,
+            aborted_early: false,
+            sandbox_passed: Some(false),
+            sandbox_stdout: None,
+            sandbox_stderr: Some("python_sandbox_disabled_by_server".into()),
+        });
+        return Ok(NodeOutput {
+            sandbox_passed: Some(false),
+            ..prev
+        });
+    }
     if prev.cancelled || cancel.is_cancelled() {
         env.traces.lock().await.push(NodeTrace {
             node_id: node_id.to_string(),
@@ -1829,10 +1995,19 @@ async fn run_stack_op(
                 let client = env.client.clone();
                 let req = (*env.req).clone();
                 let depth = env.depth + 1;
+                let allow_sandbox = env.allow_python_sandbox;
                 let branch_cancel = cancel.child_token();
                 futs.push(async move {
                     let res = Box::pin(run_dag(
-                        &m, frames, manifests, client, &req, depth, None, branch_cancel,
+                        &m,
+                        frames,
+                        manifests,
+                        client,
+                        &req,
+                        depth,
+                        None,
+                        branch_cancel,
+                        allow_sandbox,
                     ))
                     .await;
                     (idx, m.id, res)

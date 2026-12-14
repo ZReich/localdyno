@@ -860,8 +860,8 @@ impl UpstreamClient {
         if !done && !saw_finish_reason && !cancelled && !aborted_early {
             finish_reason = "incomplete".into();
             tool_calls.clear();
-        } else if finish_reason == "length" {
-            // Truncated streams may carry half-assembled tool-call arguments; suppress them!
+        } else if finish_reason == "length" || cancelled || aborted_early {
+            // Truncated or cancelled streams may carry partial/unverified tool-call arguments; suppress them!
             tool_calls.clear();
         }
 

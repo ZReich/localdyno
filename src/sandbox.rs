@@ -20,10 +20,35 @@ use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
+
+static PYTHON_SANDBOX_DISABLED: AtomicBool = AtomicBool::new(false);
+
+/// Returns `true` when env var `LOCALDYNO_NO_PYTHON_SANDBOX` is set to a truthy value.
+pub fn env_python_sandbox_disabled() -> bool {
+    std::env::var("LOCALDYNO_NO_PYTHON_SANDBOX")
+        .map(|v| {
+            let s = v.trim();
+            s == "1" || s.eq_ignore_ascii_case("true") || s.eq_ignore_ascii_case("yes")
+        })
+        .unwrap_or(false)
+}
+
+/// Process-wide authoritative kill-switch for ALL host Python subprocess launches
+/// (proxy `R29`/`R32`/`sandbox_exec`, `/dyno/verify/formal`, `/dyno/crunch`, `--auto-crunch`,
+/// and `CodeSandbox` eval grading/preflight).
+pub fn set_python_sandbox_disabled(disabled: bool) {
+    PYTHON_SANDBOX_DISABLED.store(disabled, Ordering::SeqCst);
+}
+
+/// Authoritative launch-boundary check for whether host Python execution is disabled.
+pub fn is_python_sandbox_disabled() -> bool {
+    PYTHON_SANDBOX_DISABLED.load(Ordering::SeqCst) || env_python_sandbox_disabled()
+}
 
 pub const MIN_TIMEOUT_MS: u64 = 100;
 pub const MAX_TIMEOUT_MS: u64 = 30_000;
@@ -352,6 +377,17 @@ async fn run_python_sandbox_inner(
     timeout_ms: u64,
     cancel: CancellationToken,
 ) -> SandboxResult {
+    if is_python_sandbox_disabled() {
+        return SandboxResult {
+            passed: false,
+            stdout: String::new(),
+            stderr: "python_sandbox_disabled_by_server".into(),
+            timed_out: false,
+            cancelled: false,
+            blocked_reason: Some("python_sandbox_disabled_by_server".into()),
+            wall_ms: 0,
+        };
+    }
     let clamped_ms = timeout_ms.clamp(MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
     tokio::task::spawn_blocking(move || {
         run_python_sandbox_blocking(
@@ -412,6 +448,9 @@ pub(crate) fn run_isolated_python(
     timeout: Duration,
     cancel: Option<&CancellationToken>,
 ) -> Option<IsolatedRun> {
+    if is_python_sandbox_disabled() {
+        return None;
+    }
     let mut cmd = Command::new(py);
     cmd.args(args)
         .current_dir(work_dir)

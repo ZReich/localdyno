@@ -25,6 +25,7 @@ Key flags:
 | `--secondary <URL>` | none | Optional secondary upstream URL for dual-rig strategies |
 | `--api-key <key>` | none | Bearer API key sent to `--upstream` only (add `--share-api-key` only if all additional rigs share that exact same key) |
 | `--chain` | off | Enable the 4-stage native Rust request pipeline (`Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z100`, `Z96`, `A15`, `BLOCK8-N35`, etc.) |
+| `--no-python-sandbox` | off | Globally disable ALL host Python subprocess execution (`BLOCK9-R29`, `BLOCK9-R32`, `/dyno/verify/formal` `assert_gate`, and DAG `op: sandbox_exec`; also via `LOCALDYNO_NO_PYTHON_SANDBOX=1`). Recommended for interactive coding agents on untrusted repos |
 | `--profile <name>` | `balanced` | Compute and latency budget profile (see below) |
 | `--bind <addr:port>` | `127.0.0.1:8080` | Bind address for the proxy and local Hub UI |
 | `--registry <path>` | `.` | Path to the LocalDyno repo root containing `registry/`, `prompts/`, and `docs/` |
@@ -63,7 +64,7 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 - Every `--rig` gets full LocalDyno native guards (`x-dyno-rig` identifies which rig served the request) and isolated credentials (`--rig-key LABEL=KEY` or `LOCALDYNO_RIG_KEY_<LABEL>`).
 - Requests route automatically by model name or explicitly with `X-Dyno-Rig: zai`.
 - **Prompt caching preserved:** Multi-turn, tool-calling, and `cache_control` requests keep Turn 1's `[system, user_1]` + `tools[]` prefix byte-identical across turns and pass through cached-token telemetry (`prompt_tokens_details.cached_tokens`, Anthropic `cache_control` / `cache_read_input_tokens` / `cache_creation_input_tokens`, and OpenAI Responses `prompt_cache_key` / `input_tokens_details.cached_tokens`).
-- **Interactive coding-agent safety:** Streaming and `tools[]` agent turns do not trigger `BLOCK9-R29` swap offload or `BLOCK9-R32` prompt-assert Python execution. You can also force them off on any non-streaming request with `X-Dyno-Swap-Router: 0` and `X-Dyno-Assert-Gate: 0`.
+- **Interactive coding-agent safety:** Pass `--no-python-sandbox` (or `LOCALDYNO_NO_PYTHON_SANDBOX=1`) to globally guarantee zero host Python subprocesses can ever spawn (disables `BLOCK9-R29`, `BLOCK9-R32`, `/dyno/verify/formal` `assert_gate`, and DAG `op: sandbox_exec`; visible in `GET /dyno/pipeline` as `"python_sandbox_enabled": false`). Even without that flag, `tools[]` turns never trigger `R29`, and `X-Dyno-Swap-Router: 0` / `X-Dyno-Assert-Gate: 0` disable them per request.
 
 ## Goal Profiles
 

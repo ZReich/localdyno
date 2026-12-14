@@ -1,6 +1,9 @@
 use crate::adapters::{anthropic_messages_handler, openai_responses_handler};
 use crate::composer::{build_chained_pipeline_plan, compose_model_stack_with_chain};
-use crate::dag::{execute_strategy_dag_in_registry, streamable_terminal_node};
+use crate::dag::{
+    execute_strategy_dag_in_registry_with_policy, single_node_hardcoded_max_tokens,
+    streamable_terminal_node, uses_python_sandbox,
+};
 use crate::frontier::{build_agent_missions, render_wild_ideation_prompt};
 use crate::lab::{run_bounty_crunch_targeted, CrunchReport, LabConfig};
 use crate::odometer::TokenOdometer;
@@ -22,7 +25,7 @@ use crate::pipeline::formal_verifiers::{
 };
 use crate::pipeline::lazy_handle::HandleQuery;
 use crate::pipeline::model_rescue::{
-    build_loop_recovery_prompt, rescue_text_tool_calls, LoopBreaker,
+    build_loop_recovery_messages, rescue_text_tool_calls, LoopBreaker,
 };
 use crate::pipeline::patch_minimizer::{minimize_patch_declarative, PatchMinimizeRequest};
 use crate::pipeline::prompt_constraints::{
@@ -54,9 +57,9 @@ use crate::proxy_z100::{
 };
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
-    apply_loop_recovery_params, gateway_error, mark_stream_mode, passthrough_params,
-    record_passthrough_run, record_strategy_run, stream_passthrough_live, stream_strategy_live,
-    usage_of, usage_of_outcome, RouteCtx,
+    apply_loop_recovery_params, cap_params_max_tokens, effective_max_tokens, gateway_error,
+    mark_stream_mode, passthrough_params, record_passthrough_run, record_strategy_run,
+    stream_passthrough_live, stream_strategy_live, usage_of, usage_of_outcome, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware, HardwareProfile};
@@ -178,6 +181,9 @@ pub struct ProxyState {
     pub odometer: Arc<TokenOdometer>,
     /// Enable the 4-stage Chained Multi-Stage Pipeline automatically (`--chain` or `X-Dyno-Chain: 1`).
     pub chain_enabled: bool,
+    /// When `true` (`--no-python-sandbox`), locks out ALL host Python subprocess execution
+    /// (`BLOCK9-R29`, `BLOCK9-R32`, `/dyno/verify/formal` `assert_gate`, and DAG `op: sandbox_exec`).
+    pub disable_python_sandbox: bool,
     /// Per-session state store for Stage 1 (Z93 Prefix Thermodynamics) & Stage 2 (Z65/Z72/Z92 Ledger).
     pub pipeline_sessions: Arc<SessionStore>,
 }
@@ -212,6 +218,7 @@ impl ProxyState {
             crunch_lock: Arc::default(),
             odometer: Arc::new(TokenOdometer::in_memory()),
             chain_enabled: false,
+            disable_python_sandbox: false,
             pipeline_sessions: Arc::new(SessionStore::new()),
         }
     }
@@ -467,8 +474,11 @@ async fn pipeline_handler(State(state): State<ProxyState>) -> impl IntoResponse 
     let plan = build_chained_pipeline_plan(&reg, &snap, state.chain_enabled);
     let active_sessions = state.pipeline_sessions.session_count().await;
     let odo = state.odometer.summary();
+    let sandbox_disabled =
+        state.disable_python_sandbox || crate::sandbox::is_python_sandbox_disabled();
     Json(json!({
         "chain_enabled": state.chain_enabled,
+        "python_sandbox_enabled": !sandbox_disabled,
         "active_sessions": active_sessions,
         "tokens_saved_lifetime": odo.tokens_saved,
         "plan": plan,
@@ -1197,6 +1207,13 @@ async fn formal_verify_handler(
             .into_response();
         }
         "assert_gate" | "r32" | "block9_r32" => {
+            if state.disable_python_sandbox || crate::sandbox::is_python_sandbox_disabled() {
+                return (
+                    StatusCode::FORBIDDEN,
+                    Json(json!({ "ok": false, "error": "python sandbox is disabled (--no-python-sandbox)" })),
+                )
+                    .into_response();
+            }
             if let Some(expected) = state.admin_token.as_deref() {
                 let ok = presented_admin_token(&headers)
                     .map(|got| constant_time_eq(got.as_bytes(), expected.as_bytes()))
@@ -2039,7 +2056,7 @@ pub(crate) async fn chat_completions_handler(
                     Some(TaskDomain::ScienceMcq | TaskDomain::OlympiadMath)
                 )));
 
-    let (mut chosen_strategy, match_reason) = if let Some(ref route) = rig_route {
+    let (mut chosen_strategy, mut match_reason) = if let Some(ref route) = rig_route {
         (None, route.match_reason.to_string())
     } else if bypass {
         (None, "explicit_bypass".to_string())
@@ -2118,6 +2135,33 @@ pub(crate) async fn chat_completions_handler(
         );
         (m, "default_passthrough".to_string())
     };
+
+    // Guard 1 (`--no-python-sandbox` / `LOCALDYNO_NO_PYTHON_SANDBOX=1`): never auto-select a DAG
+    // containing `op: sandbox_exec`.
+    let sandbox_disabled =
+        state.disable_python_sandbox || crate::sandbox::is_python_sandbox_disabled();
+    if explicit_strategy.is_none()
+        && sandbox_disabled
+        && chosen_strategy
+            .as_ref()
+            .is_some_and(|m| uses_python_sandbox(m, &reg_snap.manifests))
+    {
+        chosen_strategy = None;
+        match_reason = "no_python_sandbox_passthrough".to_string();
+    }
+
+    // Guard 2: never auto-route a high-budget caller (`max_tokens` or `max_completion_tokens >= 2048`)
+    // into a single-node research DAG that hardcodes a tight `max_tokens < 1024` cap.
+    if explicit_strategy.is_none() {
+        if let Some(caller_max) = effective_max_tokens(&req).filter(|&m| m >= 2_048) {
+            if chosen_strategy.as_ref().is_some_and(|m| {
+                single_node_hardcoded_max_tokens(m).is_some_and(|cap| cap < 1_024 && cap < caller_max)
+            }) {
+                chosen_strategy = None;
+                match_reason = "preserve_caller_max_tokens_passthrough".to_string();
+            }
+        }
+    }
 
     let rig_index = rig_route.as_ref().map(|r| r.index).unwrap_or(0);
     let rig_ep = state.upstream.endpoint_at(rig_index);
@@ -2203,7 +2247,8 @@ pub(crate) async fn chat_completions_handler(
     }
 
     // BLOCK9-R29 `<0.21ms` Zero-Gold Structural Swap-Chain Router -> Bounded Zero-Copy `PROMPT_TEXT`
-    // Python Sandbox Offload (strict single-user-turn, non-structured, fail-closed fallback!).
+    // Python Sandbox Offload (supports both JSON and buffered SSE streaming; strictly disabled
+    // when `--no-python-sandbox` is active, on `tools[]`/multi-turn/structured requests, or opt-out!).
     let mut swap_router_fallback_status: Option<&'static str> = None;
     let mut r29_fallback_cost: (u32, u32, u64) = (0, 0, 0);
     let is_single_user_turn = req.messages.iter().filter(|m| m.role == "user").count() == 1
@@ -2212,7 +2257,7 @@ pub(crate) async fn chat_completions_handler(
             .iter()
             .any(|m| m.role == "assistant" || m.role == "tool");
     let swap_router_eligible = !bypass
-        && !want_stream
+        && !sandbox_disabled
         && req.tools.is_none()
         && !req.extra.contains_key("response_format")
         && !has_forced_slot
@@ -2251,6 +2296,7 @@ pub(crate) async fn chat_completions_handler(
                 &last_user_prompt,
                 active_workload,
                 include_trace,
+                want_stream,
             )
             .await
             {
@@ -2303,8 +2349,10 @@ pub(crate) async fn chat_completions_handler(
     // Reject cached response if it violates any active `BLOCK9-R8` prompt constraint or if
     // `BLOCK9-R32` prompt asserts are active on this non-streaming turn!
     if let Some(ref mut pre) = pre_stage {
-        let asserts_block_cache =
-            !want_stream && explicit_assert_gate != Some(false) && !pre.prompt_asserts.is_empty();
+        let asserts_block_cache = !sandbox_disabled
+            && !want_stream
+            && explicit_assert_gate != Some(false)
+            && !pre.prompt_asserts.is_empty();
         let cache_compatible = !asserts_block_cache
             && pre
                 .short_circuit_content
@@ -2440,6 +2488,8 @@ pub(crate) async fn chat_completions_handler(
                     tool_grounding_ctx,
                     guard_sid,
                     ephem_guard,
+                    max_reasoning_tokens,
+                    r29_fallback_cost,
                 )
                 .await;
                 if let Some(ref tel) = pipe_tel {
@@ -2450,13 +2500,14 @@ pub(crate) async fn chat_completions_handler(
                 }
                 return resp;
             }
-            match execute_strategy_dag_in_registry(
+            match execute_strategy_dag_in_registry_with_policy(
                 &manifest,
                 frames,
                 manifests,
                 state.upstream.clone(),
                 &req,
                 0,
+                !sandbox_disabled,
             )
             .await
             {
@@ -2791,7 +2842,10 @@ pub(crate) async fn chat_completions_handler(
                             }
                         }
                         // BLOCK9-R32 Zero-Gold Prompt-Visible Example `assert` Gate + 1-Shot Repair (DAG path)
-                        if !want_stream && explicit_assert_gate != Some(false) {
+                        if !sandbox_disabled
+                            && !want_stream
+                            && explicit_assert_gate != Some(false)
+                        {
                             let asserts_clone = pre.prompt_asserts.clone();
                             apply_live_prompt_assert_gate(
                                 &state,
@@ -2987,6 +3041,7 @@ pub(crate) async fn chat_completions_handler(
                     guard_sid,
                     ephem_guard,
                     max_reasoning_tokens,
+                    r29_fallback_cost,
                 )
                 .await;
                 if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
@@ -3020,15 +3075,40 @@ pub(crate) async fn chat_completions_handler(
                     let mut rescue_status: Option<String> = None;
                     if !bypass {
                         // Non-streaming DeepSeek/GLM loop detection + 1-shot detoxed recovery retry
-                        let mut lb = LoopBreaker::new(max_reasoning_tokens);
-                        let loop_hit = lb
-                            .push_delta(&out.reasoning, true)
-                            .or_else(|| lb.push_delta(&out.content, false));
+                        // (explicit `match` avoids calling a sticky already-triggered breaker on `out.content`!).
+                        let user_prompt = req
+                            .messages
+                            .iter()
+                            .rev()
+                            .find(|m| m.role == "user")
+                            .map(|m| m.content_as_str());
+                        let mut lb = LoopBreaker::with_context(
+                            max_reasoning_tokens,
+                            None,
+                            user_prompt.as_deref(),
+                        );
+                        let loop_hit = match lb.push_delta(&out.reasoning, true) {
+                            Some(r)
+                                if r.starts_with("backtrack_spiral(")
+                                    && !out.content.trim().is_empty() =>
+                            {
+                                // Completed answer already exists; still check answer content cleanly
+                                // with a fresh breaker so we never re-trigger the suppressed reasoning hit!
+                                let mut lb_content = LoopBreaker::with_context(
+                                    None,
+                                    None,
+                                    user_prompt.as_deref(),
+                                );
+                                lb_content.push_delta(&out.content, false)
+                            }
+                            Some(r) => Some(r),
+                            None => lb.push_delta(&out.content, false),
+                        };
                         if let Some(reason) = loop_hit {
                             let mut retry_msgs = req.messages.clone();
-                            retry_msgs.push(ChatMessage::text(
-                                "user",
-                                build_loop_recovery_prompt(&reason),
+                            retry_msgs.extend(build_loop_recovery_messages(
+                                &reason,
+                                Some(lb.reasoning_tail()),
                             ));
                             let mut params = passthrough_params(&req);
                             apply_loop_recovery_params(&mut params);
@@ -3370,7 +3450,10 @@ pub(crate) async fn chat_completions_handler(
                             }
                         }
                         // BLOCK9-R32 Zero-Gold Prompt-Visible Example `assert` Gate + 1-Shot Repair
-                        if !want_stream && explicit_assert_gate != Some(false) {
+                        if !sandbox_disabled
+                            && !want_stream
+                            && explicit_assert_gate != Some(false)
+                        {
                             let asserts_clone = pre.prompt_asserts.clone();
                             apply_live_prompt_assert_gate(
                                 &state,
@@ -3455,6 +3538,7 @@ pub(crate) async fn chat_completions_handler(
                     // Explicit `X-Dyno-Assert-Gate: 1` opt-in when `--chain` is off
                     let mut standalone_assert_status: Option<&'static str> = None;
                     if !bypass
+                        && !sandbox_disabled
                         && !want_stream
                         && pre_stage.is_none()
                         && explicit_assert_gate == Some(true)
@@ -4144,10 +4228,11 @@ async fn try_run_r29_swap_chain_offload(
     raw_prompt: &str,
     active_workload: Workload,
     include_trace: bool,
+    want_stream: bool,
 ) -> R29OffloadOutcome {
     let ep = state.upstream.endpoint_at(rig_index);
     let mut py_params = passthrough_params(req);
-    py_params.max_tokens = Some(py_params.max_tokens.unwrap_or(2_048).min(2_048));
+    cap_params_max_tokens(&mut py_params, 2_048);
     if py_params.reasoning_effort.is_none() && !chat_template_disables_thinking(&py_params.extra) {
         py_params.reasoning_effort = Some("low".into());
     }
@@ -4168,7 +4253,7 @@ async fn try_run_r29_swap_chain_offload(
         ChatMessage::text("user", raw_prompt),
     ];
 
-    let first = match state
+    let mut first = match state
         .upstream
         .call_chat_streaming_on(
             ep,
@@ -4263,6 +4348,7 @@ async fn try_run_r29_swap_chain_offload(
             total_ptok = total_ptok.saturating_add(second.prompt_tokens);
             total_ctok = total_ctok.saturating_add(second.completion_tokens);
             total_wall = total_wall.saturating_add(second.wall_ms);
+            crate::openai::merge_usage_extra(&mut first.usage_extra, &second.usage_extra);
             if second.finish_reason == "stop" && second.tool_calls.is_none() {
                 if let Some(code2) = extract_r29_python(&second.content) {
                     let sb2 = crate::sandbox::run_python_sandbox_with_doc(
@@ -4315,13 +4401,13 @@ async fn try_run_r29_swap_chain_offload(
         finish_reason: "stop".into(),
         prompt_tokens: total_ptok,
         completion_tokens: total_ctok,
-        reasoning_tokens: 0,
+        reasoning_tokens: first.reasoning_tokens,
         wall_ms: total_wall,
         model_used,
         cancelled: false,
         aborted_early: false,
         threshold_exceeded: false,
-        usage_extra: Default::default(),
+        usage_extra: first.usage_extra,
     };
     record_passthrough_run(state, ctx, &final_out).await;
 
@@ -4335,25 +4421,40 @@ async fn try_run_r29_swap_chain_offload(
         None
     };
 
-    let mut resp = Json(ChatCompletionResponse {
-        id: ctx.meta.id.clone(),
-        object: "chat.completion".into(),
-        created: ctx.meta.created,
-        model: final_out.model_used,
-        choices: vec![ResponseChoice {
-            index: 0,
-            message: ResponseMessage {
-                role: "assistant".into(),
-                content: Some(final_out.content),
-                reasoning_content: None,
-                tool_calls: None,
-            },
-            finish_reason: Some(final_out.finish_reason),
-        }],
-        usage: usage_of(final_out.prompt_tokens, final_out.completion_tokens),
-        localdyno_trace: trace_val,
-    })
-    .into_response();
+    let resp_usage = usage_of_outcome(&final_out);
+    let mut resp = if want_stream {
+        mark_stream_mode(
+            buffered_sse(
+                &ctx.meta,
+                final_out.content,
+                String::new(),
+                None,
+                &final_out.finish_reason,
+                Some(&resp_usage),
+            ),
+            "buffered",
+        )
+    } else {
+        Json(ChatCompletionResponse {
+            id: ctx.meta.id.clone(),
+            object: "chat.completion".into(),
+            created: ctx.meta.created,
+            model: final_out.model_used,
+            choices: vec![ResponseChoice {
+                index: 0,
+                message: ResponseMessage {
+                    role: "assistant".into(),
+                    content: Some(final_out.content),
+                    reasoning_content: None,
+                    tool_calls: None,
+                },
+                finish_reason: Some(final_out.finish_reason),
+            }],
+            usage: resp_usage,
+            localdyno_trace: trace_val,
+        })
+        .into_response()
+    };
     attach_dyno_headers(
         resp.headers_mut(),
         "block9-r29-swap-chain-router",

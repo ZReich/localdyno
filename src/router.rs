@@ -313,7 +313,8 @@ pub fn strategy_matches_workload(strategy: &StrategySummary, workload: Workload)
         || id.contains("z100")
         || id.contains("z101")
         || id.contains("z102")
-        || id.contains("z105");
+        || id.contains("z105")
+        || id == "block4-a2-equation-salvage";
     if is_narrow_block3_research {
         return false;
     }

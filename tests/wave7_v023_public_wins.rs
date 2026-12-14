@@ -1055,3 +1055,429 @@ async fn v024_multi_rig_models_get_full_native_guards_and_isolated_keys() {
         Some("Bearer zai-only-key")
     );
 }
+
+#[tokio::test]
+async fn v025_streaming_r29_and_no_python_sandbox_locks_all_exec_paths() {
+    use localdyno::dag::execute_strategy_dag_in_registry_with_policy;
+    use localdyno::openai::{ChatCompletionRequest, ChatMessage};
+    use localdyno::schema::{DagNode, DagOp, DagSpec, SandboxMode};
+
+    async fn mock_chat(Json(_body): Json<Value>) -> Json<Value> {
+        Json(json!({
+            "id": "v025-r29-1",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "mock-v025",
+            "choices": [{
+                "index": 0,
+                "message": { "role": "assistant", "content": "```python\nprint('FINAL_ANSWER: StreamSwapWon')\n```" },
+                "finish_reason": "stop"
+            }],
+            "usage": { "prompt_tokens": 50, "completion_tokens": 20, "total_tokens": 70 }
+        }))
+    }
+
+    let up_app = Router::new().route("/v1/chat/completions", post(mock_chat));
+    let up_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(up_l, up_app).await; });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let loaded = Arc::new(loaded);
+    let upstream = Arc::new(
+        UpstreamClient::new(
+            UpstreamEndpoint {
+                base_url: format!("http://{up_addr}/v1"),
+                model: Some("mock-v025".into()),
+                api_key: None,
+                label: None,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+
+    // 1. Streaming R29 enabled (`disable_python_sandbox = false`): emits buffered OpenAI SSE!
+    let mut state_on = ProxyState::new(loaded.clone(), upstream.clone(), None, ComputeTier::TwoToThreeX);
+    state_on.chain_enabled = true;
+    let p1_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let p1_addr = p1_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(p1_l, build_router(state_on)).await; });
+
+    let client = reqwest::Client::new();
+    let sse_resp = client
+        .post(format!("http://{p1_addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "mock-v025",
+            "stream": true,
+            "messages": [{ "role": "user", "content": SWAP_PROMPT }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(sse_resp.status().is_success());
+    assert_eq!(
+        sse_resp.headers().get("x-localdyno-swap-router").and_then(|v| v.to_str().ok()),
+        Some("py_offload")
+    );
+    assert_eq!(
+        sse_resp.headers().get("x-dyno-stream").and_then(|v| v.to_str().ok()),
+        Some("buffered")
+    );
+    let sse_body = sse_resp.text().await.unwrap();
+    assert!(sse_body.contains("FINAL_ANSWER: StreamSwapWon"), "got: {sse_body}");
+    assert!(sse_body.contains("data: [DONE]"), "got: {sse_body}");
+
+    // 2. Hard `--no-python-sandbox` (`disable_python_sandbox = true`) locks ALL host Python paths!
+    let mut state_off = ProxyState::new(loaded.clone(), upstream.clone(), None, ComputeTier::TwoToThreeX);
+    state_off.chain_enabled = true;
+    state_off.disable_python_sandbox = true;
+    let p2_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let p2_addr = p2_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(p2_l, build_router(state_off)).await; });
+
+    // 2a. `/dyno/pipeline` reports `python_sandbox_enabled: false`
+    let pipe_json: Value = client
+        .get(format!("http://{p2_addr}/dyno/pipeline"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(pipe_json["python_sandbox_enabled"], false);
+
+    // 2b. R29 does NOT fire even with explicit `X-Dyno-Swap-Router: 1`
+    let r29_blocked = client
+        .post(format!("http://{p2_addr}/v1/chat/completions"))
+        .header("X-Dyno-Swap-Router", "1")
+        .json(&json!({
+            "model": "mock-v025",
+            "stream": false,
+            "messages": [{ "role": "user", "content": SWAP_PROMPT }]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r29_blocked.status().is_success());
+    assert!(
+        r29_blocked.headers().get("x-localdyno-swap-router").is_none(),
+        "R29 must never fire under --no-python-sandbox"
+    );
+
+    // 2c. `POST /dyno/verify/formal` `assert_gate` returns 403 FORBIDDEN
+    let formal_resp = client
+        .post(format!("http://{p2_addr}/dyno/verify/formal"))
+        .json(&json!({
+            "verifier": "assert_gate",
+            "payload": { "prompt": "assert add(1, 2) == 3", "response": "def add(a, b): return a + b" }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(formal_resp.status(), reqwest::StatusCode::FORBIDDEN);
+
+    // 2d. Direct DAG `op: sandbox_exec` skips Python cleanly when `allow_python_sandbox == false`
+    let mut base_manifest = loaded
+        .manifests
+        .values()
+        .next()
+        .unwrap()
+        .clone();
+    base_manifest.id = "test-sandbox-blocked".into();
+    base_manifest.dag = Some(DagSpec {
+        output: "run_py".into(),
+        nodes: vec![
+            DagNode {
+                id: "gen".into(),
+                depends_on: Vec::new(),
+                op: DagOp::ChatCall {
+                    fresh_kv: true,
+                    upstream: Default::default(),
+                    system_prompt_id: None,
+                    system_prompt: None,
+                    user_template: None,
+                    params: Default::default(),
+                    extract: None,
+                },
+            },
+            DagNode {
+                id: "run_py".into(),
+                depends_on: Vec::new(),
+                op: DagOp::SandboxExec {
+                    input: "gen".into(),
+                    test_node: None,
+                    mode: SandboxMode::StdoutVerify,
+                    timeout_ms: 2000,
+                    extract: None,
+                },
+            },
+        ],
+    });
+    let req = ChatCompletionRequest {
+        model: "mock-v025".into(),
+        messages: vec![ChatMessage::text("user", "Print 42")],
+        temperature: None,
+        top_p: None,
+        max_tokens: Some(128),
+        stream: Some(false),
+        seed: None,
+        reasoning_effort: None,
+        tools: None,
+        tool_choice: None,
+        extra: Default::default(),
+    };
+    let dag_res = execute_strategy_dag_in_registry_with_policy(
+        &base_manifest,
+        loaded.frames.clone(),
+        loaded.manifests.clone(),
+        upstream.clone(),
+        &req,
+        0,
+        false,
+    )
+    .await
+    .unwrap();
+    let sbx_trace = dag_res
+        .nodes
+        .iter()
+        .find(|n| n.op == "sandbox_exec")
+        .expect("sandbox_exec trace recorded");
+    assert!(sbx_trace.skipped);
+    assert_eq!(sbx_trace.sandbox_passed, Some(false));
+    assert_eq!(
+        sbx_trace.sandbox_stderr.as_deref(),
+        Some("python_sandbox_disabled_by_server")
+    );
+}
+
+#[tokio::test]
+async fn v025_streaming_loop_recovery_rescues_glm54_backtrack_spiral_and_bounds_retry() {
+    use axum::response::sse::{Event, Sse};
+    use futures_util::stream;
+    use std::convert::Infallible;
+
+    #[derive(Default)]
+    struct SpiralMock {
+        calls: AtomicUsize,
+        seen_bodies: Mutex<Vec<Value>>,
+    }
+
+    async fn spiral_chat(
+        State(st): State<Arc<SpiralMock>>,
+        Json(body): Json<Value>,
+    ) -> Sse<impl futures_util::Stream<Item = Result<Event, Infallible>>> {
+        let idx = st.calls.fetch_add(1, Ordering::SeqCst);
+        st.seen_bodies.lock().unwrap().push(body);
+        let mut events: Vec<Result<Event, Infallible>> = Vec::new();
+        if idx % 2 == 0 {
+            // Even calls: emit a realistic GLM-5.4 high-diversity backtrack spiral (>2400 chars,
+            // >=15 backtrack transitions, 0 content chars!) so LoopBreaker cancels & recovers!
+            let topics = [
+                "polynomial residue class", "gaussian norm factorization", "vieta symmetric sum",
+                "dirichlet character orthogonality", "chebyshev asymptotic estimate", "pigeonhole parity coloring",
+                "cauchy schwarz bound", "generating function coefficient", "modular euclidean lift",
+                "combinatorial involution map", "convex hull vertex", "eigenvalue determinant trace",
+                "harmonic telescoping sum", "diophantine minimal descent", "chromatic cycle split",
+                "bayesian posterior constant", "fourier discrete convolution", "stirling factorial growth",
+                "lagrange stationary constraint", "markov absorbing probability", "kronecker product rank",
+                "legendre symbol reciprocity", "bezier curvature tangent", "hilbert space projection",
+            ];
+            let cues = [
+                "Wait,", "Hold on,", "Actually,", "Let me recheck", "On second thought,",
+                "No, wait,", "Hmm,", "Let me double-check", "Let me reconsider", "Wait a second,",
+            ];
+            let endings = [
+                "parity shifts here", "modulus changes sign", "factor drops out",
+                "boundary breaks down", "residue wraps around", "index overshoots bound",
+                "sum diverges slightly", "roots swap order", "trace loses symmetry",
+                "coefficient flips sign", "ratio drifts upward", "cycle closes early",
+            ];
+            for (i, topic) in topics.iter().enumerate() {
+                let cue = cues[i % cues.len()];
+                let end = endings[i % endings.len()];
+                let chunk = format!(
+                    "Branch {i}: analyzing {topic} with constant {} yields delta {}. {cue} {end} at case #{i}. ",
+                    i * 19 + 7,
+                    i * 37 + 13
+                );
+                events.push(Ok(Event::default().data(
+                    json!({
+                        "id": format!("spiral-{idx}"),
+                        "object": "chat.completion.chunk",
+                        "created": 1700000000,
+                        "model": "glm-5.4-mock",
+                        "choices": [{
+                            "index": 0,
+                            "delta": { "reasoning_content": chunk },
+                            "finish_reason": null
+                        }]
+                    })
+                    .to_string(),
+                )));
+            }
+            events.push(Ok(Event::default().data(
+                json!({
+                    "id": format!("spiral-{idx}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "glm-5.4-mock",
+                    "choices": [{ "index": 0, "delta": {}, "finish_reason": "length" }],
+                    "usage": { "prompt_tokens": 100, "completion_tokens": 4000, "total_tokens": 4100 }
+                })
+                .to_string(),
+            )));
+            events.push(Ok(Event::default().data("[DONE]")));
+        } else {
+            // Odd calls (recovery finalizer): return crisp final answer!
+            events.push(Ok(Event::default().data(
+                json!({
+                    "id": format!("rec-{idx}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "glm-5.4-mock",
+                    "choices": [{
+                        "index": 0,
+                        "delta": { "content": "FINAL_ANSWER: 42" },
+                        "finish_reason": null
+                    }]
+                })
+                .to_string(),
+            )));
+            events.push(Ok(Event::default().data(
+                json!({
+                    "id": format!("rec-{idx}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "glm-5.4-mock",
+                    "choices": [{ "index": 0, "delta": {}, "finish_reason": "stop" }],
+                    "usage": { "prompt_tokens": 180, "completion_tokens": 12, "total_tokens": 192 }
+                })
+                .to_string(),
+            )));
+            events.push(Ok(Event::default().data("[DONE]")));
+        }
+        Sse::new(stream::iter(events))
+    }
+
+    let mock_st = Arc::new(SpiralMock::default());
+    let up_app = Router::new()
+        .route("/v1/chat/completions", post(spiral_chat))
+        .with_state(mock_st.clone());
+    let up_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(up_l, up_app).await; });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let loaded = Arc::new(loaded);
+    let upstream = Arc::new(
+        UpstreamClient::new(
+            UpstreamEndpoint {
+                base_url: format!("http://{up_addr}/v1"),
+                model: Some("glm-5.4-mock".into()),
+                api_key: None,
+                label: None,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+    let mut state = ProxyState::new(loaded.clone(), upstream, None, ComputeTier::TwoToThreeX);
+    state.chain_enabled = true;
+    let p_l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let p_addr = p_l.local_addr().unwrap();
+    tokio::spawn(async move { let _ = axum::serve(p_l, build_router(state)).await; });
+
+    let client = reqwest::Client::new();
+    // 1. Live passthrough streaming recovery
+    let body1 = client
+        .post(format!("http://{p_addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "stream": true,
+            "max_tokens": 8192,
+            "messages": [{ "role": "user", "content": "Find x." }]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(body1.contains("FINAL_ANSWER: 42"), "passthrough must recover spiral: {body1}");
+    assert!(!body1.contains("\"finish_reason\":\"cancelled\""), "must never leak cancelled: {body1}");
+
+    // Verify recovery call bounded `max_tokens <= 1536`, separated `<draft_notes>` into an
+    // `assistant` message (zero user-instructional authority), and sent the clean Soft-Landing Finalizer!
+    {
+        let bodies = mock_st.seen_bodies.lock().unwrap();
+        assert_eq!(bodies.len(), 2, "expected initial + 1 recovery call");
+        assert!(
+            bodies[1]["max_tokens"].as_u64().unwrap() <= 1536,
+            "recovery max_tokens must be bounded <= 1536: {}",
+            bodies[1]
+        );
+        let msgs = bodies[1]["messages"].as_array().unwrap();
+        let draft_msg = &msgs[msgs.len() - 2];
+        assert_eq!(draft_msg["role"], "assistant", "draft notes must be assistant role: {draft_msg}");
+        assert!(
+            draft_msg["content"].as_str().unwrap().contains("<draft_notes>"),
+            "got: {draft_msg}"
+        );
+        let rec_prompt = msgs.last().unwrap()["content"].as_str().unwrap();
+        assert!(rec_prompt.contains("Soft-Landing Finalizer"), "got: {rec_prompt}");
+    }
+
+    // 2. Live single-node strategy streaming (`stream_strategy_live`) ALSO recovers cleanly!
+    let single_node_id = loaded
+        .manifests
+        .values()
+        .find(|m| localdyno::dag::streamable_terminal_node(m).is_some())
+        .expect("at least one streamable single-node strategy in registry")
+        .id
+        .clone();
+    let body2 = client
+        .post(format!("http://{p_addr}/v1/chat/completions"))
+        .header("X-Dyno-Strategy", &single_node_id)
+        .json(&json!({
+            "model": "glm-5.4-mock",
+            "stream": true,
+            "max_tokens": 8192,
+            "messages": [{ "role": "user", "content": "Find y." }]
+        }))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(
+        body2.contains("FINAL_ANSWER: 42"),
+        "stream_strategy_live ({single_node_id}) must run loop recovery instead of dropping pump: {body2}"
+    );
+    assert!(
+        !body2.contains("\"finish_reason\":\"cancelled\""),
+        "stream_strategy_live must never return cancelled with 0 content: {body2}"
+    );
+    assert_eq!(mock_st.calls.load(Ordering::SeqCst), 4);
+}
+
+#[test]
+fn v025_block4_a2_700_token_manifest_never_hijacks_auto_routing() {
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let a2 = loaded
+        .hub
+        .strategies
+        .iter()
+        .find(|s| s.id == "block4-a2-equation-salvage")
+        .expect("block4-a2-equation-salvage exists in registry");
+    assert!(
+        !localdyno::router::strategy_matches_workload(a2, localdyno::router::Workload::ScienceMcq),
+        "block4-a2-equation-salvage (700-tok research manifest) must never hijack auto-routed traffic"
+    );
+    let manifest = loaded.manifests.get("block4-a2-equation-salvage").unwrap();
+    assert_eq!(localdyno::dag::single_node_hardcoded_max_tokens(manifest), Some(700));
+}

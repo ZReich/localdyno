@@ -138,6 +138,12 @@ enum Commands {
         /// (Stage 1 Prefix Layout -> Stage 2 Memory/Phantom Ledger -> Stage 3 Decode/Checkmate -> Stage 4 Compilers/Guard)
         #[arg(long, default_value_t = false)]
         chain: bool,
+        /// Disable ALL host Python subprocess execution across BLOCK9-R29 swap offload, BLOCK9-R32
+        /// prompt-assert repair, /dyno/verify/formal assert_gate, and DAG op: sandbox_exec.
+        /// Recommended when fronting interactive coding agents on untrusted repositories.
+        /// Also enabled when env var LOCALDYNO_NO_PYTHON_SANDBOX=1 is set.
+        #[arg(long = "no-python-sandbox", default_value_t = false)]
+        no_python_sandbox: bool,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -1015,6 +1021,7 @@ async fn async_main() -> Result<()> {
             state_dir,
             open,
             chain,
+            no_python_sandbox,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -1059,6 +1066,12 @@ async fn async_main() -> Result<()> {
             state.hub_url = hub_url.clone();
             state.auto_crunch_armed = auto_crunch;
             state.chain_enabled = chain;
+            let disable_sandbox =
+                no_python_sandbox || localdyno::sandbox::env_python_sandbox_disabled();
+            state.disable_python_sandbox = disable_sandbox;
+            if disable_sandbox {
+                localdyno::sandbox::set_python_sandbox_disabled(true);
+            }
             state.admin_token = parse_admin_token(admin_token)?;
             state.allow_custom_sync_url = allow_custom_sync_url;
             state.cors_origin = cors_origin.as_deref().map(parse_cors_origin).transpose()?;
