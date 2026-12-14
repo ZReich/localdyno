@@ -1,17 +1,17 @@
 schema_version: localdyno-strategy-v1
 id: block9-r1-zerogold-lcb96-sample-witness-repair-win
-version: 1.1.0
-title: "BLOCK9-R1 [3-FAMILY UNIVERSAL REAL OFFICIAL LIVECODEBENCH-96 CHAMPION] (100% Zero-Gold Prompt-Visible Sample-I/O Gate + Witness Repair, n=288 across DeepSeek-V4.1 + Qwen4-35B + Z.AI Cloud GLM-5.3-Flash): Pooled 85->114/288 (+10.1pp, +29/-0 LITERAL ZERO REGRESSIONS!, p=3.73e-9, 0/85 false escalations)!"
+version: 1.2.0
+title: "BLOCK9-R1 [4-FAMILY UNIVERSAL REAL OFFICIAL LIVECODEBENCH-96 CHAMPION] (100% Zero-Gold Prompt-Visible Sample-I/O Gate + Witness Repair, n=384 across DeepSeek-V4.1 + Qwen4-35B + Z.AI Cloud GLM-5.3-Flash + Inkling-2-Mini): Pooled 108->147/384 (+10.16pp, +39/-0 LITERAL ZERO REGRESSIONS!, p=3.64e-12, 0/108 false escalations)!"
 plain_summary: >-
-  **THREE-FAMILY UNIVERSAL REAL PUBLIC COMPETITIVE CODING CHAMPION — ALL `96` OFFICIAL `LiveCodeBench` (`32` Medium +
-  `32` Hard + `32` Fresh-Hard) PROBLEMS (`n = 288` paired across `DeepSeek-V4.1-Flash`, `Qwen4-35B-A3B-FP8`, and
-  `Z.AI Cloud GLM-5.3-Flash`, graded strictly against ALL hidden `LiveCodeBench` stdin/stdout private test suites!)**
-  (Strategy #335, Receipts #513, #514, #522!):
-  Generalizes `LocalDyno v0.3.1`'s `assert_repair.rs` (`BLOCK9-R32` on `MBPP+-378`) from `assert` lines to stdin/stdout
+  **FOUR-FAMILY UNIVERSAL REAL PUBLIC COMPETITIVE CODING CHAMPION — ALL `96` OFFICIAL `LiveCodeBench` (`32` Medium +
+  `32` Hard + `32` Fresh-Hard) PROBLEMS (`n = 384` paired across `DeepSeek-V4.1-Flash`, `Qwen4-35B-A3B-FP8`,
+  `Z.AI Cloud GLM-5.3-Flash`, and `Inkling-2-Mini`, graded strictly against ALL hidden `LiveCodeBench` stdin/stdout
+  private test suites!)** (Strategy #335, Receipts #513, #514, #522, #537!):
+  Generalizes `LocalDyno v0.4.2`'s `assert_repair.rs` (`BLOCK9-R32` on `MBPP+-378`) from `assert` lines to stdin/stdout
   competitive coding prompts — **100% ZERO-GOLD** (NEVER sees hidden private tests at request time!):
   - **Fast-Exit Zero-Cost Gate:** Runs the candidate Python script in an isolated sandbox against ONLY the public
     sample I/O cases already present in the user's prompt. If all public samples pass -> returns immediately at
-    `1.000×` tokens (**`0 / 61` false escalations on `raw_ok`!**).
+    `1.000×` tokens (**`0 / 108` false escalations on `raw_ok`!**).
   - **Selective Witness Repair (`S2_Fast`):** ONLY when a public sample fails, fires 1 fast repair with the exact
     failing sample witness (`input / expected / got / stderr`), keeping the repair strictly if it passes public samples.
   - **Selective Adaptive Thinking (`S2_AdpThink`):** Same gate, escalating ONLY failed-sample items to `effort=high`.
@@ -22,8 +22,10 @@ plain_summary: >-
        - **`S2_AdpThink` (`effort=high` on fail):** **`18 → 29/96 (18.8% → 30.2%, +11.46 pp, +11 / -0 ZERO REGRESSIONS!, p = 0.000977, p_nt = 0.00195)`** (`medium 14→20/32`, `hard 3→8/32 = 2.67×`).
     3. **`GLM-5.3-Flash` (`Z.AI Cloud API`, `effort=low`, `n = 96`):**
        - **`S2_Fast`:** **`24 → 38/96 (25.0% → 39.6%, +14.58 pp = 1.58× accuracy!, +14 / -0 ZERO REGRESSIONS!, p = 0.000122, non-trunc +10/-0 p_nt = 0.00195)`** at `1.833×` wall and `0/24` false escalations (`medium 16→23/32`, `hard 7→12/32`, `fresh_hard 1→3/32 = 3×`).
-  - **3-Family Universal Pooled (`n = 288` Official `LiveCodeBench` Problems):**
-    - **`S2_Fast`:** **`85 → 114/288 (29.5% → 39.6%, +10.1 pp, +29 / -0 LITERAL ZERO REGRESSIONS!, p = 3.73e-9, 0/85 false escalations)`**!
+    4. **`Inkling-2-Mini` (`server1`, `effort=low`, `n = 96`):**
+       - **`S2_Fast`:** **`23 → 33/96 (24.0% → 34.4%, +10.42 pp, +10 / -0 ZERO REGRESSIONS!, p = 0.00195)`** at `1.749×` wall and `0/23` false escalations (`medium 18→21/32`, **`hard 3→9/32 = 3.0× hard pass rate!`**, `fresh_hard 2→3/32`).
+  - **4-Family Universal Pooled (`n = 384` Official `LiveCodeBench` Problems):**
+    - **`S2_Fast`:** **`108 → 147/384 (28.1% → 38.3%, +10.16 pp, +39 / -0 LITERAL ZERO REGRESSIONS!, p = 3.64e-12, 0/108 false escalations)`**!
 engineer_summary: >-
   LocalDyno 3-FAMILY UNIVERSAL REAL COMPETITIVE CODING VERIFIED WIN (Strategy #335, Receipts #513/#514/#522, BLOCK9-R1
   Official LiveCodeBench-96: 32 medium + 32 hard + 32 fresh_hard, n=288 paired across DeepSeek-V4.1-Flash, Qwen4-35B,

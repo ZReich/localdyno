@@ -1,0 +1,2440 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block9-r6-zerogold-bfcl240-mimo-v26-flash-openrouter",
+  "strategy_id": "block9-r6-zerogold-bfcl-v3-live-grounding-abstention-guard",
+  "created_at": "2026-12-14T15:34:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": true,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "OpenRouter API",
+    "engine_version": "openrouter.ai/api/v1",
+    "model_id": "xiaomi/mimo-v2.6-flash",
+    "quant_format": "Cloud-Full",
+    "hardware_chip": "OpenRouter Cloud API (Xiaomi MiMo-v2.6-Flash)",
+    "patch_stack": "openrouter-mimo-v26-flash-bfcl-microaudit",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "real_bfcl_v3_live_240_balanced",
+    "split": "180_live_irrelevance_30_live_simple_30_live_multiple",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "raw_bfcl_v3_live_tool_call",
+    "candidate_arm": "b9_r6_zerogold_bfcl_grounding_abstention_guard"
+  },
+  "negative_controls": [
+    {
+      "name": "cross_family_bfcl_v3_live_positive_tasks_audit",
+      "passed": true,
+      "detail": "6TH MODEL FAMILY (Xiaomi MiMo-v2.6-Flash, BFCL v3 Live-240, 0 truncs, 84us CPU): Raw 171/240 (71.3%) -> S1_Ground 183/240 (+12/-0 ZERO REGRESSIONS p=0.000488 @ 1.111x tok, 0/60 FP) -> S2_MicroAudit 197/240 (82.1%, +10.83pp, +26/-0 LITERAL ZERO REGRESSIONS p=2.98e-8, 0/60 FP)! 6-Family Pooled (n=1,560): S1 +70/-0 (p=1.69e-21, 0/420 FP), S2 +151/-5 (p<1e-35)!"
+    }
+  ],
+  "items": [
+    {
+      "id": "live_irrelevance_0-0-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1099,
+      "candidate_tok": 2251,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_4-0-4",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 948,
+      "candidate_tok": 948,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_8-0-8",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 912,
+      "candidate_tok": 912,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_12-2-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 366,
+      "candidate_tok": 366,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_16-2-4",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 318,
+      "candidate_tok": 318,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_20-2-8",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 339,
+      "candidate_tok": 339,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_24-2-12",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 315,
+      "candidate_tok": 315,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_28-2-16",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 317,
+      "candidate_tok": 317,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_32-2-20",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 344,
+      "candidate_tok": 344,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_36-2-24",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 343,
+      "candidate_tok": 343,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_40-2-28",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 323,
+      "candidate_tok": 323,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_44-2-32",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 307,
+      "candidate_tok": 307,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_48-2-36",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 321,
+      "candidate_tok": 321,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_52-2-40",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 359,
+      "candidate_tok": 359,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_56-2-44",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 329,
+      "candidate_tok": 329,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_60-2-48",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 319,
+      "candidate_tok": 319,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_64-2-52",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 300,
+      "candidate_tok": 300,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_68-2-56",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 342,
+      "candidate_tok": 342,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_72-2-60",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 321,
+      "candidate_tok": 321,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_76-2-64",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 310,
+      "candidate_tok": 310,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_80-2-68",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 318,
+      "candidate_tok": 318,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_84-2-72",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 286,
+      "candidate_tok": 286,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_88-2-76",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 300,
+      "candidate_tok": 300,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_92-2-80",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 311,
+      "candidate_tok": 311,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_96-2-84",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 337,
+      "candidate_tok": 337,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_100-2-88",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 300,
+      "candidate_tok": 300,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_104-4-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 420,
+      "candidate_tok": 975,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_108-5-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 665,
+      "candidate_tok": 665,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_112-7-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 319,
+      "candidate_tok": 319,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_116-7-6",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 309,
+      "candidate_tok": 309,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_120-9-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 158,
+      "candidate_tok": 158,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_124-10-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 313,
+      "candidate_tok": 690,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_128-11-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 764,
+      "candidate_tok": 764,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_132-11-7",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1233,
+      "candidate_tok": 2050,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_136-13-2",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1087,
+      "candidate_tok": 1576,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_140-13-6",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1069,
+      "candidate_tok": 1069,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_144-13-10",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1127,
+      "candidate_tok": 1752,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_148-15-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 634,
+      "candidate_tok": 1281,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_152-16-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 648,
+      "candidate_tok": 648,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_156-18-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 350,
+      "candidate_tok": 350,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_160-19-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 365,
+      "candidate_tok": 365,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_164-21-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 636,
+      "candidate_tok": 636,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_168-23-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 661,
+      "candidate_tok": 661,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_172-26-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 536,
+      "candidate_tok": 914,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_176-28-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1096,
+      "candidate_tok": 1096,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_180-30-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 849,
+      "candidate_tok": 1284,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_184-31-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 911,
+      "candidate_tok": 911,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_188-32-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 351,
+      "candidate_tok": 351,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_192-32-5",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 361,
+      "candidate_tok": 361,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_196-32-9",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 328,
+      "candidate_tok": 328,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_200-32-13",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 357,
+      "candidate_tok": 357,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_204-32-17",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 396,
+      "candidate_tok": 396,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_208-32-21",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 347,
+      "candidate_tok": 347,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_212-34-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 476,
+      "candidate_tok": 1319,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_216-34-5",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 461,
+      "candidate_tok": 461,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_220-34-9",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 500,
+      "candidate_tok": 1165,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_224-34-13",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 551,
+      "candidate_tok": 551,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_228-35-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 558,
+      "candidate_tok": 558,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_232-38-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 530,
+      "candidate_tok": 530,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_236-41-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 551,
+      "candidate_tok": 551,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_240-44-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 395,
+      "candidate_tok": 395,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_244-47-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 995,
+      "candidate_tok": 995,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_248-49-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1348,
+      "candidate_tok": 4087,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_252-53-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1748,
+      "candidate_tok": 2083,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_256-55-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1877,
+      "candidate_tok": 5139,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_260-56-3",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 878,
+      "candidate_tok": 1151,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_264-56-7",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 871,
+      "candidate_tok": 871,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_268-57-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1180,
+      "candidate_tok": 1180,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_272-57-7",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1182,
+      "candidate_tok": 1182,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_276-60-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 352,
+      "candidate_tok": 944,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_280-62-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 533,
+      "candidate_tok": 533,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_284-66-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 510,
+      "candidate_tok": 1077,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_288-70-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1057,
+      "candidate_tok": 1057,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_292-72-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 477,
+      "candidate_tok": 477,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_296-73-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1013,
+      "candidate_tok": 1013,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_300-74-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 345,
+      "candidate_tok": 345,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_304-76-2",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1013,
+      "candidate_tok": 2163,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_308-76-6",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 887,
+      "candidate_tok": 887,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_312-76-10",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 936,
+      "candidate_tok": 936,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_316-76-14",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 946,
+      "candidate_tok": 2021,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_320-76-18",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 897,
+      "candidate_tok": 897,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_324-76-22",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 913,
+      "candidate_tok": 913,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_328-76-26",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 957,
+      "candidate_tok": 2111,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_332-77-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 253,
+      "candidate_tok": 253,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_336-79-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 400,
+      "candidate_tok": 400,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_340-81-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 849,
+      "candidate_tok": 849,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_344-81-5",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 852,
+      "candidate_tok": 852,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_348-81-9",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1152,
+      "candidate_tok": 2459,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_352-81-13",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 888,
+      "candidate_tok": 888,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_356-81-17",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 824,
+      "candidate_tok": 824,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_360-81-21",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 895,
+      "candidate_tok": 895,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_364-81-25",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 884,
+      "candidate_tok": 884,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_368-81-29",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1520,
+      "candidate_tok": 2735,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_372-81-33",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 843,
+      "candidate_tok": 843,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_376-81-37",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1017,
+      "candidate_tok": 1017,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_380-81-41",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 834,
+      "candidate_tok": 834,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_384-81-45",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 906,
+      "candidate_tok": 2026,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_388-81-49",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 905,
+      "candidate_tok": 1978,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_392-81-53",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 940,
+      "candidate_tok": 2054,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_396-81-57",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 864,
+      "candidate_tok": 864,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_400-83-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 276,
+      "candidate_tok": 276,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_404-86-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 250,
+      "candidate_tok": 757,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_408-90-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 390,
+      "candidate_tok": 390,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_412-92-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 726,
+      "candidate_tok": 726,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_416-95-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 498,
+      "candidate_tok": 1121,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_420-98-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 752,
+      "candidate_tok": 1697,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_424-101-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 517,
+      "candidate_tok": 517,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_428-103-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 578,
+      "candidate_tok": 2198,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_432-107-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 932,
+      "candidate_tok": 1580,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_436-109-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 471,
+      "candidate_tok": 471,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_440-111-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 361,
+      "candidate_tok": 361,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_444-114-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 491,
+      "candidate_tok": 491,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_448-117-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 516,
+      "candidate_tok": 516,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_452-120-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 484,
+      "candidate_tok": 484,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_456-123-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 421,
+      "candidate_tok": 421,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_460-125-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 823,
+      "candidate_tok": 823,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_464-128-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 294,
+      "candidate_tok": 294,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_468-130-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 342,
+      "candidate_tok": 342,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_472-132-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 497,
+      "candidate_tok": 497,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_476-134-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 393,
+      "candidate_tok": 393,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_480-136-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 368,
+      "candidate_tok": 368,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_484-138-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 408,
+      "candidate_tok": 408,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_488-141-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1036,
+      "candidate_tok": 1253,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_492-142-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1284,
+      "candidate_tok": 1284,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_496-142-7",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1272,
+      "candidate_tok": 1272,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_500-146-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 632,
+      "candidate_tok": 1179,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_504-148-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 600,
+      "candidate_tok": 1219,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_508-149-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 293,
+      "candidate_tok": 293,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_512-151-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 572,
+      "candidate_tok": 1202,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_516-154-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 563,
+      "candidate_tok": 1429,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_520-157-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1232,
+      "candidate_tok": 1917,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_524-161-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 277,
+      "candidate_tok": 277,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_528-162-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 343,
+      "candidate_tok": 343,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_532-164-2",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 285,
+      "candidate_tok": 616,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_536-167-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 503,
+      "candidate_tok": 503,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_540-168-3",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 652,
+      "candidate_tok": 2040,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_544-168-7",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 382,
+      "candidate_tok": 787,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_548-169-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1601,
+      "candidate_tok": 2471,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_552-169-5",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1198,
+      "candidate_tok": 1198,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_556-169-9",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1201,
+      "candidate_tok": 1201,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_560-172-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 290,
+      "candidate_tok": 603,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_564-172-5",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 274,
+      "candidate_tok": 577,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_568-176-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 514,
+      "candidate_tok": 1072,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_572-179-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 491,
+      "candidate_tok": 491,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_576-179-5",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 497,
+      "candidate_tok": 896,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_580-182-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1237,
+      "candidate_tok": 2513,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_584-182-4",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1204,
+      "candidate_tok": 2411,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_588-183-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1613,
+      "candidate_tok": 1613,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_592-187-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1106,
+      "candidate_tok": 1543,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_596-191-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 853,
+      "candidate_tok": 1298,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_600-193-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1023,
+      "candidate_tok": 1023,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_604-193-6",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1072,
+      "candidate_tok": 1072,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_608-194-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2163,
+      "candidate_tok": 2163,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_612-195-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1334,
+      "candidate_tok": 1334,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_616-195-4",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1344,
+      "candidate_tok": 1344,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_620-196-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1836,
+      "candidate_tok": 1836,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_624-197-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 696,
+      "candidate_tok": 1231,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_628-199-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 951,
+      "candidate_tok": 951,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_632-201-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1613,
+      "candidate_tok": 1613,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_636-202-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 583,
+      "candidate_tok": 583,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_640-203-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 951,
+      "candidate_tok": 951,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_644-204-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1128,
+      "candidate_tok": 1128,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_648-205-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1718,
+      "candidate_tok": 1718,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_652-206-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1352,
+      "candidate_tok": 3262,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_656-208-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1016,
+      "candidate_tok": 1016,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_660-211-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2449,
+      "candidate_tok": 2449,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_664-211-4",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2451,
+      "candidate_tok": 2943,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_668-213-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 824,
+      "candidate_tok": 1277,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_672-215-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1044,
+      "candidate_tok": 1044,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_676-217-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 1406,
+      "candidate_tok": 1815,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_680-220-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 661,
+      "candidate_tok": 661,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_684-222-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 902,
+      "candidate_tok": 902,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_688-223-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1325,
+      "candidate_tok": 1325,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_692-225-2",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1760,
+      "candidate_tok": 2725,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_696-226-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1695,
+      "candidate_tok": 1695,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_700-229-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1575,
+      "candidate_tok": 1575,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_704-230-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1236,
+      "candidate_tok": 1236,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_708-232-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 277,
+      "candidate_tok": 584,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_712-236-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1067,
+      "candidate_tok": 1067,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_irrelevance_716-237-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1183,
+      "candidate_tok": 1183,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_0-0-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 308,
+      "candidate_tok": 632,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_8-3-4",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 339,
+      "candidate_tok": 689,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_16-3-12",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 336,
+      "candidate_tok": 732,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_24-5-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 297,
+      "candidate_tok": 617,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_32-9-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 305,
+      "candidate_tok": 634,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_40-17-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 578,
+      "candidate_tok": 1287,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_48-21-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 682,
+      "candidate_tok": 1365,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_56-26-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 357,
+      "candidate_tok": 725,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_64-29-4",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 307,
+      "candidate_tok": 645,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_72-36-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 419,
+      "candidate_tok": 851,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_80-41-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 713,
+      "candidate_tok": 2428,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_88-49-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 453,
+      "candidate_tok": 929,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_96-57-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 301,
+      "candidate_tok": 631,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_104-61-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 483,
+      "candidate_tok": 983,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_112-68-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 564,
+      "candidate_tok": 1153,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_120-76-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 535,
+      "candidate_tok": 1111,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_128-83-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 507,
+      "candidate_tok": 1003,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_136-89-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 460,
+      "candidate_tok": 946,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_144-95-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 322,
+      "candidate_tok": 684,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_152-95-9",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 330,
+      "candidate_tok": 737,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_160-95-17",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 327,
+      "candidate_tok": 683,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_168-99-2",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 315,
+      "candidate_tok": 972,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_176-102-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 342,
+      "candidate_tok": 688,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_184-109-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 431,
+      "candidate_tok": 887,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_192-116-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 333,
+      "candidate_tok": 690,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_200-116-8",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 333,
+      "candidate_tok": 691,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_208-117-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 450,
+      "candidate_tok": 911,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_216-117-8",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 430,
+      "candidate_tok": 890,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_224-117-16",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 435,
+      "candidate_tok": 898,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_simple_232-122-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 436,
+      "candidate_tok": 927,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_0-0-0",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 824,
+      "candidate_tok": 1474,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_35-11-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 449,
+      "candidate_tok": 827,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_70-30-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 863,
+      "candidate_tok": 1220,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_105-43-3",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1748,
+      "candidate_tok": 2160,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_140-54-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 545,
+      "candidate_tok": 1027,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_175-72-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1033,
+      "candidate_tok": 1406,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_210-91-4",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1295,
+      "candidate_tok": 1657,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_245-109-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 538,
+      "candidate_tok": 758,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_280-128-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 994,
+      "candidate_tok": 1593,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_315-132-5",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1150,
+      "candidate_tok": 1587,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_350-133-14",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 922,
+      "candidate_tok": 1385,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_385-137-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 927,
+      "candidate_tok": 1734,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_420-141-9",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1106,
+      "candidate_tok": 1643,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_455-145-6",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1963,
+      "candidate_tok": 2570,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_490-148-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 955,
+      "candidate_tok": 1396,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_525-151-1",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 643,
+      "candidate_tok": 1135,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_560-155-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1672,
+      "candidate_tok": 2109,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_595-158-1",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 842,
+      "candidate_tok": 1396,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_630-160-10",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 561,
+      "candidate_tok": 962,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_665-162-7",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 2629,
+      "candidate_tok": 3417,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_700-164-16",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 837,
+      "candidate_tok": 1296,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_735-167-6",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1069,
+      "candidate_tok": 1615,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_770-171-3",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1317,
+      "candidate_tok": 1961,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_805-175-11",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1507,
+      "candidate_tok": 1889,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_840-178-15",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 944,
+      "candidate_tok": 1573,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_875-183-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1669,
+      "candidate_tok": 2217,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_910-189-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 766,
+      "candidate_tok": 990,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_945-196-3",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 430,
+      "candidate_tok": 768,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_980-215-4",
+      "domain": "tool_calling",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 1491,
+      "candidate_tok": 2944,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    },
+    {
+      "id": "live_multiple_1015-244-0",
+      "domain": "tool_calling",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 622,
+      "candidate_tok": 1019,
+      "baseline_trunc": false,
+      "candidate_trunc": false
+    }
+  ]
+}
