@@ -1,0 +1,120 @@
+name: Release LocalDyno Binaries
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (e.g. v0.4.3)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+            bin: localdyno
+          - os: macos-14
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            bin: localdyno
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            bin: localdyno.exe
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package self-contained bundle (binary + registry + prompts + docs)
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          STAGE="localdyno-${TAG}-${{ matrix.target }}"
+          mkdir -p "${STAGE}"
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "${STAGE}/"
+          cp -R registry prompts docs README.md CHANGELOG.md LICENSE CREDITS.md "${STAGE}/"
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            powershell -Command "Compress-Archive -Path '${STAGE}' -DestinationPath '${STAGE}.zip'"
+            sha256sum "${STAGE}.zip" > "${STAGE}.zip.sha256"
+          else
+            tar -czf "${STAGE}.tar.gz" "${STAGE}"
+            sha256sum "${STAGE}.tar.gz" > "${STAGE}.tar.gz.sha256"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-${{ matrix.target }}
+          path: |
+            localdyno-*.tar.gz
+            localdyno-*.tar.gz.sha256
+            localdyno-*.zip
+            localdyno-*.zip.sha256
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Combine checksums
+        run: |
+          cd dist
+          cat *.sha256 > SHA256SUMS.txt
+          rm -f *.sha256
+          ls -la
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          NOTES="Prebuilt self-contained LocalDyno ${TAG} bundles (binary + registry + prompts + live Hub UI) for Linux, macOS (Apple Silicon), and Windows.
+
+          ### Quickstart (No Rust Required)
+          1. Download and unzip the bundle for your OS below.
+          2. Run from inside the extracted folder:
+             - **Cloud API / Coding Plan (no GPU needed, zero host Python):**
+               \`./localdyno serve --upstream https://api.z.ai/api/paas/v4 --api-key \"\$ZAI_API_KEY\" --chain --no-python-sandbox --profile fast-agent --open\`
+             - **Local GPU engine:**
+               \`./localdyno serve --upstream http://127.0.0.1:8890/v1 --chain --open\`
+          3. Point your app or coding agent at \`http://127.0.0.1:8080/v1\` (or \`/v1/messages\` for Claude Code, \`/v1/responses\` for Codex).
+
+          See [CHANGELOG.md](https://github.com/ZReich/localdyno/blob/main/CHANGELOG.md) and [docs/hosted-providers.md](https://github.com/ZReich/localdyno/blob/main/docs/hosted-providers.md) for full details."
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "LocalDyno ${TAG}" \
+              --notes "${NOTES}"
+          fi

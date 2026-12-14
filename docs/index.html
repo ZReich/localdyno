@@ -96,37 +96,90 @@ code{font-size:.92em}
 .nav a.active:after,.tabs a.active:after{position:absolute;content:"";bottom:-1px;left:0;right:0;height:1px;background:#E6EAF0}
 .top .actions{gap:6px}
 #mobileMenu{display:none}
-.hero{display:grid;grid-template-columns:1.02fr 1fr;align-items:center;gap:clamp(36px,5vw,78px);padding:65px 0 58px}
-.hero h1{margin:17px 0 18px;line-height:1.08}
-.hero h1 em{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.035em;font-size:1.13em;color:#B4BBC9}
-.hero p{max-width:525px;font-size:14px;line-height:1.78;letter-spacing:-.012em}
-.hero p strong{font-weight:500;color:#D0D6E0}
-.hero .actions{margin-top:24px;flex-wrap:wrap}
-.hero .actions .control:not(.primary){height:32px}
-.hero-note{margin-top:14px;display:flex;align-items:center;gap:8px;font:400 10.5px var(--mono);color:#7B8495}
-.hero-note i{height:3px;width:3px;background:#566071;border-radius:50%}
-.diagram{position:relative;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
-.diagram-head,.diagram-foot{padding:13px 17px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.diagram-head{border-bottom:1px solid var(--line)}
-.diagram-foot{border-top:1px solid var(--line);font:400 10.5px var(--mono);color:var(--muted);flex-wrap:wrap}
-.diagram-foot .toggle{display:flex;gap:7px;align-items:center;font:inherit;color:inherit}
-.diagram-foot .toggle:hover{color:var(--white)}
-.switch{height:13px;width:23px;border-radius:8px;background:#252B36;position:relative;display:inline-block}
-.switch:before{content:"";width:9px;height:9px;position:absolute;top:2px;left:2px;border-radius:50%;background:#8E97A8;transition:transform .2s}
-.toggle[aria-pressed=true] .switch:before{transform:translateX(10px);background:white}
-.flow{background-image:radial-gradient(rgba(255,255,255,.09) .7px,transparent .9px);background-size:15px 15px;position:relative;isolation:isolate;padding:21px 14px 19px}
-.flow svg{display:block;width:100%;height:auto;max-height:172px}
-.flow text{font-family:var(--mono);fill:#8992A2;font-size:11px;letter-spacing:-.4px}
-.flow .node-title{font:500 13px var(--sans);fill:#E2E6EE;letter-spacing:-.3px}
-.flow .node{fill:#0D1016;stroke:#303641;stroke-width:1}
-.flow .core{fill:#12161D;stroke:#515A69;stroke-width:1}
-.flow .wire{stroke:#454D5C;stroke-width:1;fill:none}
-.flow .packet{stroke:#D5DFEF;stroke-width:1.5;stroke-dasharray:8 75;animation:travel 2.6s linear infinite}
-.flow .bypass{opacity:.25;transition:opacity .25s}
-.flow.bypassed .bypass{opacity:1}
-.flow.bypassed .route{opacity:.25}
-.flow.bypassed .route .packet,.flow:not(.bypassed) .bypass .packet{display:none}
-@keyframes travel{to{stroke-dashoffset:-166}}
+/* ── Hero ────────────────────────────────────────────────── */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(570px,1.26fr);align-items:center;gap:clamp(30px,4vw,56px);padding:54px 0 60px}
+.hero h1{margin:17px 0 19px;line-height:1.06;font-size:clamp(36px,3.7vw,51px)}
+.hero h1 em{font:italic 400 1.1em/1.12 "Instrument Serif",Georgia,serif;letter-spacing:-.035em;color:#B4BBC9}
+.hero p{max-width:49ch;font-size:15px;line-height:1.72;color:#A3ADBD}
+.hero p strong{color:var(--text)}
+.hero .actions{margin-top:23px;flex-wrap:wrap;gap:12px}
+.hero-note{margin-top:15px;color:var(--muted);font:11px/1.6 var(--mono)}
+
+/* ── Architecture surface ────────────────────────────────── */
+.hero .diagram{container-type:inline-size;min-width:0;max-width:none;border:1px solid var(--edge);border-radius:15px;background:var(--surface);box-shadow:inset 0 1px #ffffff07,0 20px 55px #02050a40;--mint:#72E4BD;--ice:#9BC8FF;--dim:#A4AEC0;overflow:hidden}
+.ld-bar,.ld-data,.ld-guards{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.ld-bar{justify-content:space-between;padding:10px 16px}
+.ld-bar button{min-height:32px;font-size:12px}
+.ld-tabs{margin:0 14px 12px;padding:3px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border:1px solid var(--line);border-radius:9px;background:var(--canvas)}
+.ld-tabs button{padding:8px 2px;min-height:38px;font-size:12px;font-weight:550;color:var(--dim)}
+.ld-tabs button:hover{background:#ffffff08;color:white}
+.ld-tabs [aria-pressed=true]{color:white;background:#1A202A;box-shadow:inset 0 0 0 1px #ffffff15}
+.ld-tabs [aria-pressed=true] span,.ld-port.picked code{color:var(--ice)}
+
+/* ── Network topology ────────────────────────────────────── */
+#flow{position:relative;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.12fr) minmax(0,1fr);align-items:center;column-gap:8%;padding:29px 15px 21px;border-block:1px solid var(--line);background:radial-gradient(ellipse at center,#10b9810e,transparent 65%),radial-gradient(#ffffff12 .65px,transparent .9px) 0 0/15px 15px,#0A0C11}
+.ld-wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#6288AF}
+.ld-wires>path{transition:opacity .24s}
+#ldDirect{stroke:var(--amber);stroke-dasharray:1 1;opacity:.18}
+.ld-light path{opacity:0;stroke-width:2.7;stroke-linecap:round;stroke-dasharray:14 110;filter:drop-shadow(0 0 3px #99D9FF99)}
+.ld-bank{display:grid;gap:10px;min-width:0}
+.ld-port,.ld-shim{position:relative;min-width:0;padding:10px;border:1px solid #272E39;border-radius:9px;color:var(--dim);font-size:11.5px;line-height:1.55;background:#10131A;overflow-wrap:anywhere;transition:background .25s,border-color .25s,opacity .25s}
+.ld-port{cursor:pointer}
+.ld-port:hover{border-color:#3D4A5E}
+.ld-port b,.ld-port strong,.ld-port small,.ld-shim code,.ld-port code{display:block}
+.ld-port b{font-size:13px;color:#B4BDCC}
+.ld-port code,.ld-shim code,.ld-guards code{font-size:11px}
+.ld-port small,.ld-bank:last-child .picked strong{color:var(--mint)}
+.ld-port strong{margin:5px 0 2px;font-size:12px}
+.ld-port.picked{border-color:#537398;background:#101B29}
+.ld-port.picked b{color:white}
+.ld-bank:last-child .picked{border-color:#31765F;background:#0B1C1A}
+
+/* ── LocalDyno processing core ───────────────────────────── */
+.ld-shim{text-align:center;padding:12px 9px;border-color:#445462;background:linear-gradient(155deg,#1B222D,#0E1219);box-shadow:0 0 32px #10b9810a}
+.ld-shim strong{font-size:15px;letter-spacing:-.04em}
+.ld-shim ol{display:grid;gap:4px;list-style:none;counter-reset:step;margin:10px 0;padding:0;text-align:left}
+.ld-shim li,.ld-guards code{padding:4px 6px;border-radius:4px;background:#ffffff06;color:#C2CDDD}
+.ld-shim li:before{counter-increment:step;content:counter(step,decimal-leading-zero);font:10px var(--mono);color:var(--muted);margin-right:7px}
+.ld-guards,.diagram-foot{font:11px/1.6 var(--mono);color:var(--dim)}
+.ld-guards{padding:11px 16px;gap:6px;min-height:50px;transition:opacity .25s}
+.ld-guards span{margin-right:auto}
+
+/* ── Stock comparison ────────────────────────────────────── */
+#flow.bypassed .ld-shim,#flow.bypassed+.ld-guards{opacity:.42}
+#flow.bypassed #ldIn,#flow.bypassed #ldOut{opacity:.14}
+#flow.bypassed #ldDirect{opacity:1}
+.diagram-foot{border-top:1px solid var(--edge)}
+#bypass{display:flex;align-items:center;gap:8px;font-size:11px}
+#bypass i{width:26px;padding:3px;border-radius:12px;background:#303847}
+#bypass i:before{display:block;content:"";background:currentColor;width:10px;height:10px;border-radius:50%;transition:transform .2s}
+#bypass[aria-pressed=true]{color:var(--amber)}
+#bypass[aria-pressed=true] i:before{transform:translateX(10px)}
+
+/* ── Telemetry ───────────────────────────────────────────── */
+.ld-data{border-top:1px solid var(--line);padding:11px 16px 14px;overflow-wrap:anywhere;gap:4px 12px}
+#flowCaption{flex-basis:100%;color:var(--text)}
+
+/* ── Hero responsive layout ──────────────────────────────── */
+@media(max-width:1060px){
+  #overview .hero{grid-template-columns:minmax(0,1fr);gap:28px;padding:36px 0}
+  .hero p{max-width:66ch}
+}
+@media(max-width:720px){
+  .hero h1{font-size:clamp(32px,8.4vw,43px)}
+  .hero p{font-size:14px}
+  .hero .actions{gap:10px;margin-top:20px}
+  .hero-note{font-size:10px}
+}
+@container(max-width:559px){
+  .ld-tabs button span{display:block}
+  #flow{grid-template-columns:minmax(0,1fr);gap:32px;padding:14px 26px 14px 14px}
+  .ld-port:not(.picked){display:none}
+  .ld-port{text-align:center}
+  .ld-shim ol{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+  .ld-guards span{width:100%}
+  .ld-bar button{min-height:38px}
+}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr) 1.35fr;border-block:1px solid var(--line);padding:23px 0}
 .metric{display:flex;flex-direction:column;gap:6px;padding:0 28px;border-left:1px solid var(--line);min-width:0}
 .metric:first-child{border:0;padding-left:0}
@@ -250,9 +303,8 @@ tr:hover .chev{color:#D8E0EA}
 .commands .eyebrow,.command .eyebrow{margin-bottom:8px}
 .command{margin-top:18px}
 .note{padding:12px 0;font-size:12px;color:var(--muted)}
-.labs{display:grid;grid-template-columns:repeat(4,1fr);margin-top:26px;border-block:1px solid var(--line)}
-.labstat{padding:18px 19px;border-left:1px solid var(--line);min-width:0}
-.labstat:first-child{padding-left:0;border-left:0}
+.labs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:26px;padding-block:18px;border-block:1px solid var(--line)}
+.labstat{padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.015);min-width:0}
 .labstat h3{font-size:13px}
 .labstat .num{font-size:22px;display:block;margin:10px 0 3px;color:#EBEFF6}
 .labstat .model{font:400 10.5px var(--mono);color:var(--muted);overflow-wrap:anywhere;display:block;margin-top:9px}
@@ -465,7 +517,6 @@ select.field{appearance:none;-webkit-appearance:none}
   .status{display:none}
   .metric{padding:0 20px}
   .benchgrid{gap:22px}
-  .hero{gap:38px}
 }
 @media(max-width:940px){
   .wrap{width:calc(100% - 44px)}
@@ -477,12 +528,6 @@ select.field{appearance:none;-webkit-appearance:none}
   .nav.open a.active:after{display:none}
   .status{display:flex}
   #mobileMenu{display:flex}
-  .hero{grid-template-columns:1fr 1fr;gap:24px;padding:48px 0}
-  .hero .actions{gap:7px}
-  .hero h1{font-size:35px}
-  .hero p{font-size:13px}
-  .hero-note{display:none}
-  .flow{padding:24px 8px}
   .metric{padding:0 13px}
   .metric .label{white-space:normal;font-size:11px}
   .metric .num{font-size:23px}
@@ -504,13 +549,6 @@ select.field{appearance:none;-webkit-appearance:none}
 }
 @media(max-width:720px){
   .wrap{width:calc(100% - 36px)}
-  .hero{grid-template-columns:1fr;padding:40px 0 34px;gap:32px}
-  .hero h1{font-size:clamp(34px,8.4vw,45px)}
-  .hero p{font-size:14px}
-  .hero .actions{margin-top:21px}
-  .diagram{max-width:570px}
-  .flow{padding:15px 12px}
-  .diagram-head,.diagram-foot{padding:12px 14px}
   .status{display:none}
   .metrics{grid-template-columns:repeat(3,1fr);row-gap:21px;padding:20px 0}
   .metric:nth-child(4){border:0;padding-left:0}
@@ -646,66 +684,101 @@ select.field{appearance:none;-webkit-appearance:none}
 <div id="overview">
   <section class="hero" aria-labelledby="headline">
     <div>
-      <div class="eyebrow inline"><svg class="icon"><use href="#i-branch"/></svg>Open-source inference infrastructure</div>
-      <h1 id="headline">One shim. Better inference.<br><em>Show the receipts.</em></h1>
-      <p>Drop an <strong>OpenAI-compatible Rust shim</strong> between your apps or coding agents and any local engine (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3) or hosted API (Z.AI, OpenRouter, DeepSeek, Together). LocalDyno routes each request through tested strategies, with paired benchmarks behind every claim.</p>
+      <div class="eyebrow inline"><svg class="icon" aria-hidden="true"><use href="#i-branch"/></svg>Open-source inference infrastructure</div>
+      <h1 id="headline">One endpoint for<br>your coding agents.<br><em>Show the receipts.</em></h1>
+      <p>Point your agents and apps at one <strong>Rust proxy</strong>. Route requests to a hosted API or coding plan, a local GPU, or both. <strong>No GPU required</strong> for hosted models. Compare each strategy with stock inference in paired benchmark receipts.</p>
       <div class="actions">
-        <a class="control primary" href="#agent">Hand to Your AI Agent <svg class="icon"><use href="#i-arrow"/></svg></a>
-        <button class="control" data-action="shim"><svg class="icon"><use href="#i-terminal"/></svg>Configure Rust Shim</button>
+        <a class="control primary" href="https://github.com/ZReich/localdyno/releases" target="_blank" rel="noopener">Download binary <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+        <button class="control" data-action="shim"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>Configure proxy</button>
+        <a class="textlink" href="#agent">Set up with an agent <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
-      <div class="hero-note"><span>Rust</span><i></i><span>OpenAI · Anthropic · Responses</span><i></i><span>Local-first</span><i></i><span>15-tool MCP</span></div>
+      <div class="hero-note">One binary · Three native protocols · 15 MCP tools</div>
     </div>
-    <figure class="diagram" aria-label="OpenAI-compatible request flow from your applications through LocalDyno to a local engine">
-      <div class="diagram-head">
-        <div class="inline"><i class="pulse"></i><span class="eyebrow" id="flowMode">Request trace · Example</span></div>
-        <span class="mono micro" id="flowProfile">Profile: balanced</span>
+
+    <figure class="diagram" aria-label="Example routes through LocalDyno and latest proxy telemetry">
+      <div class="ld-bar">
+        <strong>Route preview</strong>
+        <button id="ldMotion" type="button" class="textlink">Pause motion</button>
       </div>
-      <div class="flow" id="flow">
-        <svg viewBox="0 0 500 168" role="img" aria-label="Your Apps to LocalDyno Rust Shim to Local Engine, with optional stock bypass">
-          <g class="route">
-            <path class="wire" d="M115 78H178M322 78H385"/>
-            <path class="wire packet" d="M115 78H178M322 78H385"/>
-            <path class="wire" d="m172 74 6 4-6 4m207-8 6 4-6 4"/>
-            <text x="146" y="65" text-anchor="middle">/v1</text>
-            <text x="353" y="65" text-anchor="middle">DAG</text>
-          </g>
-          <g class="bypass">
-            <path class="wire" stroke-dasharray="3 4" d="M63 108v24q0 7 7 7h360q7 0 7-7v-24"/>
-            <path class="wire packet" d="M63 108v24q0 7 7 7h360q7 0 7-7v-24"/>
-            <path class="wire" d="m433 114 4-6 4 6"/>
-            <rect x="200" y="130" width="100" height="17" fill="#0D0F14"/>
-            <text x="250" y="142" text-anchor="middle">Stock route</text>
-          </g>
-          <g>
-            <rect class="node" x="10" y="48" width="105" height="60" rx="6"/>
-            <g stroke="#ABB5C6" fill="none" stroke-width="1.3">
-              <rect x="54" y="59" width="17" height="12" rx="2"/>
-              <path d="M54 63h17m-13-2h1m3 0h1"/>
-            </g>
-            <text class="node-title" x="62" y="92" text-anchor="middle">Your Apps</text>
-          </g>
-          <g class="route">
-            <rect class="core" x="178" y="17" width="144" height="105" rx="7"/>
-            <path d="M237 43 244 28h4l-7 15Zm10 0 7-15h4l-7 15Z" fill="#F0F3F9"/>
-            <text x="250" y="61" class="node-title" text-anchor="middle">LocalDyno</text>
-            <text x="250" y="77" text-anchor="middle">Rust Shim</text>
-            <path class="wire" d="M192 87h116"/>
-            <text x="250" y="104" text-anchor="middle" id="flowStrategy" style="fill:#D6DFEC">WILD-Z41</text>
-          </g>
-          <g>
-            <rect class="node" x="385" y="48" width="105" height="60" rx="6"/>
-            <g stroke="#ABB5C6" stroke-width="1.3" fill="none">
-              <rect x="429" y="58" width="17" height="7" rx="1.4"/>
-              <rect x="429" y="67" width="17" height="7" rx="1.4"/>
-              <path d="M432 61.5h2m-2 9h2"/>
-            </g>
-            <text class="node-title" x="437" y="92" text-anchor="middle">Local Engine</text>
+
+      <div class="ld-tabs" role="group" aria-label="Example request">
+        <button type="button" aria-pressed="true">Claude Code <span>→ Z.AI</span></button>
+        <button type="button" aria-pressed="false">Codex <span>→ Local GPU</span></button>
+        <button type="button" aria-pressed="false">Cursor <span>→ Hybrid</span></button>
+      </div>
+
+      <div id="flow" class="flow">
+        <svg aria-hidden="true" class="ld-wires">
+          <path id="ldIn" pathLength="100"/>
+          <path id="ldOut" pathLength="100"/>
+          <path id="ldDirect" pathLength="100"/>
+          <g class="ld-light">
+            <path pathLength="100"/>
+            <path pathLength="100"/>
+            <path pathLength="100"/>
           </g>
         </svg>
+
+        <div class="ld-bank" role="group" aria-label="Coding agents and apps">
+          <div class="ld-port picked" title="Preview Claude Code (/v1/messages)">
+            <b>Claude Code</b>
+            <code>/v1/messages</code>
+          </div>
+          <div class="ld-port" title="Preview Codex (/v1/responses)">
+            <b>Codex</b>
+            <code>/v1/responses</code>
+          </div>
+          <div class="ld-port" title="Preview Cursor, OpenCode, OMP, Pi (/v1/chat/completions)">
+            <b>Cursor · OpenCode</b>
+            OMP · Pi
+            <code>/v1/chat/completions</code>
+          </div>
+        </div>
+
+        <div class="ld-shim">
+          <strong><svg width="19" height="19" aria-hidden="true"><use href="#i-logo"/></svg> LocalDyno</strong>
+          <code>127.0.0.1:8080</code>
+          <ol aria-label="Four-stage Rust pipeline">
+            <li>Prefix &amp; cache lock</li>
+            <li>Memory ledger</li>
+            <li>Decode DAG</li>
+            <li>Compilers &amp; guards</li>
+          </ol>
+          <small>Strategy &amp; protocol router</small>
+        </div>
+
+        <div class="ld-bank" role="group" aria-label="Model backends">
+          <div class="ld-port picked" title="Preview Hosted API / Coding Plan route">
+            <b>Hosted API / plan</b>
+            <small>No GPU required</small>
+            <strong>Z.AI / GLM (/v4)</strong>
+            DeepSeek · OpenRouter
+          </div>
+          <div class="ld-port" title="Preview Local GPU Engine route">
+            <b>Local GPU</b>
+            <strong>TensorFold · vLLM</strong>
+            SGLang · llama.cpp
+          </div>
+        </div>
       </div>
+
+      <div class="ld-guards">
+        <span>35 pure-Rust mechanisms</span>
+        <code>Tool Firewall Z22b+S1</code>
+        <code>ExecGuard</code>
+      </div>
+
       <figcaption class="diagram-foot">
-        <span id="flowCaption">Pinned Champion · 11 Rust primitives</span>
-        <button class="toggle" id="bypass" aria-pressed="false" title="Toggle illustrated bypass route"><i class="switch"></i>X-Dyno-Bypass: 1</button>
+        <div class="ld-bar">
+          <span id="ldSummary" aria-live="polite">Hosted · Z.AI · SSE</span>
+          <button type="button" id="bypass" aria-pressed="false" title="Preview stock passthrough only"><i aria-hidden="true"></i>X-Dyno-Bypass: 1</button>
+        </div>
+        <div class="ld-data">
+          <b id="flowMode">Example</b>
+          <span id="flowProfile">--no-python-sandbox</span>
+          <span id="flowStrategy">Paired Champion</span>
+          <span id="flowCaption">Sub-ms shim · 97–99% KV cache hits · 0 Python executions</span>
+        </div>
       </figcaption>
     </figure>
   </section>
@@ -755,7 +828,7 @@ select.field{appearance:none;-webkit-appearance:none}
           <tr>
             <th><button data-sort="id">Strategy ID <span class="sort">↕</span></button></th>
             <th><button data-sort="domain">Domain <span class="sort">↕</span></button></th>
-            <th><button data-sort="labs" title="Z.ai, Alibaba, Thinking Machines, DeepSeek">Labs <span class="sort">↕</span></button></th>
+            <th><button data-sort="labs" title="Model families independently tested">Labs <span class="sort">↕</span></button></th>
             <th>Before → After</th>
             <th class="right"><button data-sort="delta">Δ pp <span class="sort">↕</span></button></th>
             <th class="right"><button data-sort="p">McNemar p <span class="sort">↕</span></button></th>
@@ -770,7 +843,7 @@ select.field{appearance:none;-webkit-appearance:none}
     <div class="tablefoot">
       <div>
         <div id="resultCount" class="micro" aria-live="polite"></div>
-        <div class="micro">Lab order · Z.ai / Alibaba / Thinking Machines / DeepSeek</div>
+        <div class="micro">Hover any lab dots to see every model family tested (Z.AI, Alibaba/Qwen, Thinking Machines, DeepSeek, Google, Meta Llama, Xiaomi MiMo, Mistral, NVIDIA, MiniMax).</div>
       </div>
       <div class="pages" id="pages"></div>
     </div>
@@ -1215,8 +1288,8 @@ const github = "https://github.com/ZReich/localdyno";
 const rawBase = "https://raw.githubusercontent.com/ZReich/localdyno/main";
 const defaultEndpoint = "http://127.0.0.1:8890/v1";
 const z41 = "wild-z41-relational-prose-sql-join";
-const labNames = ["Z.ai","Alibaba","Thinking Machines","DeepSeek"];
-const labSlugs = ["zai-org","qwen","thinkingmachines","deepseek"];
+const labNames = ["Z.AI","Alibaba (Qwen)","Thinking Machines","DeepSeek","Google","Meta Llama","Xiaomi MiMo","Mistral AI","NVIDIA","MiniMax"];
+const labSlugs = ["zai-org","qwen","thinkingmachines","deepseek","google","meta-llama","xiaomi","mistralai","nvidia","minimax"];
 const domainNames = {
   hard_coding:"Hard coding",long_context:"Long context",olympiad_math:"Olympiad math",science_mcq:"Science MCQ",
   general:"General",premise_safety:"Premise safety",anti_sycophancy:"Anti-sycophancy",tool_calling:"Tool calling"
@@ -1368,6 +1441,12 @@ function slugToLabIndex(slug){
   if(/qwen|alibaba/.test(s))return 1;
   if(/thinking|inkling|incoai/.test(s))return 2;
   if(/deepseek/.test(s))return 3;
+  if(/google|gemma/.test(s))return 4;
+  if(/meta-llama|llama/.test(s))return 5;
+  if(/xiaomi|mimo/.test(s))return 6;
+  if(/mistral/.test(s))return 7;
+  if(/nvidia|nemotron/.test(s))return 8;
+  if(/minimax/.test(s))return 9;
   return -1;
 }
 function labIds(model){
@@ -1595,7 +1674,12 @@ function labDots(s){
   const indep=s.indepLabs||coverage;
   const dualOnly=coverage.filter(i=>!indep.includes(i));
   const label=coverage.map(i=>dualOnly.includes(i)?`${labNames[i]} (dual-rig)`:labNames[i]).join(", ");
-  return `<div class="labdots" title="${esc(label||"Unattributed")}" aria-label="${esc(label||"Unattributed")}">${labNames.map((name,i)=>`<i class="${coverage.includes(i)?"on":""}" title="${esc(dualOnly.includes(i)?`${name} (dual-rig)`:name)}"></i>`).join("")}<small class="mono">${coverage.length}/4</small></div>`;
+  const activeCount=Math.max(4,orgs.filter(o=>slugToLabIndex(o.org_slug||o.org_name)>=0).length);
+  const dotIndices=coverage.length?coverage:[];
+  const dotsHtml=dotIndices.length
+    ? dotIndices.map(i=>`<i class="on" title="${esc(dualOnly.includes(i)?`${labNames[i]} (dual-rig)`:labNames[i])}"></i>`).join("")
+    : `<i title="No named model family yet"></i>`;
+  return `<div class="labdots" title="${esc(label||"Unattributed")}" aria-label="${esc(label||"Unattributed")}">${dotsHtml}<small class="mono">${coverage.length}/${activeCount}</small></div>`;
 }
 function strategyButton(id){
   const known=strategies.some(x=>x.id===id);
@@ -2203,12 +2287,15 @@ function renderReceipt(s){
 
 /* ─── Run Shim: static presets ─── */
 const shimPresets=[
-  {key:"mock",label:"Mock engine",profile:"balanced",rigs:"mock",note:"No GPU or model weights. Exercises the full Rust request path."},
-  {key:"rtx4090",label:"RTX 4090 · 14–32B",profile:"low-vram",rigs:"http://127.0.0.1:8890/v1",note:"One dense model on a single 24 GB card."},
-  {key:"spark",label:"DGX Spark · 35B",profile:"fast-agent",rigs:"spark-1=http://127.0.0.1:8890/v1",note:"Qwen4-35B-A3B on one Grace-Blackwell box."},
-  {key:"pro6000",label:"2× PRO 6000 · 594B",profile:"max-iq",rigs:"server-1=http://127.0.0.1:8890/v1",note:"Inkling-2-Small-594B across two 96 GB cards."},
-  {key:"dual",label:"Dual-Rig · 594B + 35B",profile:"balanced",rigs:"server-1=http://127.0.0.1:8890/v1\nspark-1=http://127.0.0.1:8895/v1",note:"Rig 2 is the secondary slot that dual-rig strategies such as WILD-I1 use."},
-  {key:"tri",label:"3-Rig Lab · GLM + Qwen + Inkling",profile:"balanced",rigs:"server-1=http://127.0.0.1:8890/v1\nspark-1=http://127.0.0.1:8895/v1\nspark-2=http://127.0.0.1:8896/v1",note:"GLM-5.3-Flash, Qwen4-35B-A3B and Inkling-2-Mini behind one endpoint."}
+  {key:"zai",label:"Z.AI / GLM (No GPU)",profile:"fast-agent",rigs:"https://api.z.ai/api/paas/v4",apiKeyVar:"ZAI_API_KEY",noSandbox:true,note:"Hosted Z.AI standard API or Coding Plan endpoint — zero local GPU required. Preserves prompt caching."},
+  {key:"openrouter",label:"OpenRouter (No GPU)",profile:"fast-agent",rigs:"https://openrouter.ai/api/v1",apiKeyVar:"OPENROUTER_API_KEY",noSandbox:true,note:"Route Gemma-4, Llama-4, Mistral, Nemotron, MiniMax, Qwen, or DeepSeek through LocalDyno with one API key."},
+  {key:"deepseek",label:"DeepSeek API (No GPU)",profile:"fast-agent",rigs:"https://api.deepseek.com/v1",apiKeyVar:"DEEPSEEK_API_KEY",noSandbox:true,note:"Direct DeepSeek API with pure-Rust ExecGuard, Tool Firewall, JSON-Schema, and Patch guards."},
+  {key:"hybrid",label:"Local GPU + Cloud API",profile:"fast-agent",rigs:"http://127.0.0.1:8890/v1\ndeepseek=https://api.deepseek.com/v1",apiKeyVar:"",noSandbox:true,note:"Mix local GPUs and hosted APIs behind one port. Pass --rig-key deepseek=\"$DEEPSEEK_API_KEY\" for isolated keys."},
+  {key:"mock",label:"Mock engine (Offline)",profile:"balanced",rigs:"mock",apiKeyVar:"",noSandbox:false,note:"No GPU or API key needed. Exercises the full Rust proxy path offline."},
+  {key:"rtx4090",label:"RTX 4090 · 14–32B",profile:"low-vram",rigs:"http://127.0.0.1:8890/v1",apiKeyVar:"",noSandbox:false,note:"One dense model on a single 24 GB card."},
+  {key:"spark",label:"DGX Spark · 35B",profile:"fast-agent",rigs:"spark-1=http://127.0.0.1:8890/v1",apiKeyVar:"",noSandbox:false,note:"Qwen4-35B-A3B on one Grace-Blackwell box."},
+  {key:"pro6000",label:"2× PRO 6000 · 594B",profile:"max-iq",rigs:"server-1=http://127.0.0.1:8890/v1",apiKeyVar:"",noSandbox:false,note:"Large MoE across two 96 GB cards."},
+  {key:"tri",label:"3-Rig Lab · GLM + Qwen + Inkling",profile:"balanced",rigs:"server-1=http://127.0.0.1:8890/v1\nspark-1=http://127.0.0.1:8895/v1\nspark-2=http://127.0.0.1:8896/v1",apiKeyVar:"",noSandbox:false,note:"GLM-5.3-Flash, Qwen4-35B-A3B and Inkling-2-Mini behind one endpoint."}
 ];
 const rigUrl=/^https?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?(?:\/[A-Za-z0-9._/-]*)?$/;
 function parseRigLines(text){
@@ -2225,10 +2312,12 @@ function parseRigLines(text){
 }
 function rigFlags(specs){return specs.slice(1).map(s=>`--rig ${s}`).join(" ")}
 function serveLine(specs,profile,extra=""){
-  return ["localdyno serve --upstream",specs[0],rigFlags(specs),"--profile",profile,extra,"--bind 127.0.0.1:8080"].filter(Boolean).join(" ");
+  const isPrimaryHttps=/^(?:[A-Za-z0-9._-]+?=)?https:\/\//.test(specs[0]||"");
+  const keyFlag=isPrimaryHttps?'--api-key "$API_KEY"':"";
+  return ["./localdyno serve --upstream",specs[0],keyFlag,rigFlags(specs),"--chain --profile",profile,extra,"--bind 127.0.0.1:8080 --open"].filter(Boolean).join(" ");
 }
 function tuneLine(specs,profile){
-  return ["localdyno --json tune --upstream",specs[0],rigFlags(specs),"--profile",profile].filter(Boolean).join(" ");
+  return ["./localdyno --json tune --upstream",specs[0],rigFlags(specs),"--profile",profile].filter(Boolean).join(" ");
 }
 function showShim(){
   if(!drawer.open)returnHash=drawerHash.test(location.hash)?"#overview":location.hash||"#overview";
@@ -2236,55 +2325,64 @@ function showShim(){
   if(location.hash!=="#shim")history.pushState(null,"","#shim");
   if(LIVE){renderConsole();return}
   showDrawer("Run LocalDyno",`
-    <div class="eyebrow">Local setup / Rust</div>
-    <h2 style="margin-top:10px">One endpoint for your apps.</h2>
-    <p class="intro">Build from source with Rust and Cargo, start your engine, then put the shim in front of it. Run these commands in a terminal on your machine.</p>
+    <div class="eyebrow">Quickstart · Cloud API or Local GPU</div>
+    <h2 style="margin-top:10px">One proxy for every app &amp; agent.</h2>
+    <p class="intro">No GPU or Rust compiler required. Download a prebuilt release bundle (or build from source), point it at your API key or local engine, and change one base URL in your coding agent.</p>
     <div class="block">
-      <h3>01 · Install the binary</h3>
-      ${codebox(`git clone ${github}.git\ncd localdyno\ncargo install --path .`)}
+      <h3>01 · Get the binary</h3>
+      <p class="note" style="margin-bottom:8px"><strong>Fastest (no Rust needed):</strong> download the self-contained Windows, macOS, or Linux bundle from <a class="textlink" href="${github}/releases" target="_blank" rel="noopener">GitHub Releases ↗</a> and unzip it.</p>
+      <div class="eyebrow" style="margin-top:10px">Or build from source (Rust 1.88+)</div>
+      ${codebox(`git clone ${github}.git\ncd localdyno\ncargo build --release`)}
     </div>
     <div class="block">
-      <h3>02 · Pick your hardware</h3>
+      <h3>02 · Pick your Cloud API, Coding Plan, or GPU</h3>
       <div class="filters" style="margin:13px 0" id="shimPresets">${shimPresets.map((p,i)=>`<button class="chip${i===0?" active":""}" data-preset="${p.key}" aria-pressed="${i===0}">${esc(p.label)}</button>`).join("")}</div>
       <p class="note" id="presetNote"></p>
-      <label class="micro" for="rigLines">Rigs · one per line · <code>URL</code> or <code>LABEL=URL</code></label>
+      <label class="micro" for="rigLines">Upstreams · one per line · <code>URL</code> or <code>LABEL=URL</code></label>
       <textarea class="field" id="rigLines" rows="3" spellcheck="false" style="width:100%;height:auto;min-height:64px;padding:9px 11px;margin:6px 0 13px;resize:vertical"></textarea>
-      <label class="micro" for="goal">Goal profile</label>
+      <label class="micro" for="goal">Strategy-selection profile</label>
       <select class="field" id="goal" style="width:100%;margin:6px 0 13px">${profileOrder.map(p=>`<option>${p}</option>`).join("")}</select>
-      <div class="eyebrow" style="margin-top:6px">Start the shim</div>
+      <label style="display:flex;align-items:flex-start;gap:9px;margin:10px 0 12px;cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.02)">
+        <input type="checkbox" id="noSandboxToggle" checked style="margin-top:3px">
+        <span><strong style="font-size:12px">Add <code>--no-python-sandbox</code> (recommended for coding agents)</strong><small class="micro" style="display:block;margin-top:3px;line-height:1.55">Guarantees zero model-written Python ever runs on your machine. Every pure-Rust guard (Tool Firewall, ExecGuard, JSON-Schema, Patch/AST, Repo Slicer, LoopBreaker, Secret Sealing, and Prompt Caching) stays 100% active.</small></span>
+      </label>
+      <div class="eyebrow" style="margin-top:6px">Start the proxy</div>
       <div id="serveCommand"></div>
-      <div class="eyebrow" style="margin-top:14px">Detect hardware &amp; compose the 5-layer stack</div>
+      <div class="eyebrow" style="margin-top:14px">Check stack &amp; compatibility</div>
       <div id="tuneCommand"></div>
     </div>
     <div class="block">
-      <h3>03 · Point your client here</h3>
+      <h3>03 · Point your coding agent or app here</h3>
       ${codebox("http://127.0.0.1:8080/v1")}
-      <p class="intro">Keep your existing OpenAI client. Change its base URL and use a model served by your engine. Open this page from the shim at <code>http://127.0.0.1:8080/</code> to see live rigs, routing and traffic here.</p>
-      <div class="command"><div class="eyebrow">Raw baseline header</div>${codebox("X-Dyno-Bypass: 1")}</div>
-      <div class="command"><div class="eyebrow">Pin the example strategy</div>${codebox("X-Dyno-Strategy: "+z41)}</div>
+      <p class="intro">Works with OpenAI clients (Cursor, OpenCode, OMP, Pi, Open WebUI) at <code>/v1</code>, <strong>Claude Code</strong> at <code>http://127.0.0.1:8080</code> (<code>/v1/messages</code>), and <strong>Codex</strong> at <code>/v1/responses</code>. Run <code>./localdyno agent-init</code> for copy-paste config snippets.</p>
+      <div class="command"><div class="eyebrow">Compare against raw upstream anytime</div>${codebox("X-Dyno-Bypass: 1")}</div>
+      <div class="command"><div class="eyebrow">Hosted APIs &amp; Coding Plan guide</div><a class="textlink" href="${github}/blob/main/docs/hosted-providers.md" target="_blank" rel="noopener">Open docs/hosted-providers.md ↗</a></div>
     </div>
     <button class="control" data-action="demo">${icon("play")}Try browser demo</button>`);
   applyPreset(shimPresets[0]);
   $("rigLines").addEventListener("input",updateShim);
   $("goal").addEventListener("change",updateShim);
+  $("noSandboxToggle").addEventListener("change",updateShim);
 }
 function applyPreset(p){
   $$("[data-preset]").forEach(b=>{const on=b.dataset.preset===p.key;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on)});
   $("presetNote").textContent=p.note;
   $("rigLines").value=p.rigs;
   $("goal").value=p.profile;
+  if($("noSandboxToggle"))$("noSandboxToggle").checked=!!p.noSandbox;
   updateShim();
 }
 function updateShim(){
   const specs=parseRigLines($("rigLines").value);
   if(!specs){
-    const bad='<p class="note">Use up to 8 rigs. Each line is <code>mock</code>, an http(s) URL or <code>LABEL=URL</code>, without credentials or query strings.</p>';
+    const bad='<p class="note">Use up to 8 upstreams. Each line is <code>mock</code>, an http(s) URL or <code>LABEL=URL</code>, without credentials or query strings.</p>';
     $("serveCommand").innerHTML=bad;
     $("tuneCommand").innerHTML="";
     return;
   }
   const profile=profileOrder.includes($("goal").value)?$("goal").value:"balanced";
-  $("serveCommand").innerHTML=codebox(serveLine(specs,profile));
+  const extra=$("noSandboxToggle")?.checked?"--no-python-sandbox":"";
+  $("serveCommand").innerHTML=codebox(serveLine(specs,profile,extra));
   $("tuneCommand").innerHTML=codebox(tuneLine(specs,profile));
 }
 
@@ -2576,27 +2674,144 @@ async function loadLiveResearch(){
   renderLeads();
 }
 function connectTrace(){
+  const mode=$("flowMode");
+  const strategy=$("flowStrategy");
+  const caption=$("flowCaption");
+  function status(label,detail=""){
+    mode.textContent=label;
+    $("flowProfile").textContent="Profile: "+(RIG?.active_profile||"balanced");
+    strategy.textContent="";
+    caption.textContent=detail;
+  }
   async function poll(){
-    if(document.hidden||currentPage!=="overview"||$("bypass").getAttribute("aria-pressed")==="true")return;
+    if(document.hidden||currentPage!=="overview")return;
     try{
       const r=await dynoFetch("dyno/events",{},false);
-      if(r.status===401){$("flowMode").textContent="Live trace · admin token";return}
+      if(r.status===401)return status("Admin token required");
       if(!r.ok)throw Error();
-      const data=await r.json();
-      const ev=[...(data.events||[])].sort((a,b)=>(b.seq||0)-(a.seq||0))[0];
-      $("flowProfile").textContent="Profile: "+(RIG?.active_profile||"balanced");
-      if(!ev){$("flowMode").textContent="Shim connected · Idle";return}
-      $("flowMode").textContent=`Live trace · #${ev.seq}`;
-      $("flowStrategy").textContent=ev.strategy_id?shortName(ev.strategy_id).slice(0,17):"Stock route";
-      $("flowCaption").textContent=`${fmt(ev.wall_ms)} ms · ${fmt(ev.total_tokens)} tokens`;
-      $("flow").classList.toggle("bypassed",ev.match_reason==="explicit_bypass");
+      const {events=[]}=await r.json();
+      const ev=events.reduce((a,b)=>!a||b.seq>a.seq?b:a,null);
+      if(!ev)return status("Connected · Idle");
+      const p=ev.pipeline;
+      const stats=[fmt(ev.wall_ms)+" ms wall",fmt(ev.total_tokens)+" tokens"];
+      if(Number.isFinite(p?.total_overhead_us))stats.push(fmt(p.total_overhead_us)+" µs pipeline");
+      if(p?.cache_hit)stats.push("Z92 cache hit");
+      if(p?.stages?.length){
+        const active=p.stages.filter(s=>s.active).length;
+        stats.push(active+"/"+p.stages.length+" stages");
+      }
+      status("Live · #"+ev.seq,stats.join(" · "));
+      strategy.textContent=ev.match_reason==="explicit_bypass"?"Stock bypass":ev.strategy_id?shortName(ev.strategy_id):"Passthrough";
     }catch{
-      $("flowMode").textContent="Trace unavailable";
+      status("Trace unavailable");
     }
   }
-  poll();
-  setInterval(poll,3000);
+  async function tick(){await poll();setTimeout(tick,3000)}
+  status("Connecting…");
+  tick();
 }
+
+/* ─── interactive architecture preview ─── */
+(()=>{
+  const flow=$("flow");
+  const bypass=$("bypass");
+  const motion=$("ldMotion");
+  if(!flow||!bypass||!motion)return;
+  const tabs=$$(".ld-tabs button");
+  const apps=$$("#flow .ld-bank:first-of-type .ld-port");
+  const hosts=$$("#flow .ld-bank:last-child .ld-port");
+  const shim=flow.querySelector(".ld-shim");
+  const stages=$$(".ld-shim li");
+  const guards=$$(".ld-guards code");
+  const rails=$$(".ld-wires > path");
+  const lights=$$(".ld-light path");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  const checks=[
+    ["Tool Firewall Z22b+S1","ExecGuard"],
+    ["RepoSlicer R56b","PatchGuard R55/R69"],
+    ["Tool Firewall Z22b+S1","SchemaGuard R60"]
+  ];
+  const sample=["flowProfile","flowStrategy","flowCaption"].map(id=>[$(id),$(id).textContent]);
+  let choice=0,target=0,paused=false,visible=true,running=[];
+
+  function draw(from,to){
+    const box=flow.querySelector("svg").getBoundingClientRect();
+    const vertical=getComputedStyle(flow).gridTemplateColumns.split(" ").length===1;
+    function port(node,exit){
+      const r=node.getBoundingClientRect();
+      return vertical?[r.left+r.width/2-box.left,(exit?r.bottom:r.top)-box.top]:[(exit?r.right:r.left)-box.left,r.top+r.height/2-box.top];
+    }
+    function link([x,y],[u,v]){
+      const m=(x+u)/2,n=(y+v)/2;
+      return vertical?`M${x} ${y} C${x} ${n} ${u} ${n} ${u} ${v}`:`M${x} ${y} C${m} ${y} ${m} ${v} ${u} ${v}`;
+    }
+    const a=port(from,true),b=port(shim,false),c=port(shim,true),d=port(to,false);
+    const l=(a[0]+b[0])/2,r=(c[0]+d[0])/2,edge=box.width-10;
+    const arc=vertical
+      ?`M${a} C${edge} ${a[1]} ${edge} ${a[1]} ${edge} ${b[1]} V${c[1]} Q${edge} ${d[1]} ${d}`
+      :`M${a} C${l} ${a[1]} ${l} 12 ${b[0]} 12 H${c[0]} C${r} 12 ${r} ${d[1]} ${d}`;
+    [link(a,b),link(c,d),arc].forEach((path,i)=>{rails[i].setAttribute("d",path);lights[i].setAttribute("d",path)});
+  }
+
+  function render(){
+    running.forEach(a=>{a.onfinish=null;a.cancel()});
+    running=[];
+    const stock=bypass.getAttribute("aria-pressed")==="true";
+    flow.classList.toggle("bypassed",stock);
+    motion.hidden=reduce.matches;
+    motion.textContent=paused?"Play motion":"Pause motion";
+    tabs.forEach((t,i)=>t.setAttribute("aria-pressed",String(i===choice)));
+    apps.forEach((a,i)=>a.classList.toggle("picked",i===choice));
+    hosts.forEach((h,i)=>h.classList.toggle("picked",i===target));
+    guards.forEach((g,i)=>{g.textContent=checks[choice][i]});
+    const route=choice===2?"Hybrid · Hosted or local":target?"Local GPU · TensorFold":"Hosted · Z.AI";
+    const label=stock?"Stock passthrough":route+" · SSE";
+    if($("ldSummary").textContent!==label)$("ldSummary").textContent=label;
+    if(!visible||document.hidden||!flow.clientWidth)return;
+    draw(apps[choice],hosts[target]);
+    if(paused||reduce.matches)return;
+    function play(node,frames,delay,duration){
+      const anim=node.animate(frames,{delay,duration,easing:"ease-in-out"});
+      running.push(anim);
+      return anim;
+    }
+    function send(i,delay,duration,back=false){
+      const stroke=stock?"#F59E0B":back?"#72E4BD":"#9BC8FF";
+      const offsets=back?[-100,14]:[14,-100];
+      return play(lights[i],offsets.map(strokeDashoffset=>({stroke,strokeDashoffset,opacity:1})),delay,duration);
+    }
+    function pulse(node,delay){
+      play(node,[{},{backgroundColor:"#17483D",color:"#CCFFED"},{}],delay,640);
+    }
+    if(stock){send(2,0,1400)}else{
+      send(0,0,620);
+      stages.forEach((s,i)=>pulse(s,480+i*260));
+      guards.forEach((g,i)=>pulse(g,1050+i*270));
+      send(1,1780,620);
+    }
+    const end=stock?1400:2400;
+    pulse(hosts[target],end-180);
+    if(!stock)send(1,end+250,610,true);
+    const last=send(stock?2:0,end+(stock?250:1050),stock?1400:610,true);
+    last.onfinish=()=>{if(choice===2&&!stock)target=1-target;render()};
+  }
+
+  tabs.forEach((t,i)=>{t.onclick=()=>{target=i===2&&choice===2?1-target:Number(i===1);choice=i;render()}});
+  apps.forEach((a,i)=>{a.onclick=()=>{choice=i;render()}});
+  hosts.forEach((h,i)=>{h.onclick=()=>{target=i;render()}});
+  bypass.onclick=()=>{
+    const stock=bypass.getAttribute("aria-pressed")!=="true";
+    bypass.setAttribute("aria-pressed",String(stock));
+    if(!LIVE)sample.forEach(([el,text],i)=>{el.textContent=stock?(i===2?"Stock response · Processing skipped":""):text});
+    render();
+  };
+  motion.onclick=()=>{paused=!paused;render()};
+  reduce.addEventListener("change",render);
+  document.addEventListener("visibilitychange",render);
+  new ResizeObserver(render).observe(flow);
+  new IntersectionObserver(([e])=>{visible=e.isIntersecting;render()}).observe(flow);
+  render();
+})();
 
 /* ─── zero-GPU demo (browser replay) ─── */
 function showDemo(){
@@ -2984,7 +3199,7 @@ function loadInto(id,file){
 /* ─── benchmarks ─── */
 const charts=[
   ["auto-evidence.svg","Live evidence summary auto-generated from registry receipts: verified wins, honest kills, cross-lab reproductions, and total paired items."],
-  ["auto-transfer.svg","Cross-lab transfer matrix auto-generated from every verified paired receipt across Z.ai, Alibaba, Thinking Machines, and DeepSeek."],
+  ["auto-transfer.svg","Cross-lab transfer matrix auto-generated from every verified paired receipt across all evaluated model families."],
   ["auto-paired-effects.svg","Paired A/B effect sizes (+pp and exact McNemar significance) across benchmark suites, auto-updated from the registry."],
   ["auto-cost-quality.svg","Token/wall cost ratio versus paired accuracy gain across live proxy strategies."]
 ];
@@ -3488,14 +3703,6 @@ async function loadRegistry(){
 $("mobileMenu").addEventListener("click",()=>{
   const open=$("mainNav").classList.toggle("open");
   $("mobileMenu").setAttribute("aria-expanded",open);
-});
-$("bypass").addEventListener("click",()=>{
-  const on=$("bypass").getAttribute("aria-pressed")!=="true";
-  $("bypass").setAttribute("aria-pressed",on);
-  $("flow").classList.toggle("bypassed",on);
-  $("flowCaption").textContent=on?"Illustration · Raw stock response":"Pinned Champion · 11 Rust primitives";
-  $("flowMode").textContent=LIVE?"Live trace · paused":"Request trace · Example";
-  $("flowStrategy").textContent="WILD-Z41";
 });
 $("livebarToggle").addEventListener("click",()=>{
   const open=$("livebarBody").hidden;

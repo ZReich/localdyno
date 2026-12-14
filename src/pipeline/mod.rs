@@ -292,7 +292,7 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
     NativeMechanism {
         name: "Selected-tool full-schema invocation MicroAudit",
         codename: "BLOCK9-R6 S2_MicroAudit",
-        activation: "header opt-in (X-Dyno-Tool-MicroAudit: 1)",
+        activation: "header opt-in (X-Dyno-Tool-Micro-Audit: 1)",
         source: "src/proxy.rs",
     },
 ];

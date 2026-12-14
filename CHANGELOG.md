@@ -3,6 +3,19 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.4.4] - 2026-12-14
+
+### Added
+- **Prebuilt Release Bundles (`.github/workflows/release.yml`):** Automatically builds and publishes self-contained `x86_64` Linux, Apple Silicon macOS, and `x86_64` Windows release bundles (binary + `registry/` + `prompts/` + `docs/` + `SHA256SUMS.txt`) on every `v*.*.*` tag -- no Rust toolchain required.
+- **Automated Repo-Sync Sweep (`.github/workflows/repo-sync.yml` + `src/publication.rs`):** Runs `validate --strict` and `build-index` automatically on pushes to `main` touching registry, pipeline, or Hub files so `docs/data/hub.json`, `CREDITS.md`, `README.md`, `docs/benchmarks.md`, `docs/how-it-works.md`, and `docs/assets/readme/auto-*.svg` stay continuously synchronized with zero drift.
+- **Hosted API & Coding Plan Front Door (`docs/hosted-providers.md`, `README.md`, `docs/index.html`):** Added plain-English no-GPU onboarding for Z.AI / GLM (standard API and Coding Plan), DeepSeek API, OpenRouter, and hybrid local+cloud rigs, plain-English `--no-python-sandbox` guidance, live hosted prompt-cache preservation results, and expanded the Live Hub UI to all **10 dynamic model families**.
+
+### Fixed
+- **Non-`/v1` Hosted Upstream URL Joining (`src/openai.rs`):** `UpstreamEndpoint::chat_url()` and `models_url()` now preserve explicit versioned/OpenAI-compat prefixes (`/v1`, `/v2`, `/v4`, `/v1beta`, `/openai`, `/beta`) instead of injecting a bogus `/v1/` segment, fixing `404` errors on Z.AI Coding Plan (`https://api.z.ai/api/coding/paas/v4`), Zhipu BigModel (`/api/paas/v4`), and Google Gemini OpenAI-compat (`.../v1beta/openai`).
+- **Method-Level Python `ClassDef` Slicing (`src/pipeline/repo_slicer.rs`):** `BLOCK9-R56b` now splits large Python classes (`> 40` lines or `>= 2` methods) into a compact class header plus individual `ClassName.method` blocks (and raises skeleton method listing from 12 to 32 and monorepo `>= 80 KB` default budget to `22,000` chars) so 1,000+ line classes in real Django/Astropy repos never crowd out the buggy method.
+- **Official ICLR `MuSR` Closed-Schema Detector Alignment (`src/pipeline/neuro_symbolic.rs`):** Expanded `BLOCK9-R50` `detect_closed_schema_puzzle` to match real `MuSR object_placements` (`"most likely place ... look"` / `"would look to find"`) and `MuSR team_allocation` (`"allocate ... efficiently"` / structured `Role: Person, Role: Person` option lines) while maintaining `0%` false positives on `GPQA` and `MuSR murder_mysteries`.
+- **Stage-2 Tool MicroAudit Budget & Header Alias (`src/proxy.rs`, `src/pipeline/mod.rs`):** Raised `apply_live_tool_micro_audit` `max_tokens` ceiling from `96` to `768` so reasoning models do not truncate inside `<think>`, and normalized `X-Dyno-Tool-Micro-Audit` (while still accepting `X-Dyno-Tool-MicroAudit`).
+
 ## [0.4.3] - 2026-12-14
 
 ### Fixed

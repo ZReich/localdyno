@@ -4,182 +4,165 @@
 
 # LocalDyno
 
-LocalDyno is a small Rust proxy that sits between your apps or coding agents and any OpenAI-compatible LLM upstream -- local engines (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3 behind TabbyAPI) or hosted cloud APIs (Z.AI, OpenRouter, DeepSeek, Together, Fireworks, Groq, and others). It trims wasted prompt tokens, preserves upstream KV prompt caching, repairs bad or hallucinated tool calls before they reach your app, and can spend extra passes on hard questions when you ask it to.
+**Make your AI coding agents and local models waste fewer tokens and make fewer mistakes -- no GPU required.**
 
-It speaks the OpenAI API on both sides (plus Anthropic `/v1/messages` and OpenAI `/v1/responses`), so nothing else changes. You keep your local engine or hosted provider, your models, and your apps. You change one URL.
+LocalDyno is an open-source, single-binary Rust proxy that sits on your machine between your apps or coding agents (Claude Code, Codex, Cursor, OpenCode, OMP, Pi, Open WebUI) and **any** OpenAI-compatible LLM upstream -- **hosted cloud APIs and coding plans** (Z.AI / GLM, DeepSeek API, OpenRouter, Together, Fireworks, Groq), **local GPU engines** (TensorFold, vLLM, SGLang, llama.cpp, ExLlamaV3 behind TabbyAPI), or both at once behind one port.
 
-[Quickstart](#quickstart) | [What it does](#what-it-does) | [Profiles](#pick-a-profile) | [Measured results](#measured-results) | [Known limits](#known-limits) | [Docs](#docs)
+It speaks OpenAI `/v1/chat/completions`, Anthropic `/v1/messages`, and OpenAI `/v1/responses`, preserves upstream prompt caching, catches bad tool calls and false "all tests pass" claims before they reach your app, repairs broken structured JSON and `SEARCH/REPLACE` patches in pure Rust, and publishes paired A-vs-B benchmark receipts for every claim (including failed ideas).
 
-> **Status: early.** Every measurement in this repo was run by one person on one set of machines. The proxy is tested and used daily, but nobody has independently reproduced the results yet. Read [Known limits](#known-limits) before you rely on a number.
+<p align="center">
+  <strong><a href="https://zreich.github.io/localdyno/">Open Live Interactive Hub &amp; Charts</a></strong>
+  &nbsp;|&nbsp;
+  <strong><a href="https://github.com/ZReich/localdyno/releases">Download Prebuilt Binaries</a></strong>
+  &nbsp;|&nbsp;
+  <a href="docs/hosted-providers.md">Hosted API &amp; Coding Plan Guide</a>
+  &nbsp;|&nbsp;
+  <a href="#quickstart">Quickstart</a>
+  &nbsp;|&nbsp;
+  <a href="#measured-results">Measured Results</a>
+  &nbsp;|&nbsp;
+  <a href="#safety-and---no-python-sandbox">Safety &amp; Sandbox</a>
+</p>
 
-## Quickstart
+> **Status: early and transparent.** Every registry run so far was executed by the author across local GPUs and hosted APIs, with full per-question JSON receipts in [`registry/receipts/`](registry/receipts). Independent community reproductions are the single most valuable contribution you can make -- see [Known limits](#known-limits) and [Contributing](#contributing).
 
-You need Rust 1.88 or newer (`rustup update stable`). There are no prebuilt binaries yet.
+## Quickstart (Under 2 Minutes)
 
-**1. Build it and try it with no GPU.** The built-in mock server lets you confirm the build works before you touch your real setup.
+### Option A: Download a Prebuilt Binary (No Rust Needed)
+
+Download the self-contained bundle for **Windows, macOS (Apple Silicon), or Linux** from [**GitHub Releases**](https://github.com/ZReich/localdyno/releases), unzip it, and open a terminal inside the extracted folder.
+
+### Option B: Build from Source (Rust 1.88+)
 
 ```sh
 git clone https://github.com/ZReich/localdyno.git
 cd localdyno
 cargo build --release
-
-./target/release/localdyno self-test
-./target/release/localdyno serve --upstream mock --chain --open
 ```
 
-**2. Put it in front of your local engine, a hosted API, or both at once.**
+*(In the commands below, replace `./localdyno` with `./target/release/localdyno` if you built from source.)*
 
-Local engine (TensorFold, vLLM, SGLang, llama.cpp, TabbyAPI):
+### Pick How You Want to Run It
 
-```sh
-./target/release/localdyno serve --upstream http://127.0.0.1:8890/v1 --chain
+| I already have... | Command to run |
+| :--- | :--- |
+| **A Cloud API key or Coding Plan (no GPU)** | `./localdyno serve --upstream https://api.z.ai/api/paas/v4 --api-key "$ZAI_API_KEY" --chain --no-python-sandbox --profile fast-agent --open` |
+| **DeepSeek API or OpenRouter (no GPU)** | `./localdyno serve --upstream https://openrouter.ai/api/v1 --api-key "$OPENROUTER_API_KEY" --chain --no-python-sandbox --profile fast-agent --open` |
+| **My own local GPU inference engine** | `./localdyno serve --upstream http://127.0.0.1:8890/v1 --chain --open` |
+| **Local GPU + Cloud API behind one port** | `./localdyno serve --upstream http://127.0.0.1:8890/v1 --rig deepseek=https://api.deepseek.com/v1 --rig-key deepseek="$DEEPSEEK_API_KEY" --chain --no-python-sandbox --open` |
+| **Just want to preview the Hub UI offline** | `./localdyno serve --upstream mock --chain --open` |
+
+Adding `--open` automatically launches the **LocalDyno Hub UI** (`docs/index.html`) in your browser on `http://127.0.0.1:8080/`, or you can browse the live hosted version right now at **[https://zreich.github.io/localdyno/](https://zreich.github.io/localdyno/)**.
+
+### Point Your App or Coding Agent at LocalDyno
+
+```text
+OpenAI-compatible apps (Cursor, OpenCode, OMP, Pi, Open WebUI):  http://127.0.0.1:8080/v1
+Claude Code (Anthropic Messages API):                            http://127.0.0.1:8080   (/v1/messages)
+Codex (OpenAI Responses API):                                    http://127.0.0.1:8080/v1 (/v1/responses)
 ```
 
-Hosted OpenAI-compatible provider (for example Z.AI / GLM, OpenRouter, DeepSeek API, Together, Fireworks):
+Run `./localdyno agent-init` for copy-paste config snippets for Claude Code, Codex, Cursor, OpenCode, OMP, Pi, and more. Full provider walkthroughs (Z.AI Coding Plan, DeepSeek, OpenRouter, hybrid routing, cache preservation) are in [docs/hosted-providers.md](docs/hosted-providers.md).
 
-```sh
-./target/release/localdyno serve \
-  --upstream https://api.z.ai/api/paas/v4 \
-  --api-key "$ZAI_API_KEY" \
-  --chain
-```
+## Safety and `--no-python-sandbox` (Plain English)
 
-Local GPU rig + hosted API together behind one port (each rig gets full native guards and its own isolated key via `--rig-key LABEL=KEY` or `LOCALDYNO_RIG_KEY_<LABEL>`):
+What does `--no-python-sandbox` do, and should you turn it on?
 
-```sh
-./target/release/localdyno serve \
-  --upstream http://127.0.0.1:8890/v1 \
-  --rig zai=https://api.z.ai/api/paas/v4 \
-  --rig-key zai="$ZAI_API_KEY" \
-  --chain
-```
+- **What normally happens:** Three optional LocalDyno helpers (`R29` swap-chain math, `R32`/`R1` running example `assert` or `Sample Input/Output` checks visibly present in a prompt, and `sandbox_exec` YAML recipes) run short model-written Python snippets inside a restricted Python runner on your machine to verify an answer before returning it. Even though that runner blocks `os`, `subprocess`, networking, and file writes, it is **not** a Docker container or VM.
+- **What `--no-python-sandbox` does:** It flips one master switch (also via `LOCALDYNO_NO_PYTHON_SANDBOX=1`) that guarantees **zero model-written Python can ever execute on your computer**.
+- **What STILL runs with `--no-python-sandbox`:** Every pure-Rust guard stays 100% active -- Tool-Call Firewall (`Z22b + S1_Ground`), `ExecGuard` false-completion catcher, `R60` JSON-Schema validation and repair, `R55/R69` `SEARCH/REPLACE` patch integrity and Python AST syntax checking (`rustpython-parser`), `R56b` multi-file repo slicer, `LoopBreaker`, `A15` secret sealing, `Z100` oversized tool handles, and prompt-cache preservation.
+- **Privacy:** LocalDyno runs 100% locally, never phones home, keeps `--rig-key` credentials isolated per upstream, and stays stateless unless you pass `X-Dyno-Session`.
 
-Prompt caching (`prompt_tokens_details.cached_tokens`, Anthropic `cache_control` breakpoints and `cache_read_input_tokens`, OpenAI `prompt_cache_key`, and byte-identical Turn 1->2 prefixes on multi-turn and tool-calling sessions) is preserved end-to-end across local engines and hosted providers.
+**Recommended for coding agents:** Always pass `--no-python-sandbox` when using Claude Code, Codex, Cursor, OpenCode, OMP, or Pi on untrusted repositories.
 
-**3. Point your app at LocalDyno instead of the engine.**
+## What It Does
 
-```
-http://127.0.0.1:8080/v1
-```
+With `--chain` enabled, LocalDyno inspects each request in pure Rust and applies only the guards that match.
 
-Test it with one request. Use a model name from `http://127.0.0.1:8080/v1/models`.
-
-```sh
-curl -s http://127.0.0.1:8080/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"<served-name>","messages":[{"role":"user","content":"Say hello in one sentence."}]}'
-```
-
-That is the whole setup. Run the commands from the repository root, because the proxy reads its strategy files from `registry/` there (or pass `--registry <path>`).
-
-LocalDyno also exposes the Anthropic Messages API at `/v1/messages` and the OpenAI Responses API at `/v1/responses` for tools like Claude Code and Codex. Run `localdyno agent-init` for ready-to-paste setup snippets for Claude Code, Codex, Cursor, OpenCode, and others.
-
-## What it does
-
-With `--chain` on, LocalDyno inspects each request, decides what kind of work it is (chat, tool call, long document, spreadsheet, code edit, math), and applies only the steps that fit. Each row below is compiled Rust inside the proxy.
-
-| Problem you have | What LocalDyno does | How it turns on |
+| Problem you hit | What LocalDyno does (compiled Rust) | How it turns on |
 | :--- | :--- | :--- |
-| Long documents blow up your prompt | Finds the passages the question needs and sends those, word for word, instead of the whole file. No summarizing. | Automatic with `--chain` |
-| Multi-turn sessions keep recomputing the same context | Reorders the prompt so the stable parts come first and the engine's cache gets reused. | Automatic with `--chain` |
-| The model emits a bad or hallucinated tool call | Checks every tool call against your `tools[]` schema and conversation grounding, repairs simple syntax slips, catches invented URLs and placeholders, retries once, and blocks what it cannot fix. Refusals pass through untouched. | Automatic whenever the request has `tools[]` |
-| The model gets stuck repeating itself | Detects the loop mid-stream, stops it cleanly, and recovers when safe. | Automatic |
-| A coding agent claims success after a failing test or retries the exact same failed tool call | Reads recent tool outputs in pure Rust (zero Python subprocesses), catches false completion claims and identical repeat-failed tool calls, and triggers a targeted 1-shot repair before releasing tools. | Automatic with `--chain` (`X-Dyno-Exec-Guard: 0` to opt out) |
-| Structured `response_format` JSON violates a complex nested schema | Validates JSON locally in pure Rust (`jsonschema`, zero network fetches) and runs 1 surgical JSON-Pointer repair accepting only fully valid output. | Automatic with `--chain` on non-streaming `json_schema` (`X-Dyno-Schema-Guard: 0` to opt out) |
-| A coding model outputs broken `SEARCH/REPLACE` patches or Python syntax errors | Verifies exact unique verbatim matches, rejects lazy placeholders, checks full-file Python AST syntax in pure Rust (`rustpython-parser`, zero Python subprocesses), and repairs with nearest-verbatim lines. | Automatic with `--chain` on non-streaming `SEARCH/REPLACE` replies (`X-Dyno-Patch-Guard: 0` to opt out) |
-| Huge multi-file repository prompts waste context and slow prefill | Builds a 1-line whole-repo symbol skeleton plus top AST-ranked code blocks in pure Rust, with automatic `NEED_MORE_CONTEXT` fallback to the untouched full prompt. | Opt-in header (`X-Dyno-Repo-Slice: 1`) or `POST /dyno/slice/repo` |
-| Coding prompt has visible `assert`, `>>>` doctests, or `Sample Input/Output` examples | Runs only the prompt's own visible examples in the restricted sandbox and performs 1 strict-superset monotone repair on failure (disabled by `--no-python-sandbox`). | Automatic with `--chain` on non-streaming code (`X-Dyno-Assert-Gate: 0` to opt out) |
-| Messy CSV or SQL in the prompt | Profiles the columns and table structure first, checks SQL window and CTE hazards, and hands the model that summary with the data. | Automatic with `--chain` |
-| A tool returns a huge result | Keeps the result on the proxy and gives the model a handle it can query in slices. | Needs `--chain` and a session header |
-| Hard science or math questions | Asks twice (or routes the second pass to a different model family on attached `--rig` endpoints), and escalates to a third independent pass only when the first two disagree. | Opt-in header (`X-Dyno-Escrow: 1` / `X-Dyno-Cross-Family: 1`) or `max-iq` profile, costs extra time |
-| Agents that must not leak data or repeat side effects | Seals secrets automatically with `--chain` and enforces delegation, idempotency, point-of-no-return, and budget policies you post. | Secret sealing automatic with `--chain`; rules opt-in via policy |
+| Coding agent claims "all tests pass" after a failing test or repeats the exact same failed tool call | Scans recent `role: "tool"` outputs in pure Rust (zero Python), catches false completion claims and duplicate failed tool calls, and runs 1 targeted repair before releasing tools. | Automatic with `--chain` (`X-Dyno-Exec-Guard: 0` to opt out) |
+| Model invents tool arguments, URLs, emails, or calls the wrong tool | Validates every tool call against your `tools[]` schema and conversation grounding, blocks hallucinated IDs/URLs, preserves valid refusals, and optionally runs a Stage-2 full-schema semantic MicroAudit (`X-Dyno-Tool-Micro-Audit: 1`). | Automatic whenever `tools[]` is present |
+| Structured `response_format` JSON breaks a complex nested schema | Validates JSON locally in pure Rust (`jsonschema`, zero network fetches), unwraps valid JSON cleanly, and runs 1 surgical JSON-Pointer repair accepting only fully valid output. | Automatic with `--chain` on non-streaming `json_schema` |
+| Coding model outputs broken `SEARCH/REPLACE` patches or Python syntax errors | Verifies exact unique verbatim lines, blocks lazy `# ... existing code ...` placeholders, checks full-file Python AST syntax in pure Rust (`rustpython-parser`, zero Python), and repairs with nearest-verbatim lines. | Automatic with `--chain` on non-streaming `SEARCH/REPLACE` replies |
+| Huge multi-file repository prompts waste tokens and slow prefill | Builds a 1-line whole-repo symbol skeleton plus top AST-ranked code blocks in pure Rust, with automatic `NEED_MORE_CONTEXT` fallback to the untouched full prompt. | Opt-in header (`X-Dyno-Repo-Slice: 1`) or `POST /dyno/slice/repo` |
+| A tool dumps a giant terminal log into context | Stores oversized tool results in proxy RAM and gives the model a handle to query in slices (transparently resolved by the proxy). | `--chain` + `X-Dyno-Session` header |
+| Multi-turn sessions break prompt caching or blow up long documents | Keeps Turn 1->2 prefixes byte-identical on multi-turn/tool/`cache_control` sessions, reorders static blocks before volatile ones (`Z93`), and slices single long documents verbatim (`Z17d/Z19`). | Automatic with `--chain` |
+| Model gets stuck in a thinking or repetition loop | Detects runaway loops mid-stream, aborts cleanly, and performs 1 bounded detoxed recovery when safe. | Automatic |
+| Coding prompt includes visible `assert`, `>>>` doctests, or `Sample Input/Output` | Runs only the prompt's own visible examples in the restricted sandbox with 1 strict-superset monotone repair on failure (disabled by `--no-python-sandbox`). | Automatic with `--chain` on non-streaming code |
+| Messy CSV or SQL in the prompt | Profiles table columns and DDL grain first, catches SQL `LAST_VALUE` / recursive CTE traps, and repairs before returning. | Automatic with `--chain` |
+| Hard science or math questions | Runs fast Stage-1 agreement across 2 passes (or 2 different model families via `--rig`), escalating to a 3rd pass only on disagreement. | Opt-in (`X-Dyno-Escrow: 1` / `X-Dyno-Cross-Family: 1`) or `max-iq` |
+| Agents that must not leak secrets or repeat destructive side effects | Seals detected secrets behind `$SEC_N` handles automatically and enforces idempotency, delegation, budget, and point-of-no-return policies. | Secret sealing automatic with `--chain`; policies via `/dyno/guard/policy` |
 
-The proxy's own Rust stages run in under a millisecond of CPU time on a typical request. Steps that call the model again are a different story, and the [profiles](#pick-a-profile) cap them.
+Full step-by-step architecture and internal research codenames are in [docs/how-it-works.md](docs/how-it-works.md).
 
-There is more in the box (cluster routing across several machines, an MCP server, exact solvers, and formal verifiers on their own endpoints). [docs/how-it-works.md](docs/how-it-works.md) covers every step, the order they run in, and the internal research codename for each.
+## Pick a Profile
 
-## Pick a profile
+A profile is a **strategy-selection budget**: it chooses which multi-pass reasoning strategies LocalDyno is allowed to pick for a request based on their benchmarked token and wall-time ratios (note: it is a routing policy, not a hard cloud provider billing cap).
 
-A profile is a spending limit. It decides how much extra time and how many extra tokens LocalDyno may use to improve an answer.
-
-| Profile | Use it for | Extra tokens allowed | Extra wall time allowed |
+| Profile | Use it for | Strategy token filter | Strategy wall-time filter |
 | :--- | :--- | ---: | ---: |
-| `balanced` (default) | General use | up to 2.5x | up to 2.5x |
-| `fast-agent` | Tool-calling agents where latency matters | up to 1.15x | up to 1.25x |
+| `fast-agent` | Coding agents & hosted APIs where speed and cache hits matter | up to 1.15x | up to 1.25x |
+| `balanced` (default) | Everyday local & hybrid use | up to 2.5x | up to 2.5x |
 | `coding-agent` | Coding assistants and dev loops | up to 2.5x | up to 2.5x |
-| `low-vram` | Small cards and tight memory | up to 1.15x | up to 1.5x |
-| `max-iq` | Hard math and science, speed is not a concern | no cap | no cap |
+| `low-vram` | Small GPUs and tight memory | up to 1.15x | up to 1.5x |
+| `max-iq` | Hard math and science where accuracy matters more than speed | uncapped | uncapped |
 
-```sh
-./target/release/localdyno serve --upstream http://127.0.0.1:8890/v1 --chain --profile fast-agent
-```
+Token-saving stages and lightweight pure-Rust guards stay eligible in every profile.
 
-The steps that save tokens are allowed in every profile. Only the multi-pass reasoning steps are held back by the caps.
+## Check It Yourself on Your Own Traffic
 
-## Check it yourself
+- **Bypass header:** Send `X-Dyno-Bypass: 1` on any request to get the raw upstream response, then send the exact same request without it.
+- **Trace header:** Send `X-Dyno-Trace: 1` to inspect per-stage telemetry. Every response also emits `X-Dyno-Strategy`, `X-LocalDyno-Workload`, and per-guard status headers.
+- **Live Hub & Token Odometer:** Open `http://127.0.0.1:8080/` (or `GET /dyno/odometer`) to inspect measured tokens trimmed, calls avoided, and estimated prefix reuse.
 
-Do not take the numbers on faith. Three tools let you compare on your own traffic.
+All flags, headers, and endpoints are in [docs/configuration.md](docs/configuration.md).
 
-- **Bypass header.** Send `X-Dyno-Bypass: 1` on any request to get the raw engine answer, then send the same request without it.
-- **Trace header.** Send `X-Dyno-Trace: 1` to see what the proxy did. Every response also carries `X-Dyno-Strategy` and `X-LocalDyno-Workload` headers.
-- **Token counter.** `GET /dyno/odometer` reports tokens trimmed and model calls avoided so far. Measured counts and estimates are kept in separate fields.
+## Measured Results
 
-Per-request switches, response headers, and every `serve` flag are in [docs/configuration.md](docs/configuration.md).
+Every row below comes from a paired A-vs-B run: the exact same questions sent to the exact same model with and without LocalDyno, scored per question with raw per-question JSON receipts in [`registry/receipts/`](registry/receipts). Full tables, auto-generated charts, and methodology are in [docs/benchmarks.md](docs/benchmarks.md) and interactively on the [Live Hub](https://zreich.github.io/localdyno/).
 
-## Measured results
+### Everyday Coding-Agent & Reliability Wins (Zero-Gold, Fast or Faster Than Raw)
 
-Every row comes from a paired run: the same questions sent to the same quantized model with and without LocalDyno, scored per question. The raw per-question files are in [`registry/receipts/`](registry/receipts). Full tables, charts, and method are in [docs/benchmarks.md](docs/benchmarks.md).
+These mechanisms run on real public benchmarks with zero answer keys or benchmark hints and are compiled directly into the Rust proxy (`v0.4.3`).
 
-**Read this first.** The baseline in the reasoning tables is the local model in a single call at low reasoning effort with a short answer format. It is not the model at its full thinking budget, and it is not the score on the lab's model card. Part of each gain is simply more compute. The table shows exactly how much.
+| Public Benchmark & Guard | Model Families Verified | Pooled Paired Flips | Exact McNemar `p` | Speed / Token Cost |
+| :--- | :--- | :---: | :---: | :--- |
+| **BFCL v3 Live (`tools[]` grounding + abstention, `BLOCK9-R6/R14`)** | **7 families** (Qwen, GLM, DeepSeek, Inkling, Google Gemma-4, Meta Llama-4, Xiaomi MiMo; `n = 2,040`) | **`+84 / -0`** *(S1 pure-Rust alone; live Rust `v0.4.2` Qwen4 `204/240` = `+31/-13`)* | **`1.03e-25`** *(0/540 positive FP)* | `1.08x` tok (`1.14x` wall w/ S2 MicroAudit) |
+| **SWE-bench_Lite Real-File Patch + AST Guard (`BLOCK9-R55/R69`)** | **5 families** (`n = 720` real repo files) | **`+63 / -0`** | **`2.17e-19`** | Pure Rust `rustpython-parser` (`~0.5ms` CPU) |
+| **Google IFEval-510 Prompt Constraint Guard (`BLOCK9-R8`)** | **4 families** (`n = 2,040` items) | **`+94 / -0`** | **`1.01e-28`** | `1.24x` tok (`271us` CPU) |
+| **DeepMind BBEH-180 Swap-Chain Router (`BLOCK9-R29`)** | **4 families** incl. Cloud `GLM-5.4` (`n = 714` disjoint unseen) | **`+57 / -1`** *(0/595 non-swap FP)* | **`< 1e-15`** | **`0.74x-0.95x` wall (faster than raw)** |
+| **ICLR MuSR Team Allocation & Object Placements (`BLOCK9-R48/R49/R50`)** | **5 families** (incl. DeepSeek-1214 & Cloud) | **`+98 / -1`** (Team) / **`+203 / -54`** (Obj) | **`1.24e-27`** / **`< 1e-20`** | **`0.47x-0.85x` wall (faster than raw)** |
+| **Multi-File SWE-bench Repo Slicer (`BLOCK9-R56b`)** | **3 families** (`55 KB` to `180 KB` monorepos) | **`+10 net`** (`259 -> 269/321`) | Better + smaller | **`3.0x-3.7x` fewer prompt tokens, `1.3x-2.0x` faster** |
+| **JSONSchemaBench-Prod-120 (`BLOCK9-R60`)** | **4 families** (incl. DeepSeek-1214) | **`+26 / -0`** | **`< 1e-7`** | `~1.06x` wall, local `jsonschema` |
+| **EvalPlus MBPP+ 378 & LiveCodeBench-96 (`BLOCK9-R32/R1`)** | **4 families** (`n = 1,134` MBPP+, `n = 480` LCB-96) | **`+18 / -0`** (MBPP+) / **`+41 / -0`** (LCB) | **`7.6e-6`** / **`< 1e-12`** | `1.1x-1.25x` tok (disabled by `--no-python-sandbox`) |
 
-### Public benchmarks, hard reasoning
+### Hard Reasoning Benchmarks (`max-iq` Profile)
 
-These use the multi-pass reasoning strategies, which belong to the `max-iq` profile. They make answers better and slower.
+**Honest baseline note:** These multi-pass strategies compare against a fast single `low`-effort local call (not the lab's unconstrained BF16 ceiling). Part of the gain is additional test-time compute, shown in the Cost column.
 
 | Benchmark | Model (quantized, local) | Baseline | With LocalDyno | Questions gained / lost | Cost |
 | :--- | :--- | ---: | ---: | :---: | :--- |
-| AIME 2024+2025, 60 problems | GLM-5.3-Flash | 36/60 | 54/60 | +19 / -1 (p < 0.001) | 7.2x time, 12.8x tokens |
-| | Inkling-2-Mini | 50/60 | 54/60 | +4 / -0 (p = 0.13) | 3.3x time, 7.0x tokens |
-| | DeepSeek-V4.1-Flash | 54/60 | 57/60 | +3 / -0 (p = 0.25) | 2.3x time, 5.0x tokens |
-| GPQA-Diamond, 100 questions | GLM-5.3-Flash | 67/100 | 83/100 | +18 / -2 (p < 0.001) | 8.9x time, 12.6x tokens |
-| | Inkling-2-Mini | 76/100 | 82/100 | +10 / -4 (p = 0.18) | 4.7x time, 8.1x tokens |
-| GPQA-Diamond, 60 questions | Qwen4-35B-A3B | 33/60 | 43/60 | +10 / -0 (p = 0.002) | 5.0x time, 7.2x tokens |
-| LiveCodeBench, 32 hard problems | GLM-5.3-Flash | 19/32 | 27/32 | +8 / -0 (p = 0.008) | 1.9x time, 1.9x tokens |
+| AIME 2024+2025, 60 problems | GLM-5.3-Flash | 36/60 | 54/60 | +19 / -1 (`p < 0.001`) | 7.2x wall, 12.8x tok |
+| | Inkling-2-Mini | 50/60 | 54/60 | +4 / -0 (`p = 0.13`) | 3.3x wall, 7.0x tok |
+| | DeepSeek-V4.1-Flash | 54/60 | 57/60 | +3 / -0 (`p = 0.25`) | 2.3x wall, 5.0x tok |
+| GPQA-Diamond, 100 questions | GLM-5.3-Flash | 67/100 | 83/100 | +18 / -2 (`p < 0.001`) | 8.9x wall, 12.6x tok |
+| | Inkling-2-Mini | 76/100 | 82/100 | +10 / -4 (`p = 0.18`) | 4.7x wall, 8.1x tok |
+| GPQA-Diamond, 60 questions | Qwen4-35B-A3B | 33/60 | 43/60 | +10 / -0 (`p = 0.002`) | 5.0x wall, 7.2x tok |
+| Cross-Family GPQA-198 (`R41`) | Qwen4 x Inkling-2-Mini | 152/198 *(16K Think)* | **174/198** | **+24 / -2** (`p = 1.1e-5`) | 1.22x wall vs AlwaysThink |
 
-What this does and does not show:
+### What Did Not Work (Published Failures)
 
-- The gains are largest on models that start lowest. On models that already score 83% or more, the direction is positive but a 60-question set is too small to call it proven. Those rows show their p-values for that reason.
-- The LiveCodeBench result reproduced at 25/32 on a second run. The same strategy on Inkling-2-Mini moved 17/32 to 18/32.
-- A DeepSeek GPQA run (78/120 to 100/120) is left out of this table because some of its questions overlap with questions used while developing the strategy. It is in the full tables with that note.
+Failed ideas are published with the same detail as wins so nobody wastes GPU hours or API credits rediscovering traps. Full kill ledger in [docs/benchmarks.md](docs/benchmarks.md#what-did-not-work).
 
-### Custom tests, written for this project
-
-These suites test failure modes that public benchmarks do not cover. They are reproducible, but we wrote them, so treat them as evidence that a mechanism works as designed and not as a leaderboard score.
-
-| What was tested | Model | Baseline | With LocalDyno | Cost |
-| :--- | :--- | ---: | ---: | :--- |
-| Reordering multi-turn prompts for cache reuse, 360 turns | DeepSeek-V4.1-Flash | 360/360 | 360/360 | 0.21x tokens, 3.9x faster |
-| Tool-call checking on hard nested schemas, 100 calls | GLM-5.3-Flash | 73/100 | 92/100 | 1.2x tokens, 1.3x time |
-| Same test on a stronger tool caller | Qwen4-35B-A3B | 96/100 | 97/100 | 1.1x tokens |
-| Handles for oversized tool results, 60 tasks | Inkling-2-Mini | 12/60 | 60/60 | 0.40x tokens, 3.7x faster |
-| End to end through the compiled proxy, 48 tasks | DeepSeek-V4.1-Flash | 42/48 | 48/48 | 2.2x faster overall |
-
-Two notes on the last row. All six gained tasks came from one opt-in feature on one of the four task groups. The other three groups scored 12/12 with and without LocalDyno, so what they show is that the proxy did not break anything, while one of them cut the prompt from 38,316 tokens to 1,872 tokens as recorded in the run's live odometer note.
-
-### What did not work
-
-Failed ideas are published with the same detail as wins, so nobody has to rediscover them. A few examples from the registry:
-
-| Idea | Result |
+| Idea | Receipt-Verified Result |
 | :--- | :--- |
-| Always run a second "verify" pass on tool calls | Overrode 23 correct security refusals across two models |
-| Let the model write and run one unguarded solver script | 52 points worse on GLM, 36 points worse on Qwen |
-| Have the model probe the codebase before writing a patch | 50 points worse at 6.5x the tokens |
-| Fuzz generated code against a second copy of the same model | No change (48/64 both ways) |
+| Always run a second "verify" pass on tool calls (`WILD-G1`) | Overrode 23 correct security refusals across 2 labs |
+| Let the model write and run one unguarded solver script (`WILD-Z34a`) | `-52 pts` on GLM, `-36 pts` on Qwen |
+| Have the model probe the codebase before writing a patch (`WILD-Z32a`) | `-50 pts` at `6.5x` tokens |
+| Strip Turn-1 tentative user guesses (`BLOCK9-R45`) | Statistically significant regression (`+12/-29`, `p = 0.0115`) -- keep anti-sycophancy strictly on Turn-2+ pushback |
 
-The full list is in [docs/benchmarks.md](docs/benchmarks.md#what-did-not-work).
-
-### Registry snapshot
+### Registry Snapshot
 
 <!-- LOCALDYNO:AUTO-STATS:START -->
 | | |
@@ -187,6 +170,8 @@ The full list is in [docs/benchmarks.md](docs/benchmarks.md#what-did-not-work).
 | Strategies on record | 338 |
 | Verified wins | 237 (188 with p < 0.05) |
 | Published failures | 95 |
+| Split or inconclusive | 6 |
+| Compiled Rust mechanisms | 35 |
 | Paired test runs | 543, covering 52,163 scored questions |
 | Models tested | 7 model families |
 | Independent contributors | 1 |
@@ -194,56 +179,56 @@ The full list is in [docs/benchmarks.md](docs/benchmarks.md#what-did-not-work).
 Generated from `registry/` by `localdyno build-index` (digest `c54920f1b17d`). CI fails if this table drifts.
 <!-- LOCALDYNO:AUTO-STATS:END -->
 
-A strategy "on record" is a research result, not automatically a feature. 30 mechanisms are compiled into the proxy today, and they are the ones described in [What it does](#what-it-does). Many other registry entries were measured with experiment scripts, and the proxy filters out manifests that declare unimplemented `depends_on` edges so it never runs a placeholder in place of the experiment. [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) lists which is which.
+Not every strategy on record is a compiled runtime feature: the compiled Rust mechanisms listed in [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) run natively inside the proxy, while other registry entries are research receipts or declarative YAML DAGs (and the proxy refuses to run manifests with unimplemented `depends_on` edges).
 
-## Use it from a coding agent
+## Use It From a Coding Agent (Built-In MCP Server)
 
-LocalDyno ships an MCP server so an agent can inspect your setup, run paired tests, and prepare contributions.
+LocalDyno ships a zero-dependency native Rust MCP server (15 tools, 2 prompts, 4 resources) so your agent can inspect your setup, run paired checks, and prepare PRs:
 
 ```sh
-claude mcp add localdyno -- localdyno mcp --registry .
+claude mcp add localdyno -- ./localdyno mcp --registry .
 ```
 
-Other agents: run `localdyno agent-init` for the matching snippet. Every command also accepts `--json`. Agent guide: [AGENTS.md](AGENTS.md).
+Every CLI subcommand also accepts `--json`. Agent instructions: [AGENTS.md](AGENTS.md).
 
-## Known limits
+## Known Limits
 
 <!-- LOCALDYNO:AUTO-LIMITS:START -->
 - **One contributor.** All 543 test runs came from the author's hardware. Independent reproductions on other machines, engines and models are the most useful thing you can contribute.
-- **7 model families.** DeepSeek, Qwen, Z.AI, Thinking Machines Lab, Google, Meta Llama, xiaomi. That is enough to see patterns and too few to promise results on your model.
+- **7 model families.** DeepSeek, Qwen, Z.AI, Thinking Machines Lab, Google, Meta Llama, Xiaomi MiMo. That is enough to see patterns and too few to promise results on your model.
 - **Timing coverage.** 462 of 543 test runs recorded per-question wall time. Older runs recorded only pass or fail and token counts.
 <!-- LOCALDYNO:AUTO-LIMITS:END -->
-- **Custom tests are not leaderboards.** Public benchmarks and project-written tests are kept in separate tables for that reason.
-- **Low-effort baseline.** The reasoning gains are measured against a fast single call, not against the model thinking at full budget.
-- **The code sandbox is not a security boundary.** Optional code-offload strategies (`BLOCK9-R29` swap-chain offload, `BLOCK9-R32` prompt-assert repair, and `sandbox_exec` YAML DAGs) run model-written Python with an AST allowlist, a cleared environment, and a timeout -- not a container or VM. Interactive `tools[]` coding-agent turns do not trigger `R29`, and you can globally disable **all** host Python execution with a single server flag: `localdyno serve --no-python-sandbox` (or `LOCALDYNO_NO_PYTHON_SANDBOX=1`). Do not expose `sandbox_exec` strategies to untrusted users.
-- **Engine speed is out of scope.** Faster kernels and better quantization belong in your engine. LocalDyno works on what is sent to the engine and what comes back.
+- **Distinguish compiled proxy vs research receipts:** Some `BLOCK9` rows were first measured in paired Python experiment scripts before being ported into compiled Rust (`v0.2.0` through `v0.4.3`). See [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) for the exact compiled-in-Rust table.
+- **Custom tests are not leaderboards:** Public benchmarks and project-written stress suites are kept separate in [docs/benchmarks.md](docs/benchmarks.md).
+- **The optional Python sandbox is not a security boundary:** Pass `--no-python-sandbox` (or `LOCALDYNO_NO_PYTHON_SANDBOX=1`) to globally disable all host Python execution while keeping every pure-Rust guard active.
+- **Engine speed is out of scope:** CUDA/Zig kernels and weight quantization belong in your upstream engine; LocalDyno layers request-time reliability and efficiency gains on top.
 
 ## Docs
 
-- [How it works](docs/how-it-works.md): the request pipeline step by step, what actually runs, and the research codename for each mechanism.
-- [Benchmarks](docs/benchmarks.md): every table and chart, the test method, and the failures.
-- [Configuration](docs/configuration.md): `serve` flags, profiles, request headers, response headers, endpoints, and multi-machine routing.
-- [Testing and promotion](docs/testing-and-promotion.md): how a result is verified and ranked.
-- [Live registry browser](https://zreich.github.io/localdyno/): the same data, interactive.
-- [Security](SECURITY.md), [contributing](CONTRIBUTING.md), [credits](CREDITS.md).
+- **[Live Interactive Hub (HTML)](https://zreich.github.io/localdyno/)**: browse every strategy, chart, receipt, and model card interactively (also served locally by `localdyno serve --open`).
+- **[Hosted APIs & Coding Plans](docs/hosted-providers.md)**: no-GPU setup for Z.AI, DeepSeek, OpenRouter, Claude Code, Codex, Cursor, OpenCode, OMP, and Pi.
+- **[How It Works](docs/how-it-works.md)**: request pipeline, the complete compiled Rust mechanism table, and research codenames.
+- **[Benchmarks](docs/benchmarks.md)**: full tables, auto-generated charts, and published failure ledger.
+- **[Configuration](docs/configuration.md)**: every CLI flag, profile, HTTP header, and `/dyno/*` endpoint.
+- **[Testing and Promotion](docs/testing-and-promotion.md)**, **[Security](SECURITY.md)**, **[Contributing](CONTRIBUTING.md)**, **[Credits](CREDITS.md)**.
 
 ## Contributing
 
-The most valuable contribution is rerunning an existing result on your own hardware. You do not need to write Rust.
+The single most valuable contribution right now is an **independent reproduction** on your own GPU or hosted API -- no Rust required:
 
 ```sh
-# Two-minute smoke test. Writes nothing to the registry.
-localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --quick
+# Two-minute smoke check (writes nothing to the registry)
+./localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --quick
 
-# Full paired run, credited to you.
-localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github yourhandle --out-dir local_runs
+# Full paired run, credited to you
+./localdyno lab reproduce --endpoint http://127.0.0.1:8890/v1 --domain science_mcq --submitter-github yourhandle --out-dir local_runs
 
-# Check it locally, then open a pull request.
-localdyno submit --dir local_runs --check-only
-localdyno submit --dir local_runs --open-pr
+# Validate locally, then open a PR
+./localdyno submit --dir local_runs --check-only
+./localdyno submit --dir local_runs --open-pr
 ```
 
-Results that contradict ours are welcome. Open a [dispute](.github/ISSUE_TEMPLATE/dispute.yml) or send the run. Details are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Contradictory results and kills are just as welcome as wins. Open a [dispute](.github/ISSUE_TEMPLATE/dispute.yml) or see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

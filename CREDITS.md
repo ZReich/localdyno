@@ -26,7 +26,7 @@ Because the community tests across dozens of open-weight models and labs, LocalD
 | **Thinking Machines Lab** ([`thinkingmachines`](https://huggingface.co/thinkingmachines)) | `thinkingmachines/Inkling-2-Mini`, `thinkingmachines/Inkling-2-Small-594B` | 95 | 10,907 | LocalDyno v0.3.1 (Rust Dual-GPU Z106) -> TensorFold, LocalDyno v0.3.1 (Rust) -> TensorFold, LocalDyno-3Rig-Replay, LocalDyno-3Rig-Swarm (TensorFold+DFlash2 + TensorFold + vLLM-V1), SGLang, TensorFold, TensorFold Native, TensorFold-v3.5-DFlash2 |
 | [**Google**](https://huggingface.co/google) | `google/gemma-4-31b-it` | 4 | 720 | OpenRouter API |
 | **Meta Llama** ([`meta-llama`](https://huggingface.co/meta-llama)) | `meta-llama/llama-4-maverick` | 2 | 360 | OpenRouter API |
-| [**xiaomi**](https://huggingface.co/xiaomi) | `xiaomi/mimo-v2.6-flash` | 1 | 240 | OpenRouter API |
+| **Xiaomi MiMo** ([`xiaomi`](https://huggingface.co/xiaomi)) | `xiaomi/mimo-v2.6-flash` | 1 | 240 | OpenRouter API |
 
 <sub>Auto-generated from `registry/receipts/*.json` by `localdyno build-index` (7 orgs · 17 models · 554 receipts · 53,879 paired items). Full machine-readable catalog: [`docs/data/hub.json`](docs/data/hub.json).</sub>
 <!-- AUTO-MODELS-END -->

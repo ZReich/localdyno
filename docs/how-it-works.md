@@ -60,7 +60,7 @@ The table below maps every compiled Rust mechanism in `src/pipeline/mod.rs` (`NA
 | Real-file SEARCH/REPLACE patch integrity and Python AST syntax/symbol guard | `BLOCK9-R55/R69` | automatic on SEARCH/REPLACE patches (--chain) / endpoint | [`src/pipeline/patch_guard.rs`](../src/pipeline/patch_guard.rs) |
 | Multi-file AST-block and whole-repo symbol skeleton slicer | `BLOCK9-R56b` | header opt-in (X-Dyno-Repo-Slice: 1) / endpoint | [`src/pipeline/repo_slicer.rs`](../src/pipeline/repo_slicer.rs) |
 | Closed-schema neuro-symbolic state-tracking and allocation solver | `BLOCK9-R48/R49/R50` | header opt-in (X-Dyno-Neuro-Symbolic: 1) / endpoint | [`src/pipeline/neuro_symbolic.rs`](../src/pipeline/neuro_symbolic.rs) |
-| Selected-tool full-schema invocation MicroAudit | `BLOCK9-R6 S2_MicroAudit` | header opt-in (X-Dyno-Tool-MicroAudit: 1) | [`src/proxy.rs`](../src/proxy.rs) |
+| Selected-tool full-schema invocation MicroAudit | `BLOCK9-R6 S2_MicroAudit` | header opt-in (X-Dyno-Tool-Micro-Audit: 1) | [`src/proxy.rs`](../src/proxy.rs) |
 <!-- LOCALDYNO:AUTO-MECHANISMS:END -->
 
 ### Execution Maturity Levels

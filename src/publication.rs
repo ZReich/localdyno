@@ -364,13 +364,17 @@ fn named_frontier_labs(hub: &HubIndex) -> Vec<String> {
 fn render_readme_auto_stats_block(hub: &HubIndex, sha12: &str) -> String {
     let b = compute_breakdown(hub);
     let total_kills = b.honest_kills + b.control_rejected + b.saturated;
+    let other_verdicts = b.domain_splits + b.inconclusive;
     let labs = named_frontier_labs(hub).len();
+    let native_count = crate::pipeline::NATIVE_MECHANISMS.len();
     format!(
         "| | |\n\
          | :--- | :--- |\n\
          | Strategies on record | {} |\n\
          | Verified wins | {} ({} with p < 0.05) |\n\
          | Published failures | {} |\n\
+         | Split or inconclusive | {} |\n\
+         | Compiled Rust mechanisms | {} |\n\
          | Paired test runs | {}, covering {} scored questions |\n\
          | Models tested | {} model families |\n\
          | Independent contributors | {} |\n\
@@ -380,6 +384,8 @@ fn render_readme_auto_stats_block(hub: &HubIndex, sha12: &str) -> String {
         b.verified_wins,
         b.p_lt_005_wins,
         total_kills,
+        other_verdicts,
+        native_count,
         hub.meta.total_receipts,
         format_commas(hub.meta.total_paired_items),
         labs,
@@ -962,6 +968,7 @@ mod tests {
             "AGENTS.md",
             "CONTRIBUTING.md",
             "CREDITS.md",
+            "docs/hosted-providers.md",
             "docs/how-it-works.md",
             "docs/benchmarks.md",
             "docs/configuration.md",
@@ -976,7 +983,24 @@ mod tests {
                         "{rel} contains UTF-8 mojibake sequence '{bad}'"
                     );
                 }
+                assert!(
+                    !text.contains("running!)"),
+                    "{rel} contains stale in-progress placeholder 'running!)'"
+                );
             }
         }
+        let readme = fs::read_to_string("README.md").unwrap();
+        assert!(
+            readme.contains("https://zreich.github.io/localdyno/"),
+            "README.md must link prominently to the live Hub HTML"
+        );
+        assert!(
+            readme.contains("docs/hosted-providers.md"),
+            "README.md must link to docs/hosted-providers.md"
+        );
+        assert!(
+            !readme.contains("30 mechanisms are compiled"),
+            "README.md must not carry stale hardcoded mechanism counts"
+        );
     }
 }

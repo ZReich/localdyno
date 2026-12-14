@@ -14,9 +14,19 @@
 //!   supported constraints, or yields `0` or `> 1` tied optimal solutions, returns `None` so the
 //!   proxy falls back cleanly to the untouched original prompt!
 
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::OnceLock;
 use std::time::Instant;
+
+fn team_alloc_option_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?m)^\s*\([A-E]\)\s+[^:\n]{2,40}:\s*[A-Z][^,\n]+,\s*[^:\n]{2,40}:\s*[A-Z]")
+            .expect("valid team allocation option regex")
+    })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -46,8 +56,8 @@ pub fn detect_closed_schema_puzzle(prompt: &str) -> NeuroSymbolicDetection {
         };
     }
 
-    // 1. Object Placements signature: asks where a specific person thinks/expects an object to be
-    //    (belief-tracking after sequential moves).
+    // 1. Object Placements signature: asks where a specific person thinks/expects/would look for
+    //    an object (belief-tracking after sequential moves, including official ICLR MuSR phrasing).
     let asks_belief_location = (lower.contains("where would ")
         || lower.contains("where does ")
         || lower.contains("where will "))
@@ -59,8 +69,14 @@ pub fn detect_closed_schema_puzzle(prompt: &str) -> NeuroSymbolicDetection {
         || lower.contains(" placed ")
         || lower.contains(" put ")
         || lower.contains(" left "))
-        && (lower.contains(" saw ") || lower.contains(" noticed ") || lower.contains(" left the room") || lower.contains(" didn't see") || lower.contains(" did not see"));
-    if asks_belief_location && has_moves {
+        && (lower.contains(" saw ")
+            || lower.contains(" noticed ")
+            || lower.contains(" left the room")
+            || lower.contains(" didn't see")
+            || lower.contains(" did not see"));
+    let musr_object_phrasing = (lower.contains("most likely place") && lower.contains("look"))
+        || lower.contains("would look to find");
+    if (asks_belief_location && has_moves) || musr_object_phrasing {
         return NeuroSymbolicDetection {
             matched: true,
             kind: Some(ClosedSchemaKind::ObjectPlacements),
@@ -68,12 +84,24 @@ pub fn detect_closed_schema_puzzle(prompt: &str) -> NeuroSymbolicDetection {
         };
     }
 
-    // 2. Team Allocation signature: assigning people to roles/tasks based on skill ratings & pairings.
-    let asks_allocation = (lower.contains("assign") || lower.contains("allocation") || lower.contains("most efficient"))
+    // 2. Team Allocation signature: assigning/allocating people to roles/tasks based on skill ratings & pairings.
+    let asks_allocation = (lower.contains("assign")
+        || lower.contains("allocation")
+        || lower.contains("allocate")
+        || lower.contains("most efficient"))
         && (lower.contains("team") || lower.contains("roles") || lower.contains("tasks"));
-    let has_skill_tiers = (lower.contains("great at") || lower.contains("good at") || lower.contains("bad at") || lower.contains("terrible at") || lower.contains("excels at"))
-        && (lower.contains("work well together") || lower.contains("work together") || lower.contains("prefers working") || lower.contains("clash"));
-    if asks_allocation && has_skill_tiers {
+    let has_skill_tiers = (lower.contains("great at")
+        || lower.contains("good at")
+        || lower.contains("bad at")
+        || lower.contains("terrible at")
+        || lower.contains("excels at"))
+        && (lower.contains("work well together")
+            || lower.contains("work together")
+            || lower.contains("prefers working")
+            || lower.contains("clash"));
+    let musr_team_phrasing = (lower.contains("allocate") && lower.contains("efficiently"))
+        || team_alloc_option_re().find_iter(prompt).count() >= 2;
+    if (asks_allocation && has_skill_tiers) || musr_team_phrasing {
         return NeuroSymbolicDetection {
             matched: true,
             kind: Some(ClosedSchemaKind::TeamAllocation),
@@ -515,6 +543,27 @@ mod tests {
 
         let code = "```python\ndef solve(x): return x + 1\n```\nWhere would Alice look for the keys?";
         assert!(!detect_closed_schema_puzzle(code).matched);
+
+        // Official ICLR 2024 MuSR object_placements phrasing
+        let musr_obj = "Dana and Eli were setting up the studio before guests arrived. Dana placed the tripod inside the hall closet while Eli was still unloading cables outside. \
+            Which location is the most likely place Eli would look to find the tripod given the story?\n(A) hall closet\n(B) stage";
+        let d_musr_obj = detect_closed_schema_puzzle(musr_obj);
+        assert!(d_musr_obj.matched);
+        assert_eq!(d_musr_obj.kind, Some(ClosedSchemaKind::ObjectPlacements));
+
+        // Official ICLR 2024 MuSR team_allocation phrasing
+        let musr_team = "You are organizing a product launch with two roles and three team members who have different strengths. \
+            Given the story, how would you uniquely allocate each person to make sure both tasks are accomplished efficiently?\n\
+            (A) Backend: Ada, Frontend: Ben and Cara\n\
+            (B) Backend: Ben, Frontend: Ada and Cara";
+        let d_musr_team = detect_closed_schema_puzzle(musr_team);
+        assert!(d_musr_team.matched);
+        assert_eq!(d_musr_team.kind, Some(ClosedSchemaKind::TeamAllocation));
+
+        // Official MuSR murder_mysteries must NOT match closed-schema solver
+        let musr_murder = "Detective Winston arrived at the manor after midnight. Lord Vance was found collapsed in the conservatory beside a shattered teacup, and both Lady Clara and the butler had motives. \
+            Who is the most likely murderer given the story?\n(A) Lady Clara\n(B) The Butler";
+        assert!(!detect_closed_schema_puzzle(musr_murder).matched);
     }
 
     #[test]

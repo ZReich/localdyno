@@ -98,29 +98,107 @@ fn extract_file_blocks_and_symbols(
                 if blocks.len() >= max_blocks {
                     break;
                 }
-                let (sym, start_off, end_off) = match stmt {
+                match stmt {
                     ast::Stmt::ClassDef(c) => {
-                        let methods: Vec<String> = c
+                        let method_nodes: Vec<(String, usize, usize)> = c
                             .body
                             .iter()
                             .filter_map(|s| match s {
-                                ast::Stmt::FunctionDef(f) => Some(f.name.to_string()),
-                                ast::Stmt::AsyncFunctionDef(f) => Some(f.name.to_string()),
+                                ast::Stmt::FunctionDef(f) => {
+                                    let st = f
+                                        .decorator_list
+                                        .first()
+                                        .map(|d| usize::from(d.range().start()))
+                                        .unwrap_or_else(|| usize::from(f.range.start()));
+                                    Some((f.name.to_string(), st, usize::from(f.range.end())))
+                                }
+                                ast::Stmt::AsyncFunctionDef(f) => {
+                                    let st = f
+                                        .decorator_list
+                                        .first()
+                                        .map(|d| usize::from(d.range().start()))
+                                        .unwrap_or_else(|| usize::from(f.range.start()));
+                                    Some((f.name.to_string(), st, usize::from(f.range.end())))
+                                }
                                 _ => None,
                             })
-                            .take(12)
                             .collect();
-                        let sig = if methods.is_empty() {
+                        let method_names: Vec<&str> = method_nodes
+                            .iter()
+                            .map(|(n, _, _)| n.as_str())
+                            .take(32)
+                            .collect();
+                        let sig = if method_names.is_empty() {
                             format!("class {}", c.name)
                         } else {
-                            format!("class {} ({})", c.name, methods.join(", "))
+                            format!("class {} ({})", c.name, method_names.join(", "))
                         };
                         let st = c
                             .decorator_list
                             .first()
                             .map(|d| usize::from(d.range().start()))
                             .unwrap_or_else(|| usize::from(c.range.start()));
-                        (sig, st, usize::from(c.range.end()))
+                        let end_off = usize::from(c.range.end());
+                        let start_ln = byte_offset_to_line(&line_starts, st);
+                        let end_ln = byte_offset_to_line(&line_starts, end_off.saturating_sub(1))
+                            .max(start_ln)
+                            .min(lines.len().saturating_sub(1));
+                        if first_def_line.is_none() {
+                            first_def_line = Some(start_ln);
+                        }
+                        symbols.push(sig.clone());
+
+                        // Large multi-method classes (e.g. Django Model/Query, Astropy Table)
+                        // blow past the slice budget if emitted as one monolithic block.
+                        // Emit a compact class header + individual `Class.method` blocks instead.
+                        let class_lines = end_ln.saturating_sub(start_ln) + 1;
+                        if !method_nodes.is_empty() && (class_lines > 40 || method_nodes.len() >= 2) {
+                            let first_m_ln = byte_offset_to_line(&line_starts, method_nodes[0].1)
+                                .max(start_ln)
+                                .min(end_ln);
+                            if first_m_ln > start_ln && blocks.len() < max_blocks {
+                                let hdr_end = first_m_ln.saturating_sub(1);
+                                let hdr_body = lines[start_ln..=hdr_end].join("\n");
+                                if !hdr_body.trim().is_empty() {
+                                    blocks.push(CodeBlock {
+                                        file_path: path.to_string(),
+                                        symbol: format!("class {} (header)", c.name),
+                                        start_line: start_ln + 1,
+                                        end_line: hdr_end + 1,
+                                        text: hdr_body,
+                                        score: 0.0,
+                                    });
+                                }
+                            }
+                            for (m_name, m_st, m_end) in method_nodes {
+                                if blocks.len() >= max_blocks {
+                                    break;
+                                }
+                                let ms_ln = byte_offset_to_line(&line_starts, m_st);
+                                let me_ln = byte_offset_to_line(&line_starts, m_end.saturating_sub(1))
+                                    .max(ms_ln)
+                                    .min(lines.len().saturating_sub(1));
+                                let m_body = lines[ms_ln..=me_ln].join("\n");
+                                blocks.push(CodeBlock {
+                                    file_path: path.to_string(),
+                                    symbol: format!("{}.{}", c.name, m_name),
+                                    start_line: ms_ln + 1,
+                                    end_line: me_ln + 1,
+                                    text: m_body,
+                                    score: 0.0,
+                                });
+                            }
+                        } else {
+                            let body = lines[start_ln..=end_ln].join("\n");
+                            blocks.push(CodeBlock {
+                                file_path: path.to_string(),
+                                symbol: sig,
+                                start_line: start_ln + 1,
+                                end_line: end_ln + 1,
+                                text: body,
+                                score: 0.0,
+                            });
+                        }
                     }
                     ast::Stmt::FunctionDef(f) => {
                         let st = f
@@ -128,7 +206,24 @@ fn extract_file_blocks_and_symbols(
                             .first()
                             .map(|d| usize::from(d.range().start()))
                             .unwrap_or_else(|| usize::from(f.range.start()));
-                        (format!("def {}", f.name), st, usize::from(f.range.end()))
+                        let end_off = usize::from(f.range.end());
+                        let start_ln = byte_offset_to_line(&line_starts, st);
+                        let end_ln = byte_offset_to_line(&line_starts, end_off.saturating_sub(1))
+                            .max(start_ln)
+                            .min(lines.len().saturating_sub(1));
+                        if first_def_line.is_none() {
+                            first_def_line = Some(start_ln);
+                        }
+                        let sym = format!("def {}", f.name);
+                        symbols.push(sym.clone());
+                        blocks.push(CodeBlock {
+                            file_path: path.to_string(),
+                            symbol: sym,
+                            start_line: start_ln + 1,
+                            end_line: end_ln + 1,
+                            text: lines[start_ln..=end_ln].join("\n"),
+                            score: 0.0,
+                        });
                     }
                     ast::Stmt::AsyncFunctionDef(f) => {
                         let st = f
@@ -136,28 +231,27 @@ fn extract_file_blocks_and_symbols(
                             .first()
                             .map(|d| usize::from(d.range().start()))
                             .unwrap_or_else(|| usize::from(f.range.start()));
-                        (format!("async def {}", f.name), st, usize::from(f.range.end()))
+                        let end_off = usize::from(f.range.end());
+                        let start_ln = byte_offset_to_line(&line_starts, st);
+                        let end_ln = byte_offset_to_line(&line_starts, end_off.saturating_sub(1))
+                            .max(start_ln)
+                            .min(lines.len().saturating_sub(1));
+                        if first_def_line.is_none() {
+                            first_def_line = Some(start_ln);
+                        }
+                        let sym = format!("async def {}", f.name);
+                        symbols.push(sym.clone());
+                        blocks.push(CodeBlock {
+                            file_path: path.to_string(),
+                            symbol: sym,
+                            start_line: start_ln + 1,
+                            end_line: end_ln + 1,
+                            text: lines[start_ln..=end_ln].join("\n"),
+                            score: 0.0,
+                        });
                     }
                     _ => continue,
-                };
-                let start_ln = byte_offset_to_line(&line_starts, start_off);
-                let end_byte = end_off.saturating_sub(1);
-                let end_ln = byte_offset_to_line(&line_starts, end_byte)
-                    .max(start_ln)
-                    .min(lines.len().saturating_sub(1));
-                if first_def_line.is_none() {
-                    first_def_line = Some(start_ln);
                 }
-                symbols.push(sym.clone());
-                let body = lines[start_ln..=end_ln].join("\n");
-                blocks.push(CodeBlock {
-                    file_path: path.to_string(),
-                    symbol: sym,
-                    start_line: start_ln + 1,
-                    end_line: end_ln + 1,
-                    text: body,
-                    score: 0.0,
-                });
             }
             if let Some(first_ln) = first_def_line.filter(|&n| n > 0) {
                 if blocks.len() < max_blocks {
@@ -253,9 +347,14 @@ pub fn slice_multi_file_repo(
     let t0 = Instant::now();
     let orig_bytes: usize = issue_query.len()
         + files.iter().map(|f| f.path.len() + f.content.len()).sum::<usize>();
+    let effective_budget = if char_budget == DEFAULT_REPO_SLICE_CHAR_BUDGET && orig_bytes >= 80_000 {
+        22_000
+    } else {
+        char_budget
+    };
     if files.len() < MIN_FILES_FOR_REPO_SLICE
         || files.len() > MAX_REPO_FILES
-        || orig_bytes <= char_budget
+        || orig_bytes <= effective_budget
         || orig_bytes > MAX_REPO_TOTAL_BYTES
     {
         return RepoSliceResult {
@@ -352,16 +451,16 @@ pub fn slice_multi_file_repo(
             b.file_path, b.start_line, b.end_line, b.symbol, b.text
         )
         .len();
-        if used_bytes + rendered_len > char_budget {
+        if used_bytes + rendered_len > effective_budget {
             continue;
         }
         chosen_indices.push(idx);
         used_bytes += rendered_len;
-        if used_bytes >= char_budget {
+        if used_bytes >= effective_budget {
             break;
         }
     }
-    if chosen_indices.is_empty() || used_bytes > char_budget {
+    if chosen_indices.is_empty() || used_bytes > effective_budget {
         return RepoSliceResult {
             applied: false,
             file_count: files.len(),
@@ -496,5 +595,44 @@ mod tests {
         assert!(res.sliced_prompt.contains(NEED_MORE_CONTEXT_TOKEN));
         assert!(response_requests_more_context("NEED_MORE_CONTEXT"));
         assert!(!response_requests_more_context("Do NOT reply NEED_MORE_CONTEXT here."));
+    }
+
+    #[test]
+    fn slices_individual_method_out_of_giant_python_class() {
+        let mut giant_methods = String::new();
+        for i in 0..25 {
+            giant_methods.push_str(&format!(
+                "    def filler_method_{i}(self):\n        # filler block {i}\n{}\n        return {i}\n\n",
+                "        val = self.state\n".repeat(15)
+            ));
+        }
+        giant_methods.push_str(
+            "    def resolve_null_coalesce(self, expr):\n        if expr is None:\n            return None\n        return expr.strip()\n",
+        );
+        let files = vec![
+            RepoFileInput {
+                path: "orm/query.py".into(),
+                content: format!("class GiantQuery:\n    \"\"\"ORM query builder.\"\"\"\n\n{giant_methods}"),
+            },
+            RepoFileInput {
+                path: "orm/utils.py".into(),
+                content: "def noop():\n    return 1\n".into(),
+            },
+            RepoFileInput {
+                path: "orm/fields.py".into(),
+                content: "class Field:\n    pass\n".into(),
+            },
+        ];
+        // Tight budget smaller than GiantQuery as a whole, proving method-level extraction keeps the target method!
+        let res = slice_multi_file_repo(
+            "Fix GiantQuery.resolve_null_coalesce handling when expr is None.",
+            &files,
+            2_500,
+        );
+        assert!(res.applied);
+        assert!(res.sliced_bytes <= 2_500);
+        assert!(res.skeleton.contains("resolve_null_coalesce"));
+        assert!(res.sliced_prompt.contains("GiantQuery.resolve_null_coalesce"));
+        assert!(res.sliced_prompt.contains("def resolve_null_coalesce"));
     }
 }

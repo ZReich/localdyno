@@ -23,9 +23,10 @@ Key flags:
 | `--rig <[LABEL=]URL>` | none | Repeatable additional local or hosted OpenAI-compatible upstreams (`--rig spark1=... --rig zai=https://api.z.ai/api/paas/v4`) |
 | `--rig-key <LABEL=KEY>` | none | Repeatable isolated Bearer API key for a named `--rig` (CLI `serve` also reads `LOCALDYNO_RIG_KEY_<LABEL>` env vars; keys never leak across rigs) |
 | `--secondary <URL>` | none | Optional secondary upstream URL for dual-rig strategies |
-| `--api-key <key>` | none | Bearer API key sent to `--upstream` only (add `--share-api-key` only if all additional rigs share that exact same key) |
-| `--chain` | off | Enable the 4-stage native Rust request pipeline (`Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z100`, `Z96`, `A15`, `BLOCK8-N35`, etc.) |
-| `--no-python-sandbox` | off | Globally disable ALL host Python subprocess execution (`BLOCK9-R29`, `BLOCK9-R32`, `/dyno/verify/formal` `assert_gate`, and DAG `op: sandbox_exec`; also via `LOCALDYNO_NO_PYTHON_SANDBOX=1`). Recommended for interactive coding agents on untrusted repos |
+| `--api-key <key>` | none | Bearer API key sent to `--upstream` only |
+| `--share-api-key` | off | Opt in to sharing `--api-key` across additional `--rig` upstreams when they all use the same provider key (off by default for key isolation) |
+| `--chain` | off | Enable the 4-stage native Rust request pipeline (`Z93`, `Z17d/Z19`, `Z43b`, `Z71`, `Z100`, `Z96`, `A15`, `ExecGuard`, `R60`, `R55/R69`, `BLOCK8-N35`, etc.) |
+| `--no-python-sandbox` | off | Master safety switch: guarantees **zero model-written Python** can ever run on your machine (disables `BLOCK9-R29`, `BLOCK9-R32/R1`, `/dyno/verify/formal` `assert_gate`, and DAG `op: sandbox_exec`; also via `LOCALDYNO_NO_PYTHON_SANDBOX=1`). Every pure-Rust guard (`ExecGuard`, `Z22b`, `R60`, `R55/R69`, `R56b`, `LoopBreaker`, `A15`) stays 100% active. Recommended for interactive coding agents |
 | `--profile <name>` | `balanced` | Compute and latency budget profile (see below) |
 | `--bind <addr:port>` | `127.0.0.1:8080` | Bind address for the proxy and local Hub UI |
 | `--registry <path>` | `.` | Path to the LocalDyno repo root containing `registry/`, `prompts/`, and `docs/` |
@@ -95,13 +96,13 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 | `X-Dyno-Provenance` | `1` | Force `BLOCK4-G18` byte-span citation verification |
 | `X-Dyno-Forced-Slot` | `1` / `0` | Override `WILD-Z96` flat `response_format` slot compilation |
 | `X-Dyno-Constraints` | `1` / `0` | Enable or disable `BLOCK9-R8` + `BLOCK9-R27` zero-gold raw-prompt and multi-turn constraint guard |
-| `X-Dyno-Swap-Router` | `1` / `0` | Enable or disable `BLOCK9-R29` swap-chain Python offload (off on streaming/`tools[]` turns) |
+| `X-Dyno-Swap-Router` | `1` / `0` | Enable or disable `BLOCK9-R29` swap-chain Python offload (supports JSON and buffered SSE since `v0.2.5`; off on `tools[]` turns and `--no-python-sandbox`) |
 | `X-Dyno-Assert-Gate` | `1` / `0` | Enable or disable `BLOCK9-R32/R47/R1` prompt-visible `assert`, `>>>` doctest, and `Sample Input/Output` gate + 1-shot strict-superset repair (off on streaming turns and `--no-python-sandbox`) |
 | `X-Dyno-Schema-Guard` | `1` / `0` | Enable or disable `BLOCK9-R60` pure-Rust local JSON-Schema validation + 1-shot surgical repair on non-streaming `response_format.json_schema` replies (active by default with `--chain`) |
 | `X-Dyno-Patch-Guard` | `1` / `0` | Enable or disable `BLOCK9-R55/R69` pure-Rust `SEARCH/REPLACE` patch integrity + `rustpython-parser` AST syntax + advisory undefined-symbol guard (active by default with `--chain`, `--no-python-sandbox` compatible) |
 | `X-Dyno-Repo-Slice` | `1` / `0` | Opt in to `BLOCK9-R56b` pure-Rust multi-file AST + whole-repo symbol skeleton slicer with automatic 1-shot `NEED_MORE_CONTEXT` full-context fallback |
 | `X-Dyno-Neuro-Symbolic` | `1` / `0` | Opt in to `BLOCK9-R50` pure-Rust closed-schema Neuro-Symbolic exact solver (`ObjectPlacements` + `TeamAllocation`) with ambiguity fallback |
-| `X-Dyno-Tool-Micro-Audit` | `1` / `0` | Opt in to `BLOCK9-R6` Stage-2 full-schema selected-tool invocation semantic MicroAudit (`KEEP` vs `ABSTAIN`) running after `Z22b` + `S1_Ground` |
+| `X-Dyno-Tool-Micro-Audit` | `1` / `0` | Opt in to `BLOCK9-R6` Stage-2 full-schema selected-tool invocation semantic MicroAudit (`KEEP` vs `ABSTAIN`, alias `X-Dyno-Tool-MicroAudit`) running after `Z22b` + `S1_Ground` |
 | `X-Dyno-Fast-Escrow` | `1` / `0` | Toggle `BLOCK9-R62` fast `low`-effort Stage-1 votes inside `WILD-Z106` escrow (escalates to `high` only on Stage-2 disagreement) |
 | `X-Dyno-Blind-Audit` | `1` / `0` | Opt in to `BLOCK9-R39/R44 + WILD-J2` zero-evidence single-turn and multi-turn alternating pushback Fresh-KV blind audit |
 | `X-Dyno-Max-Reasoning-Tokens` | integer | Cap reasoning tokens before `LoopBreaker` trips |

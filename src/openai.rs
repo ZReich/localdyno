@@ -252,24 +252,66 @@ pub fn parse_rig_spec(raw: &str, api_key: Option<String>, fallback_label: &str) 
     })
 }
 
+fn split_url_query(url: &str) -> (&str, Option<&str>) {
+    match url.split_once('?') {
+        Some((p, q)) => (p.trim_end_matches('/'), Some(q)),
+        None => (url.trim_end_matches('/'), None),
+    }
+}
+
+/// True when `path_only` already ends with an explicit API version/compatibility prefix
+/// (e.g. `/v1`, `/v2`, `/v4`, `/v1beta`, `/openai`, `/beta`) so `/chat/completions` and
+/// `/models` should be appended directly without injecting a duplicate `/v1`.
+fn has_explicit_api_prefix(path_only: &str) -> bool {
+    let after_scheme = match path_only.find("://") {
+        Some(idx) => &path_only[idx + 3..],
+        None => path_only,
+    };
+    let Some(slash_idx) = after_scheme.find('/') else {
+        return false;
+    };
+    let path = &after_scheme[slash_idx..];
+    let seg = path.rsplit('/').next().unwrap_or("").to_ascii_lowercase();
+    if matches!(seg.as_str(), "openai" | "beta") {
+        return true;
+    }
+    let bytes = seg.as_bytes();
+    bytes.len() >= 2
+        && bytes[0] == b'v'
+        && bytes[1].is_ascii_digit()
+        && bytes[1..]
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || *b == b'.' || *b == b'-' || *b == b'_')
+}
+
+fn append_url_suffix(path_only: &str, suffix: &str, query: Option<&str>) -> String {
+    match query {
+        Some(q) => format!("{path_only}{suffix}?{q}"),
+        None => format!("{path_only}{suffix}"),
+    }
+}
+
 impl UpstreamEndpoint {
     pub fn chat_url(&self) -> String {
-        let base = self.base_url.trim_end_matches('/');
+        let (base, query) = split_url_query(&self.base_url);
         if base.ends_with("/chat/completions") {
-            base.to_string()
-        } else if base.ends_with("/v1") {
-            format!("{base}/chat/completions")
+            append_url_suffix(base, "", query)
+        } else if has_explicit_api_prefix(base) {
+            append_url_suffix(base, "/chat/completions", query)
         } else {
-            format!("{base}/v1/chat/completions")
+            append_url_suffix(base, "/v1/chat/completions", query)
         }
     }
 
     pub fn models_url(&self) -> String {
-        let base = self.base_url.trim_end_matches('/');
-        if base.ends_with("/v1") {
-            format!("{base}/models")
+        let (base, query) = split_url_query(&self.base_url);
+        let base = base.strip_suffix("/chat/completions").unwrap_or(base);
+        if base.ends_with("/models") {
+            append_url_suffix(base, "", query)
+        } else if has_explicit_api_prefix(base) {
+            append_url_suffix(base, "/models", query)
         } else {
-            format!("{base}/v1/models")
+            append_url_suffix(base, "/v1/models", query)
         }
     }
 }
@@ -1302,6 +1344,67 @@ mod tests {
         assert_eq!(calls[0]["function"]["name"], "get_weather");
         assert_eq!(calls[0]["function"]["arguments"], "{\"city\":\"Austin\"}");
         assert_eq!(calls[1]["function"]["name"], "get_time");
+    }
+
+    #[test]
+    fn url_joining_supports_v1_v4_gemini_and_bare_hosts() {
+        let cases = [
+            (
+                "http://127.0.0.1:8890",
+                "http://127.0.0.1:8890/v1/chat/completions",
+                "http://127.0.0.1:8890/v1/models",
+            ),
+            (
+                "http://127.0.0.1:8890/v1/",
+                "http://127.0.0.1:8890/v1/chat/completions",
+                "http://127.0.0.1:8890/v1/models",
+            ),
+            (
+                "https://api.deepseek.com",
+                "https://api.deepseek.com/v1/chat/completions",
+                "https://api.deepseek.com/v1/models",
+            ),
+            (
+                "https://openrouter.ai/api/v1",
+                "https://openrouter.ai/api/v1/chat/completions",
+                "https://openrouter.ai/api/v1/models",
+            ),
+            (
+                "https://api.z.ai/api/coding/paas/v4",
+                "https://api.z.ai/api/coding/paas/v4/chat/completions",
+                "https://api.z.ai/api/coding/paas/v4/models",
+            ),
+            (
+                "https://open.bigmodel.cn/api/paas/v4/",
+                "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+                "https://open.bigmodel.cn/api/paas/v4/models",
+            ),
+            (
+                "https://generativelanguage.googleapis.com/v1beta/openai",
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                "https://generativelanguage.googleapis.com/v1beta/openai/models",
+            ),
+            (
+                "https://api.z.ai/api/coding/paas/v4/chat/completions",
+                "https://api.z.ai/api/coding/paas/v4/chat/completions",
+                "https://api.z.ai/api/coding/paas/v4/models",
+            ),
+            (
+                "http://127.0.0.1:8896/v1?tenant=a",
+                "http://127.0.0.1:8896/v1/chat/completions?tenant=a",
+                "http://127.0.0.1:8896/v1/models?tenant=a",
+            ),
+            (
+                "http://my-proxy.local/llm",
+                "http://my-proxy.local/llm/v1/chat/completions",
+                "http://my-proxy.local/llm/v1/models",
+            ),
+        ];
+        for (raw, want_chat, want_models) in cases {
+            let e = ep(raw, "primary");
+            assert_eq!(e.chat_url(), want_chat, "chat_url for {raw}");
+            assert_eq!(e.models_url(), want_models, "models_url for {raw}");
+        }
     }
 
     #[test]
