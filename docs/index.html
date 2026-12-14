@@ -2029,10 +2029,15 @@ function cleanPlainSummary(s){
   return txt.length>300?txt.slice(0,297)+"…":txt;
 }
 
+function isNativeRustCompiled(id){
+  const s=String(id||"").toLowerCase();
+  return /^(?:block9-r(?:6|8|14|27|29|32|39|41|42|44|46)|wild-z(?:17d|19|22b|43b|57b|65|71|72|82|89|92|93|96|97|98|100|101|106|111|112|113|114)|block4-(?:a2|a15|a16|g5|g18)|block8-n(?:26|35|36|38|53|58))(?:-|$)/.test(s);
+}
 function howItRunsText(s){
+  if(isKill(s.v))return "Archived research failure — never auto-run by the shim (saved so nobody wastes GPU time retrying it).";
+  if(isNativeRustCompiled(s.id))return "Compiled natively into the LocalDyno Rust proxy binary (runs live with --chain, zero weight edits needed).";
   if(s.layer==="proxy_dag"){
-    if(isKill(s.v))return "Archived research failure — never auto-run by the shim (saved so nobody wastes GPU time retrying it).";
-    if(s.executable)return "Runs live inside the LocalDyno Rust proxy (no weight edits or retraining needed).";
+    if(s.executable)return "Runs live inside the LocalDyno Rust proxy as a declarative YAML DAG (no weight edits or retraining needed).";
     return "Research-verified recipe in the registry (measured via paired harness; not auto-dispatched as a live YAML DAG).";
   }
   if(s.layer==="sampling")return "Sampling preset layered transparently inside LocalDyno unless overridden by your request.";
@@ -2156,7 +2161,7 @@ function renderReceipt(s){
         ${fact("Task domain",domainLabel(s.d))}
         ${fact("Paired items",fmt(total))}
         ${fact("Strategy verdict",verdictName(s.v))}
-        ${fact("Execution",s.executable?"Live proxy":"Blueprint")}
+        ${fact("Execution",isNativeRustCompiled(s.id)?"Compiled in Rust Shim":s.executable?"Live YAML DAG":"Research / Blueprint")}
       </div>
       <div class="between" style="margin-top:18px"><span class="micro">Authored by</span><div class="inline">${s.authors.map(a=>`<button class="author" data-researcher="${esc(a)}">@${esc(a)}</button>`).join("")}</div></div>
       <a class="textlink" href="${esc(githubLink(s.manifestFile||`registry/strategies/${s.id}.yaml`))}" target="_blank" rel="noopener" style="margin-top:10px">Open strategy manifest ↗</a>

@@ -9,6 +9,10 @@ use crate::openai::{
     StreamDelta, Usage,
 };
 use crate::pipeline::agent_guard::AgentGuardState;
+use crate::pipeline::exec_feedback::{
+    audit_assistant_response, build_exec_feedback_repair_prompt, build_exec_feedback_stream_warning,
+    ToolExecObservation,
+};
 use crate::pipeline::model_rescue::{
     build_loop_recovery_messages, rescue_text_tool_calls, LoopBreaker,
 };
@@ -664,6 +668,7 @@ pub(crate) async fn stream_passthrough_live(
     mut ephemeral_guard: Option<AgentGuardState>,
     max_reasoning_tokens: Option<u32>,
     r29_fallback_cost: (u32, u32, u64),
+    exec_observation: Option<ToolExecObservation>,
 ) -> Response {
     let cancel = CancellationToken::new();
     let cancel_on_drop = cancel.clone().drop_guard();
@@ -824,6 +829,102 @@ pub(crate) async fn stream_passthrough_live(
         }
 
         if !generation_rejected {
+            // v0.3.0 Pure-Rust Cross-Turn Execution-Feedback & False-Completion Guard:
+            // Runs STRICTLY BEFORE held `tool_calls` are validated/released by `Z22b` + `AgentGuard`!
+            if let Some(ref obs) = exec_observation {
+                let audit = audit_assistant_response(obs, &out.content, out.tool_calls.as_ref());
+                if audit.triggered {
+                    if audit.status == "repeat_failed_tool" {
+                        let mut repaired = false;
+                        if !guard_res.content_emitted {
+                            let repair_prompt = build_exec_feedback_repair_prompt(&audit);
+                            if !repair_prompt.is_empty() {
+                                let mut retry_msgs = req.messages.clone();
+                                retry_msgs.push(ChatMessage::text("user", repair_prompt));
+                                let mut params = passthrough_params(&req);
+                                cap_params_max_tokens(&mut params, 2_048);
+                                if let Ok(rec) = state
+                                    .upstream
+                                    .call_chat_streaming_on(
+                                        state.upstream.endpoint_at(rig_index),
+                                        Some(&req.model),
+                                        retry_msgs,
+                                        &params,
+                                        req.tools.as_ref(),
+                                        req.tool_choice.as_ref(),
+                                        None,
+                                        cancel.clone(),
+                                        None,
+                                    )
+                                    .await
+                                {
+                                    out.prompt_tokens =
+                                        out.prompt_tokens.saturating_add(rec.prompt_tokens);
+                                    out.completion_tokens =
+                                        out.completion_tokens.saturating_add(rec.completion_tokens);
+                                    out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);
+                                    merge_usage_extra(&mut out.usage_extra, &rec.usage_extra);
+                                    let audit2 = audit_assistant_response(
+                                        obs,
+                                        &rec.content,
+                                        rec.tool_calls.as_ref(),
+                                    );
+                                    let valid_replacement = (rec.finish_reason == "tool_calls"
+                                        && rec
+                                            .tool_calls
+                                            .as_ref()
+                                            .and_then(|v| v.as_array())
+                                            .is_some_and(|a| !a.is_empty()))
+                                        || (rec.finish_reason == "stop"
+                                            && rec.tool_calls.is_none()
+                                            && !rec.content.trim().is_empty());
+                                    if !audit2.triggered
+                                        && !rec.cancelled
+                                        && !rec.aborted_early
+                                        && valid_replacement
+                                    {
+                                        out.content = rec.content;
+                                        out.tool_calls = rec.tool_calls;
+                                        out.finish_reason = rec.finish_reason;
+                                        if !out.content.is_empty() {
+                                            let _ = client_tx
+                                                .send(StreamDelta::Content(out.content.clone()));
+                                        }
+                                        if let Some(ref mut tel) = ctx.pipeline {
+                                            tel.exec_guard_status =
+                                                Some("repeat_tool_repaired".into());
+                                        }
+                                        repaired = true;
+                                    }
+                                }
+                            }
+                        }
+                        if !repaired {
+                            // P1-01: ALWAYS quarantine an identified repeat-failed tool call even
+                            // when partial content was already emitted or the bounded retry failed.
+                            out.tool_calls = None;
+                            out.finish_reason = "stop".into();
+                            let warn = build_exec_feedback_stream_warning(&audit);
+                            if !warn.is_empty() {
+                                out.content.push_str(&warn);
+                                let _ = client_tx.send(StreamDelta::Content(warn));
+                            }
+                            if let Some(ref mut tel) = ctx.pipeline {
+                                tel.exec_guard_status = Some("repeat_tool_blocked".into());
+                            }
+                        }
+                    } else if audit.status == "false_completion" {
+                        let note = build_exec_feedback_stream_warning(&audit);
+                        if !note.is_empty() {
+                            out.content.push_str(&note);
+                            let _ = client_tx.send(StreamDelta::Content(note));
+                        }
+                        if let Some(ref mut tel) = ctx.pipeline {
+                            tel.exec_guard_status = Some("false_completion_warned".into());
+                        }
+                    }
+                }
+            }
             if let Some(ref fw) = tool_firewall {
                 let (status, guard_st) = finalize_streamed_tool_firewall(
                     &state,

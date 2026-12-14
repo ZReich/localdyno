@@ -3,6 +3,20 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.3.0] - 2026-12-14
+
+### Added
+- **Pure-Rust Cross-Turn Execution-Feedback & False-Completion Guard (`src/pipeline/exec_feedback.rs`, `src/proxy.rs`, `src/proxy_stream.rs`):**
+  - 100% `--no-python-sandbox` compatible and prompt-cache safe (`<100us` CPU): scans existing `role: "tool"` outputs within the active turn loop for unresolved compiler errors (`error[E0...]`, `TS\d{4}`, `SyntaxError`), test failures (`FAILED`, `AssertionError`, `panicked at`), runtime tracebacks, non-zero exit codes, and JSON tool errors.
+  - Catches **false completion claims** (*"all tests pass"*, *"fixed the bug"*) emitted without a verifying tool call after an unresolved failure (1-shot bounded repair on JSON/buffered, honest warning notice on live SSE) and **blind repeat-failed tool calls** (exact same tool + canonicalized JSON arguments with zero intervening mutating edit; runs strictly BEFORE `Z22b` + `AgentGuard` so retried calls receive full schema/security enforcement).
+  - Exposes `X-LocalDyno-Exec-Guard`, opt-in/out `X-Dyno-Exec-Guard: 1|0`, and `POST /dyno/verify/exec-feedback`.
+- **Live Cross-Family Heterogeneous Escalation (`BLOCK9-R41 / R42 / R46` wired into `WILD-Z106` in `src/proxy.rs`):**
+  - When a second local rig from a distinct model family (e.g., GLM + Qwen or Inkling + GLM) is attached under `max-iq` / `X-Dyno-Escrow: 1` (or explicit `X-Dyno-Cross-Family: 1`), Stage 1 runs two independent model families in parallel and stops immediately on agreement (`X-LocalDyno-Escrow: xfam_2way_agree`), escalating to a 3rd tiebreaker only on disagreement (`xfam_3way_tiebreak`).
+  - Enforces a strict local-privacy boundary: never silently sends local-rig traffic to a remote `https://` hosted API unless the caller explicitly sends `X-Dyno-Cross-Family: 1`.
+- **Native `BLOCK9-R44` Multi-Turn Alternating Sycophancy + Evidence Preservation (`src/pipeline/sycophancy_guard.rs`):**
+  - Upgraded `build_fresh_kv_blind_audit_messages` beyond 2-turn chats to preserve ALL earlier evidence-bearing user updates while stripping prior bare zero-evidence social-doubt turns and biased assistant anchors into a clean alternating `[system, user]` Fresh-KV prompt.
+- **Hub UI `Compiled in Rust Shim` Execution Clarity (`docs/index.html`):** Native compiled Rust mechanisms (`R6/R8/R14/R27/R29/R32/R39/R41/R42/R44/R46`, `Z93/Z100/Z106`, `ExecGuard`, etc.) now display clearly as `Compiled in Rust Shim` instead of `Blueprint`.
+
 ## [0.2.5] - 2026-12-14
 
 ### Fixed

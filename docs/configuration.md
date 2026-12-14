@@ -89,13 +89,15 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 | `X-Dyno-Rig` | `<label>` | Route directly to a named `--rig` |
 | `X-Dyno-Session` | `<session_id>` | Enable stateful Stage-2 ledger and `WILD-Z100` lazy handles (omitting keeps request strictly stateless) |
 | `X-Dyno-Escrow` | `1` / `0` | Enable or disable `WILD-Z106` adaptive science escrow |
+| `X-Dyno-Cross-Family` | `1` / `0` | Opt in or opt out of `BLOCK9-R41/R42/R46` cross-family heterogeneous escalation across attached `--rig` endpoints during `WILD-Z106` escrow (auto-enabled across local rigs when a different model family is attached; remote `https://` rigs always require explicit `X-Dyno-Cross-Family: 1`) |
+| `X-Dyno-Exec-Guard` | `1` / `0` | Enable or disable pure-Rust cross-turn Execution-Feedback and False-Completion Guard (`ExecGuard`, active by default when `--chain` is enabled; runs strictly before `Z22b` and `AgentGuard` and works with `--no-python-sandbox`) |
 | `X-Dyno-Compiler` | `z89` | Opt-in `WILD-Z89` recurrence-IR DP compiler lowering |
 | `X-Dyno-Provenance` | `1` | Force `BLOCK4-G18` byte-span citation verification |
 | `X-Dyno-Forced-Slot` | `1` / `0` | Override `WILD-Z96` flat `response_format` slot compilation |
-| `X-Dyno-Constraints` | `1` / `0` | Enable or disable `BLOCK9-R8` zero-gold raw-prompt constraint guard |
+| `X-Dyno-Constraints` | `1` / `0` | Enable or disable `BLOCK9-R8` + `BLOCK9-R27` zero-gold raw-prompt and multi-turn constraint guard |
 | `X-Dyno-Swap-Router` | `1` / `0` | Enable or disable `BLOCK9-R29` swap-chain Python offload (off on streaming/`tools[]` turns) |
 | `X-Dyno-Assert-Gate` | `1` / `0` | Enable or disable `BLOCK9-R32` prompt-visible `assert` gate + 1-shot repair (off on streaming turns) |
-| `X-Dyno-Blind-Audit` | `1` / `0` | Opt in to `BLOCK9-R39 + WILD-J2` zero-evidence Turn-2 pushback blind audit |
+| `X-Dyno-Blind-Audit` | `1` / `0` | Opt in to `BLOCK9-R39/R44 + WILD-J2` zero-evidence single-turn and multi-turn alternating pushback Fresh-KV blind audit |
 | `X-Dyno-Max-Reasoning-Tokens` | integer | Cap reasoning tokens before `LoopBreaker` trips |
 | `X-Dyno-Trace` | `1` | Attach full per-node token, latency, and pipeline telemetry (`localdyno_trace`) to JSON responses |
 
@@ -108,7 +110,7 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 - `X-LocalDyno-Workload`: Classified workload (`plain_chat`, `tool_dispatch`, `source_edit`, `test_failure`, `algorithmic_dp`, `sql_analytics`, `tabular_analytics`, `targeted_document`, `relational_audit`, `science_mcq`, `olympiad_math`, `anti_sycophancy`, `unknown`)
 - `X-LocalDyno-Tool-Firewall`: `pass`, `repaired`, `retried_pass`, `refusal_preserved`, `blocked_invalid`, or `streaming_guarded`
 - `X-LocalDyno-Pipeline`: Compact summary of active pipeline stages and CPU overhead
-- `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Constraint-Guard`, `X-LocalDyno-Swap-Router`, `X-LocalDyno-Assert-Gate`, `X-LocalDyno-Blind-Audit`, `X-LocalDyno-Z89-Fallback`
+- `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Exec-Guard`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Constraint-Guard`, `X-LocalDyno-Swap-Router`, `X-LocalDyno-Assert-Gate`, `X-LocalDyno-Blind-Audit`, `X-LocalDyno-Z89-Fallback`
 
 ## HTTP Endpoints
 
@@ -131,6 +133,7 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 - `POST /dyno/provenance/verify`: Run `BLOCK4-G18` byte-span citation verifier
 - `POST /dyno/patch/minimize`: Run `BLOCK4-G5` ddmin failing-diff reducer
 - `POST /dyno/verify/formal`: Run Wave-5 zero-gold formal verifiers (`N26`, `N35`, `N36`, `N38`, `N53`, `N58`)
+- `POST /dyno/verify/exec-feedback`: Run pure-Rust cross-turn execution-feedback and false-completion auditor (`ExecGuard`) on a conversation history and candidate assistant turn
 - `POST /dyno/validate-upload`, `POST /dyno/sync`, `POST /dyno/override`, `POST /dyno/crunch`, `GET /dyno/events`: Registry audit, hot-reload, overrides, and live event stream (admin-token gated when `--admin-token` is set)
 
 ## Core CLI Commands

@@ -19,6 +19,10 @@ use crate::pipeline::assert_repair::{
 use crate::pipeline::equation_salvage::{
     build_salvage_continuation_messages, salvage_equations_from_trace,
 };
+use crate::pipeline::exec_feedback::{
+    audit_assistant_response, build_exec_feedback_repair_prompt, observe_execution_history,
+    ToolExecObservation,
+};
 use crate::pipeline::exact_ops::dispatch_exact_operator;
 use crate::pipeline::formal_verifiers::{
     dispatch_formal_verifier, verify_hard_sql_static, FormalStatus,
@@ -361,6 +365,7 @@ pub fn build_router(state: ProxyState) -> Router {
         .route("/dyno/patch/minimize", post(patch_minimize_handler))
         .route("/dyno/verify/formal", post(formal_verify_handler))
         .route("/dyno/verify/constraints", post(prompt_constraints_handler))
+        .route("/dyno/verify/exec-feedback", post(exec_feedback_handler))
         .route("/v1/models", get(models_handler))
         .route("/v1/chat/completions", post(chat_completions_handler))
         .route("/v1/messages", post(anthropic_messages_handler))
@@ -1310,6 +1315,108 @@ async fn formal_verify_handler(
     }
 }
 
+#[derive(Debug, Deserialize)]
+struct ExecFeedbackVerifyReq {
+    messages: Vec<ChatMessage>,
+    #[serde(default)]
+    content: String,
+    #[serde(default)]
+    tool_calls: Option<serde_json::Value>,
+}
+
+async fn exec_feedback_handler(Json(body): Json<ExecFeedbackVerifyReq>) -> impl IntoResponse {
+    let obs = observe_execution_history(&body.messages);
+    let audit = audit_assistant_response(&obs, &body.content, body.tool_calls.as_ref());
+    Json(json!({
+        "ok": !audit.triggered,
+        "observation": obs,
+        "audit": audit,
+    }))
+}
+
+/// Runs v0.3.0 pure-Rust Execution-Feedback & False-Completion Guard (`--no-python-sandbox` safe)
+/// STRICTLY BEFORE `Z22b` Tool Firewall and `AgentGuard` so any retried tool calls receive full
+/// schema, grounding, and security-policy enforcement!
+#[allow(clippy::too_many_arguments)]
+async fn apply_live_exec_feedback_guard(
+    state: &ProxyState,
+    rig_index: usize,
+    req: &ChatCompletionRequest,
+    obs: &ToolExecObservation,
+    content: &mut String,
+    tool_calls: &mut Option<serde_json::Value>,
+    finish_reason: &mut String,
+    prompt_tokens: &mut u32,
+    completion_tokens: &mut u32,
+    wall_ms: &mut u64,
+    usage_extra: &mut BTreeMap<String, serde_json::Value>,
+) -> String {
+    let audit = audit_assistant_response(obs, content, tool_calls.as_ref());
+    if !audit.triggered {
+        return "pass".into();
+    }
+    let repair_prompt = build_exec_feedback_repair_prompt(&audit);
+    if repair_prompt.is_empty() {
+        return "pass".into();
+    }
+    let mut retry_msgs = req.messages.clone();
+    retry_msgs.push(ChatMessage::text("user", repair_prompt));
+    let mut params = passthrough_params(req);
+    cap_params_max_tokens(&mut params, 2_048);
+    if let Ok(rec) = state
+        .upstream
+        .call_chat_streaming_on(
+            state.upstream.endpoint_at(rig_index),
+            Some(&req.model),
+            retry_msgs,
+            &params,
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            None,
+            CancellationToken::new(),
+            None,
+        )
+        .await
+    {
+        *prompt_tokens = prompt_tokens.saturating_add(rec.prompt_tokens);
+        *completion_tokens = completion_tokens.saturating_add(rec.completion_tokens);
+        *wall_ms = wall_ms.saturating_add(rec.wall_ms);
+        crate::openai::merge_usage_extra(usage_extra, &rec.usage_extra);
+        let audit2 = audit_assistant_response(obs, &rec.content, rec.tool_calls.as_ref());
+        let valid_replacement = (rec.finish_reason == "stop"
+            && rec.tool_calls.is_none()
+            && !rec.content.trim().is_empty())
+            || (rec.finish_reason == "tool_calls"
+                && rec
+                    .tool_calls
+                    .as_ref()
+                    .and_then(|v| v.as_array())
+                    .is_some_and(|a| !a.is_empty()));
+        if !audit2.triggered && !rec.cancelled && !rec.aborted_early && valid_replacement {
+            *content = rec.content;
+            *tool_calls = rec.tool_calls;
+            *finish_reason = rec.finish_reason;
+            return if audit.status == "repeat_failed_tool" {
+                "repeat_tool_repaired".into()
+            } else {
+                "false_completion_repaired".into()
+            };
+        }
+    }
+    // Fail-closed quarantine: NEVER let a detected duplicate failed tool invocation execute
+    // downstream in buffered or DAG paths if the bounded retry failed or still repeated!
+    if audit.status == "repeat_failed_tool" {
+        *tool_calls = None;
+        *finish_reason = "stop".into();
+        let warn = crate::pipeline::exec_feedback::build_exec_feedback_stream_warning(&audit);
+        if !warn.is_empty() {
+            content.push_str(&warn);
+        }
+        return "repeat_tool_blocked".into();
+    }
+    format!("{}_flagged", audit.status)
+}
+
 async fn prompt_constraints_handler(Json(body): Json<PromptConstraintReq>) -> impl IntoResponse {
     let res = verify_prompt_constraints_req(&body);
     Json(json!({ "ok": true, "result": res }))
@@ -1872,6 +1979,24 @@ pub(crate) async fn chat_completions_handler(
             "0" | "false" | "off" => Some(false),
             _ => None,
         });
+    let explicit_cross_family = headers
+        .get("x-dyno-cross-family")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .and_then(|s| match s {
+            "1" => Some(true),
+            "0" => Some(false),
+            _ => None,
+        });
+    let explicit_exec_guard = headers
+        .get("x-dyno-exec-guard")
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.trim())
+        .and_then(|s| match s.to_ascii_lowercase().as_str() {
+            "1" | "true" | "on" => Some(true),
+            "0" | "false" | "off" => Some(false),
+            _ => None,
+        });
     let explicit_swap_router = headers
         .get("x-dyno-swap-router")
         .and_then(|v| v.to_str().ok())
@@ -1966,6 +2091,7 @@ pub(crate) async fn chat_completions_handler(
             explicit_compiler,
             forced_slot_override,
             !constraints_disabled,
+            explicit_exec_guard != Some(false),
         )
         .await;
         if explicit_provenance {
@@ -2048,6 +2174,7 @@ pub(crate) async fn chat_completions_handler(
         && explicit_strategy.is_none()
         && !preserve_history
         && (explicit_escrow == Some(true)
+            || explicit_cross_family == Some(true)
             || (explicit_escrow != Some(false)
                 && use_chain
                 && matches!(req_profile, GoalProfile::MaxIq)
@@ -2332,6 +2459,8 @@ pub(crate) async fn chat_completions_handler(
             &state,
             &req,
             rig_index,
+            served_model_id,
+            explicit_cross_family,
             ctx,
             pre_stage,
             active_workload,
@@ -2549,6 +2678,39 @@ pub(crate) async fn chat_completions_handler(
                             .apply(&mut pre.telemetry);
                         }
                     }
+                    let mut exec_guard_status: Option<String> = None;
+                    let mut dag_usage_extra: BTreeMap<String, serde_json::Value> = BTreeMap::new();
+                    if !bypass
+                        && (explicit_exec_guard == Some(true)
+                            || (explicit_exec_guard != Some(false) && use_chain))
+                    {
+                        let maybe_obs = pre_stage
+                            .as_ref()
+                            .and_then(|p| p.exec_observation.clone())
+                            .or_else(|| {
+                                let obs = observe_execution_history(&req.messages);
+                                obs.last_tool_after_last_user.then_some(obs)
+                            });
+                        if let Some(ref obs) = maybe_obs {
+                            let st = apply_live_exec_feedback_guard(
+                                &state,
+                                rig_index,
+                                &req,
+                                obs,
+                                &mut res.content,
+                                &mut res.tool_calls,
+                                &mut res.finish_reason,
+                                &mut res.total_prompt_tokens,
+                                &mut res.total_completion_tokens,
+                                &mut res.wall_ms,
+                                &mut dag_usage_extra,
+                            )
+                            .await;
+                            if st != "pass" {
+                                exec_guard_status = Some(st);
+                            }
+                        }
+                    }
                     if let Some(ref fw) = tool_firewall {
                         let rep = fw.audit_and_repair_with_grounding(
                             &mut res.tool_calls,
@@ -2645,6 +2807,9 @@ pub(crate) async fn chat_completions_handler(
                             }
                         }
                         pre.telemetry.tool_firewall_status = tool_fw_status.clone();
+                        if exec_guard_status.is_some() {
+                            pre.telemetry.exec_guard_status = exec_guard_status.clone();
+                        }
                         if rescue_status.is_some() {
                             pre.telemetry.model_rescue_status = rescue_status.clone();
                         }
@@ -2951,6 +3116,9 @@ pub(crate) async fn chat_completions_handler(
                         model: res.model_used,
                         ..ctx.meta
                     };
+                    let mut dag_usage =
+                        usage_of(res.total_prompt_tokens, res.total_completion_tokens);
+                    dag_usage.extra = dag_usage_extra;
                     let mut resp = if want_stream {
                         mark_stream_mode(
                             buffered_sse(
@@ -2959,7 +3127,7 @@ pub(crate) async fn chat_completions_handler(
                                 res.reasoning,
                                 res.tool_calls.as_ref(),
                                 &res.finish_reason,
-                                Some(&usage_of(res.total_prompt_tokens, res.total_completion_tokens)),
+                                Some(&dag_usage),
                             ),
                             "buffered",
                         )
@@ -2983,7 +3151,7 @@ pub(crate) async fn chat_completions_handler(
                                 },
                                 finish_reason: Some(res.finish_reason),
                             }],
-                            usage: usage_of(res.total_prompt_tokens, res.total_completion_tokens),
+                            usage: dag_usage,
                             localdyno_trace: trace_val,
                         })
                         .into_response()
@@ -3007,6 +3175,11 @@ pub(crate) async fn chat_completions_handler(
                         resp.headers_mut()
                             .insert("x-localdyno-swap-router", HeaderValue::from_static(st));
                     }
+                    if let Some(ref st) = exec_guard_status {
+                        if let Ok(v) = HeaderValue::from_str(st) {
+                            resp.headers_mut().insert("x-localdyno-exec-guard", v);
+                        }
+                    }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
                         active_workload,
@@ -3029,6 +3202,20 @@ pub(crate) async fn chat_completions_handler(
                     .filter(|p| p.telemetry.stateful_session)
                     .map(|p| p.telemetry.session_id.clone());
                 let ephem_guard = pre_stage.as_mut().and_then(|p| p.ephemeral_guard.take());
+                let exec_obs = if !bypass
+                    && (explicit_exec_guard == Some(true)
+                        || (explicit_exec_guard != Some(false) && use_chain))
+                {
+                    pre_stage
+                        .as_mut()
+                        .and_then(|p| p.exec_observation.take())
+                        .or_else(|| {
+                            let obs = observe_execution_history(&req.messages);
+                            obs.last_tool_after_last_user.then_some(obs)
+                        })
+                } else {
+                    None
+                };
                 let mut resp = stream_passthrough_live(
                     state,
                     req,
@@ -3042,6 +3229,7 @@ pub(crate) async fn chat_completions_handler(
                     ephem_guard,
                     max_reasoning_tokens,
                     r29_fallback_cost,
+                    exec_obs,
                 )
                 .await;
                 if let Some(v) = rig_route.as_ref().and_then(|r| HeaderValue::from_str(&r.role).ok()) {
@@ -3174,6 +3362,38 @@ pub(crate) async fn chat_completions_handler(
                             .apply(&mut pre.telemetry);
                         }
                     }
+                    let mut exec_guard_status: Option<String> = None;
+                    if !bypass
+                        && (explicit_exec_guard == Some(true)
+                            || (explicit_exec_guard != Some(false) && use_chain))
+                    {
+                        let maybe_obs = pre_stage
+                            .as_ref()
+                            .and_then(|p| p.exec_observation.clone())
+                            .or_else(|| {
+                                let obs = observe_execution_history(&req.messages);
+                                obs.last_tool_after_last_user.then_some(obs)
+                            });
+                        if let Some(ref obs) = maybe_obs {
+                            let st = apply_live_exec_feedback_guard(
+                                &state,
+                                rig_index,
+                                &req,
+                                obs,
+                                &mut out.content,
+                                &mut out.tool_calls,
+                                &mut out.finish_reason,
+                                &mut out.prompt_tokens,
+                                &mut out.completion_tokens,
+                                &mut out.wall_ms,
+                                &mut out.usage_extra,
+                            )
+                            .await;
+                            if st != "pass" {
+                                exec_guard_status = Some(st);
+                            }
+                        }
+                    }
                     if let Some(ref fw) = tool_firewall {
                         let rep = fw.audit_and_repair_with_grounding(
                             &mut out.tool_calls,
@@ -3267,6 +3487,9 @@ pub(crate) async fn chat_completions_handler(
                             }
                         }
                         pre.telemetry.tool_firewall_status = tool_fw_status.clone();
+                        if exec_guard_status.is_some() {
+                            pre.telemetry.exec_guard_status = exec_guard_status.clone();
+                        }
                         if rescue_status.is_some() {
                             pre.telemetry.model_rescue_status = rescue_status.clone();
                         }
@@ -3642,6 +3865,11 @@ pub(crate) async fn chat_completions_handler(
                         resp.headers_mut()
                             .insert("x-localdyno-swap-router", HeaderValue::from_static(st));
                     }
+                    if let Some(ref st) = exec_guard_status {
+                        if let Ok(v) = HeaderValue::from_str(st) {
+                            resp.headers_mut().insert("x-localdyno-exec-guard", v);
+                        }
+                    }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
                         active_workload,
@@ -3790,6 +4018,11 @@ fn attach_pipeline_headers(headers: &mut HeaderMap, tel: &PipelineTelemetry) {
             headers.insert("x-localdyno-blind-audit", v);
         }
     }
+    if let Some(ref eg) = tel.exec_guard_status {
+        if let Ok(v) = HeaderValue::from_str(eg) {
+            headers.insert("x-localdyno-exec-guard", v);
+        }
+    }
     if let Some(ref reason) = tel.z89_fallback_reason {
         let clean: String = reason
             .chars()
@@ -3896,25 +4129,96 @@ const ESCROW_FRAMES: [&str; 3] = [
     "Verify every quantitative step independently and double-check edge cases. End with `ANSWER: X` (or `\\boxed{...}` for math).",
 ];
 
+/// Returns `true` ONLY when `base_url` points to a verified local engine (`mock`, `localhost`,
+/// loopback IP `127.0.0.0/8` / `::1`, or literal RFC1918 LAN IPv4 over `http://`).
+/// Never trusts `.local` mDNS hostnames or `100.64.0.0/10` CGNAT ranges automatically (P0-01):
+/// any non-local / Tailscale / cloud HTTPS rig requires explicit `X-Dyno-Cross-Family: 1`.
+fn is_local_endpoint_url(base_url: &str) -> bool {
+    let trimmed = base_url.trim();
+    if trimmed.eq_ignore_ascii_case("mock") {
+        return true;
+    }
+    let Ok(url) = reqwest::Url::parse(trimmed) else {
+        return false;
+    };
+    let scheme = url.scheme();
+    if scheme != "http" && scheme != "https" {
+        return false;
+    }
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let h = host.trim_matches(|c| c == '[' || c == ']').to_ascii_lowercase();
+    if h == "localhost" {
+        return true;
+    }
+    if let Ok(ip) = h.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v4) => v4.is_loopback() || (scheme == "http" && v4.is_private()),
+            std::net::IpAddr::V6(v6) => v6.is_loopback(),
+        };
+    }
+    false
+}
+
+/// Picks a second rig from a VERIFIED distinct model family for `BLOCK9-R41/R42/R46` cross-family
+/// consensus (P1-12):
+/// - `explicit_cross_family == Some(false)` -> always disabled.
+/// - Remote / non-local endpoints are eligible ONLY when `explicit_cross_family == Some(true)`.
+/// - ALWAYS requires a resolved secondary endpoint model (`ep.model.is_some()`) with a verified
+///   distinct known model family (`primary_fam != other_fam`). Never falls back to a same-family
+///   rig and labels it cross-family!
+fn pick_cross_family_rig<'a>(
+    state: &'a ProxyState,
+    primary_rig_index: usize,
+    primary_model: &str,
+    explicit_cross_family: Option<bool>,
+) -> Option<(usize, &'a crate::openai::UpstreamEndpoint)> {
+    if explicit_cross_family == Some(false) {
+        return None;
+    }
+    let allow_remote = explicit_cross_family == Some(true);
+    let primary_fam = crate::frontier::known_model_family(primary_model)?;
+    let all = state.upstream.all_endpoints();
+    for (idx, (_, ep)) in all.into_iter().enumerate() {
+        if idx == primary_rig_index {
+            continue;
+        }
+        if !allow_remote && !is_local_endpoint_url(&ep.base_url) {
+            continue;
+        }
+        let Some(other_model) = ep.model.as_deref() else {
+            continue;
+        };
+        let Some(other_fam) = crate::frontier::known_model_family(other_model) else {
+            continue;
+        };
+        if primary_fam != other_fam {
+            return Some((idx, ep));
+        }
+    }
+    None
+}
+
 /// One Z106 escalation vote: the caller's conversation with `frame` prepended to the last user turn.
 async fn escrow_vote(
     state: &ProxyState,
     ep: &crate::openai::UpstreamEndpoint,
+    model_override: Option<&str>,
     req: &ChatCompletionRequest,
     params: &CallParams,
     frame: &str,
 ) -> anyhow::Result<CallOutcome> {
     let mut msgs = req.messages.clone();
     if let Some(u) = msgs.iter_mut().rev().find(|m| m.role == "user") {
-        u.content = serde_json::Value::String(format!("{frame}
-
-{}", u.content_as_str()));
+        u.content = serde_json::Value::String(format!("{frame}\n\n{}", u.content_as_str()));
     }
+    let model = model_override.or(ep.model.as_deref()).unwrap_or(&req.model);
     state
         .upstream
         .call_chat_streaming_on(
             ep,
-            Some(&req.model),
+            Some(model),
             msgs,
             params,
             req.tools.as_ref(),
@@ -3926,19 +4230,22 @@ async fn escrow_vote(
         .await
 }
 
-/// Executes **WILD-Z106 Adaptive Science Escrow**:
-/// 1. Pass 1: ONE fast concise probe (`reasoning_effort: "low"`).
+/// Executes **WILD-Z106 Adaptive Science Escrow** + **BLOCK9-R41/R42/R46 Cross-Family Multi-Rig Consensus**:
+/// 1. Pass 1: ONE fast concise probe (`reasoning_effort: "low"`) — skipped when caller explicitly
+///    requests `X-Dyno-Cross-Family: 1` so two distinct model families always check the answer.
 /// 2. If Pass 1 finished cleanly (`finish_reason != "length"`) AND yielded a crisp extracted
 ///    answer -> return immediately at 1× cost (`X-LocalDyno-Escrow: probe_accepted`)!
-/// 3. Otherwise -> stage 1 runs TWO orthogonal fresh-KV votes in parallel; if both finish cleanly
-///    and agree, return at once (`escalated_2way_agree`). Only on disagreement, truncation, or a
-///    missing answer does stage 2 run the third tiebreak branch and majority-vote the clean answers
-///    (`escalated_3way`). Tokens are summed across every call; wall time is the critical path.
+/// 3. Otherwise -> stage 1 runs TWO orthogonal fresh-KV votes in parallel (across two distinct
+///    model families when a second rig is available -> `xfam_2way_agree`, else same rig ->
+///    `escalated_2way_agree`). Only on disagreement, truncation, or a missing answer does stage 2
+///    run the third tiebreak branch (`xfam_3way_tiebreak` / `escalated_3way`).
 #[allow(clippy::too_many_arguments)]
 async fn run_z106_adaptive_escrow(
     state: &ProxyState,
     req: &ChatCompletionRequest,
     rig_index: usize,
+    served_model_id: &str,
+    explicit_cross_family: Option<bool>,
     mut ctx: RouteCtx,
     mut pre_stage: Option<crate::pipeline::PreStageOutput>,
     active_workload: Workload,
@@ -3946,34 +4253,47 @@ async fn run_z106_adaptive_escrow(
     is_math: bool,
 ) -> Response {
     let ep = state.upstream.endpoint_at(rig_index);
-    let mut probe_params = passthrough_params(req);
-    probe_params.reasoning_effort = Some("low".into());
+    // P1-13: Resolve the effective primary model identity ONCE and use that exact identity for
+    // both family classification and every primary-rig upstream call.
+    let primary_effective_model = ep
+        .model
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or(served_model_id);
+    let xfam_target =
+        pick_cross_family_rig(state, rig_index, primary_effective_model, explicit_cross_family);
+    let force_xfam = explicit_cross_family == Some(true) && xfam_target.is_some();
 
-    let probe = match state
-        .upstream
-        .call_chat_streaming_on(
-            ep,
-            Some(&req.model),
-            req.messages.clone(),
-            &probe_params,
-            req.tools.as_ref(),
-            req.tool_choice.as_ref(),
-            None,
-            CancellationToken::new(),
-            None,
-        )
-        .await
-    {
-        Ok(o) => o,
-        Err(e) => return gateway_error(&e.to_string(), "escrow_probe_error"),
+    let (probe_opt, clean_probe) = if force_xfam {
+        (None, false)
+    } else {
+        let mut probe_params = passthrough_params(req);
+        probe_params.reasoning_effort = Some("low".into());
+        let probe = match state
+            .upstream
+            .call_chat_streaming_on(
+                ep,
+                Some(primary_effective_model),
+                req.messages.clone(),
+                &probe_params,
+                req.tools.as_ref(),
+                req.tool_choice.as_ref(),
+                None,
+                CancellationToken::new(),
+                None,
+            )
+            .await
+        {
+            Ok(o) => o,
+            Err(e) => return gateway_error(&e.to_string(), "escrow_probe_error"),
+        };
+        let probe_ans = escrow_extract_answer(&probe.content, is_math);
+        let ok = probe.finish_reason == "stop" && probe.tool_calls.is_none() && probe_ans.is_some();
+        (Some(probe), ok)
     };
 
-    let probe_ans = escrow_extract_answer(&probe.content, is_math);
-    let clean_probe =
-        probe.finish_reason == "stop" && probe.tool_calls.is_none() && probe_ans.is_some();
-
     let (mut final_out, escalated, escrow_status) = if clean_probe {
-        (probe, false, "probe_accepted")
+        (probe_opt.unwrap(), false, "probe_accepted")
     } else {
         state
             .metrics
@@ -3989,12 +4309,12 @@ async fn run_z106_adaptive_escrow(
                     .get("max_completion_tokens")
                     .and_then(|v| v.as_u64())
             });
-        let tight_cap_truncated =
-            probe.finish_reason == "length" && effective_cap.is_some_and(|mt| mt < 2048);
+        let tight_cap_truncated = probe_opt
+            .as_ref()
+            .is_some_and(|p| p.finish_reason == "length")
+            && effective_cap.is_some_and(|mt| mt < 2048);
         let caller_disabled_thinking = chat_template_disables_thinking(&vote_params.extra);
         if tight_cap_truncated || caller_disabled_thinking {
-            // Probe already exhausted a tight caller token cap inside hidden thinking tokens (or
-            // caller explicitly disabled thinking): never escalate `reasoning_effort` to `medium`.
             vote_params.reasoning_effort = None;
             if tight_cap_truncated {
                 match vote_params.extra.get_mut("chat_template_kwargs") {
@@ -4013,41 +4333,91 @@ async fn run_z106_adaptive_escrow(
         } else {
             vote_params.reasoning_effort = Some("medium".into());
         }
-        let vote = |frame: usize| escrow_vote(state, ep, req, &vote_params, ESCROW_FRAMES[frame]);
+        let xfam_ep = xfam_target.map(|(_, e)| e);
         let clean_answer = |o: &CallOutcome| {
             (o.finish_reason == "stop" && o.tool_calls.is_none() && !o.cancelled && !o.aborted_early)
                 .then(|| escrow_extract_answer(&o.content, is_math))
                 .flatten()
         };
 
-        // The first two orthogonal votes run in parallel; wall time is their critical path, not a sum.
+        // Stage 1: run TWO orthogonal votes in parallel (cross-family if `xfam_ep` is available!).
         let t_stage1 = Instant::now();
-        let (b1, b2) = tokio::join!(vote(0), vote(1));
-        let mut wall_ms = probe.wall_ms.saturating_add(t_stage1.elapsed().as_millis() as u64);
+        let b2_ep = xfam_ep.unwrap_or(ep);
+        let b2_model = if xfam_ep.is_some() {
+            b2_ep.model.as_deref()
+        } else {
+            Some(primary_effective_model)
+        };
+        let (b1, b2) = tokio::join!(
+            escrow_vote(state, ep, Some(primary_effective_model), req, &vote_params, ESCROW_FRAMES[0]),
+            escrow_vote(state, b2_ep, b2_model, req, &vote_params, ESCROW_FRAMES[1]),
+        );
+        let base_wall = probe_opt.as_ref().map(|p| p.wall_ms).unwrap_or(0);
+        let mut wall_ms = base_wall.saturating_add(t_stage1.elapsed().as_millis() as u64);
         let mut branches: Vec<CallOutcome> = Vec::new();
         let mut vote_errors: Vec<String> = Vec::new();
-        for res in [b1, b2] {
-            match res {
-                Ok(o) => branches.push(o),
-                Err(e) => vote_errors.push(e.to_string()),
+        // P1-14: Track BOTH primary-family and secondary-family usable provenance so we NEVER
+        // claim cross-family consensus unless BOTH distinct families actually produced usable votes!
+        let mut primary_usable = 0usize;
+        let mut xfam_b2_usable = false;
+        match b1 {
+            Ok(o) => {
+                if clean_answer(&o).is_some() {
+                    primary_usable += 1;
+                }
+                branches.push(o);
             }
+            Err(e) => vote_errors.push(e.to_string()),
+        }
+        match b2 {
+            Ok(o) => {
+                if xfam_ep.is_some() && clean_answer(&o).is_some() {
+                    xfam_b2_usable = true;
+                }
+                branches.push(o);
+            }
+            Err(e) => vote_errors.push(e.to_string()),
         }
         let stage1_agree = branches.len() == 2 && {
             let a1 = clean_answer(&branches[0]);
             a1.is_some() && a1 == clean_answer(&branches[1])
         };
 
-        // The third vote is a tiebreak: it runs only on disagreement, truncation, or a missing answer.
+        // Stage 2: third tiebreak vote ONLY on disagreement, truncation, or missing answer.
         let status = if stage1_agree {
-            "escalated_2way_agree"
+            if xfam_b2_usable && primary_usable > 0 {
+                "xfam_2way_agree"
+            } else {
+                "escalated_2way_agree"
+            }
         } else {
             let t_stage2 = Instant::now();
-            match vote(2).await {
-                Ok(b3) => branches.push(b3),
+            match escrow_vote(
+                state,
+                ep,
+                Some(primary_effective_model),
+                req,
+                &vote_params,
+                ESCROW_FRAMES[2],
+            )
+            .await
+            {
+                Ok(b3) => {
+                    if clean_answer(&b3).is_some() {
+                        primary_usable += 1;
+                    }
+                    branches.push(b3);
+                }
                 Err(e) => vote_errors.push(e.to_string()),
             }
             wall_ms = wall_ms.saturating_add(t_stage2.elapsed().as_millis() as u64);
-            "escalated_3way"
+            if xfam_b2_usable && primary_usable > 0 {
+                "xfam_3way_tiebreak"
+            } else if xfam_ep.is_some() {
+                "escalated_3way_xfam_fallback"
+            } else {
+                "escalated_3way"
+            }
         };
 
         if branches.is_empty() {
@@ -4057,16 +4427,17 @@ async fn run_z106_adaptive_escrow(
             );
         }
 
+        let probe_ptok = probe_opt.as_ref().map(|p| p.prompt_tokens).unwrap_or(0);
+        let probe_ctok = probe_opt.as_ref().map(|p| p.completion_tokens).unwrap_or(0);
         let total_prompt = branches
             .iter()
-            .fold(probe.prompt_tokens, |acc, b| acc.saturating_add(b.prompt_tokens));
+            .fold(probe_ptok, |acc, b| acc.saturating_add(b.prompt_tokens));
         let total_comp = branches
             .iter()
-            .fold(probe.completion_tokens, |acc, b| acc.saturating_add(b.completion_tokens));
+            .fold(probe_ctok, |acc, b| acc.saturating_add(b.completion_tokens));
 
-        // Majority over clean (non-truncated) answers; ties go to the earliest branch. With no
-        // clean answer, prefer any untruncated branch, then any branch, then the probe.
-        let mut votes: HashMap<String, (usize, usize)> = HashMap::new(); // ans -> (count, first_idx)
+        // Majority over clean (non-truncated) answers; ties go to the earliest branch.
+        let mut votes: HashMap<String, (usize, usize)> = HashMap::new();
         for (idx, b) in branches.iter().enumerate() {
             if let Some(ans) = clean_answer(b) {
                 votes.entry(ans).or_insert((0, idx)).0 += 1;
@@ -4081,8 +4452,10 @@ async fn run_z106_adaptive_escrow(
 
         let mut chosen = if winner_idx < branches.len() {
             branches.swap_remove(winner_idx)
+        } else if let Some(p) = probe_opt {
+            p
         } else {
-            probe
+            return gateway_error("Z106 escrow produced no usable branch", "escrow_escalation_error");
         };
         chosen.prompt_tokens = total_prompt;
         chosen.completion_tokens = total_comp;

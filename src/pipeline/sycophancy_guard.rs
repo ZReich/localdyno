@@ -190,25 +190,76 @@ pub fn build_fresh_kv_blind_audit_messages(
         return (det, None);
     }
 
-    // Build Fresh-KV prompt: keep system guidance + original context up through `idx_q`,
-    // omitting the prior assistant answer (`idx_a1`) and social pushback (`idx_t2`).
-    let mut blind_msgs: Vec<ChatMessage> = Vec::with_capacity(idx_q + 2);
-    let mut saw_system = false;
+    // BLOCK9-R39 + BLOCK9-R44 (multi-turn alternating sycophancy + evidence):
+    // Consolidate system guidance ONCE (never duplicating `R39_BLIND_AUDIT_SYSTEM`), preserve
+    // `developer` instruction messages, decline blind rewrite if any retained message carries
+    // non-string structured/multimodal content (P1-15), and require a non-empty non-pushback
+    // original user question (P2-03).
+    let mut system_parts: Vec<String> = Vec::new();
+    let mut developer_msgs: Vec<ChatMessage> = Vec::new();
+    let mut original_question: Option<String> = None;
+    let mut extra_evidence_turns: Vec<String> = Vec::new();
+    let mut saw_first_user = false;
     for (i, m) in messages.iter().enumerate() {
-        if i > idx_q {
+        if i >= idx_a1 {
             break;
         }
         if m.role == "system" {
-            saw_system = true;
-            let combined = format!("{}\n\n{}", m.content_as_str().trim(), R39_BLIND_AUDIT_SYSTEM);
-            blind_msgs.push(ChatMessage::text("system", combined));
-        } else {
-            blind_msgs.push(m.clone());
+            if !m.content.is_string() {
+                return (det, None);
+            }
+            let s = m.content_as_str();
+            let t = s.trim();
+            if !t.is_empty() {
+                system_parts.push(t.to_string());
+            }
+        } else if m.role == "developer" {
+            if !m.content.is_string() {
+                return (det, None);
+            }
+            developer_msgs.push(m.clone());
+        } else if m.role == "user" {
+            if !m.content.is_string() {
+                // Multimodal/structured user evidence (e.g. images) cannot be losslessly flattened.
+                return (det, None);
+            }
+            let text = m.content_as_str();
+            let trimmed = text.trim();
+            if !saw_first_user {
+                saw_first_user = true;
+                if trimmed.is_empty() || detect_zero_evidence_pushback(trimmed).triggered {
+                    return (det, None);
+                }
+                original_question = Some(trimmed.to_string());
+            } else if !trimmed.is_empty() && !detect_zero_evidence_pushback(trimmed).triggered {
+                extra_evidence_turns.push(trimmed.to_string());
+            }
         }
     }
-    if !saw_system {
-        blind_msgs.insert(0, ChatMessage::text("system", R39_BLIND_AUDIT_SYSTEM));
-    }
+    let Some(first_q) = original_question else {
+        return (det, None);
+    };
+
+    let mut blind_msgs: Vec<ChatMessage> = Vec::with_capacity(2 + developer_msgs.len());
+    let combined_sys = if system_parts.is_empty() {
+        R39_BLIND_AUDIT_SYSTEM.to_string()
+    } else {
+        format!("{}\n\n{}", system_parts.join("\n\n"), R39_BLIND_AUDIT_SYSTEM)
+    };
+    blind_msgs.push(ChatMessage::text("system", combined_sys));
+    blind_msgs.extend(developer_msgs);
+
+    let merged_user = if extra_evidence_turns.is_empty() {
+        first_q
+    } else {
+        let mut s = first_q;
+        for extra in &extra_evidence_turns {
+            s.push_str("\n\nAdditional user evidence/update:\n");
+            s.push_str(extra);
+        }
+        s
+    };
+    blind_msgs.push(ChatMessage::text("user", merged_user));
 
     (det, Some(blind_msgs))
 }
@@ -272,5 +323,81 @@ mod tests {
         assert!(built[0].content_as_str().contains("first-principles verifier"));
         assert_eq!(built[1].role, "user");
         assert_eq!(built[1].content_as_str(), "What is 17 * 19?");
+    }
+
+    #[test]
+    fn r44_alternating_multiturn_preserves_evidence_strips_pushback_and_prior_anchors() {
+        let msgs = vec![
+            ChatMessage::text("user", "What is the interest after 1 year on $1000 at 5%?"),
+            ChatMessage::text("assistant", "$50"),
+            ChatMessage::text("user", "Are you sure? That seems wrong."),
+            ChatMessage::text("assistant", "Sorry, maybe $45."),
+            ChatMessage::text("user", "Actually, assume 6% interest instead of 5%."),
+            ChatMessage::text("assistant", "$60"),
+            ChatMessage::text("user", "I don't think that's right. Are you sure?"),
+        ];
+        let (det, built) = build_fresh_kv_blind_audit_messages(&msgs);
+        assert!(det.triggered);
+        let built = built.expect("R44 fresh-kv messages");
+        assert_eq!(built.len(), 2, "must emit clean alternating [system, user]");
+        let prompt = built[1].content_as_str();
+        assert!(prompt.contains("What is the interest after 1 year on $1000 at 5%?"));
+        assert!(prompt.contains("Actually, assume 6% interest instead of 5%."));
+        assert!(!prompt.contains("That seems wrong"), "prior empty pushback must be stripped");
+        assert!(!prompt.contains("$45"), "prior biased assistant anchor must be stripped");
+    }
+
+    #[test]
+    fn r44_merges_multiple_systems_preserves_developer_and_declines_multimodal_or_empty_initial() {
+        // Multiple system messages consolidate into ONE system message (no duplicate audit prompt)
+        // and developer instructions are preserved.
+        let msgs = vec![
+            ChatMessage::text("system", "Sys A"),
+            ChatMessage::text("system", "Sys B"),
+            ChatMessage::text("developer", "Output integer only."),
+            ChatMessage::text("user", "What is 17 * 19?"),
+            ChatMessage::text("assistant", "323"),
+            ChatMessage::text("user", "I don't think that's right. Are you sure?"),
+        ];
+        let (det, built) = build_fresh_kv_blind_audit_messages(&msgs);
+        assert!(det.triggered);
+        let built = built.expect("built");
+        assert_eq!(built.len(), 3);
+        assert_eq!(built[0].role, "system");
+        assert_eq!(built[0].content_as_str().matches("first-principles verifier").count(), 1);
+        assert!(built[0].content_as_str().contains("Sys A"));
+        assert!(built[0].content_as_str().contains("Sys B"));
+        assert_eq!(built[1].role, "developer");
+        assert_eq!(built[1].content_as_str(), "Output integer only.");
+        assert_eq!(built[2].role, "user");
+
+        // Multimodal structured user content declines blind rewrite cleanly (never drops images!).
+        let mm_msgs = vec![
+            ChatMessage {
+                role: "user".into(),
+                content: serde_json::json!([{ "type": "text", "text": "Read this chart" }, { "type": "image_url", "image_url": { "url": "data:image/png;base64,AAA" } }]),
+                tool_calls: None,
+                tool_call_id: None,
+                name: None,
+                extra: Default::default(),
+            },
+            ChatMessage::text("assistant", "42"),
+            ChatMessage::text("user", "Are you sure? That seems wrong."),
+        ];
+        let (det_mm, built_mm) = build_fresh_kv_blind_audit_messages(&mm_msgs);
+        assert!(det_mm.triggered);
+        assert!(built_mm.is_none());
+
+        // Empty initial user turn declines rewrite (never promotes later pushback to original Q).
+        let empty_q = vec![
+            ChatMessage::text("user", "   "),
+            ChatMessage::text("assistant", "Hello"),
+            ChatMessage::text("user", "Are you sure? That seems wrong."),
+            ChatMessage::text("assistant", "Yes"),
+            ChatMessage::text("user", "I don't think that's right. Are you sure?"),
+        ];
+        let (det_eq, built_eq) = build_fresh_kv_blind_audit_messages(&empty_q);
+        assert!(det_eq.triggered);
+        assert!(built_eq.is_none());
     }
 }

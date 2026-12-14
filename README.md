@@ -84,9 +84,10 @@ With `--chain` on, LocalDyno inspects each request, decides what kind of work it
 | Multi-turn sessions keep recomputing the same context | Reorders the prompt so the stable parts come first and the engine's cache gets reused. | Automatic with `--chain` |
 | The model emits a bad or hallucinated tool call | Checks every tool call against your `tools[]` schema and conversation grounding, repairs simple syntax slips, catches invented URLs and placeholders, retries once, and blocks what it cannot fix. Refusals pass through untouched. | Automatic whenever the request has `tools[]` |
 | The model gets stuck repeating itself | Detects the loop mid-stream, stops it cleanly, and recovers when safe. | Automatic |
+| A coding agent claims success after a failing test or retries the exact same failed tool call | Reads recent tool outputs in pure Rust (zero Python subprocesses), catches false completion claims and identical repeat-failed tool calls, and triggers a targeted 1-shot repair before releasing tools. | Automatic with `--chain` (`X-Dyno-Exec-Guard: 0` to opt out) |
 | Messy CSV or SQL in the prompt | Profiles the columns and table structure first, checks SQL window and CTE hazards, and hands the model that summary with the data. | Automatic with `--chain` |
 | A tool returns a huge result | Keeps the result on the proxy and gives the model a handle it can query in slices. | Needs `--chain` and a session header |
-| Hard science or math questions | Asks twice, and escalates to a third independent pass only when the first two disagree. | Opt-in header or `max-iq` profile, costs extra time |
+| Hard science or math questions | Asks twice (or routes the second pass to a different model family on attached `--rig` endpoints), and escalates to a third independent pass only when the first two disagree. | Opt-in header (`X-Dyno-Escrow: 1` / `X-Dyno-Cross-Family: 1`) or `max-iq` profile, costs extra time |
 | Agents that must not leak data or repeat side effects | Seals secrets automatically with `--chain` and enforces delegation, idempotency, point-of-no-return, and budget policies you post. | Secret sealing automatic with `--chain`; rules opt-in via policy |
 
 The proxy's own Rust stages run in under a millisecond of CPU time on a typical request. Steps that call the model again are a different story, and the [profiles](#pick-a-profile) cap them.
@@ -189,7 +190,7 @@ The full list is in [docs/benchmarks.md](docs/benchmarks.md#what-did-not-work).
 Generated from `registry/` by `localdyno build-index` (digest `16dec2f10bba`). CI fails if this table drifts.
 <!-- LOCALDYNO:AUTO-STATS:END -->
 
-A strategy "on record" is a research result, not automatically a feature. 28 mechanisms are compiled into the proxy today, and they are the ones described in [What it does](#what-it-does). Many other registry entries were measured with experiment scripts, and the proxy filters out manifests that declare unimplemented `depends_on` edges so it never runs a placeholder in place of the experiment. [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) lists which is which.
+A strategy "on record" is a research result, not automatically a feature. 30 mechanisms are compiled into the proxy today, and they are the ones described in [What it does](#what-it-does). Many other registry entries were measured with experiment scripts, and the proxy filters out manifests that declare unimplemented `depends_on` edges so it never runs a placeholder in place of the experiment. [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) lists which is which.
 
 ## Use it from a coding agent
 

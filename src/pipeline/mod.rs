@@ -24,6 +24,7 @@ pub mod assert_repair;
 pub mod block_index;
 pub mod equation_salvage;
 pub mod exact_ops;
+pub mod exec_feedback;
 pub mod forced_slot;
 pub mod formal_verifiers;
 pub mod lazy_handle;
@@ -225,8 +226,8 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         source: "src/pipeline/formal_verifiers.rs",
     },
     NativeMechanism {
-        name: "Zero-gold prompt constraint guard and 0-FLOP polisher",
-        codename: "BLOCK9-R8 + Multi-IF",
+        name: "Zero-gold prompt constraint guard and multi-turn tracker",
+        codename: "BLOCK9-R8/R27 + Multi-IF",
         activation: "automatic on explicit prompt constraints (--chain) / endpoint",
         source: "src/pipeline/prompt_constraints.rs",
     },
@@ -243,10 +244,22 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         source: "src/pipeline/assert_repair.rs",
     },
     NativeMechanism {
-        name: "Zero-evidence Turn-2 pushback detector and Fresh-KV blind audit",
-        codename: "BLOCK9-R39 + WILD-J2",
+        name: "Evidence-aware multi-turn pushback detector and Fresh-KV blind audit",
+        codename: "BLOCK9-R39/R44 + WILD-J2",
         activation: "header opt-in (X-Dyno-Blind-Audit: 1) / endpoint",
         source: "src/pipeline/sycophancy_guard.rs",
+    },
+    NativeMechanism {
+        name: "Cross-turn execution-feedback and false-completion guard",
+        codename: "ExecGuard (v0.3.0)",
+        activation: "automatic on tool transcripts (--chain) / endpoint",
+        source: "src/pipeline/exec_feedback.rs",
+    },
+    NativeMechanism {
+        name: "Cross-family heterogeneous multi-rig escalation",
+        codename: "BLOCK9-R41/R42/R46 + WILD-Z106",
+        activation: "multi-rig max-iq / X-Dyno-Cross-Family: 1",
+        source: "src/proxy.rs",
     },
 ];
 
@@ -328,6 +341,8 @@ pub struct PipelineTelemetry {
     pub assert_gate_status: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blind_audit_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exec_guard_status: Option<String>,
     #[serde(default)]
     pub diode_secrets_sealed: usize,
     /// Proxy-internal `dyno_slice_handle` rounds answered from RAM (transparent Z100 loop).
@@ -594,6 +609,9 @@ pub struct PreStageOutput {
     /// Secret-safe raw user prompt captured immediately AFTER `A15` sealing and BEFORE Stage 1b/1c
     /// slicing/reordering/context injection for `BLOCK9-R29` Zero-Copy `PROMPT_TEXT` binding.
     pub raw_user_prompt: Option<String>,
+    /// Secret-safe cross-turn tool/compiler/test execution observation captured AFTER `A15` sealing
+    /// for v0.3.0 Execution-Feedback & False-Completion Guard (`--no-python-sandbox` compatible!).
+    pub exec_observation: Option<exec_feedback::ToolExecObservation>,
 }
 
 /// Builds a secret-safe grounding context from `user`/`tool` and `system`/`developer` messages.
@@ -672,6 +690,7 @@ pub async fn run_pre_stages(
     explicit_compiler: Option<&str>,
     forced_slot_override: Option<bool>,
     constraints_enabled: bool,
+    exec_guard_enabled: bool,
 ) -> PreStageOutput {
     let t_total = std::time::Instant::now();
     let stateful_session = session_id.map(|s| !s.trim().is_empty()).unwrap_or(false);
@@ -706,6 +725,15 @@ pub async fn run_pre_stages(
         .tools
         .as_ref()
         .map(|_| build_tool_grounding_context(&req.messages));
+
+    // Capture secret-safe cross-turn execution observation (unresolved tool/compiler/test failures
+    // + SHA-256 failed tool-call hashes) STRICTLY AFTER A15 sealing when ExecGuard is enabled!
+    let exec_observation = if exec_guard_enabled {
+        let obs = exec_feedback::observe_execution_history(&req.messages);
+        obs.last_tool_after_last_user.then_some(obs)
+    } else {
+        None
+    };
 
     // Capture secret-safe BLOCK9-R8 + Multi-IF explicit raw-prompt constraints across user turns
     // STRICTLY AFTER A15 secret sealing and BEFORE Stage 1b/1c lossy slicing.
@@ -1152,6 +1180,7 @@ pub async fn run_pre_stages(
         swap_router_status: None,
         assert_gate_status: None,
         blind_audit_status: None,
+        exec_guard_status: None,
         diode_secrets_sealed,
         z100_internal_rounds: 0,
         z100_loop_status: None,
@@ -1176,6 +1205,7 @@ pub async fn run_pre_stages(
         prompt_constraints,
         prompt_asserts,
         raw_user_prompt,
+        exec_observation,
     }
 }
 
@@ -1512,6 +1542,7 @@ mod tests {
             Some("z89"),
             None,
             true,
+            true,
         )
         .await;
 
@@ -1549,12 +1580,12 @@ mod tests {
         let mut req1 = sample_req(
             "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"secret\",\"value\":\"userA\"}]}</dyno_memory>Hi",
         );
-        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None, true).await;
+        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None, true, true).await;
         assert!(!pre1.telemetry.stateful_session);
         assert_eq!(store.session_count().await, 0);
 
         let mut req2 = sample_req("Hello from anonymous user B");
-        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None, true).await;
+        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None, true, true).await;
         assert!(!req2.messages[0].content_as_str().contains("userA"));
     }
 
@@ -1572,6 +1603,7 @@ mod tests {
             None,
             None,
             None,
+            true,
             true,
         )
         .await;
@@ -1614,6 +1646,7 @@ mod tests {
             None,
             None,
             None,
+            true,
             true,
         )
         .await;
