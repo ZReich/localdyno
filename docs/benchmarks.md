@@ -153,6 +153,9 @@ Dead ends are published with the exact same visibility and contributor credit as
 | Community Radar `codelion/optillm` `CePO` & `MARS` on `MATH-500 L5 n=160` (`W371`) | `80–83%` budget-truncation artifact: non-trunc `CePO +1/-0 (p_nt=1.0 @ 2.01x)` & `MARS +3/-2 (p_nt=1.0 @ 2.17x)` |
 | Community Radar `IINemo/thinkbooster` `DeepConf / SC3` on `MATH-500 L5 n=160` (`W371`) | Real zero-regression signal (`+14/-0 p=0.00012`, non-trunc `+6/-0 p_nt=0.031`), killed for always-on default under `2.0-3.0x` ROI bar (`+8.75pp < +15pp` @ `2.30x` tok) |
 | SQLite `EXPLAIN QUERY PLAN` dry-run repair on `Yale Spider Hard-480` (`BLOCK9-R30`) | Saturated (`477/480 = 99.38%` already schema-valid & executable; `3/3` repair precision, `p = 0.25` NS @ `1.005x` tok — `98%` of SQL failures are semantic!) |
+| Community Radar `codelion/optillm` `PlanSearch` on `GPQA-Diamond n=198` (`W373`) | Flat/noisy (`+19/-15 p=0.608`, non-trunc `+13/-15` NET NEGATIVE `p_nt=0.851` @ `1.33x` tok) |
+| Community Radar `llm-as-a-verifier` `Best-of-3` & `SC3` on `GPQA-Diamond n=198` (`W373`) | Fails non-truncation & `>3x` ROI bar: `VerBo3` non-trunc `+13/-9 (p_nt=0.523 @ 3.13x)`, `SC3` non-trunc `+10/-8 (p_nt=0.815 @ 2.94x)` |
+| Same-model semantic Python verification over `S1` (`W377`/`W378`/`W379`, `n=920`) | Self-audit `+1/-1` (`98.9% VERIFIED_OK`), blind self-asserts `+2/-4` (poisoned), N-Version diff fuzzing `+1/-1` (`50` diffs @ `2.09x`) — correlated spec-blindness ceiling! |
 | Generic multi-branch pooling (`WILD-Z91`) | Degraded strong branches (`honest_kill`) |
 | Unconditional prompt inversion (`WILD-Z94`) | Failed without decorrelation (`honest_kill`) |
 | Semantic wrapper over fresh tool schemas (`WILD-Z103`) | Unnecessary overhead (`honest_kill`) |
@@ -160,7 +163,7 @@ Dead ends are published with the exact same visibility and contributor credit as
 | Blind one-pass document REPL on long context (`WILD-Z17a`) | `-35 pts` (`14/40 -> 0/40`) |
 
 <!-- LOCALDYNO:AUTO-KILLS:START -->
-**Registry Kill Ledger (86 published failures):** `61` honest kills | `21` control rejections | `4` saturated. All failures are published with the same contributor credit as wins.
+**Registry Kill Ledger (88 published failures):** `63` honest kills | `21` control rejections | `4` saturated. All failures are published with the same contributor credit as wins.
 
 **Zombie Synergies (`8` experiments -> `6` Verified Wins, `1` inconclusive/split, `1` kill):** Failed solo ideas are not always dead ends. Several pairs of killed or weak solo mechanisms flipped into verified wins when composed, and `localdyno lab zombie-sweep` searches for new pairs automatically.
 <!-- LOCALDYNO:AUTO-KILLS:END -->

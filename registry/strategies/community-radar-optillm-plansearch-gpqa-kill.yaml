@@ -1,0 +1,61 @@
+schema_version: localdyno-strategy-v1
+id: community-radar-optillm-plansearch-gpqa-kill
+version: 1.0.0
+title: "COMMUNITY-RADAR-2A [DUAL-MODEL REAL GPQA-DIAMOND-198 HONEST KILL #87] (codelion/optillm PlanSearch vs Fair CoT on REAL GPQA-Diamond PhD Science, n=198 = 99x2): Qwen4 +8/-7 (nt +6/-7) & Inkling-2-Mini +11/-8 (nt +7/-8) -> Pooled +19/-15 (p=0.608 NS, non-trunc +13/-15 NET NEGATIVE p_nt=0.851 @ 1.33x tok)!"
+plain_summary: >-
+  **COMMUNITY RADAR ROUND 2A — DUAL-MODEL HONEST KILL #87 (`codelion/optillm` `PlanSearch` on REAL `GPQA-Diamond`
+  PhD Science, `n = 198 = 99 × 2` models across Physics/Chemistry/Biology)** (Strategy #308, Receipts #451 & #452!):
+  We tested the `codelion/optillm` `PlanSearch` 2-stage pattern (Stage 1: derive 3 concise first-principles laws/equations
+  without guessing an answer; Stage 2: solve grounded on those observations) head-to-head against a fair single-shot
+  `Fair CoT` baseline across two model families:
+  - **`Qwen4-35B-A3B-FP8` (`spark-1:8895`, `n = 99`, `raw_trunc = 5`):**
+    - `Fair CoT`: `71/99 (71.7%)` -> `PlanSearch`: **`72/99 (+8/-7, p = 1.000 NS, non-trunc +6/-7 NET NEGATIVE @ 1.26× tok)`**
+  - **`Inkling-2-Mini` (`server1:8892`, `n = 99`, `raw_trunc = 20`):**
+    - `Fair CoT`: `64/99 (64.6%)` -> `PlanSearch`: **`67/99 (+11/-8, p = 0.648 NS, non-trunc +7/-8 NET NEGATIVE @ 1.39× tok)`**
+  - **2-Model Pooled (`n = 198` PhD Science):**
+    - Overall: `135/198 (68.2%) -> 139/198 (70.2%, +2.02 pp, +19/-15, p = 0.608 NS)` @ `1.325×` tokens
+    - **Non-Truncated:** **`+13 / -15 (NET NEGATIVE! p_nt = 0.851)`** — pre-writing verbal first-principles observations
+      caused as many anchoring mistakes as insights on BOTH model families!
+  - **Paired Note on Adversarial Falsification (`1.78×` tok):** In the same run, our 1-pass Adversarial Falsification
+    referee outperformed `PlanSearch` (`+14/-4, p = 0.0309`), yet still missed LocalDyno's strict non-truncation bar
+    (`nt +8/-3, p_nt = 0.227 NS`) and is candidly held out of default routing too.
+engineer_summary: >-
+  LocalDyno COMMUNITY RADAR 2A DUAL-MODEL HONEST KILL #87 (Strategy #308, Receipts #451 & #452, W373 Real GPQA-Diamond
+  PhD Science n=198 = 99x2 across Qwen4-35B-A3B-FP8 and Inkling-2-Mini). Evaluates codelion/optillm PlanSearch vs Fair
+  CoT with strict non-truncation audit: Qwen4 71->72/99 (+8/-7, nt +6/-7 @ 1.26x tok); Inkling-2-Mini 64->67/99
+  (+11/-8, nt +7/-8 @ 1.39x tok). Pooled n=198: +19/-15 (p=0.608 NS), non-trunc +13/-15 (NET NEGATIVE, p_nt=0.851 @
+  1.325x tok). Completes codelion/optillm sweep (CePO, MARS, PlanSearch all fail non-truncation audit on 2026 local models).
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: community_radar_optillm_plansearch_gpqa_kill
+  mechanism: "Community Radar A1/A3 dual-model negative result on REAL GPQA-Diamond n=198: codelion/optillm PlanSearch yields +19/-15 (p=0.608 NS) overall and net-negative +13/-15 (p_nt=0.851) on non-truncated items at 1.33x tokens."
+tags: [science_mcq, gpqa_diamond, community_radar, optillm, plansearch, real_benchmark, zero_gold, honest_kill, negative_result, cross_model, timed_ms]
+controls:
+  baseline_arm: fair_cot_gpqa_diamond_99
+  require_negative_control: true
+  min_paired_items: 99
+dag:
+  output: community_radar_optillm_plansearch_kill
+  nodes:
+    - id: fair_cot_gpqa_diamond_99
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: community_radar_optillm_plansearch_kill
+      op: chat_call
+      depends_on: [fair_cot_gpqa_diamond_99]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+declared_status: honest_kill

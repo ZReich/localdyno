@@ -1,0 +1,61 @@
+schema_version: localdyno-strategy-v1
+id: community-radar-verifier-bo3-gpqa-kill
+version: 1.0.0
+title: "COMMUNITY-RADAR-2B [DUAL-MODEL REAL GPQA-DIAMOND-198 HONEST KILL #88] (llm-as-a-verifier Best-of-3 & SC3 Majority on REAL GPQA-Diamond PhD Science, n=198 = 99x2): VerBo3 pooled +22/-10 (p=0.0501 NS, non-trunc +13/-9 p_nt=0.523 @ 3.13x tok!) & SC3 pooled +18/-8 (nt +10/-8 p_nt=0.815 @ 2.94x tok) — fails both p_nt<0.05 and >3.0x ROI gate!"
+plain_summary: >-
+  **COMMUNITY RADAR ROUND 2B — DUAL-MODEL HONEST KILL #88 (`llm-as-a-verifier` `Best-of-3` + `SC3 Majority` on REAL
+  `GPQA-Diamond` PhD Science, `n = 198 = 99 × 2` models)** (Strategy #309, Receipts #453 & #454!):
+  We tested whether generating 3 sampled solutions (`temp=0.6`) and selecting via either majority vote (`SC3`) or a
+  dedicated zero-gold PhD scientific referee (`llm-as-a-verifier Best-of-3`, only invoked when the 3 samples disagree!)
+  justifies `~3×` compute on `GPQA-Diamond`:
+  - **`llm-as-a-verifier Best-of-3` (`3.13×` tokens — paired receipt items below):**
+    - `Qwen4-35B-A3B-FP8` (`spark-1`, `n=99`, `raw_trunc=5`): `71->75/99 (+10/-6, p = 0.454 NS, non-trunc +8/-5 @ 3.16× tok)`
+    - `Inkling-2-Mini` (`server1`, `n=99`, `raw_trunc=20`): `64->72/99 (+12/-4, p = 0.0768 NS, non-trunc +5/-4 @ 3.11× tok)`
+    - **Pooled (`n=198`):** **`+22 / -10 (+6.06 pp, p = 0.0501 NS)`**, **non-truncated `+13 / -9 (p_nt = 0.523 NS)`** @ **`3.13×` tokens**!
+  - **`SC3 Majority` (`2.94×` tokens, same run):**
+    - `Qwen4-35B`: `71->75/99 (+8/-4, nt +6/-4 @ 2.93×)`; `Inkling-2-Mini`: `64->70/99 (+10/-4, nt +4/-4 @ 2.96×)`
+    - **Pooled (`n=198`):** **`+18 / -8 (+5.05 pp, p = 0.0755 NS)`**, **non-truncated `+10 / -8 (p_nt = 0.815 NS)`** @ **`2.94×` tokens**!
+  - **Brutal Community Verdict:** Both `SC3` and `llm-as-a-verifier Best-of-3` fail BOTH LocalDyno's non-truncation bar
+    (`p_nt = 0.523` / `0.815`) AND our `> 3.0×` token ROI gate (`+6.1 pp << +25 pp`). On PhD science with 2026 local
+    models, `3×` blind sampling + verbal refereeing burns `3.1×` compute mostly recovering truncated baseline samples!
+engineer_summary: >-
+  LocalDyno COMMUNITY RADAR 2B DUAL-MODEL HONEST KILL #88 (Strategy #309, Receipts #453 & #454, W373 Real GPQA-Diamond
+  PhD Science n=198 = 99x2 across Qwen4-35B-A3B-FP8 and Inkling-2-Mini). Evaluates llm-as-a-verifier Best-of-3 (and SC3
+  majority) vs Fair CoT with strict non-truncation audit:
+  VerBo3 Qwen4 71->75/99 (+10/-6, nt +8/-5, p=0.454 @ 3.16x); Inkling 64->72/99 (+12/-4, nt +5/-4, p=0.0768 @ 3.11x);
+  Pooled +22/-10 (+6.06pp, p=0.0501 NS, non-trunc +13/-9 p_nt=0.523 @ 3.13x tok).
+  SC3 pooled +18/-8 (non-trunc +10/-8, p_nt=0.815 @ 2.94x tok). Killed candidly: fails both p_nt<0.05 and >3x ROI bar.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: science_mcq
+  compute_tier: multi_call_heavy
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: []
+  combinator: community_radar_verifier_bo3_gpqa_kill
+  mechanism: "Community Radar A2/A4 dual-model negative result on REAL GPQA-Diamond n=198: llm-as-a-verifier Best-of-3 yields non-trunc +13/-9 (p_nt=0.523) at 3.13x tokens and SC3 yields non-trunc +10/-8 (p_nt=0.815) at 2.94x tokens — failing both non-truncation and >3x ROI bars."
+tags: [science_mcq, gpqa_diamond, community_radar, llm_as_verifier, best_of_n, self_consistency, real_benchmark, zero_gold, honest_kill, negative_result, cross_model, timed_ms]
+controls:
+  baseline_arm: fair_cot_gpqa_diamond_99
+  require_negative_control: true
+  min_paired_items: 99
+dag:
+  output: community_radar_verifier_bo3_kill
+  nodes:
+    - id: fair_cot_gpqa_diamond_99
+      op: chat_call
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 2048 }
+    - id: community_radar_verifier_bo3_kill
+      op: chat_call
+      depends_on: [fair_cot_gpqa_diamond_99]
+      fresh_kv: true
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.6, max_tokens: 2048 }
+declared_status: honest_kill
