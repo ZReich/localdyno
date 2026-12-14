@@ -3,6 +3,25 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.4.2] - 2026-12-14
+
+### Added
+- **Pure-Rust Production JSON-Schema Guard (`BLOCK9-R60`, `src/pipeline/schema_guard.rs`):**
+  - Uses the official `jsonschema` crate (`default-features = false`, 100% local-only; remote `http://`/`https://` `$ref` rejected cleanly as `unsupported_schema`) with bounded schema size (`<= 64 KiB`), depth (`<= 32`), and a 64-entry SHA-256 LRU compiled-schema cache.
+  - On non-streaming `response_format.json_schema` replies (when not lowered by `WILD-Z96`), validates JSON in sub-millisecond Rust, runs at most 1 surgical JSON-Pointer repair on violation, and accepts strictly if the entire repaired document validates (`X-LocalDyno-Schema-Guard: verified | repaired | flagged | invalid_schema | unsupported_schema`, `X-Dyno-Schema-Guard: 1|0`, `POST /dyno/verify/schema`).
+- **Pure-Rust Real-File `SEARCH/REPLACE` Patch Integrity + Python AST Guard (`BLOCK9-R55/R69`, `src/pipeline/patch_guard.rs`):**
+  - 100% pure Rust using `rustpython-parser` (zero Python subprocesses, `--no-python-sandbox` compatible): parses `SEARCH/REPLACE` blocks, rejects lazy placeholder omissions, enforces exact unique verbatim match (`count == 1`), emits nearest-verbatim line hints (never auto-applying fuzzy edits), verifies full-file Python AST syntax, and runs scope-aware diff-scoped undefined-symbol detection (`after_undef - before_undef`, advisory-only so real-world globals/wildcard imports never force bogus rewrites).
+  - Live non-streaming 1-shot bounded repair (`X-LocalDyno-Patch-Guard: verified | repaired | repaired_advisory | advisory_undefined_symbol | flagged`, `X-Dyno-Patch-Guard: 1|0`, `POST /dyno/verify/patch`).
+- **Opt-In Pure-Rust Multi-File AST + Whole-Repo Skeleton Slicer (`BLOCK9-R56b`, `src/pipeline/repo_slicer.rs`):**
+  - 100% pure Rust (`rustpython-parser` AST spans + structural fallback): builds a compact 1-line whole-repo symbol skeleton for every file plus IDF-ranked relevant code blocks, saving 3x+ prompt tokens on multi-file repos while supporting automatic 1-shot `NEED_MORE_CONTEXT` fallback to the untouched full prompt (`X-Dyno-Repo-Slice: 1`, `X-LocalDyno-Repo-Slice: sliced | sliced_fallback_full`, `POST /dyno/slice/repo`).
+- **Prompt-Visible Sample-I/O & Doctest Execution Repair (`BLOCK9-R1` + `BLOCK9-R47`, `src/sandbox.rs`, `src/pipeline/assert_repair.rs`):**
+  - Extracts `>>> expr` Python doctests (validated via `rustpython-parser`) and explicit `Sample Input`/`Sample Output` pairs visibly present in the prompt, runs each sample independently in the AST-restricted `StringIO` stdin sandbox (100% locked out by `--no-python-sandbox`), and enforces strict-superset monotonicity (never accepts a repair that breaks an already-passing sample; `X-LocalDyno-Assert-Gate` & `X-LocalDyno-Assert-Repair: sample_io_verified | sample_io_repaired | sample_io_flagged`).
+- **Opt-In Closed-Schema Neuro-Symbolic Structural Router (`BLOCK9-R50`, `src/pipeline/neuro_symbolic.rs`):**
+  - 100% pure Rust, strictly opt-in (`X-Dyno-Neuro-Symbolic: 1`, `POST /dyno/verify/neuro-symbolic`): detects closed-schema Object-Placement (`R48`) and Team-Allocation (`R49`) puzzles (`0%` FP on GPQA/math/code), extracts structured JSON in 1 bounded low-effort call, solves deterministically in Rust, and falls back seamlessly on any parse failure or tied optimum (`X-LocalDyno-Neuro-Symbolic`).
+- **Opt-In Stage-2 Full-Schema Selected-Tool Invocation MicroAudit (`BLOCK9-R6`, `src/proxy.rs`):**
+  - Opt-in (`X-Dyno-Tool-Micro-Audit: 1`) post-`Z22b` semantic verifier that inspects the selected tool's complete untouched JSON schema + proposed arguments with untrusted-data framing and cleanly abstains (`X-LocalDyno-Tool-Firewall: micro_audit_abstained`) when the invocation contradicts the user's request or tool preconditions.
+- **Hub UI & Native Registry (`docs/index.html`, `src/pipeline/mod.rs`):** Expanded native compiled Rust mechanism inventory to **35 mechanisms** and updated Hub `Compiled in Rust Shim` badges for `R1/R47/R48/R49/R50/R54/R55/R56b/R60/R62/R69`.
+
 ## [0.3.2] - 2026-12-14
 
 ### Fixed

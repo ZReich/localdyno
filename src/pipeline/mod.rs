@@ -30,10 +30,14 @@ pub mod formal_verifiers;
 pub mod lazy_handle;
 pub mod memory_ledger;
 pub mod model_rescue;
+pub mod neuro_symbolic;
+pub mod patch_guard;
 pub mod patch_minimizer;
 pub mod prefix_layout;
 pub mod prompt_constraints;
 pub mod provenance_lock;
+pub mod repo_slicer;
+pub mod schema_guard;
 pub mod stage3_decode;
 pub mod stage4_compilers;
 pub mod swap_router;
@@ -238,9 +242,9 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         source: "src/pipeline/swap_router.rs",
     },
     NativeMechanism {
-        name: "Prompt-visible example assert execution gate and 1-shot repair",
-        codename: "BLOCK9-R32",
-        activation: "automatic on prompt asserts (--chain) / header / endpoint",
+        name: "Prompt-visible example assert, doctest, and Sample-I/O execution gate",
+        codename: "BLOCK9-R32/R47/R1",
+        activation: "automatic on prompt asserts/doctests/samples (--chain) / header / endpoint",
         source: "src/pipeline/assert_repair.rs",
     },
     NativeMechanism {
@@ -251,14 +255,44 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
     },
     NativeMechanism {
         name: "Cross-turn execution-feedback and false-completion guard",
-        codename: "ExecGuard (v0.3.0)",
+        codename: "BLOCK9-R54 / ExecGuard",
         activation: "automatic on tool transcripts (--chain) / endpoint",
         source: "src/pipeline/exec_feedback.rs",
     },
     NativeMechanism {
-        name: "Cross-family heterogeneous multi-rig escalation",
-        codename: "BLOCK9-R41/R42/R46 + WILD-Z106",
+        name: "Cross-family heterogeneous multi-rig escalation and fast-agreement bypass",
+        codename: "BLOCK9-R41/R42/R46/R62 + WILD-Z106",
         activation: "multi-rig max-iq / X-Dyno-Cross-Family: 1",
+        source: "src/proxy.rs",
+    },
+    NativeMechanism {
+        name: "Production JSON-Schema validation and surgical repair guard",
+        codename: "BLOCK9-R60",
+        activation: "automatic on response_format json_schema (--chain) / endpoint",
+        source: "src/pipeline/schema_guard.rs",
+    },
+    NativeMechanism {
+        name: "Real-file SEARCH/REPLACE patch integrity and Python AST syntax/symbol guard",
+        codename: "BLOCK9-R55/R69",
+        activation: "automatic on SEARCH/REPLACE patches (--chain) / endpoint",
+        source: "src/pipeline/patch_guard.rs",
+    },
+    NativeMechanism {
+        name: "Multi-file AST-block and whole-repo symbol skeleton slicer",
+        codename: "BLOCK9-R56b",
+        activation: "header opt-in (X-Dyno-Repo-Slice: 1) / endpoint",
+        source: "src/pipeline/repo_slicer.rs",
+    },
+    NativeMechanism {
+        name: "Closed-schema neuro-symbolic state-tracking and allocation solver",
+        codename: "BLOCK9-R48/R49/R50",
+        activation: "header opt-in (X-Dyno-Neuro-Symbolic: 1) / endpoint",
+        source: "src/pipeline/neuro_symbolic.rs",
+    },
+    NativeMechanism {
+        name: "Selected-tool full-schema invocation MicroAudit",
+        codename: "BLOCK9-R6 S2_MicroAudit",
+        activation: "header opt-in (X-Dyno-Tool-MicroAudit: 1)",
         source: "src/proxy.rs",
     },
 ];
@@ -351,6 +385,18 @@ pub struct PipelineTelemetry {
     /// `resolved(N_rounds)` / `capped(N_rounds)` / `stripped(N_calls)` (`X-LocalDyno-Z100-Loop`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub z100_loop_status: Option<String>,
+    /// `verified` / `repaired` / `flagged` / `unsupported_schema` (`X-LocalDyno-Schema-Guard`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_guard_status: Option<String>,
+    /// `verified` / `repaired` / `advisory_undefined_symbol` / `flagged` (`X-LocalDyno-Patch-Guard`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patch_guard_status: Option<String>,
+    /// `sliced` / `sliced_fallback_full` (`X-LocalDyno-Repo-Slice`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo_slice_status: Option<String>,
+    /// `solved_object_placements` / `solved_team_allocation` / `fallback` (`X-LocalDyno-Neuro-Symbolic`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub neuro_symbolic_status: Option<String>,
     pub summary_header: String,
 }
 
@@ -428,6 +474,18 @@ impl PipelineTelemetry {
         }
         if let Some(ref ba) = self.blind_audit_status {
             flags.push(format!("r39={ba}"));
+        }
+        if let Some(ref sg) = self.schema_guard_status {
+            flags.push(format!("r60={sg}"));
+        }
+        if let Some(ref pg) = self.patch_guard_status {
+            flags.push(format!("r55={pg}"));
+        }
+        if let Some(ref rs) = self.repo_slice_status {
+            flags.push(format!("r56b={rs}"));
+        }
+        if let Some(ref ns) = self.neuro_symbolic_status {
+            flags.push(format!("r50={ns}"));
         }
         self.summary_header = if flags.is_empty() {
             parts.join(" -> ")
@@ -612,6 +670,15 @@ pub struct PreStageOutput {
     /// Secret-safe cross-turn tool/compiler/test execution observation captured AFTER `A15` sealing
     /// for v0.3.0 Execution-Feedback & False-Completion Guard (`--no-python-sandbox` compatible!).
     pub exec_observation: Option<exec_feedback::ToolExecObservation>,
+    /// Prompt-visible Sample Input/Output cases captured AFTER `A15` sealing (`BLOCK9-R1`).
+    pub prompt_sample_io: Vec<assert_repair::SampleIoCase>,
+    /// Active `response_format.json_schema` object when `Z96` Forced-Slot did not consume it (`BLOCK9-R60`).
+    pub response_format_schema: Option<serde_json::Value>,
+    /// Primary target source file extracted AFTER `A15` sealing for `BLOCK9-R55/R69` PatchGuard.
+    pub patch_target_source: Option<String>,
+    /// Untouched original messages saved when opt-in `BLOCK9-R56b` RepoSlicer compressed the prompt
+    /// so `NEED_MORE_CONTEXT` triggers an exact 1-shot full-context fallback.
+    pub repo_slice_original_messages: Option<Vec<ChatMessage>>,
 }
 
 /// Builds a secret-safe grounding context from `user`/`tool` and `system`/`developer` messages.
@@ -691,6 +758,7 @@ pub async fn run_pre_stages(
     forced_slot_override: Option<bool>,
     constraints_enabled: bool,
     exec_guard_enabled: bool,
+    repo_slice_enabled: bool,
 ) -> PreStageOutput {
     let t_total = std::time::Instant::now();
     let stateful_session = session_id.map(|s| !s.trim().is_empty()).unwrap_or(false);
@@ -790,6 +858,25 @@ pub async fn run_pre_stages(
             .unwrap_or_default()
     } else {
         Vec::new()
+    };
+    let prompt_sample_io = if req.tools.is_none()
+        && !req.extra.contains_key("response_format")
+        && !has_ld_handles_in_msgs
+        && prompt_asserts.is_empty()
+    {
+        req.messages
+            .iter()
+            .rev()
+            .find(|m| m.role == "user")
+            .map(|m| assert_repair::extract_prompt_sample_io(&m.content_as_str()))
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let patch_target_source = if req.tools.is_none() && !req.extra.contains_key("response_format") {
+        patch_guard::extract_primary_source_from_messages(&req.messages)
+    } else {
+        None
     };
 
     // Capture immutable indexed dossier lines STRICTLY AFTER A15 secret sealing (zero raw secret
@@ -977,6 +1064,15 @@ pub async fn run_pre_stages(
         }
     }
 
+    let response_format_schema = if forced_slot_plan.is_none() {
+        req.extra
+            .get("response_format")
+            .and_then(schema_guard::extract_response_format_schema)
+    } else {
+        None
+    };
+    let mut repo_slice_original_messages: Option<Vec<ChatMessage>> = None;
+    let mut repo_slice_status: Option<String> = None;
     if let Some(mem_block) = memory_context_to_inject {
         user_context_notes.push(mem_block);
     }
@@ -993,6 +1089,14 @@ pub async fn run_pre_stages(
         || extract_tag_inner(&last_user_text, "dyno_compiler")
             .map(|c| c.trim().eq_ignore_ascii_case("z89") || c.trim().eq_ignore_ascii_case("asymptote"))
             .unwrap_or(false);
+
+    // Opt-in BLOCK9-R56b Multi-File AST + Whole-Repo Skeleton Slicer: snapshot untouched messages
+    // BEFORE mutating `req.messages` so `NEED_MORE_CONTEXT` can fall back cleanly!
+    let pre_slice_messages = (repo_slice_enabled
+        && !preserve_prefix_cache
+        && req.tools.is_none()
+        && short_circuit_content.is_none())
+    .then(|| req.messages.clone());
 
     // Strip consumed `<dyno_memory>`, `<grain_schema>`, and `<dyno_compiler>` directives from
     // the forwarded user message, AND apply zero-XML native real-traffic preprocessors
@@ -1071,9 +1175,29 @@ pub async fn run_pre_stages(
                 }
             }
 
+            // Opt-in `BLOCK9-R56b` Multi-File AST + Whole-Repo Skeleton Slicer (explicit `X-Dyno-Repo-Slice: 1`)
+            if let Some(ref orig_msgs) = pre_slice_messages {
+                if let Some((query, files)) = repo_slicer::parse_multifile_prompt(&cleaned) {
+                    let srep = repo_slicer::slice_multi_file_repo(
+                        &query,
+                        &files,
+                        repo_slicer::DEFAULT_REPO_SLICE_CHAR_BUDGET,
+                    );
+                    if srep.applied {
+                        let trimmed_bytes = srep.original_bytes.saturating_sub(srep.sliced_bytes);
+                        prompt_tokens_trimmed =
+                            prompt_tokens_trimmed.saturating_add((trimmed_bytes / 4) as u64);
+                        repo_slice_original_messages = Some(orig_msgs.clone());
+                        repo_slice_status = Some("sliced".into());
+                        cleaned = srep.sliced_prompt;
+                    }
+                }
+            }
+
             // Native `Z17d/Z19` Verbatim Block Index & 2-Hop Alias Slicer for ordinary long prompts (zero XML!)
             if !preserve_prefix_cache
                 && !s1_applied
+                && repo_slice_original_messages.is_none()
                 && matches!(workload, Workload::TargetedDocument)
                 && short_circuit_content.is_none()
             {
@@ -1184,6 +1308,10 @@ pub async fn run_pre_stages(
         diode_secrets_sealed,
         z100_internal_rounds: 0,
         z100_loop_status: None,
+        schema_guard_status: None,
+        patch_guard_status: None,
+        repo_slice_status,
+        neuro_symbolic_status: None,
         summary_header: String::new(),
     };
     telemetry.build_header();
@@ -1206,6 +1334,10 @@ pub async fn run_pre_stages(
         prompt_asserts,
         raw_user_prompt,
         exec_observation,
+        prompt_sample_io,
+        response_format_schema,
+        patch_target_source,
+        repo_slice_original_messages,
     }
 }
 
@@ -1543,6 +1675,7 @@ mod tests {
             None,
             true,
             true,
+            false,
         )
         .await;
 
@@ -1580,12 +1713,12 @@ mod tests {
         let mut req1 = sample_req(
             "<dyno_memory>{\"intent_commits\":[{\"turn\":1,\"op\":\"set\",\"key\":\"secret\",\"value\":\"userA\"}]}</dyno_memory>Hi",
         );
-        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None, true, true).await;
+        let pre1 = run_pre_stages(&store, None, &mut req1, None, Workload::PlainChat, "OpenAI", None, None, None, true, true, false).await;
         assert!(!pre1.telemetry.stateful_session);
         assert_eq!(store.session_count().await, 0);
 
         let mut req2 = sample_req("Hello from anonymous user B");
-        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None, true, true).await;
+        let _pre2 = run_pre_stages(&store, None, &mut req2, None, Workload::PlainChat, "OpenAI", None, None, None, true, true, false).await;
         assert!(!req2.messages[0].content_as_str().contains("userA"));
     }
 
@@ -1605,6 +1738,7 @@ mod tests {
             None,
             true,
             true,
+            false,
         )
         .await;
         assert!(
@@ -1648,6 +1782,7 @@ mod tests {
             None,
             true,
             true,
+            false,
         )
         .await;
         assert!(pre.telemetry.cache_hit);

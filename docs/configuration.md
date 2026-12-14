@@ -96,7 +96,13 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 | `X-Dyno-Forced-Slot` | `1` / `0` | Override `WILD-Z96` flat `response_format` slot compilation |
 | `X-Dyno-Constraints` | `1` / `0` | Enable or disable `BLOCK9-R8` + `BLOCK9-R27` zero-gold raw-prompt and multi-turn constraint guard |
 | `X-Dyno-Swap-Router` | `1` / `0` | Enable or disable `BLOCK9-R29` swap-chain Python offload (off on streaming/`tools[]` turns) |
-| `X-Dyno-Assert-Gate` | `1` / `0` | Enable or disable `BLOCK9-R32` prompt-visible `assert` gate + 1-shot repair (off on streaming turns) |
+| `X-Dyno-Assert-Gate` | `1` / `0` | Enable or disable `BLOCK9-R32/R47/R1` prompt-visible `assert`, `>>>` doctest, and `Sample Input/Output` gate + 1-shot strict-superset repair (off on streaming turns and `--no-python-sandbox`) |
+| `X-Dyno-Schema-Guard` | `1` / `0` | Enable or disable `BLOCK9-R60` pure-Rust local JSON-Schema validation + 1-shot surgical repair on non-streaming `response_format.json_schema` replies (active by default with `--chain`) |
+| `X-Dyno-Patch-Guard` | `1` / `0` | Enable or disable `BLOCK9-R55/R69` pure-Rust `SEARCH/REPLACE` patch integrity + `rustpython-parser` AST syntax + advisory undefined-symbol guard (active by default with `--chain`, `--no-python-sandbox` compatible) |
+| `X-Dyno-Repo-Slice` | `1` / `0` | Opt in to `BLOCK9-R56b` pure-Rust multi-file AST + whole-repo symbol skeleton slicer with automatic 1-shot `NEED_MORE_CONTEXT` full-context fallback |
+| `X-Dyno-Neuro-Symbolic` | `1` / `0` | Opt in to `BLOCK9-R50` pure-Rust closed-schema Neuro-Symbolic exact solver (`ObjectPlacements` + `TeamAllocation`) with ambiguity fallback |
+| `X-Dyno-Tool-Micro-Audit` | `1` / `0` | Opt in to `BLOCK9-R6` Stage-2 full-schema selected-tool invocation semantic MicroAudit (`KEEP` vs `ABSTAIN`) running after `Z22b` + `S1_Ground` |
+| `X-Dyno-Fast-Escrow` | `1` / `0` | Toggle `BLOCK9-R62` fast `low`-effort Stage-1 votes inside `WILD-Z106` escrow (escalates to `high` only on Stage-2 disagreement) |
 | `X-Dyno-Blind-Audit` | `1` / `0` | Opt in to `BLOCK9-R39/R44 + WILD-J2` zero-evidence single-turn and multi-turn alternating pushback Fresh-KV blind audit |
 | `X-Dyno-Max-Reasoning-Tokens` | integer | Cap reasoning tokens before `LoopBreaker` trips |
 | `X-Dyno-Trace` | `1` | Attach full per-node token, latency, and pipeline telemetry (`localdyno_trace`) to JSON responses |
@@ -108,9 +114,9 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 - `X-Dyno-Tokens`, `X-Dyno-Escalated`, `X-Dyno-Cancelled-Branches`, `X-Dyno-Wall-Ms`
 - `X-Dyno-Rig`: Target rig label when multi-rig routing ran
 - `X-LocalDyno-Workload`: Classified workload (`plain_chat`, `tool_dispatch`, `source_edit`, `test_failure`, `algorithmic_dp`, `sql_analytics`, `tabular_analytics`, `targeted_document`, `relational_audit`, `science_mcq`, `olympiad_math`, `anti_sycophancy`, `unknown`)
-- `X-LocalDyno-Tool-Firewall`: `pass`, `repaired`, `retried_pass`, `refusal_preserved`, `blocked_invalid`, or `streaming_guarded`
+- `X-LocalDyno-Tool-Firewall`: `pass`, `repaired`, `retried_pass`, `refusal_preserved`, `blocked_invalid`, `streaming_guarded`, `micro_audit_keep`, or `micro_audit_abstained`
 - `X-LocalDyno-Pipeline`: Compact summary of active pipeline stages and CPU overhead
-- `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Exec-Guard`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Constraint-Guard`, `X-LocalDyno-Swap-Router`, `X-LocalDyno-Assert-Gate`, `X-LocalDyno-Blind-Audit`, `X-LocalDyno-Z89-Fallback`
+- `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Exec-Guard`, `X-LocalDyno-Schema-Guard`, `X-LocalDyno-Patch-Guard`, `X-LocalDyno-Repo-Slice`, `X-LocalDyno-Neuro-Symbolic`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Constraint-Guard`, `X-LocalDyno-Swap-Router`, `X-LocalDyno-Assert-Gate`, `X-LocalDyno-Assert-Repair`, `X-LocalDyno-Blind-Audit`, `X-LocalDyno-Z89-Fallback`
 
 ## HTTP Endpoints
 
@@ -134,6 +140,10 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 - `POST /dyno/patch/minimize`: Run `BLOCK4-G5` ddmin failing-diff reducer
 - `POST /dyno/verify/formal`: Run Wave-5 zero-gold formal verifiers (`N26`, `N35`, `N36`, `N38`, `N53`, `N58`)
 - `POST /dyno/verify/exec-feedback`: Run pure-Rust cross-turn execution-feedback and false-completion auditor (`ExecGuard`) on a conversation history and candidate assistant turn
+- `POST /dyno/verify/schema`: Run pure-Rust local JSON-Schema validation (`BLOCK9-R60`) and get bounded JSON-Pointer repair diagnostics
+- `POST /dyno/verify/patch`: Run pure-Rust `SEARCH/REPLACE` patch integrity, nearest-verbatim line hints, `rustpython-parser` syntax check, and diff-scoped undefined-symbol audit (`BLOCK9-R55/R69`)
+- `POST /dyno/slice/repo`: Run pure-Rust multi-file AST + whole-repo symbol skeleton slicer (`BLOCK9-R56b`)
+- `POST /dyno/verify/neuro-symbolic`: Detect and deterministically solve closed-schema `ObjectPlacements` and `TeamAllocation` puzzles (`BLOCK9-R50`)
 - `POST /dyno/validate-upload`, `POST /dyno/sync`, `POST /dyno/override`, `POST /dyno/crunch`, `GET /dyno/events`: Registry audit, hot-reload, overrides, and live event stream (admin-token gated when `--admin-token` is set)
 
 ## Core CLI Commands

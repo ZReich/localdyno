@@ -135,7 +135,7 @@ class _BoundedWriter:
     def getvalue(self):
         return "".join(self._parts)
 
-def _check_ast(src: str, label: str):
+def _check_ast(src: str, label: str, allow_input: bool = False):
     tree = ast.parse(src, filename=label, mode="exec")
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -157,7 +157,7 @@ def _check_ast(src: str, label: str):
                 return f"Blocked identifier: '{node.id}'"
         elif isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name):
-                if node.func.id in BLOCKED_CALLS:
+                if node.func.id in BLOCKED_CALLS and not (allow_input and node.func.id == "input"):
                     return f"Blocked builtin call: '{node.func.id}'"
                 if node.func.id == "type" and len(node.args) >= 3:
                     return "Blocked dynamic 3-arg type() construction"
@@ -234,6 +234,8 @@ def main():
     code = data.get("code") or ""
     tests = data.get("tests") or ""
     doc = data.get("doc") or ""
+    sample_stdin = data.get("sample_stdin")
+    has_sample_stdin = isinstance(sample_stdin, str)
     require_tests = bool(data.get("require_tests", False))
     require_assert_only_tests = bool(data.get("require_assert_only_tests", False))
     if not code.strip():
@@ -241,7 +243,7 @@ def main():
         return
 
     try:
-        err = _check_ast(code, "<sandbox_code>")
+        err = _check_ast(code, "<sandbox_code>", allow_input=has_sample_stdin)
         if err:
             _emit(False, "", err, blocked=err)
             return
@@ -277,6 +279,16 @@ def main():
     safe_builtins = {k: getattr(builtins, k) for k in SAFE_BUILTIN_NAMES if hasattr(builtins, k)}
     safe_builtins["__import__"] = _safe_import
     safe_builtins["type"] = _safe_type
+    if has_sample_stdin:
+        _SAFE_SYS.stdin = io.StringIO(sample_stdin)
+        def _safe_input(prompt=""):
+            if prompt:
+                _SAFE_SYS.stdout.write(str(prompt))
+            line = _SAFE_SYS.stdin.readline()
+            if line == "":
+                raise EOFError("EOF when reading sample stdin")
+            return line.rstrip("\r\n")
+        safe_builtins["input"] = _safe_input
 
     ns = {"__builtins__": safe_builtins, "__name__": "__main__"}
     if isinstance(doc, str) and doc:
@@ -346,7 +358,7 @@ pub async fn run_python_sandbox_with_doc(
     timeout_ms: u64,
     cancel: CancellationToken,
 ) -> SandboxResult {
-    run_python_sandbox_inner(code, tests, doc, mode, false, timeout_ms, cancel).await
+    run_python_sandbox_inner(code, tests, doc, None, mode, false, timeout_ms, cancel).await
 }
 
 /// Executes Python source against strictly AST-verified `assert`-only tests (`BLOCK9-R32`).
@@ -360,6 +372,7 @@ pub async fn run_python_sandbox_assert_gate(
         code,
         Some(tests),
         None,
+        None,
         SandboxMode::UnitTestGate,
         true,
         timeout_ms,
@@ -368,10 +381,34 @@ pub async fn run_python_sandbox_assert_gate(
     .await
 }
 
+/// Executes Python source against a single prompt-visible Sample Input string via bounded
+/// `io.StringIO` stdin/stdout inside the centralized AST-restricted sandbox (`BLOCK9-R1`).
+/// Strictly honors `--no-python-sandbox`.
+pub async fn run_python_sandbox_sample_io(
+    code: String,
+    sample_stdin: String,
+    timeout_ms: u64,
+    cancel: CancellationToken,
+) -> SandboxResult {
+    run_python_sandbox_inner(
+        code,
+        None,
+        None,
+        Some(sample_stdin),
+        SandboxMode::StdoutVerify,
+        false,
+        timeout_ms,
+        cancel,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
 async fn run_python_sandbox_inner(
     code: String,
     tests: Option<String>,
     doc: Option<String>,
+    sample_stdin: Option<String>,
     mode: SandboxMode,
     require_assert_only_tests: bool,
     timeout_ms: u64,
@@ -394,6 +431,7 @@ async fn run_python_sandbox_inner(
             &code,
             tests.as_deref(),
             doc.as_deref(),
+            sample_stdin.as_deref(),
             mode,
             require_assert_only_tests,
             clamped_ms,
@@ -539,10 +577,12 @@ fn floor_utf8_prefix(s: &str, max_bytes: usize) -> &str {
     &s[..end]
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_python_sandbox_blocking(
     code: &str,
     tests: Option<&str>,
     doc: Option<&str>,
+    sample_stdin: Option<&str>,
     mode: SandboxMode,
     require_assert_only_tests: bool,
     timeout_ms: u64,
@@ -603,10 +643,12 @@ fn run_python_sandbox_blocking(
     };
 
     let capped_doc = doc.map(|d| floor_utf8_prefix(d, 262_144)).unwrap_or("");
+    let capped_stdin = sample_stdin.map(|s| floor_utf8_prefix(s, 32_768));
     let payload = serde_json::json!({
         "code": code,
         "tests": tests.unwrap_or(""),
         "doc": capped_doc,
+        "sample_stdin": capped_stdin,
         "require_tests": matches!(mode, SandboxMode::UnitTestGate),
         "require_assert_only_tests": require_assert_only_tests,
     })

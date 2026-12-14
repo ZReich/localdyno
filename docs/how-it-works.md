@@ -52,10 +52,15 @@ The table below maps every compiled Rust mechanism in `src/pipeline/mod.rs` (`NA
 | Zero-gold formal verifiers and SQL window guard | `BLOCK8-N26/N35/N36/N38/N53/N58` | automatic SQL guard (--chain) / endpoint | [`src/pipeline/formal_verifiers.rs`](../src/pipeline/formal_verifiers.rs) |
 | Zero-gold prompt constraint guard and multi-turn tracker | `BLOCK9-R8/R27 + Multi-IF` | automatic on explicit prompt constraints (--chain) / endpoint | [`src/pipeline/prompt_constraints.rs`](../src/pipeline/prompt_constraints.rs) |
 | Structural swap-chain router and zero-copy PROMPT_TEXT Python offload | `BLOCK9-R29` | automatic on swap chains (--chain) / header / endpoint | [`src/pipeline/swap_router.rs`](../src/pipeline/swap_router.rs) |
-| Prompt-visible example assert execution gate and 1-shot repair | `BLOCK9-R32` | automatic on prompt asserts (--chain) / header / endpoint | [`src/pipeline/assert_repair.rs`](../src/pipeline/assert_repair.rs) |
+| Prompt-visible example assert, doctest, and Sample-I/O execution gate | `BLOCK9-R32/R47/R1` | automatic on prompt asserts/doctests/samples (--chain) / header / endpoint | [`src/pipeline/assert_repair.rs`](../src/pipeline/assert_repair.rs) |
 | Evidence-aware multi-turn pushback detector and Fresh-KV blind audit | `BLOCK9-R39/R44 + WILD-J2` | header opt-in (X-Dyno-Blind-Audit: 1) / endpoint | [`src/pipeline/sycophancy_guard.rs`](../src/pipeline/sycophancy_guard.rs) |
-| Cross-turn execution-feedback and false-completion guard | `ExecGuard (v0.3.0)` | automatic on tool transcripts (--chain) / endpoint | [`src/pipeline/exec_feedback.rs`](../src/pipeline/exec_feedback.rs) |
-| Cross-family heterogeneous multi-rig escalation | `BLOCK9-R41/R42/R46 + WILD-Z106` | multi-rig max-iq / X-Dyno-Cross-Family: 1 | [`src/proxy.rs`](../src/proxy.rs) |
+| Cross-turn execution-feedback and false-completion guard | `BLOCK9-R54 / ExecGuard` | automatic on tool transcripts (--chain) / endpoint | [`src/pipeline/exec_feedback.rs`](../src/pipeline/exec_feedback.rs) |
+| Cross-family heterogeneous multi-rig escalation and fast-agreement bypass | `BLOCK9-R41/R42/R46/R62 + WILD-Z106` | multi-rig max-iq / X-Dyno-Cross-Family: 1 | [`src/proxy.rs`](../src/proxy.rs) |
+| Production JSON-Schema validation and surgical repair guard | `BLOCK9-R60` | automatic on response_format json_schema (--chain) / endpoint | [`src/pipeline/schema_guard.rs`](../src/pipeline/schema_guard.rs) |
+| Real-file SEARCH/REPLACE patch integrity and Python AST syntax/symbol guard | `BLOCK9-R55/R69` | automatic on SEARCH/REPLACE patches (--chain) / endpoint | [`src/pipeline/patch_guard.rs`](../src/pipeline/patch_guard.rs) |
+| Multi-file AST-block and whole-repo symbol skeleton slicer | `BLOCK9-R56b` | header opt-in (X-Dyno-Repo-Slice: 1) / endpoint | [`src/pipeline/repo_slicer.rs`](../src/pipeline/repo_slicer.rs) |
+| Closed-schema neuro-symbolic state-tracking and allocation solver | `BLOCK9-R48/R49/R50` | header opt-in (X-Dyno-Neuro-Symbolic: 1) / endpoint | [`src/pipeline/neuro_symbolic.rs`](../src/pipeline/neuro_symbolic.rs) |
+| Selected-tool full-schema invocation MicroAudit | `BLOCK9-R6 S2_MicroAudit` | header opt-in (X-Dyno-Tool-MicroAudit: 1) | [`src/proxy.rs`](../src/proxy.rs) |
 <!-- LOCALDYNO:AUTO-MECHANISMS:END -->
 
 ### Execution Maturity Levels
@@ -67,7 +72,7 @@ Not every strategy in the registry runs the same way. All **338 strategies** fal
 | :--- | :--- | :--- |
 | **1. Research Verified** | Paired A-vs-B JSON receipt passes all 6 CI gates (exact McNemar p, Wilson CI, negative-control and privacy checks). | **237 Verified Wins** (+ **95 published failures** archived) |
 | **2. Faithfully Wired YAML DAG** | Every declared DAG node is reachable via real executable ops in `localdyno serve` (no unimplemented `depends_on` placeholders). | **193 / 338** strategies |
-| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **30 mechanisms** (listed in the table above) |
+| **3. Native Rust Implemented** | Compiled Rust mechanism wired directly into the proxy with deterministic unit and integration tests. | **35 mechanisms** (listed in the table above) |
 | **4. Live Proxy Certified** | End-to-end paired receipt and live GPU certification run through the compiled HTTP `localdyno serve --chain` binary. | **48/48 vs 42/48** (`2.16x` faster wall) + **`lab certify` live GPU gates** |
 | **5. Cross-Model Reproduced** | Independent verified-win receipts on models from 3 or more unrelated model families. | **41 strategies** across 3+ model families |
 <!-- LOCALDYNO:AUTO-MATURITY:END -->

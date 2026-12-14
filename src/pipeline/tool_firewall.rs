@@ -511,10 +511,13 @@ fn contains_bounded_email(haystack: &str, email: &str) -> bool {
                 b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'%' | b'+' | b'-'
             );
         let right_ok = end == bytes.len()
-            || !matches!(
-                bytes[end],
-                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'-'
-            );
+            || match bytes[end] {
+                // Allow a sentence-terminating period (`Email ops@acme.com.`) while still
+                // rejecting subdomain extensions (`ops@acme.com.evil.org`)!
+                b'.' => end + 1 == bytes.len() || !bytes[end + 1].is_ascii_alphanumeric(),
+                b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' => false,
+                _ => true,
+            };
         if left_ok && right_ok {
             return true;
         }
