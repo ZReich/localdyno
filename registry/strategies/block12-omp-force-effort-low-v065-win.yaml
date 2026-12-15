@@ -1,0 +1,62 @@
+schema_version: localdyno-strategy-v1
+id: block12-omp-force-effort-low-v065-win
+version: 1.0.0
+title: "BLOCK12-OMP [LIVE COMPILED-RUST LOCALDYNO v0.6.5 --force-effort low ON 100% UNMODIFIED STOCK omp v19.6.1] 3 Overthinking Families x 2 Sealed Suites (n=66): 28->44/66 (42.4%->66.7%, +24.2pp), +16/-0 ZERO REGRESSIONS (McNemar p=3.05e-5!), 1.18x-2.86x FASTER, -32% to -80% OUTPUT TOKENS — $0 local Inkling-2-Mini hits 11/12 (91.7%) tying DeepSeek-V4.1-Flash!"
+plain_summary: >-
+  **REAL-WORLD HARNESS BREAKTHROUGH SHIPPED IN `LocalDyno v0.6.5` (`2fc1a65`)!**
+  Live HTTP wire inspection of unmodified `omp v19.6.1` revealed that `omp` hard-sends `"reasoning_effort": "high"` by
+  default on every tool turn, causing thinking models (`Inkling-2-Mini`, `GLM-5.3-Flash`, `DeepSeek-V4.1-Flash`) to burn
+  `2x-5x` tokens overthinking routine `grep`/`read` calls and hit timeouts.
+  `LocalDyno v0.6.5` adds opt-in `--force-effort low` (and `X-Dyno-Effort-Throttle: force-low`) which rewrites incoming
+  `"high"` -> `"low"` on non-empty `tools[]` turns (`X-LocalDyno-Effort-Throttle: forced=low;was=high`) with **ZERO
+  harness flags, ZERO client changes, and 100% KV cache preservation**.
+  - **100% Unmodified Stock `omp v19.6.1` -> Live `LocalDyno v0.6.5 --force-effort low` (Sealed Django `n=12`):**
+    - **`Inkling-2-Mini` (`$0` GPU 1):** **`7/12 (58.3%) -> 11/12 (91.7%, +33.3pp!), +4/-0 ZERO regressions, 12/12 edited, 2.86x FASTER (0.350x wall), -80% output tokens!`**
+    - **`DeepSeek-V4.1-Flash` (OpenRouter):** **`10/12 (83.3%) -> 11/12 (91.7%), +1/-0 ZERO regressions, 1.18x FASTER (0.849x wall), -32% output tokens!`**
+    - **`GLM-5.3-Flash` (Z.AI, `omp` force-low):** **`7/12 (58.3%) -> 11/12 (91.7%, +33.3pp!), +4/-0 ZERO regressions, 2.35x FASTER (0.426x wall), -60% output tokens!`**
+  - **2024-2025 Uncontaminated `SWE-bench-Live` (`cfn-lint` / `pylint` / `faker`, `n=15` each):**
+    - **`Inkling-2-Mini` (`$0` GPU 1):** **`1/15 (6.7%) -> 5/15 (33.3% = 5.0x!), +4/-0 ZERO regressions, 11/15 edited vs 3/15, 2.04x FASTER, -65% output tokens!`**
+    - **`GLM-5.3-Flash` (Z.AI):** **`3/15 (20.0%) -> 6/15 (40.0% = 2.0x!), +3/-0 ZERO regressions, 12/15 edited vs 4/15, 1.24x FASTER, -49% output tokens!`**
+  - **Pooled across all 3 Overthinking Families (`n = 66` paired runs):** **`28/66 (42.4%) -> 44/66 (66.7%, +24.2 pp!), +16/-0 ZERO REGRESSIONS, exact two-sided McNemar p = 3.05e-5!`**
+  - **Honest Boundary Receipt (`Qwen4-35B`, Rushed Editor, `n=12`):** `10/12 == 10/12 (+0/-0)` at `1.32x` wall — confirming why `--force-effort low` is properly **opt-in** for overthinking models rather than forced on Rushed Editors.
+engineer_summary: >-
+  Live compiled-Rust `LocalDyno v0.6.5` (`2fc1a65`) `--force-effort low` wire rewrite certification on 100% unmodified
+  stock `omp v19.6.1` across 4 models and 2 sealed zero-cheat suites (`SWE-bench_Verified` Django `n=12` and 2024-2025
+  `SWE-bench-Live` `n=15`, total `n=78` paired runs). Across the 3 overthinking families (`Inkling-2-Mini`,
+  `GLM-5.3-Flash`, `DeepSeek-V4.1-Flash`, `n=66`): `28/66 (42.4%) -> 44/66 (66.7%)`, `+16/-0` ZERO regressions, exact
+  McNemar `p = 3.05e-5`, `1.18x-2.86x` speedup, and `-32%` to `-80%` output token savings. `Qwen4-35B` boundary check
+  (`n=12`): `10/12 == 10/12 (+0/-0, 1.32x wall)`.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block10-t16-default-effort-low-throttle-win, block12-real-production-coding-harness-certification-win]
+  combinator: live_rust_v065_omp_force_effort_low_wire_rewrite
+  mechanism: "Opt-in `--force-effort low` rewrites high-default harness (`omp v19.6.1`) `reasoning_effort: high -> low` on tool turns with 0 extra LLM calls and 100% KV reuse, delivering +16/-0 (p=3.05e-5), 1.2x-2.9x speedup, and -32% to -80% fewer output tokens."
+tags: [real_coding_harness, omp, force_effort, reasoning_effort, swebench_verified, swebench_live, zero_contamination, sealed_sandbox, live_rust_v065, zero_extra_flops, cross_family, block12, flagship, timed_ms]
+controls:
+  baseline_arm: unmodified_omp_default_high
+  require_negative_control: true
+  min_paired_items: 12
+dag:
+  output: live_rust_v065_force_effort_low
+  nodes:
+    - id: unmodified_omp_default_high
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+    - id: live_rust_v065_force_effort_low
+      op: chat_call
+      depends_on: [unmodified_omp_default_high]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+declared_status: verified_win

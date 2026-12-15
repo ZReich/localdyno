@@ -1,0 +1,184 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block12-omp-swebench12-v065-native-forcelow-qwen4-s1-boundary",
+  "strategy_id": "block12-omp-force-effort-low-v065-win",
+  "created_at": "2026-12-15T12:00:00Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": true,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "LocalDyno-v0.6.5-Rust+omp-v19.6.1+TensorFold",
+    "engine_version": "localdyno-0.6.5-2fc1a65",
+    "model_id": "Qwen4-35B-A3B-FP8",
+    "quant_format": "FP8",
+    "hardware_chip": "RTX PRO 6000 Blackwell GPU 0 via 100% unmodified stock omp v19.6.1 (Rushed-Editor boundary check)",
+    "patch_stack": "live-rust-v065-force-effort-low",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "official_swebench_verified_django_12_sealed",
+    "split": "sealed_stock_omp_v19_6_1_v065_force_effort_low_qwen4_boundary",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "unmodified_omp_default_high",
+    "candidate_arm": "live_rust_v065_force_effort_low"
+  },
+  "negative_controls": [
+    {
+      "name": "native_v065_qwen4_rushed_editor_boundary_zero_reg_opt_in_confirmed",
+      "passed": true,
+      "detail": "Honest Rushed-Editor boundary check on 100% unmodified stock omp v19.6.1 -> live LocalDyno v0.6.5 --force-effort low (Qwen4-35B, n=12 Django): Direct 10/12 (83.3%) -> Live v0.6.5 10/12 (83.3%) \u2014 +0/-0 ZERO regressions, 1.32x wall (slower on Rushed Editor, confirming why --force-effort low stays opt-in for Overthinkers)."
+    }
+  ],
+  "items": [
+    {
+      "id": "django__django-17087",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3211,
+      "candidate_tok": 16545,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 24150,
+      "candidate_ms": 109980
+    },
+    {
+      "id": "django__django-16873",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 27984,
+      "candidate_tok": 13653,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 170750,
+      "candidate_ms": 74240
+    },
+    {
+      "id": "django__django-16816",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 19918,
+      "candidate_tok": 30444,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 210470,
+      "candidate_ms": 210430
+    },
+    {
+      "id": "django__django-16595",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 7175,
+      "candidate_tok": 19671,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 55900,
+      "candidate_ms": 140720
+    },
+    {
+      "id": "django__django-16046",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 19260,
+      "candidate_tok": 28422,
+      "baseline_trunc": false,
+      "candidate_trunc": true,
+      "baseline_ms": 122070,
+      "candidate_ms": 210600
+    },
+    {
+      "id": "django__django-16041",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3201,
+      "candidate_tok": 18732,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 37720,
+      "candidate_ms": 133850
+    },
+    {
+      "id": "django__django-15996",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 25461,
+      "candidate_tok": 28979,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 171100,
+      "candidate_ms": 198450
+    },
+    {
+      "id": "django__django-15902",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 12843,
+      "candidate_tok": 29403,
+      "baseline_trunc": false,
+      "candidate_trunc": true,
+      "baseline_ms": 104320,
+      "candidate_ms": 210640
+    },
+    {
+      "id": "django__django-15851",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1582,
+      "candidate_tok": 5259,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 28200,
+      "candidate_ms": 41850
+    },
+    {
+      "id": "django__django-15790",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 6157,
+      "candidate_tok": 14344,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 53160,
+      "candidate_ms": 88880
+    },
+    {
+      "id": "django__django-15789",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3227,
+      "candidate_tok": 12066,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 27390,
+      "candidate_ms": 87610
+    },
+    {
+      "id": "django__django-15498",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 19637,
+      "candidate_tok": 7011,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 201000,
+      "candidate_ms": 86260
+    }
+  ]
+}
