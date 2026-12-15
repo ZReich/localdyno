@@ -1,0 +1,43 @@
+schema_version: localdyno-strategy-v1
+id: block13-v069-blind-tool-distiller-honest-kill
+version: 1.0.0
+title: "BLOCK13-V069 [HONEST KILL — BLIND 5K-CHAR TOOL-OUTPUT DISTILLER] DeepSeek-V4.1-Flash Private TS (n=6): 4->3/6 (+0/-1, 1.18x slower) — Memoized KV Stayed Intact (91.6%), But Truncating >5K File Reads Stripped Needed Context!"
+plain_summary: >-
+  **HONEST KILL OF BLIND TOOL-OUTPUT TRUNCATION!**
+  Built a `tool_call_id`-memoized append-only tool distiller that compressed >5,000-char tool outputs while keeping
+  historical turns 100% byte-identical for KV cache (`-201k` chars saved on `Selah__4145e883` with KV rising `85.9%->91.6%`!).
+  **However**, blindly truncating >5,000-char outputs also truncated source-file `read` calls, forcing extra re-reads and
+  hurting accuracy (`4/6 -> 3/6`, `+0/-1`, `1.18x` slower). Clean honest kill — never truncate source file reads!
+engineer_summary: >-
+  Paired A/B on private TypeScript commits (`DeepSeek-V4.1-Flash`, OpenRouter, `omp v19.6.1`, `n=6`): `LocalDyno v0.6.6`
+  `4/6 (66.7%)` vs `v0.6.6 + v0.6.9 5k Tool Distiller` `3/6 (50.0%)`, `+0/-1`, `1.18x` wall despite preserving 83-92% KV
+  cache via `tool_call_id` memoization. Early honest kill.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, tool_distillation, context_compression, typescript, omp, block13, timed_ms]
+controls:
+  baseline_arm: live_rust_v066_ctrl
+  require_negative_control: true
+  min_paired_items: 6
+dag:
+  output: v069_blind_tool_distiller
+  nodes:
+    - id: live_rust_v066_ctrl
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+    - id: v069_blind_tool_distiller
+      op: chat_call
+      depends_on: [live_rust_v066_ctrl]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+declared_status: kill

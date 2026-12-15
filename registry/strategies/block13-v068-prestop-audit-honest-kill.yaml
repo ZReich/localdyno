@@ -1,0 +1,45 @@
+schema_version: localdyno-strategy-v1
+id: block13-v068-prestop-audit-honest-kill
+version: 1.0.0
+title: "BLOCK13-V068 [HONEST KILL — WIRE-LEVEL PRE-STOP HIGH-EFFORT `git diff` SELF-AUDIT GATE] Inkling-2-Mini Private TS (n=8): 6->5/8 (+1/-2, 1.08x wall) — Generic Self-Critique Without External Oracle Made Model Break 2 Passing Fixes!"
+plain_summary: >-
+  **HONEST KILL OF WIRE-LEVEL SELF-CRITIQUE WITHOUT AN EXTERNAL ORACLE!**
+  Built a transparent SSE wire proxy that intercepted a model's first stop after editing, injected a read-only `git diff`
+  tool call, and escalated `reasoning_effort -> high` for a 1-turn sibling-file & edge-case self-audit inside unmodified
+  `omp v19.6.1`. The wire mechanism worked cleanly (`90%-97%` KV preserved), **BUT** on Zach's private TypeScript repos
+  (`Inkling-2-Mini`, `n=8`): `LocalDyno v0.6.6` scored **`6/8 (75.0%)`** vs `v0.6.6 + Pre-Stop Self-Audit` **`5/8 (62.5%)`**
+  (**`+1/-2`**, `1.08x` wall) — forcing an adversarial self-audit after a clean fix caused the model to second-guess itself
+  and break 2 already-working patches (`Selah__7d68886a`, `Selah__075e8639`). Kept OUT of LocalDyno!
+engineer_summary: >-
+  Paired A/B on zero-contamination private TypeScript commits (`Inkling-2-Mini`, `omp v19.6.1`, `n=8`): `LocalDyno v0.6.6`
+  `6/8 (75.0%)` vs `v0.6.6 + Pre-Stop High-Effort git-diff Self-Audit` `5/8 (62.5%)`, `+1/-2`, `1.08x` wall. Confirms
+  ungrounded self-correction without an external failing oracle degrades passing patches. Clean honest kill.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: single_low
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, self_critique, prestop_audit, typescript, zero_contamination, omp, block13, timed_ms]
+controls:
+  baseline_arm: live_rust_v066_ctrl
+  require_negative_control: true
+  min_paired_items: 8
+dag:
+  output: v068_prestop_high_effort_audit
+  nodes:
+    - id: live_rust_v066_ctrl
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+    - id: v068_prestop_high_effort_audit
+      op: chat_call
+      depends_on: [live_rust_v066_ctrl]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+declared_status: kill

@@ -1,0 +1,57 @@
+schema_version: localdyno-strategy-v1
+id: block13-private-ts-rust-v066-win
+version: 1.0.0
+title: "BLOCK13-PRIVATE [LIVE COMPILED-RUST LOCALDYNO v0.6.6 ON ZERO-CONTAMINATION PRIVATE TYPESCRIPT & RUST REPOS] Stock omp v19.6.1 Across 2 Families x 5 Private Repos (n=31): 4->17/31 (12.9%->54.8%, 4.25x!), +13/-0 ZERO REGRESSIONS (McNemar p=0.000244!), 0.64x-0.86x FASTER!"
+plain_summary: >-
+  **100% ZERO-CONTAMINATION MULTI-LANGUAGE PROOF (TypeScript `vitest` + Rust `cargo test`) ON REAL PRIVATE PRODUCTION REPOS!**
+  Every commit was strictly fail-to-pass verified (`FAIL` on `<commit>^` + hidden test, `PASS` on `<commit>` + hidden test),
+  airgapped, and stripped of future git history before running unmodified stock `omp v19.6.1` Direct vs Live Compiled-Rust
+  `LocalDyno v0.6.6` (`67c5a4f` — `--force-effort low` + zero-gold Failed-Test Auto-Escalation to `high`).
+  - **`Inkling-2-Mini` (`$0` Local Blackwell GPU 1, Private TypeScript `n=13`: `bank-underwriting-tool`, `Selah`, `harken-nm`):**
+    **`3/13 (23.1%) -> 8/13 (61.5%, 2.67x!), +5/-0 ZERO regressions, 0.64x wall (1.56x FASTER!)`** (`harken-nm`: `0/5 -> 4/5 = 80%`; `bank-underwriting-tool`: `3/3` at `5.9x` faster!).
+  - **`GLM-5.3-Flash` (Z.AI Coding Plan, Private TypeScript `n=13`):**
+    **`1/13 (7.7%) -> 8/13 (61.5%, 8.0x!), +7/-0 ZERO regressions (individual McNemar p=0.0156!), 0.81x wall (1.23x FASTER!)`** (`harken-nm`: `0/5 -> 4/5 = 80%`).
+  - **`Inkling-2-Mini` (`$0` Local Blackwell GPU 1, Private Rust `n=5`: `Loupe` WASAPI audio capture + `localdyno`):**
+    **`0/5 -> 1/5 (+1/-0, 0.86x wall)`** — rescued real Rust WASAPI capture bug `Loupe__0188ebd7` passing `cargo test -p loupe-capture --lib`.
+  - **Combined Verified Zero-Contamination Multi-Language Total (`n=31`):**
+    **`4/31 (12.9%) -> 17/31 (54.8%, +41.9pp = 4.25x!), +13/-0 ZERO REGRESSIONS, exact two-sided McNemar p = 0.000244!`**
+engineer_summary: >-
+  Live compiled-Rust `LocalDyno v0.6.6` (`67c5a4f`, `--force-effort low` + KV-safe Failed-Test Auto-Escalation)
+  evaluated strictly paired against unmodified stock `omp v19.6.1` across 31 sealed zero-contamination private
+  TypeScript (`vitest`) and Rust (`cargo test`) fail-to-pass historical commits (`bank-underwriting-tool`, `Selah`,
+  `harken-nm`, `Loupe`, `localdyno`). Pooled across `Inkling-2-Mini` (`n=13` TS + `n=5` Rust) and `GLM-5.3-Flash`
+  (`n=13` TS): `4/31 (12.9%) -> 17/31 (54.8%)`, `+13/-0` zero regressions, exact McNemar `p = 0.000244`, `0.64x-0.86x` wall.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block12-omp-force-effort-low-v065-win]
+  combinator: live_rust_v066_force_effort_low_plus_failed_test_auto_escalation
+  mechanism: "Keeps read/grep/exploration turns fast (`reasoning_effort: low`) and automatically escalates to `high` only when a test fails after a source edit — delivering 4.25x solve rate (+13/-0, p=0.000244) across zero-contamination private TypeScript and Rust repos."
+tags: [real_coding_harness, omp, force_effort, failed_test_auto_escalation, typescript, rust, vitest, cargo_test, zero_contamination, sealed_sandbox, live_rust_v066, zero_extra_flops, cross_family, block13, flagship, timed_ms]
+controls:
+  baseline_arm: unmodified_omp_default_high
+  require_negative_control: true
+  min_paired_items: 13
+dag:
+  output: live_rust_v066_auto_escalate
+  nodes:
+    - id: unmodified_omp_default_high
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+    - id: live_rust_v066_auto_escalate
+      op: chat_call
+      depends_on: [unmodified_omp_default_high]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+declared_status: verified_win

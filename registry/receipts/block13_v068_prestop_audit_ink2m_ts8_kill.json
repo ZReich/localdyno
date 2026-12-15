@@ -1,0 +1,136 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block13-v068-prestop-audit-ink2m-ts8-kill",
+  "strategy_id": "block13-v068-prestop-audit-honest-kill",
+  "created_at": "2026-12-15T18:58:42Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "LocalDyno-v0.6.6+v068-AuditProxy+omp-v19.6.1",
+    "engine_version": "localdyno-0.6.6-67c5a4f",
+    "model_id": "Inkling-2-Mini",
+    "quant_format": "FP8+DFlash2",
+    "hardware_chip": "NVIDIA RTX PRO 6000 Blackwell (96GB, server1 GPU 1)",
+    "patch_stack": "v068-prestop-high-effort-audit-proto",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "zach_private_ts13_zero_contamination_sealed",
+    "split": "v068_prestop_audit_ab_n8_early_kill",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "live_rust_v066_ctrl",
+    "candidate_arm": "v068_prestop_high_effort_audit"
+  },
+  "negative_controls": [
+    {
+      "name": "honest_kill_v068_prestop_audit_6_to_5_plus1_minus2_regressions",
+      "passed": true,
+      "detail": "Early honest kill at n=8: v0.6.6 6/8 (75%) -> v0.6.8 Pre-Stop Audit 5/8 (62.5%), +1/-2 regressions (over-edited passing fixes on Selah__7d68886a and Selah__075e8639), 1.08x wall."
+    }
+  ],
+  "items": [
+    {
+      "id": "bank-underwriting-tool__b4677907",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 3821,
+      "candidate_tok": 3534,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 43500,
+      "candidate_ms": 39200
+    },
+    {
+      "id": "bank-underwriting-tool__45a488e5",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 992,
+      "candidate_tok": 1710,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 13300,
+      "candidate_ms": 31600
+    },
+    {
+      "id": "bank-underwriting-tool__6c202ecd",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2278,
+      "candidate_tok": 3594,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 16900,
+      "candidate_ms": 46200
+    },
+    {
+      "id": "Selah__4145e883",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 18648,
+      "candidate_tok": 12701,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 210900,
+      "candidate_ms": 159100
+    },
+    {
+      "id": "Selah__d3cb2a06",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 12944,
+      "candidate_tok": 23039,
+      "baseline_trunc": false,
+      "candidate_trunc": true,
+      "baseline_ms": 153400,
+      "candidate_ms": 210900
+    },
+    {
+      "id": "Selah__7d68886a",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 2693,
+      "candidate_tok": 8476,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 75600,
+      "candidate_ms": 105000
+    },
+    {
+      "id": "Selah__1a828b0d",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 11887,
+      "candidate_tok": 7585,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 170500,
+      "candidate_ms": 153700
+    },
+    {
+      "id": "Selah__075e8639",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 4301,
+      "candidate_tok": 3679,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 75400,
+      "candidate_ms": 77700
+    }
+  ]
+}

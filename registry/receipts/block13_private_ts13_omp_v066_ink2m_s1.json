@@ -1,0 +1,196 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block13-private-ts13-omp-v066-ink2m-s1",
+  "strategy_id": "block13-private-ts-rust-v066-win",
+  "created_at": "2026-12-15T17:02:15Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "LocalDyno-v0.6.6-Rust+omp-v19.6.1+TensorFold-sm120",
+    "engine_version": "localdyno-0.6.6-67c5a4f",
+    "model_id": "Inkling-2-Mini",
+    "quant_format": "FP8+DFlash2",
+    "hardware_chip": "NVIDIA RTX PRO 6000 Blackwell (96GB, server1 GPU 1, $0 local)",
+    "patch_stack": "live-rust-v066-force-low-auto-escalate",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "zach_private_ts13_zero_contamination_sealed",
+    "split": "bank_underwriting_3_selah_5_harken_nm_5_vitest",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "unmodified_omp_default_high",
+    "candidate_arm": "live_rust_v066_auto_escalate"
+  },
+  "negative_controls": [
+    {
+      "name": "zero_contamination_private_ts13_ink2m_3_to_8_plus5_0_064x_wall",
+      "passed": true,
+      "detail": "100% zero-contamination private TypeScript repos (bank-underwriting-tool, Selah, harken-nm) in unmodified stock omp v19.6.1: Direct 3/13 (23.1%) -> LocalDyno v0.6.6 8/13 (61.5%, 2.67x!), +5/-0 zero regressions, 0.64x wall (1.56x faster; harken-nm 0/5 -> 4/5 = 80%)."
+    }
+  ],
+  "items": [
+    {
+      "id": "bank-underwriting-tool__b4677907",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 32114,
+      "candidate_tok": 1108,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180700,
+      "candidate_ms": 21100
+    },
+    {
+      "id": "bank-underwriting-tool__45a488e5",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 8003,
+      "candidate_tok": 1273,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 62800,
+      "candidate_ms": 18000
+    },
+    {
+      "id": "bank-underwriting-tool__6c202ecd",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 17427,
+      "candidate_tok": 2936,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 104200,
+      "candidate_ms": 20000
+    },
+    {
+      "id": "Selah__4145e883",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 26585,
+      "candidate_tok": 13865,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180800,
+      "candidate_ms": 163000
+    },
+    {
+      "id": "Selah__d3cb2a06",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 12446,
+      "candidate_tok": 13145,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180700,
+      "candidate_ms": 115900
+    },
+    {
+      "id": "Selah__7d68886a",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 29013,
+      "candidate_tok": 5883,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180700,
+      "candidate_ms": 86800
+    },
+    {
+      "id": "Selah__1a828b0d",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 37172,
+      "candidate_tok": 6422,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180700,
+      "candidate_ms": 94500
+    },
+    {
+      "id": "Selah__075e8639",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 34397,
+      "candidate_tok": 6003,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180800,
+      "candidate_ms": 87300
+    },
+    {
+      "id": "harken-nm__77101b42",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 26302,
+      "candidate_tok": 11276,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180800,
+      "candidate_ms": 107700
+    },
+    {
+      "id": "harken-nm__d852675c",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 30697,
+      "candidate_tok": 9860,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 180800,
+      "candidate_ms": 115500
+    },
+    {
+      "id": "harken-nm__80d79925",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 32363,
+      "candidate_tok": 11075,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180800,
+      "candidate_ms": 180800
+    },
+    {
+      "id": "harken-nm__63566cfd",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 29647,
+      "candidate_tok": 7110,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180800,
+      "candidate_ms": 180800
+    },
+    {
+      "id": "harken-nm__9ec3c97b",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 18275,
+      "candidate_tok": 7471,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180800,
+      "candidate_ms": 180900
+    }
+  ]
+}

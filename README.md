@@ -183,16 +183,16 @@ Failed ideas are published with the same detail as wins so nobody wastes GPU hou
 <!-- LOCALDYNO:AUTO-STATS:START -->
 | | |
 | :--- | :--- |
-| Strategies on record | 362 |
-| Verified wins | 243 (191 with p < 0.05) |
-| Published failures | 111 |
+| Strategies on record | 367 |
+| Verified wins | 244 (192 with p < 0.05) |
+| Published failures | 115 |
 | Split or inconclusive | 8 |
 | Compiled Rust mechanisms | 39 |
-| Paired test runs | 645, covering 57,810 scored questions |
+| Paired test runs | 652, covering 57,878 scored questions |
 | Models tested | 10 model families |
 | Independent contributors | 1 |
 
-Generated from `registry/` by `localdyno build-index` (digest `41672f5ba1a2`). CI fails if this table drifts.
+Generated from `registry/` by `localdyno build-index` (digest `e248e7a47d6a`). CI fails if this table drifts.
 <!-- LOCALDYNO:AUTO-STATS:END -->
 
 Not every strategy on record is a compiled runtime feature: the compiled Rust mechanisms listed in [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) run natively inside the proxy, while other registry entries are research receipts or declarative YAML DAGs (and the proxy refuses to run manifests with unimplemented `depends_on` edges).
@@ -210,9 +210,9 @@ Every CLI subcommand also accepts `--json`. Agent instructions: [AGENTS.md](AGEN
 ## Known Limits
 
 <!-- LOCALDYNO:AUTO-LIMITS:START -->
-- **One contributor.** All 645 test runs came from the author's hardware. Independent reproductions on other machines, engines and models are the most useful thing you can contribute.
+- **One contributor.** All 652 test runs came from the author's hardware. Independent reproductions on other machines, engines and models are the most useful thing you can contribute.
 - **10 model families.** DeepSeek, Qwen, Z.AI, Thinking Machines Lab, Google, NVIDIA, Xiaomi MiMo, Mistral AI, MiniMax, Meta Llama. That is enough to see patterns and too few to promise results on your model.
-- **Timing coverage.** 560 of 645 test runs recorded per-question wall time. Older runs recorded only pass or fail and token counts.
+- **Timing coverage.** 567 of 652 test runs recorded per-question wall time. Older runs recorded only pass or fail and token counts.
 <!-- LOCALDYNO:AUTO-LIMITS:END -->
 - **Distinguish compiled proxy vs research receipts:** Some `BLOCK9` rows were first measured in paired Python experiment scripts before being ported into compiled Rust (`v0.2.0` through `v0.4.3`). See [docs/how-it-works.md](docs/how-it-works.md#what-actually-runs) for the exact compiled-in-Rust table.
 - **Custom tests are not leaderboards:** Public benchmarks and project-written stress suites are kept separate in [docs/benchmarks.md](docs/benchmarks.md).

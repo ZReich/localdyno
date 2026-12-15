@@ -1,0 +1,136 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block13-v067-edit-nudge-qwen4-swelive8-kill",
+  "strategy_id": "block13-v067-edit-commit-nudge-honest-kill",
+  "created_at": "2026-12-15T18:58:42Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "LocalDyno-v0.6.6+v067-NudgeProxy+opencode-v1.18.18+TensorFold-warmfix",
+    "engine_version": "localdyno-0.6.6-67c5a4f",
+    "model_id": "Qwen4-35B-A3B-FP8",
+    "quant_format": "FP8+DFlash2",
+    "hardware_chip": "NVIDIA RTX PRO 6000 Blackwell (96GB, server1 GPU 0, TensorFold warmfix)",
+    "patch_stack": "v067-edit-commit-nudge-proto",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "official_swebench_live_15_2024_2025_sealed",
+    "split": "v067_edit_nudge_ab_n8_early_kill",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "live_rust_v066_ctrl",
+    "candidate_arm": "v067_edit_commit_nudge"
+  },
+  "negative_controls": [
+    {
+      "name": "honest_kill_v067_edit_nudge_2_eq_2_plus0_minus0_105x_wall",
+      "passed": true,
+      "detail": "Early honest kill at n=8 on WarmFix Qwen4 (KV 50.5% -> 92.8%): v0.6.6 2/8 == v0.6.7 Nudge 2/8 (+0/-0, 1.05x wall, edits 4->5)."
+    }
+  ],
+  "items": [
+    {
+      "id": "aws-cloudformation__cfn-lint-4116",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 10148,
+      "candidate_tok": 7285,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180850,
+      "candidate_ms": 181140
+    },
+    {
+      "id": "pylint-dev__pylint-10344",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 18195,
+      "candidate_tok": 14753,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 181630,
+      "candidate_ms": 181760
+    },
+    {
+      "id": "joke2k__faker-2203",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 10573,
+      "candidate_tok": 18252,
+      "baseline_trunc": false,
+      "candidate_trunc": true,
+      "baseline_ms": 153140,
+      "candidate_ms": 180880
+    },
+    {
+      "id": "pylint-dev__pylint-10300",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 8969,
+      "candidate_tok": 10273,
+      "baseline_trunc": false,
+      "candidate_trunc": true,
+      "baseline_ms": 136430,
+      "candidate_ms": 180860
+    },
+    {
+      "id": "aws-cloudformation__cfn-lint-4032",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 10159,
+      "candidate_tok": 11493,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180910,
+      "candidate_ms": 180870
+    },
+    {
+      "id": "aws-cloudformation__cfn-lint-4016",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 12630,
+      "candidate_tok": 11321,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180920,
+      "candidate_ms": 180940
+    },
+    {
+      "id": "aws-cloudformation__cfn-lint-4009",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 19251,
+      "candidate_tok": 12641,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180880,
+      "candidate_ms": 180880
+    },
+    {
+      "id": "aws-cloudformation__cfn-lint-4002",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 10045,
+      "candidate_tok": 12199,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 180880,
+      "candidate_ms": 180930
+    }
+  ]
+}

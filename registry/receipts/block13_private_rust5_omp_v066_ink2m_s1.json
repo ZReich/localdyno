@@ -1,0 +1,100 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block13-private-rust5-omp-v066-ink2m-s1",
+  "strategy_id": "block13-private-ts-rust-v066-win",
+  "created_at": "2026-12-15T18:19:19Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": true,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "LocalDyno-v0.6.6-Rust+omp-v19.6.1+TensorFold-sm120",
+    "engine_version": "localdyno-0.6.6-67c5a4f",
+    "model_id": "Inkling-2-Mini",
+    "quant_format": "FP8+DFlash2",
+    "hardware_chip": "NVIDIA RTX PRO 6000 Blackwell (96GB, server1 GPU 1, $0 local)",
+    "patch_stack": "live-rust-v066-force-low-auto-escalate",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "zach_private_rust5_zero_contamination_sealed",
+    "split": "loupe_2_localdyno_3_cargo_test",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "unmodified_omp_default_high",
+    "candidate_arm": "live_rust_v066_auto_escalate"
+  },
+  "negative_controls": [
+    {
+      "name": "zero_contamination_private_rust5_ink2m_0_to_1_plus1_0_086x_wall",
+      "passed": true,
+      "detail": "Real private Rust repos (Loupe WASAPI capture + localdyno proxy, cargo test): Direct 0/5 -> LocalDyno v0.6.6 1/5 (+1/-0, 0.86x wall), rescuing Loupe__0188ebd7."
+    }
+  ],
+  "items": [
+    {
+      "id": "Loupe__0188ebd7",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": true,
+      "baseline_tok": 41837,
+      "candidate_tok": 17998,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 240800,
+      "candidate_ms": 240800
+    },
+    {
+      "id": "Loupe__d7c2a02e",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 33365,
+      "candidate_tok": 8780,
+      "baseline_trunc": true,
+      "candidate_trunc": false,
+      "baseline_ms": 240800,
+      "candidate_ms": 76900
+    },
+    {
+      "id": "localdyno__d1b590b4",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 15196,
+      "candidate_tok": 5339,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 241100,
+      "candidate_ms": 240800
+    },
+    {
+      "id": "localdyno__42db5016",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 20406,
+      "candidate_tok": 22482,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 240900,
+      "candidate_ms": 240800
+    },
+    {
+      "id": "localdyno__641c8b0b",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 15447,
+      "candidate_tok": 16253,
+      "baseline_trunc": true,
+      "candidate_trunc": true,
+      "baseline_ms": 240800,
+      "candidate_ms": 240900
+    }
+  ]
+}

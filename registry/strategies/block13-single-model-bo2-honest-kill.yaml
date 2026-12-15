@@ -1,0 +1,48 @@
+schema_version: localdyno-strategy-v1
+id: block13-single-model-bo2-honest-kill
+version: 1.0.0
+title: "BLOCK13-BO2 [HONEST KILL — SINGLE-MODEL PROMPT-FRAMING BEST-OF-2 + BLIND REPRO SELECTOR] 0/28 False Rejections & 100% Oracle Match, BUT Single-Model Oracle Gap Is Only +1/28 (+3.6pp) for 2x Compute (DeepSeek 7->8/15, Qwen4 2==2/9, Inkling 1==1/4)"
+plain_summary: >-
+  **BRUTALLY HONEST SCIENTIFIC KILL (Saves 1-GPU Users from Wasting 2x Compute on Blind Parallel Retries!):**
+  Tested Single-Model Best-of-2 (`minimal` vs `contract/skeptical-reviewer` framing on the SAME model + same-model blind
+  executable pytest repro selection when patches disagree) on 2024-2025 `SWE-bench-Live` across 3 models (`n=28` total):
+  - **`DeepSeek-V4.1-Flash` (OpenRouter, `n=15`):** `B1=7/15 (46.7%)`, `B2=8/15 (53.3%)`, `EXEC_PICK=8/15 (53.3%) == ORACLE (8/8)`, `0/15` false rejections, valid blind repro tests on `9/9 (100%)` of disagreements.
+  - **`Qwen4-35B` WarmFix (`$0` GPU 0, `n=9`):** `B1=2/9`, `B2=2/9`, `EXEC_PICK=2/9 == ORACLE`, `0/9` false rejections.
+  - **`Inkling-2-Mini` (`$0` GPU 1, `n=4`):** `B1=1/4`, `B2=1/4`, `EXEC_PICK=1/4 == ORACLE`, `0/4` false rejections.
+  **Key takeaway:** Our zero-gold executable selector achieved **100% Oracle fidelity with 0/28 false rejections**, BUT
+  when the *same* single model runs twice blindly, both lanes fail the same way — yielding only **`+1/28 (+3.6 pp)`** for
+  **2x+ compute**. Honest kill — do NOT ship 2x-compute single-model blind retries as a default!
+engineer_summary: >-
+  Single-model hypothesis-separated Best-of-2 + blind same-model executable pytest repro selection evaluated across 28
+  sealed `SWE-bench-Live` tasks (`DeepSeek-V4.1-Flash` `n=15`, `Qwen4-35B` `n=9`, `Inkling-2-Mini` `n=4`). Selector achieved
+  0/28 false rejections and 100% Oracle Bo2 match (`11/11`), but same-model Oracle headroom was only `+1/28` (`10->11/28`,
+  `p=1.0`) at ~2x compute. Clean honest kill.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, best_of_n, executable_selection, swebench_live, real_coding_harness, omp, opencode, block13, timed_ms]
+controls:
+  baseline_arm: single_branch_v066
+  require_negative_control: true
+  min_paired_items: 15
+dag:
+  output: single_model_bo2_exec_pick
+  nodes:
+    - id: single_branch_v066
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+    - id: single_model_bo2_exec_pick
+      op: chat_call
+      depends_on: [single_branch_v066]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+declared_status: kill

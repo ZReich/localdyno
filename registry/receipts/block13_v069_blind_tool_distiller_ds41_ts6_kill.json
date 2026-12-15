@@ -1,0 +1,112 @@
+{
+  "schema_version": "localdyno-receipt-v1",
+  "receipt_id": "block13-v069-blind-tool-distiller-ds41-ts6-kill",
+  "strategy_id": "block13-v069-blind-tool-distiller-honest-kill",
+  "created_at": "2026-12-15T18:58:42Z",
+  "submitter": {
+    "name": "Zach Reichert",
+    "github": "ZReich",
+    "x_handle": "@Drain29",
+    "role": "author"
+  },
+  "is_reproduction": false,
+  "verification_level": "item_verified",
+  "fingerprint": {
+    "engine": "LocalDyno-v0.6.6+v069-DistillProxy+omp-v19.6.1+OpenRouter",
+    "engine_version": "localdyno-0.6.6-67c5a4f",
+    "model_id": "deepseek/deepseek-v4.1-flash-1214",
+    "quant_format": "API",
+    "hardware_chip": "OpenRouter DeepSeek-V4.1-Flash-1214",
+    "patch_stack": "v069-blind-tool-distiller-5k-proto",
+    "temperature": 0.0,
+    "seed": 42
+  },
+  "benchmark": {
+    "dataset_id": "zach_private_ts13_zero_contamination_sealed",
+    "split": "v069_tool_distiller_ab_n6_early_kill",
+    "metric_kind": "paired_binary_accuracy",
+    "baseline_arm": "live_rust_v066_ctrl",
+    "candidate_arm": "v069_blind_tool_distiller"
+  },
+  "negative_controls": [
+    {
+      "name": "honest_kill_v069_blind_distiller_4_to_3_plus0_minus1_118x_wall",
+      "passed": true,
+      "detail": "Early honest kill at n=6: v0.6.6 4/6 -> v0.6.9 Blind 5k Distiller 3/6 (+0/-1, 1.18x wall). KV-safe memoization preserved 83-92% KV, but truncating file reads hurt accuracy & forced extra re-reads."
+    }
+  ],
+  "items": [
+    {
+      "id": "bank-underwriting-tool__b4677907",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 571,
+      "candidate_tok": 3559,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 16600,
+      "candidate_ms": 74400
+    },
+    {
+      "id": "bank-underwriting-tool__45a488e5",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 1161,
+      "candidate_tok": 1709,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 16600,
+      "candidate_ms": 23000
+    },
+    {
+      "id": "bank-underwriting-tool__6c202ecd",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 2111,
+      "candidate_tok": 3085,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 18700,
+      "candidate_ms": 22500
+    },
+    {
+      "id": "Selah__4145e883",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 9113,
+      "candidate_tok": 13884,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 100700,
+      "candidate_ms": 143500
+    },
+    {
+      "id": "Selah__d3cb2a06",
+      "domain": "hard_coding",
+      "baseline_ok": true,
+      "candidate_ok": false,
+      "baseline_tok": 3223,
+      "candidate_tok": 5402,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 67700,
+      "candidate_ms": 99900
+    },
+    {
+      "id": "Selah__7d68886a",
+      "domain": "hard_coding",
+      "baseline_ok": false,
+      "candidate_ok": false,
+      "baseline_tok": 12727,
+      "candidate_tok": 6663,
+      "baseline_trunc": false,
+      "candidate_trunc": false,
+      "baseline_ms": 151300,
+      "candidate_ms": 76000
+    }
+  ]
+}

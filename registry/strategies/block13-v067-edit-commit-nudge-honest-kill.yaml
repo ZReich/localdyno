@@ -1,0 +1,46 @@
+schema_version: localdyno-strategy-v1
+id: block13-v067-edit-commit-nudge-honest-kill
+version: 1.0.0
+title: "BLOCK13-V067 [HONEST KILL — TAIL-ONLY READ-STREAK EDIT-COMMIT NUDGE] WarmFix Qwen4-35B SWE-bench-Live (n=8): 2==2/8 (+0/-0, 1.05x wall) — Engine `warm.zig` Fix Delivered 50.5%->92.8% KV & 34ms TTFT, Prompt Nudge Added Zero Solve Lift!"
+plain_summary: >-
+  **HONEST KILL OF PROMPT-BASED EDIT-COMMIT NUDGING (AND ENGINE-FIX CONTRAST!):**
+  After our 18-line `TensorFold` `warm.zig` fix lifted `Qwen4-35B` in real `opencode v1.18.18` from **`50.5% -> 92.8%` KV hit
+  rate** across paired `n=8` (`99.97%` at 52k ctx, `2,500ms -> 34ms` TTFT, `62.5M -> 0` lost `reply_changed` tokens!), we tested appending a
+  KV-safe tail-only Edit-Commit Nudge whenever read-only tool calls hit `>=10` with `0` edits (`n=8` `SWE-bench-Live`):
+  - `LocalDyno v0.6.6` alone: `2/8 (25.0%)`, `4/8` edited, `92.8%` KV.
+  - `LocalDyno v0.6.6 + v0.6.7 Edit Nudge`: `2/8 (25.0%)`, `5/8` edited (`+0/-0`, `1.05x` wall).
+  Clean honest kill: engine-level KV physics (`warm.zig`) delivered a massive 60x TTFT win, while tail prompt nudging added
+  zero solve lift. Kept OUT of LocalDyno!
+engineer_summary: >-
+  Paired A/B on WarmFix-patched `Qwen4-35B-A3B-FP8` (`opencode v1.18.18`, `SWE-bench-Live` `n=8`): `LocalDyno v0.6.6`
+  `2/8` vs `v0.6.6 + v0.6.7 Edit-Commit Nudge` `2/8` (`+0/-0`, `1.05x` wall, edits `4->5`). Confirms prompt-level nudging
+  adds zero lift on top of engine KV-cache & effort-control fixes. Early honest kill.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+tags: [honest_kill, edit_nudge, prompt_pacing, swebench_live, opencode, tensorfold_warmfix, block13, timed_ms]
+controls:
+  baseline_arm: live_rust_v066_ctrl
+  require_negative_control: true
+  min_paired_items: 8
+dag:
+  output: v067_edit_commit_nudge
+  nodes:
+    - id: live_rust_v066_ctrl
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+    - id: v067_edit_commit_nudge
+      op: chat_call
+      depends_on: [live_rust_v066_ctrl]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 16384 }
+declared_status: kill
