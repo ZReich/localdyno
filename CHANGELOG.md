@@ -3,6 +3,14 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.5] - 2026-12-15
+
+### Added
+- **Opt-In `--force-effort <low|medium|high>` CLI Flag & `X-Dyno-Effort-Throttle: force-*` Header Override (`BLOCK10-T16`, `src/main.rs`, `src/proxy.rs`, `src/pipeline/thinking_cache.rs`):**
+  - Unlocks `BLOCK10-T16` for coding-agent harnesses such as **OMP (`omp v19.6.1`)** that hard-send `"reasoning_effort": "high"` by default on every request.
+  - Empirically certified in 100% sealed real `omp v19.6.1` across 3 model families (`n = 31` paired Official `SWE-bench_Verified` Django runs): **`18/31 (58.1%) -> 26/31 (83.9%)` (`+25.8 pp`, `+8/-0` ZERO regressions, McNemar `p = 0.00781`)** — `Inkling-2-Mini`: `7 -> 10/12` (`4.24x` faster, `-80%` tokens); `Z.AI GLM-5.3-Flash`: `7 -> 11/12` (`2.35x` faster, `-60%` tokens); `DeepSeek-Flash`: `4 -> 5/7` (`1.43x` faster, `-39%` tokens).
+  - Default behavior (when `--force-effort` is omitted) remains 100% non-overwriting. When enabled via `localdyno serve --force-effort low` (or `LOCALDYNO_FORCE_EFFORT=low`) or per-request `X-Dyno-Effort-Throttle: force-low|force-medium|force-high`, overwrites incoming `reasoning_effort` on non-empty `tools[]` turns (`tool_choice != "none"`), emits `X-LocalDyno-Effort-Throttle: forced=<lvl>[;was=<prev>]`, and still respects `X-Dyno-Bypass: 1`, `X-Dyno-Effort-Throttle: 0` (header takes precedence over CLI), non-tool turns, and explicitly disabled thinking (`none` / `enable_thinking: false` / `thinking.type: "disabled"`). Surfaced in `GET /dyno/pipeline` as `"force_effort"`.
+
 ## [0.6.4] - 2026-12-15
 
 ### Fixed

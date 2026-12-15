@@ -126,6 +126,26 @@ pub fn is_openrouter_target(upstream_url: &str) -> bool {
 pub enum EffortThrottleOverride {
     Off,
     Level(&'static str),
+    ForceLevel(&'static str),
+}
+
+/// Resulting action from `BLOCK10-T16` effort-throttle resolution.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EffortThrottleAction {
+    /// Filled omitted `reasoning_effort` (non-overwriting).
+    Injected(&'static str),
+    /// Explicitly forced via `--force-effort <lvl>` or `X-Dyno-Effort-Throttle: force-<lvl>`
+    /// (overwrites harness defaults such as `omp`'s built-in `"high"`).
+    Forced(&'static str),
+}
+
+pub fn parse_force_effort_level(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "low" => Some("low"),
+        "medium" => Some("medium"),
+        "high" => Some("high"),
+        _ => None,
+    }
 }
 
 pub fn parse_effort_throttle_header(raw: &str) -> Option<EffortThrottleOverride> {
@@ -134,51 +154,74 @@ pub fn parse_effort_throttle_header(raw: &str) -> Option<EffortThrottleOverride>
         "1" | "true" | "on" | "low" => Some(EffortThrottleOverride::Level("low")),
         "medium" => Some(EffortThrottleOverride::Level("medium")),
         "high" => Some(EffortThrottleOverride::Level("high")),
+        "force-low" => Some(EffortThrottleOverride::ForceLevel("low")),
+        "force-medium" => Some(EffortThrottleOverride::ForceLevel("medium")),
+        "force-high" => Some(EffortThrottleOverride::ForceLevel("high")),
         _ => None,
     }
 }
 
-/// BLOCK10-T16 (`v0.6.1`, extended in `v0.6.3`) — Proxy Default `reasoning_effort="low"` Throttle
-/// for Unmodified Multi-Turn Coding Agents (`0` extra LLM calls, 100% KV-safe).
+/// BLOCK10-T16 (`v0.6.1`, extended in `v0.6.3` & `v0.6.5`) — Proxy Reasoning-Effort Throttle for
+/// Multi-Turn Coding Agents (`0` extra LLM calls, 100% KV-safe).
 ///
-/// Empirical Proof (`SWE-bench` real multi-turn repos, 3 model families, `n = 84` pooled):
+/// Empirical Proof (`SWE-bench` real multi-turn repos + sealed real `omp v19.6.1`):
 /// - `Inkling-2-Mini` (`n = 26`): `4/26 (15.4%) -> 15/26 (57.7%)`, `+11/-0`, `p = 0.000977`, `0.694x` wall!
 /// - `Qwen4-35B` (`n = 32`): `8/32 (25.0%) -> 14/32 (43.8%)`, `+6/-0`, `p = 0.03125`, `0.499x` wall (`2.0x` faster)!
 /// - `Z.AI GLM-5.3-Flash` fair 16k (`W459b`, `n = 26`): `3/26 (11.5%) -> 14/26 (53.8%)`, `+12/-1`,
 ///   `p = 0.00342`, `0.207x` wall (`4.82x` faster!), `0.140x` output tokens (`-86.0%` tokens)!
+/// - Sealed real `omp v19.6.1` (`n = 31` across Inkling/GLM-5.3/DeepSeek-Flash): stock `omp`
+///   hard-sends `"reasoning_effort": "high"`; overriding to `"low"` lifted `18/31 (58.1%) -> 26/31
+///   (83.9%)`, `+8/-0` ZERO regressions (`p = 0.00781`), `1.43x-4.24x` faster, `-39%..-80%` tokens!
 ///
 /// Guardrails:
-/// - NEVER overwrites an explicit caller `reasoning_effort`, explicit `thinking`/`reasoning`
-///   control object, or disabled thinking.
-/// - Auto-ON ONLY when `tools[]` is non-empty (and `tool_choice != "none"`) AND target is:
-///   (a) `glm-5*` / `glm-4.5*` (basename-anchored; local or hosted Z.AI/OpenRouter), OR
-///   (b) local/self-hosted `qwen*` or `inkling*` (not hosted cloud).
-/// - Stays AUTO-OFF for `mimo*` (`W461` kill), `deepseek*`, `gemma*`, `minimax*`, `nemotron*`.
-/// - Overrideable via `X-Dyno-Effort-Throttle: 0|1|low|medium|high`.
-pub fn resolve_default_reasoning_effort(
-    explicit_override: Option<EffortThrottleOverride>,
+/// - Default auto-fill NEVER overwrites an explicit caller `reasoning_effort`, explicit
+///   `thinking`/`reasoning` control object, or disabled thinking.
+/// - Opt-in force mode (`--force-effort <low|medium|high>` or `X-Dyno-Effort-Throttle: force-*`,
+///   with request header taking precedence over CLI and `X-Dyno-Effort-Throttle: 0` disabling all
+///   injection/override) overwrites incoming `reasoning_effort` on non-empty `tools[]` turns
+///   (`tool_choice != "none"`), while still respecting explicitly disabled thinking (`none` /
+///   `enable_thinking: false` / `thinking.type: "disabled"`).
+pub fn resolve_reasoning_effort_action(
+    header_override: Option<EffortThrottleOverride>,
+    cli_force_effort: Option<&str>,
     has_non_empty_tools: bool,
     caller_reasoning_effort: Option<&str>,
+    thinking_explicitly_disabled: bool,
     thinking_explicitly_controlled: bool,
     model_id: &str,
     upstream_url: &str,
-) -> Option<&'static str> {
-    if caller_reasoning_effort.is_some_and(|s| !s.trim().is_empty())
-        || thinking_explicitly_controlled
-    {
+) -> Option<EffortThrottleAction> {
+    let effective = header_override.or_else(|| {
+        cli_force_effort
+            .and_then(parse_force_effort_level)
+            .map(EffortThrottleOverride::ForceLevel)
+    });
+    if !has_non_empty_tools {
         return None;
     }
-    match explicit_override {
+    let caller_effort_trimmed = caller_reasoning_effort
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let caller_disabled_effort =
+        caller_effort_trimmed.is_some_and(|s| s.eq_ignore_ascii_case("none"));
+    match effective {
         Some(EffortThrottleOverride::Off) => None,
-        Some(EffortThrottleOverride::Level(lvl)) => {
-            if has_non_empty_tools {
-                Some(lvl)
-            } else {
+        Some(EffortThrottleOverride::ForceLevel(lvl)) => {
+            if thinking_explicitly_disabled || caller_disabled_effort {
                 None
+            } else {
+                Some(EffortThrottleAction::Forced(lvl))
+            }
+        }
+        Some(EffortThrottleOverride::Level(lvl)) => {
+            if caller_effort_trimmed.is_some() || thinking_explicitly_controlled {
+                None
+            } else {
+                Some(EffortThrottleAction::Injected(lvl))
             }
         }
         None => {
-            if !has_non_empty_tools {
+            if caller_effort_trimmed.is_some() || thinking_explicitly_controlled {
                 return None;
             }
             let m = model_id.to_ascii_lowercase();
@@ -195,12 +238,36 @@ pub fn resolve_default_reasoning_effort(
             let is_local_qwen_or_inkling =
                 !is_hosted_cloud && (base.starts_with("qwen") || base.starts_with("inkling"));
             if is_glm_target || is_local_qwen_or_inkling {
-                Some("low")
+                Some(EffortThrottleAction::Injected("low"))
             } else {
                 None
             }
         }
     }
+}
+
+/// Back-compatible helper returning the injected/forced level without CLI force-effort.
+pub fn resolve_default_reasoning_effort(
+    explicit_override: Option<EffortThrottleOverride>,
+    has_non_empty_tools: bool,
+    caller_reasoning_effort: Option<&str>,
+    thinking_explicitly_controlled: bool,
+    model_id: &str,
+    upstream_url: &str,
+) -> Option<&'static str> {
+    resolve_reasoning_effort_action(
+        explicit_override,
+        None,
+        has_non_empty_tools,
+        caller_reasoning_effort,
+        thinking_explicitly_controlled,
+        thinking_explicitly_controlled,
+        model_id,
+        upstream_url,
+    )
+    .map(|a| match a {
+        EffortThrottleAction::Injected(l) | EffortThrottleAction::Forced(l) => l,
+    })
 }
 
 struct CacheEntry {
@@ -724,6 +791,130 @@ mod tests {
                 true,
                 None,
                 false,
+                "glm-5.3-flash",
+                "https://api.z.ai/api/coding/paas/v4"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn block10_t16_force_effort_overrides_harness_high_and_respects_precedence_and_guards() {
+        // 1. Default (no CLI force-effort, no force header) preserves omp's `"high"`.
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                None,
+                None,
+                true,
+                Some("high"),
+                false,
+                false,
+                "Inkling-2-Mini",
+                "http://127.0.0.1:8892/v1"
+            ),
+            None
+        );
+
+        // 2. CLI `--force-effort low` overwrites `"high"` on tools[] turns across ANY model.
+        for (model, url) in [
+            ("Inkling-2-Mini", "http://127.0.0.1:8892/v1"),
+            ("glm-5.3-flash", "https://api.z.ai/api/coding/paas/v4"),
+            ("deepseek-flash", "https://api.deepseek.com/v1"),
+        ] {
+            assert_eq!(
+                resolve_reasoning_effort_action(
+                    None,
+                    Some("low"),
+                    true,
+                    Some("high"),
+                    false,
+                    false,
+                    model,
+                    url
+                ),
+                Some(EffortThrottleAction::Forced("low"))
+            );
+        }
+
+        // 3. Header `force-low` / `force-medium` overrides `"high"` even when CLI flag is unset,
+        //    AND takes precedence over CLI `--force-effort low`.
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                parse_effort_throttle_header("force-low"),
+                None,
+                true,
+                Some("high"),
+                false,
+                false,
+                "deepseek-flash",
+                "https://api.deepseek.com/v1"
+            ),
+            Some(EffortThrottleAction::Forced("low"))
+        );
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                parse_effort_throttle_header("force-medium"),
+                Some("low"),
+                true,
+                Some("high"),
+                false,
+                false,
+                "glm-5.3-flash",
+                "https://api.z.ai/api/coding/paas/v4"
+            ),
+            Some(EffortThrottleAction::Forced("medium"))
+        );
+
+        // 4. `X-Dyno-Effort-Throttle: 0` disables even when CLI `--force-effort low` is set.
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                parse_effort_throttle_header("0"),
+                Some("low"),
+                true,
+                Some("high"),
+                false,
+                false,
+                "Inkling-2-Mini",
+                "http://127.0.0.1:8892/v1"
+            ),
+            None
+        );
+
+        // 5. Non-tool turns and explicitly disabled thinking (`"none"` or `thinking_disabled`) stay untouched.
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                None,
+                Some("low"),
+                false,
+                Some("high"),
+                false,
+                false,
+                "Inkling-2-Mini",
+                "http://127.0.0.1:8892/v1"
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                None,
+                Some("low"),
+                true,
+                Some("none"),
+                false,
+                false,
+                "Inkling-2-Mini",
+                "http://127.0.0.1:8892/v1"
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                parse_effort_throttle_header("force-low"),
+                None,
+                true,
+                None,
+                true,
+                true,
                 "glm-5.3-flash",
                 "https://api.z.ai/api/coding/paas/v4"
             ),

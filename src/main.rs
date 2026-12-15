@@ -144,6 +144,12 @@ enum Commands {
         /// Also enabled when env var LOCALDYNO_NO_PYTHON_SANDBOX=1 is set.
         #[arg(long = "no-python-sandbox", default_value_t = false)]
         no_python_sandbox: bool,
+        /// Opt-in server-wide reasoning_effort override (`low`, `medium`, or `high`) on non-empty
+        /// `tools[]` turns (`tool_choice != "none"`), overriding harness defaults such as `omp`'s
+        /// built-in `"high"` (skipped on `X-Dyno-Bypass: 1`, `X-Dyno-Effort-Throttle: 0`, or
+        /// explicitly disabled thinking). Also configurable via LOCALDYNO_FORCE_EFFORT.
+        #[arg(long = "force-effort", value_name = "LEVEL")]
+        force_effort: Option<String>,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -1022,6 +1028,7 @@ async fn async_main() -> Result<()> {
             open,
             chain,
             no_python_sandbox,
+            force_effort,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -1071,6 +1078,24 @@ async fn async_main() -> Result<()> {
             state.disable_python_sandbox = disable_sandbox;
             if disable_sandbox {
                 localdyno::sandbox::set_python_sandbox_disabled(true);
+            }
+            let raw_force_effort = force_effort.or_else(|| {
+                std::env::var("LOCALDYNO_FORCE_EFFORT")
+                    .ok()
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+            });
+            if let Some(raw_fe) = raw_force_effort {
+                let parsed = localdyno::pipeline::thinking_cache::parse_force_effort_level(&raw_fe)
+                    .ok_or_else(|| {
+                        anyhow!(
+                            "invalid --force-effort '{raw_fe}' (expected low | medium | high)"
+                        )
+                    })?;
+                state.force_effort = Some(parsed.to_string());
+                println!(
+                    "LocalDyno Force Effort: reasoning_effort=\"{parsed}\" on tools[] turns (override per request with X-Dyno-Effort-Throttle: 0)"
+                );
             }
             state.admin_token = parse_admin_token(admin_token)?;
             state.allow_custom_sync_url = allow_custom_sync_url;

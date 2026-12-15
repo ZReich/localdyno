@@ -965,3 +965,220 @@ async fn wave6_astra_p0_p1_sql_n35_preserved_and_z106_max_completion_tokens_and_
     let b_esc: Value = r_esc_r8.json().await.unwrap();
     assert_eq!(b_esc["choices"][0]["message"]["content"], "answer: c");
 }
+
+#[tokio::test]
+async fn wave6_block10_t16_force_effort_rewrites_omp_high_and_respects_guards() {
+    let seen_bodies: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let b_clone = seen_bodies.clone();
+    let make_upstream = move || {
+        let seen = b_clone.clone();
+        Router::new().route(
+            "/v1/chat/completions",
+            post(move |Json(body): Json<Value>| {
+                let seen = seen.clone();
+                async move {
+                    seen.lock().unwrap().push(body);
+                    Json(json!({
+                        "id": "fe_1",
+                        "object": "chat.completion",
+                        "created": 1,
+                        "model": "Inkling-2-Mini",
+                        "choices": [{
+                            "index": 0,
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [{
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": { "name": "read_file", "arguments": "{\"path\":\"app.py\"}" }
+                                }]
+                            },
+                            "finish_reason": "tool_calls"
+                        }],
+                        "usage": { "prompt_tokens": 30, "completion_tokens": 12, "total_tokens": 42 }
+                    }))
+                    .into_response()
+                }
+            }),
+        )
+    };
+
+    let tools = json!([{
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "parameters": { "type": "object", "properties": { "path": { "type": "string" } }, "required": ["path"] }
+        }
+    }]);
+
+    // A. Default proxy (force_effort = None): stock omp `"high"` stays untouched; header `force-low` rewrites it!
+    let (addr_default, client) = spawn_wave6_proxy(make_upstream()).await;
+    let r_default = client
+        .post(format!("http://{addr_default}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "Inspect app.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_default.status().is_success());
+    assert!(r_default.headers().get("x-localdyno-effort-throttle").is_none());
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "high");
+
+    let r_hdr_force = client
+        .post(format!("http://{addr_default}/v1/chat/completions"))
+        .header("x-dyno-effort-throttle", "force-low")
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "Inspect app.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_hdr_force.status().is_success());
+    assert_eq!(
+        r_hdr_force.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+
+    // B. Server configured with `--force-effort low`: rewrites stock omp `"high"` automatically,
+    //    while still respecting `X-Dyno-Effort-Throttle: 0`, `X-Dyno-Bypass: 1`, `tool_choice: "none"`,
+    //    and non-tool turns!
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, make_upstream()).await;
+    });
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("Inkling-2-Mini".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    state.force_effort = Some("low".into());
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr_forced = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+
+    // B1. Stock omp request (`reasoning_effort: "high"`, `tools[]` non-empty) -> rewritten to `"low"`!
+    let r_cli = client
+        .post(format!("http://{addr_forced}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "Inspect app.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_cli.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+
+    // B2. `X-Dyno-Effort-Throttle: 0` takes precedence over `--force-effort low`!
+    let r_off = client
+        .post(format!("http://{addr_forced}/v1/chat/completions"))
+        .header("x-dyno-effort-throttle", "0")
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "Inspect app.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_off.headers().get("x-localdyno-effort-throttle").is_none());
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "high");
+
+    // B3. `X-Dyno-Bypass: 1` skips force-effort cleanly!
+    let r_byp = client
+        .post(format!("http://{addr_forced}/v1/chat/completions"))
+        .header("x-dyno-bypass", "1")
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "Inspect app.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_byp.headers().get("x-localdyno-effort-throttle").is_none());
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "high");
+
+    // B4. `tool_choice: "none"` stays untouched!
+    let r_none = client
+        .post(format!("http://{addr_forced}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "tool_choice": "none",
+            "messages": [{"role": "user", "content": "Summarize without tools"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_none.headers().get("x-localdyno-effort-throttle").is_none());
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "high");
+
+    // B5. Nested `reasoning: {"effort": "none"}` stays untouched under BOTH CLI `--force-effort`
+    //     and header `X-Dyno-Effort-Throttle: force-low` (never re-enables disabled reasoning!).
+    let r_nested_cli = client
+        .post(format!("http://{addr_forced}/v1/chat/completions"))
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning": { "effort": "none" },
+            "tools": tools,
+            "messages": [{"role": "user", "content": "Inspect app.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_nested_cli.headers().get("x-localdyno-effort-throttle").is_none());
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning"]["effort"], "none");
+
+    let r_nested_hdr = client
+        .post(format!("http://{addr_default}/v1/chat/completions"))
+        .header("x-dyno-effort-throttle", "force-low")
+        .json(&json!({
+            "model": "Inkling-2-Mini",
+            "stream": false,
+            "reasoning": { "effort": "none" },
+            "tools": tools,
+            "messages": [{"role": "user", "content": "Inspect app.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_nested_hdr.headers().get("x-localdyno-effort-throttle").is_none());
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning"]["effort"], "none");
+}

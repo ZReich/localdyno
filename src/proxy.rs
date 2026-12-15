@@ -72,7 +72,8 @@ use crate::pipeline::sycophancy_guard::{
     build_fresh_kv_blind_audit_messages, detect_zero_evidence_pushback,
 };
 use crate::pipeline::thinking_cache::{
-    parse_effort_throttle_header, resolve_default_reasoning_effort, ThinkingCache,
+    parse_effort_throttle_header, resolve_reasoning_effort_action, EffortThrottleAction,
+    ThinkingCache,
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
@@ -220,6 +221,10 @@ pub struct ProxyState {
     /// When `true` (`--no-python-sandbox`), locks out ALL host Python subprocess execution
     /// (`BLOCK9-R29`, `BLOCK9-R32`, `/dyno/verify/formal` `assert_gate`, and DAG `op: sandbox_exec`).
     pub disable_python_sandbox: bool,
+    /// Optional server-wide `--force-effort <low|medium|high>` override for `BLOCK10-T16`,
+    /// rewriting incoming `reasoning_effort` (e.g. `omp`'s default `"high"`) on non-empty
+    /// `tools[]` turns unless disabled by `X-Dyno-Bypass: 1` or `X-Dyno-Effort-Throttle: 0`.
+    pub force_effort: Option<String>,
     /// Per-session state store for Stage 1 (Z93 Prefix Thermodynamics) & Stage 2 (Z65/Z72/Z92 Ledger).
     pub pipeline_sessions: Arc<SessionStore>,
     /// BLOCK10-T1: Bounded ephemeral LRU cache (`tool_call_id -> reasoning_content`) restoring
@@ -266,6 +271,7 @@ impl ProxyState {
             odometer: Arc::new(TokenOdometer::in_memory()),
             chain_enabled: false,
             disable_python_sandbox: false,
+            force_effort: None,
             pipeline_sessions: Arc::new(SessionStore::new()),
             thinking_cache: Arc::new(ThinkingCache::new()),
             empty_tool_rescue_tracker: Arc::new(EmptyToolRescueTracker::new()),
@@ -552,6 +558,7 @@ async fn pipeline_handler(State(state): State<ProxyState>) -> impl IntoResponse 
     Json(json!({
         "chain_enabled": state.chain_enabled,
         "python_sandbox_enabled": !sandbox_disabled,
+        "force_effort": state.force_effort,
         "active_sessions": active_sessions,
         "tokens_saved_lifetime": odo.tokens_saved,
         "plan": plan,
@@ -2901,34 +2908,76 @@ pub(crate) async fn chat_completions_handler(
         None
     };
 
-    // BLOCK10-T16 (v0.6.1, extended in v0.6.3): Proxy Default `reasoning_effort="low"` Throttle
-    // for unmodified multi-turn coding agents (auto-ON for local Inkling/Qwen and GLM-5*/GLM-4.5*
-    // when `tools[]` is non-empty, `tool_choice != "none"`, and caller omitted `reasoning_effort`,
-    // `thinking`, and `reasoning`; never overwrites explicit caller effort or disabled thinking).
+    // BLOCK10-T16 (v0.6.1, extended in v0.6.3 & v0.6.5): Reasoning-effort throttle for multi-turn
+    // coding agents (`tools[]` non-empty, `tool_choice != "none"`). Default auto-fill never
+    // overwrites explicit caller effort; opt-in `--force-effort <low|medium|high>` or header
+    // `X-Dyno-Effort-Throttle: force-<lvl>` overwrites harness defaults (e.g. `omp`'s `"high"`).
     let effort_throttle_header: Option<String> = if !bypass
         && req.tool_choice.as_ref().and_then(|v| v.as_str()) != Some("none")
     {
         let has_tools = has_non_empty_tool_calls(req.tools.as_ref());
-        let thinking_explicitly_controlled = chat_template_disables_thinking(&req.extra)
+        let thinking_obj_disabled = req
+            .extra
+            .get("thinking")
+            .and_then(|v| v.get("type"))
+            .and_then(|v| v.as_str())
+            .is_some_and(|t| t.trim().eq_ignore_ascii_case("disabled"));
+        let reasoning_obj_disabled = req.extra.get("reasoning").is_some_and(|r| {
+            r.get("effort")
+                .and_then(|v| v.as_str())
+                .is_some_and(|s| s.trim().eq_ignore_ascii_case("none"))
+                || r.get("enabled").and_then(|v| v.as_bool()) == Some(false)
+        });
+        let thinking_explicitly_disabled = chat_template_disables_thinking(&req.extra)
             || req
                 .extra
                 .get("enable_thinking")
                 .and_then(|v| v.as_bool())
                 == Some(false)
+            || thinking_obj_disabled
+            || reasoning_obj_disabled;
+        let thinking_explicitly_controlled = thinking_explicitly_disabled
             || req.extra.get("thinking").is_some_and(|v| !v.is_null())
             || req.extra.get("reasoning").is_some_and(|v| !v.is_null());
-        if let Some(level) = resolve_default_reasoning_effort(
+        match resolve_reasoning_effort_action(
             explicit_effort_throttle,
+            state.force_effort.as_deref(),
             has_tools,
             req.reasoning_effort.as_deref(),
+            thinking_explicitly_disabled,
             thinking_explicitly_controlled,
             served_model_id,
             &target_ep.base_url,
         ) {
-            req.reasoning_effort = Some(level.to_string());
-            Some(format!("injected={level}"))
-        } else {
-            None
+            Some(EffortThrottleAction::Injected(level)) => {
+                req.reasoning_effort = Some(level.to_string());
+                Some(format!("injected={level}"))
+            }
+            Some(EffortThrottleAction::Forced(level)) => {
+                let prev = req
+                    .reasoning_effort
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|s| {
+                        s.chars()
+                            .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+                            .take(24)
+                            .collect::<String>()
+                    })
+                    .filter(|s| !s.is_empty());
+                req.reasoning_effort = Some(level.to_string());
+                if let Some(serde_json::Value::Object(map)) = req.extra.get_mut("reasoning") {
+                    if map.contains_key("effort") {
+                        map.insert("effort".into(), serde_json::Value::String(level.to_string()));
+                    }
+                }
+                match prev {
+                    Some(was) => Some(format!("forced={level};was={was}")),
+                    None => Some(format!("forced={level}")),
+                }
+            }
+            None => None,
         }
     } else {
         None
