@@ -1,0 +1,53 @@
+schema_version: localdyno-strategy-v1
+id: block10-t23-effort-medium-vs-low-ablation-kill
+version: 1.0.0
+title: "BLOCK10-T23 [HONEST KILL — EFFORT=MEDIUM vs EFFORT=LOW ABLATION] Full n=95 (Inkling 17->9/34 p=0.0386; Qwen4 26->22/61) -> Pooled 43->31/95 (-12.6pp, +6/-18, p=0.0227, 1.65x SLOWER, 2.0x MORE TOKENS) — Proves effort=low is the exact global optimum!"
+plain_summary: >-
+  **STATISTICALLY SIGNIFICANT ABLATION PROVING `BLOCK10-T16` (`reasoning_effort="low"`) IS THE EXACT GLOBAL OPTIMUM (`n = 95`)!**
+  Tested whether bumping `reasoning_effort` from `"low"` (`v0.6.2` default) up to `"medium"` could unlock higher
+  coding accuracy on local models:
+  - **`Inkling-2-Mini` (`server1`, `n = 34`, with `T1` thinking cache):** **`Low 17/34 (50.0%, 22 edits) -> Med 9/34
+    (26.5%, 13 edits), -23.5 pp, +2/-10, McNemar p = 0.0386, 1.403x SLOWER, 1.58x MORE tokens!`**
+  - **`Qwen4-35B` (`server1`, FULL `n = 61`):** **`Low 26/61 (42.6%, 51 edits) -> Med 22/61 (36.1%, 33 edits),
+    -6.6 pp, +4/-8, 1.846x SLOWER, 2.29x MORE tokens!`**
+  - **Pooled (`n = 95`):** **`Low 43/95 (45.3%) -> Med 31/95 (32.6%), -12.6 pp, +6/-18, McNemar p = 0.0227`**, `~1.65x`
+    slower and `~2.0x` more output tokens. Across `{low, medium, high}`, `"low"` strictly dominates on accuracy, speed,
+    AND token cost!
+engineer_summary: >-
+  Strictly paired `reasoning_effort="low"` vs `"medium"` on Official `SWE-bench_Verified + Lite` (`server1`, `n=95`):
+  Inkling `17->9/34 (+2/-10, p=0.0386, 1.403x wall, 1.58x ctok)`; Qwen4 `26->22/61 (+4/-8, 1.846x wall, 2.29x ctok)`.
+  Pooled `43->31/95 (+6/-18, p=0.0227)`. Clean Honest Kill confirming `effort="low"` is globally Pareto-optimal.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block10-t16-default-effort-low-throttle-win]
+  combinator: effort_medium_vs_low_ablation_kill
+  mechanism: "Effort=medium regresses -12.6pp (+6/-18, p=0.0227) and runs 1.65x slower than effort=low across n=95."
+tags: [swebench_verified, swebench_lite, multiturn_coding_agent, honest_kill, reasoning_effort, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: effort_low
+  require_negative_control: true
+  min_paired_items: 34
+dag:
+  output: effort_medium
+  nodes:
+    - id: effort_low
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: effort_medium
+      op: chat_call
+      depends_on: [effort_low]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: killed

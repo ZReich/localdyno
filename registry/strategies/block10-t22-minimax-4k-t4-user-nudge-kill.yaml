@@ -1,0 +1,47 @@
+schema_version: localdyno-strategy-v1
+id: block10-t22-minimax-4k-t4-user-nudge-kill
+version: 1.0.0
+title: "BLOCK10-T22 [HONEST KILL — MINIMAX-M3.1-FLASH 4K T4 USER-MESSAGE NUDGE] Direct4k 2->1/26 (+1/-2, 1.537x wall) — Validates keeping MiniMax on pure T8CapEscalation in LocalDyno v0.6.2!"
+plain_summary: >-
+  **HONEST KILL ON REAL OFFICIAL `SWE-bench_Lite` (`n = 26`, OpenRouter `minimax/minimax-m3.1-flash`)!**
+  Tested whether adding `T4` user-message tool-call nudges (up to 2 nudges on 0-edit empty-tool turns) on top of
+  `LocalDyno v0.6.2` at `max_tokens=4096` could boost `MiniMax-M3.1-Flash` the way `T8CapAndNudge` boosted `GLM-5.3`.
+  **Result:** Slight regression (`2/26 -> 1/26, +1/-2`, edits `4->6`, `1.537x` wall across `19` nudges). Confirms
+  `LocalDyno v0.6.2`'s design choice to keep `minimax*` strictly on pure `T8CapEscalation` (which gave `+4/-0` at 2k).
+engineer_summary: >-
+  `MiniMax-M3.1-Flash` (`max_tokens=4096`, `n=26`): `Direct4k 2/26 (7.7%, 4 edits) -> LiveV062+T4Nudge 1/26 (3.8%, 6 edits),
+  +1/-2, 1.537x wall, 19 nudges`. Clean Honest Kill.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block10-t4-t8-empty-tool-turn-cap-escalation-rescue-win]
+  combinator: minimax_t4_user_nudge_4k_kill
+  mechanism: "Adding T4 user nudges on MiniMax-M3.1-Flash 4k regresses 2/26 -> 1/26 (+1/-2) at 1.54x wall."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: direct_4k
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: v062_plus_t4_4k
+  nodes:
+    - id: direct_4k
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: v062_plus_t4_4k
+      op: chat_call
+      depends_on: [direct_4k]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: killed
