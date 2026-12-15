@@ -311,6 +311,11 @@ pub fn anthropic_to_chat_request(req: AnthropicMessagesRequest) -> ChatCompletio
             _ => None,
         }
     });
+    if reasoning_effort.is_none() {
+        if let Some(t) = req.thinking.filter(|v| !v.is_null()) {
+            extra.insert("thinking".into(), t);
+        }
+    }
 
     ChatCompletionRequest {
         model: req.model,
@@ -908,6 +913,11 @@ pub fn responses_to_chat_request(req: OpenAiResponsesRequest) -> ChatCompletionR
         .map(String::from);
 
     let mut extra = BTreeMap::new();
+    if reasoning_effort.is_none() {
+        if let Some(r) = req.reasoning.filter(|v| !v.is_null()) {
+            extra.insert("reasoning".into(), r);
+        }
+    }
     if let Some(pck) = req.prompt_cache_key.filter(|s| !s.trim().is_empty()) {
         extra.insert("prompt_cache_key".into(), json!(pck));
     }

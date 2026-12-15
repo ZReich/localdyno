@@ -3,6 +3,14 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.3] - 2026-12-15
+
+### Added
+- **Extend `BLOCK10-T16` Default `reasoning_effort="low"` Throttle to `GLM-5*` & `GLM-4.5*` (`src/pipeline/thinking_cache.rs`, `src/proxy.rs`):**
+  - Empirically proven on Fair Unhandicapped `16k` Official `SWE-bench` (`W459b`, Z.AI `glm-5.3-flash`, `n = 26`): **`3/26 (11.5%) -> 14/26 (53.8%)` (`+42.3 pp`, `4.67x` solve rate, `+12/-1`, McNemar `p = 0.00342`), `4.4x` edits (`5 -> 22`), `4.82x` faster wall (`0.207x`), `-86.0%` fewer output tokens (`0.140x`), and `412` restored thinking turns**.
+  - Basename-anchored auto-ON for `glm-5*` / `glm-4.5*` (covering `glm-5.3-flash`, `glm-5.3`, `glm-5.4`, `glm-4.5-air`, `z-ai/glm-5*`) on both local and hosted Z.AI/OpenRouter `tools[]` turns, alongside existing local `qwen*`/`inkling*` auto-ON.
+  - Strictly skips `mimo*` (`W461` kill), `deepseek*`, `tool_choice: "none"`, empty `tools[]`, and any request where the caller explicitly passed `reasoning_effort`, `thinking`, `reasoning`, or `enable_thinking: false`. Coexists cleanly with `T8CapAndNudge` fallback for tight-cap callers.
+
 ## [0.6.2] - 2026-12-14
 
 ### Added

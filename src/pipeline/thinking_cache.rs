@@ -138,29 +138,33 @@ pub fn parse_effort_throttle_header(raw: &str) -> Option<EffortThrottleOverride>
     }
 }
 
-/// BLOCK10-T16 (`v0.6.1`) — Proxy Default `reasoning_effort="low"` Throttle for Unmodified
-/// Multi-Turn Coding Agents (`0` extra LLM calls, 100% KV-safe).
+/// BLOCK10-T16 (`v0.6.1`, extended in `v0.6.3`) — Proxy Default `reasoning_effort="low"` Throttle
+/// for Unmodified Multi-Turn Coding Agents (`0` extra LLM calls, 100% KV-safe).
 ///
-/// Empirical Proof (`SWE-bench` real multi-turn repos, 2 local families, `n = 58` pooled):
+/// Empirical Proof (`SWE-bench` real multi-turn repos, 3 model families, `n = 84` pooled):
 /// - `Inkling-2-Mini` (`n = 26`): `4/26 (15.4%) -> 15/26 (57.7%)`, `+11/-0`, `p = 0.000977`, `0.694x` wall!
 /// - `Qwen4-35B` (`n = 32`): `8/32 (25.0%) -> 14/32 (43.8%)`, `+6/-0`, `p = 0.03125`, `0.499x` wall (`2.0x` faster)!
-/// - Pooled (`n = 58`): `+17/-0` ZERO regressions, `p = 1.53e-5`!
+/// - `Z.AI GLM-5.3-Flash` fair 16k (`W459b`, `n = 26`): `3/26 (11.5%) -> 14/26 (53.8%)`, `+12/-1`,
+///   `p = 0.00342`, `0.207x` wall (`4.82x` faster!), `0.140x` output tokens (`-86.0%` tokens)!
 ///
 /// Guardrails:
-/// - NEVER overwrites an explicit caller `reasoning_effort` or explicit disabled thinking.
-/// - Auto-ON ONLY when `tools[]` is non-empty AND target is local/self-hosted `qwen*` or `inkling*`
-///   (never auto-sent to `openrouter.ai`, `deepseek.com`, or `z.ai` cloud endpoints).
+/// - NEVER overwrites an explicit caller `reasoning_effort`, explicit `thinking`/`reasoning`
+///   control object, or disabled thinking.
+/// - Auto-ON ONLY when `tools[]` is non-empty (and `tool_choice != "none"`) AND target is:
+///   (a) `glm-5*` / `glm-4.5*` (basename-anchored; local or hosted Z.AI/OpenRouter), OR
+///   (b) local/self-hosted `qwen*` or `inkling*` (not hosted cloud).
+/// - Stays AUTO-OFF for `mimo*` (`W461` kill), `deepseek*`, `gemma*`, `minimax*`, `nemotron*`.
 /// - Overrideable via `X-Dyno-Effort-Throttle: 0|1|low|medium|high`.
 pub fn resolve_default_reasoning_effort(
     explicit_override: Option<EffortThrottleOverride>,
     has_non_empty_tools: bool,
     caller_reasoning_effort: Option<&str>,
-    thinking_explicitly_disabled: bool,
+    thinking_explicitly_controlled: bool,
     model_id: &str,
     upstream_url: &str,
 ) -> Option<&'static str> {
     if caller_reasoning_effort.is_some_and(|s| !s.trim().is_empty())
-        || thinking_explicitly_disabled
+        || thinking_explicitly_controlled
     {
         return None;
     }
@@ -178,11 +182,19 @@ pub fn resolve_default_reasoning_effort(
                 return None;
             }
             let m = model_id.to_ascii_lowercase();
+            let base = m.rsplit('/').next().unwrap_or(m.as_str()).trim();
             let u = upstream_url.to_ascii_lowercase();
             let is_hosted_cloud = u.contains("openrouter.ai")
                 || u.contains("deepseek.com")
                 || u.contains("z.ai");
-            if !is_hosted_cloud && (m.contains("qwen") || m.contains("inkling")) {
+            let is_glm_target = base.starts_with("glm-5")
+                || base.starts_with("glm5")
+                || base.starts_with("glm-4.5")
+                || base.starts_with("glm4.5")
+                || base.starts_with("glm-4-5");
+            let is_local_qwen_or_inkling =
+                !is_hosted_cloud && (base.starts_with("qwen") || base.starts_with("inkling"));
+            if is_glm_target || is_local_qwen_or_inkling {
                 Some("low")
             } else {
                 None
@@ -620,7 +632,7 @@ mod tests {
 
     #[test]
     fn block10_t16_effort_throttle_gates_local_tool_turns_and_respects_caller_overrides() {
-        // (a) Auto-injects "low" on local Inkling & Qwen4 when tools[] non-empty and effort omitted.
+        // (a) Auto-injects "low" on local Inkling & Qwen4, plus GLM-5* / GLM-4.5* (local & hosted).
         assert_eq!(
             resolve_default_reasoning_effort(None, true, None, false, "Inkling-2-Mini", "http://127.0.0.1:8892/v1"),
             Some("low")
@@ -629,13 +641,33 @@ mod tests {
             resolve_default_reasoning_effort(None, true, None, false, "Qwen4-35B-A3B-FP8", "http://127.0.0.1:8891/v1"),
             Some("low")
         );
-        // (b) NEVER overwrites explicit caller reasoning_effort or disabled thinking.
+        for (model, url) in [
+            ("glm-5.3-flash", "https://api.z.ai/api/coding/paas/v4"),
+            ("glm-5.4", "https://api.z.ai/api/coding/paas/v4"),
+            ("glm-4.5-air", "http://127.0.0.1:8890/v1"),
+            ("z-ai/glm-5.3-flash", "https://openrouter.ai/api/v1"),
+        ] {
+            assert_eq!(
+                resolve_default_reasoning_effort(None, true, None, false, model, url),
+                Some("low"),
+                "expected BLOCK10-T16 auto-ON for {model} on {url}"
+            );
+        }
+        // (b) NEVER overwrites explicit caller reasoning_effort or explicit thinking/reasoning control.
         assert_eq!(
             resolve_default_reasoning_effort(None, true, Some("high"), false, "Inkling-2-Mini", "http://127.0.0.1:8892/v1"),
             None
         );
         assert_eq!(
+            resolve_default_reasoning_effort(None, true, Some("medium"), false, "glm-5.3-flash", "https://api.z.ai/api/coding/paas/v4"),
+            None
+        );
+        assert_eq!(
             resolve_default_reasoning_effort(None, true, None, true, "Qwen4-35B-A3B-FP8", "http://127.0.0.1:8891/v1"),
+            None
+        );
+        assert_eq!(
+            resolve_default_reasoning_effort(None, true, None, true, "glm-5.3-flash", "https://api.z.ai/api/coding/paas/v4"),
             None
         );
         // (c) Skips when tools[] is empty/absent (single-turn math/science stays untouched).
@@ -643,15 +675,26 @@ mod tests {
             resolve_default_reasoning_effort(None, false, None, false, "Inkling-2-Mini", "http://127.0.0.1:8892/v1"),
             None
         );
-        // (d) Skips hosted cloud endpoints by default, unless explicitly opted in via header.
         assert_eq!(
-            resolve_default_reasoning_effort(None, true, None, false, "deepseek-chat", "https://api.deepseek.com/v1"),
+            resolve_default_reasoning_effort(None, false, None, false, "glm-5.3-flash", "https://api.z.ai/api/coding/paas/v4"),
             None
         );
-        assert_eq!(
-            resolve_default_reasoning_effort(None, true, None, false, "qwen/qwen4-35b", "https://openrouter.ai/api/v1"),
-            None
-        );
+        // (d) Skips MiMo (W461 kill), DeepSeek, non-GLM hosted cloud endpoints, and non-matching basenames.
+        for (model, url) in [
+            ("xiaomi/mimo-v2.6-flash", "https://openrouter.ai/api/v1"),
+            ("mimo-v2.6-flash", "http://127.0.0.1:8890/v1"),
+            ("deepseek-chat", "https://api.deepseek.com/v1"),
+            ("deepseek-flash", "https://api.deepseek.com/v1"),
+            ("deepseek-r1-distill-qwen-32b", "http://127.0.0.1:8890/v1"),
+            ("qwen/qwen4-35b", "https://openrouter.ai/api/v1"),
+            ("custom/not-glm-5-foo", "https://api.z.ai/api/coding/paas/v4"),
+        ] {
+            assert_eq!(
+                resolve_default_reasoning_effort(None, true, None, false, model, url),
+                None,
+                "expected BLOCK10-T16 auto-OFF for {model} on {url}"
+            );
+        }
         assert_eq!(
             resolve_default_reasoning_effort(
                 parse_effort_throttle_header("1"),
@@ -663,7 +706,7 @@ mod tests {
             ),
             Some("low")
         );
-        // (e) X-Dyno-Effort-Throttle: 0 disables even on local Inkling/Qwen4.
+        // (e) X-Dyno-Effort-Throttle: 0 disables even on local Inkling/Qwen4 and GLM-5.
         assert_eq!(
             resolve_default_reasoning_effort(
                 parse_effort_throttle_header("0"),
@@ -672,6 +715,17 @@ mod tests {
                 false,
                 "Inkling-2-Mini",
                 "http://127.0.0.1:8892/v1"
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_default_reasoning_effort(
+                parse_effort_throttle_header("0"),
+                true,
+                None,
+                false,
+                "glm-5.3-flash",
+                "https://api.z.ai/api/coding/paas/v4"
             ),
             None
         );

@@ -2879,22 +2879,27 @@ pub(crate) async fn chat_completions_handler(
         None
     };
 
-    // BLOCK10-T16 (v0.6.1): Proxy Default `reasoning_effort="low"` Throttle for unmodified
-    // multi-turn coding agents (auto-ON for local Inkling/Qwen when `tools[]` is non-empty and
-    // caller omitted `reasoning_effort`; never overwrites explicit caller effort or disabled thinking).
-    let effort_throttle_header: Option<String> = if !bypass {
+    // BLOCK10-T16 (v0.6.1, extended in v0.6.3): Proxy Default `reasoning_effort="low"` Throttle
+    // for unmodified multi-turn coding agents (auto-ON for local Inkling/Qwen and GLM-5*/GLM-4.5*
+    // when `tools[]` is non-empty, `tool_choice != "none"`, and caller omitted `reasoning_effort`,
+    // `thinking`, and `reasoning`; never overwrites explicit caller effort or disabled thinking).
+    let effort_throttle_header: Option<String> = if !bypass
+        && req.tool_choice.as_ref().and_then(|v| v.as_str()) != Some("none")
+    {
         let has_tools = has_non_empty_tool_calls(req.tools.as_ref());
-        let thinking_off = chat_template_disables_thinking(&req.extra)
+        let thinking_explicitly_controlled = chat_template_disables_thinking(&req.extra)
             || req
                 .extra
                 .get("enable_thinking")
                 .and_then(|v| v.as_bool())
-                == Some(false);
+                == Some(false)
+            || req.extra.get("thinking").is_some_and(|v| !v.is_null())
+            || req.extra.get("reasoning").is_some_and(|v| !v.is_null());
         if let Some(level) = resolve_default_reasoning_effort(
             explicit_effort_throttle,
             has_tools,
             req.reasoning_effort.as_deref(),
-            thinking_off,
+            thinking_explicitly_controlled,
             served_model_id,
             &target_ep.base_url,
         ) {

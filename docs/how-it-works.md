@@ -63,7 +63,7 @@ The table below maps every compiled Rust mechanism in `src/pipeline/mod.rs` (`NA
 | Selected-tool full-schema invocation MicroAudit | `BLOCK9-R6 S2_MicroAudit` | header opt-in (X-Dyno-Tool-Micro-Audit: 1) | [`src/proxy.rs`](../src/proxy.rs) |
 | Stateful tool_call_id-keyed interleaved-thinking cache and DeepSeek 400-guard | `BLOCK10-T1` | model-class auto (X-Dyno-Thinking-Cache: 0|1) | [`src/pipeline/thinking_cache.rs`](../src/pipeline/thinking_cache.rs) |
 | Empty-tool-turn prose rescue and same-prompt thinking-truncation cap escalation | `BLOCK10-T4/T8` | model-class auto on tools[] (X-Dyno-Empty-Tool-Rescue: 0|1) | [`src/pipeline/empty_tool_rescue.rs`](../src/pipeline/empty_tool_rescue.rs) |
-| Default low reasoning-effort throttle for unmodified local coding agents | `BLOCK10-T16` | model-class auto on local tools[] (X-Dyno-Effort-Throttle: 0|1|low|medium|high) | [`src/pipeline/thinking_cache.rs`](../src/pipeline/thinking_cache.rs) |
+| Default low reasoning-effort throttle for unmodified multi-turn coding agents | `BLOCK10-T16` | model-class auto on local qwen*/inkling* + glm-5*/glm-4.5* tools[] (X-Dyno-Effort-Throttle: 0|1|low|medium|high) | [`src/pipeline/thinking_cache.rs`](../src/pipeline/thinking_cache.rs) |
 | Zero-extra-call 1-shot KV-safe localization checkpoint for browsing paralysis | `BLOCK10-T10` | model-class auto on gemma-4* tools[] (X-Dyno-Loc-Checkpoint: 0|1) | [`src/pipeline/localization_checkpoint.rs`](../src/pipeline/localization_checkpoint.rs) |
 <!-- LOCALDYNO:AUTO-MECHANISMS:END -->
 

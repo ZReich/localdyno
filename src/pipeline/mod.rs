@@ -311,9 +311,9 @@ pub const NATIVE_MECHANISMS: &[NativeMechanism] = &[
         source: "src/pipeline/empty_tool_rescue.rs",
     },
     NativeMechanism {
-        name: "Default low reasoning-effort throttle for unmodified local coding agents",
+        name: "Default low reasoning-effort throttle for unmodified multi-turn coding agents",
         codename: "BLOCK10-T16",
-        activation: "model-class auto on local tools[] (X-Dyno-Effort-Throttle: 0|1|low|medium|high)",
+        activation: "model-class auto on local qwen*/inkling* + glm-5*/glm-4.5* tools[] (X-Dyno-Effort-Throttle: 0|1|low|medium|high)",
         source: "src/pipeline/thinking_cache.rs",
     },
     NativeMechanism {
