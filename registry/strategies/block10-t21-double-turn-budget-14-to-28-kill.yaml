@@ -1,0 +1,52 @@
+schema_version: localdyno-strategy-v1
+id: block10-t21-double-turn-budget-14-to-28-kill
+version: 1.0.0
+title: "BLOCK10-T21 [HONEST KILL — DOUBLING AGENT TURN BUDGET 14->28 TURNS VIA LIVE v0.6.2] Inkling 14->15/30 (+2/-1 at 1.62x wall); Qwen4 11->10/26 (+3/-4 at 1.33x wall) — Late extra turns cause over-editing, NOT +15pp jumps!"
+plain_summary: >-
+  **HONEST KILL ACROSS `n = 56` REAL OFFICIAL `SWE-bench` RUNS VIA LIVE COMPILED-RUST `LocalDyno v0.6.2`!**
+  Tested the popular hypothesis that local 30B-35B coding agents were merely starved by our 14-turn cap and would
+  jump `+15–20 pp` if given `28` turns (spending `v0.6.2`'s `-50%` token savings).
+  - **`Inkling-2-Mini` (`server1`, `n = 30`):** Edits rose `17 -> 24` (`+7` extra edited tasks!), yet solve rate moved
+    only **`14/30 (46.7%) -> 15/30 (50.0%), +2/-1, p=1.0`** at **`1.618x` wall** and **`1.61x` output tokens**!
+  - **`Qwen4-35B` (`server1`, `n = 26`):** Regressed **`11/26 (42.3%) -> 10/26 (38.5%), +3/-4`** at **`1.331x` wall**
+    and **`1.49x` output tokens** — extra turns caused Qwen4 to over-edit and break working patches!
+  **Scientific Lesson:** When small local models miss root-cause localization in the first 14 turns, blind extra turns
+  mostly produce late wrong edits or self-regressions.
+engineer_summary: >-
+  Strictly paired `max_turns=14` vs `max_turns=28` via live compiled-Rust `LocalDyno v0.6.2` (`2445714`, zero headers)
+  on `server1`: Inkling `14/30 -> 15/30 (+2/-1, edits 17->24, 1.618x wall, 1.61x tokens)`; Qwen4 `11/26 -> 10/26
+  (+3/-4, 1.331x wall, 1.49x tokens)`. Pooled `25/56 -> 25/56 (+5/-5)` at `~1.48x` wall — clean Honest Kill.
+slot:
+  layer: proxy_dag
+  model_class: universal
+  task_domain: hard_coding
+  compute_tier: two_to_three_x
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block10-t1-plus-t16-stacked-live-v061-win]
+  combinator: double_turn_budget_14_to_28_kill
+  mechanism: "Doubling max_turns from 14 to 28 yields 25/56 == 25/56 (+5/-5) at 1.48x wall across Inkling+Qwen4."
+tags: [swebench_verified, swebench_lite, multiturn_coding_agent, honest_kill, live_rust_v062, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: v062_14t
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: v062_28t
+  nodes:
+    - id: v062_14t
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: v062_28t
+      op: chat_call
+      depends_on: [v062_14t]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: killed

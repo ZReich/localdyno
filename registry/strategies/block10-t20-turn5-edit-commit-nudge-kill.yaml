@@ -1,0 +1,47 @@
+schema_version: localdyno-strategy-v1
+id: block10-t20-turn5-edit-commit-nudge-kill
+version: 1.0.0
+title: "BLOCK10-T20 [HONEST KILL — KV-PREFIX-SAFE TURN-5 EDIT-COMMIT NUDGE] Inkling-2-Mini n=26: 13==13/26 (+2/-2, edits 17->19, 1.018x wall) — Early turn-5 nudging trades 2 premature edits for 2 rescues!"
+plain_summary: >-
+  **HONEST KILL ON REAL OFFICIAL `SWE-bench_Lite` (`n = 26`, ZERO GOLD)!**
+  Because `21/27` of `Inkling-2-Mini`'s misses had `0` edits while `85%` of its edited tasks solved, we tested
+  injecting a KV-prefix-safe 1-shot edit-commit nudge at `turn == 5` (if `edits == 0`, ZERO extra LLM calls).
+  **Result:** Flat (`13/26 == 13/26`, `+2/-2`, `p=1.0`, `1.018x` wall). While edits rose `17 -> 19`, nudging at turn 5
+  hurried 2 bugs into premature wrong patches (`-2`), canceling the `+2` rescues. Clean Honest Kill.
+engineer_summary: >-
+  1-shot KV-prefix-safe edit-commit checkpoint appended to trailing `role == "tool"` message at `turn == 5` when
+  `edits == 0` on `server1` `Inkling-2-Mini` (`T1+T16`, `n=26`): `13/26 == 13/26 (+2/-2, edits 17->19, 1.018x wall)`.
+slot:
+  layer: proxy_dag
+  model_class: moe_30b_a3b
+  task_domain: hard_coding
+  compute_tier: zero_extra_flops
+authors:
+  - { name: "Zach Reichert", github: "ZReich", x_handle: "@Drain29", role: author }
+lineage:
+  is_zombie_synergy: false
+  derived_from: [block10-t1-plus-t16-stacked-live-v061-win]
+  combinator: turn5_edit_commit_nudge_kill
+  mechanism: "Nudging Inkling-2-Mini to edit at turn 5 yields 13==13/26 (+2/-2, 1.018x wall)."
+tags: [swebench_lite, multiturn_coding_agent, honest_kill, real_benchmark, zero_gold, block10, timed_ms]
+controls:
+  baseline_arm: t1_t16_base
+  require_negative_control: true
+  min_paired_items: 26
+dag:
+  output: t20_edit_nudge
+  nodes:
+    - id: t1_t16_base
+      op: chat_call
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+    - id: t20_edit_nudge
+      op: chat_call
+      depends_on: [t1_t16_base]
+      fresh_kv: false
+      upstream: primary
+      system_prompt_id: concise_antispiral_v1
+      params: { temperature: 0.0, max_tokens: 4096 }
+declared_status: killed
