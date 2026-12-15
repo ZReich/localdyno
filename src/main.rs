@@ -150,6 +150,15 @@ enum Commands {
         /// explicitly disabled thinking). Also configurable via LOCALDYNO_FORCE_EFFORT.
         #[arg(long = "force-effort", value_name = "LEVEL")]
         force_effort: Option<String>,
+        /// Escalate `reasoning_effort` to `"high"` on the turn immediately following a failed
+        /// test/build command AFTER a prior file edit (100% KV-safe, zero extra calls; default ON
+        /// when `--force-effort low` is active, or opt-in with standard `--profile fast-agent`).
+        #[arg(long = "escalate-on-fail", default_value_t = false)]
+        escalate_on_fail: bool,
+        /// Disable the automatic failed-test escalation that is otherwise default ON alongside
+        /// `--force-effort low`.
+        #[arg(long = "no-escalate-on-fail", default_value_t = false)]
+        no_escalate_on_fail: bool,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -1029,6 +1038,8 @@ async fn async_main() -> Result<()> {
             chain,
             no_python_sandbox,
             force_effort,
+            escalate_on_fail,
+            no_escalate_on_fail,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -1085,6 +1096,11 @@ async fn async_main() -> Result<()> {
                     .map(|s| s.trim().to_string())
                     .filter(|s| !s.is_empty())
             });
+            if escalate_on_fail && no_escalate_on_fail {
+                return Err(anyhow!(
+                    "cannot pass both --escalate-on-fail and --no-escalate-on-fail"
+                ));
+            }
             if let Some(raw_fe) = raw_force_effort {
                 let parsed = localdyno::pipeline::thinking_cache::parse_force_effort_level(&raw_fe)
                     .ok_or_else(|| {
@@ -1095,6 +1111,14 @@ async fn async_main() -> Result<()> {
                 state.force_effort = Some(parsed.to_string());
                 println!(
                     "LocalDyno Force Effort: reasoning_effort=\"{parsed}\" on tools[] turns (override per request with X-Dyno-Effort-Throttle: 0)"
+                );
+            }
+            let effective_escalate = escalate_on_fail
+                || (state.force_effort.as_deref() == Some("low") && !no_escalate_on_fail);
+            state.escalate_on_fail = effective_escalate;
+            if effective_escalate {
+                println!(
+                    "LocalDyno Failed-Test Auto-Escalation: ON (escalates to reasoning_effort=\"high\" after post-edit test failures; override with X-Dyno-Effort-Throttle: force-low-strict or 0)"
                 );
             }
             state.admin_token = parse_admin_token(admin_token)?;

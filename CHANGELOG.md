@@ -3,6 +3,14 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.6] - 2026-12-15
+
+### Added
+- **Zero-Gold, 100% KV-Safe Failed-Test Auto-Escalation (`--escalate-on-fail` / `--no-escalate-on-fail`, `src/pipeline/thinking_cache.rs`, `src/proxy.rs`, `src/main.rs`):**
+  - Default ON whenever `--force-effort low` is active (disableable via `--no-escalate-on-fail` or per-request `X-Dyno-Effort-Throttle: force-low-strict`) and opt-in via `--escalate-on-fail` with standard `--profile fast-agent`.
+  - Inspects `messages[]` before throttling a `tools[]` turn to `"low"`: if the conversation already contains at least one prior file-mutating edit (`edit`, `write`, `edit_file`, `write_file`, `apply_patch`, `str_replace_editor`, `MultiEdit`) **AND** the most recent execution `role: "tool"` output shows a clear test/build failure (`FAILED `, `AssertionError`, `Traceback (most recent call last)`, `ERRORS!`, `error[E...]`, `FAIL:`, `panic:`, non-zero exit code / `N failed`), LocalDyno escalates THAT turn to `reasoning_effort: "high"` and emits `X-LocalDyno-Effort-Throttle: escalated=high(reason=failed_test)`.
+  - Never escalates on read-only turns, file reads quoting error strings (`read_file`/`grep`), or pre-edit reproduction test failures, and drops immediately back to fast `"low"` as soon as tests pass or the agent resumes file reads. Surfaced in `GET /dyno/pipeline` as `"escalate_on_fail"`.
+
 ## [0.6.5] - 2026-12-15
 
 ### Added

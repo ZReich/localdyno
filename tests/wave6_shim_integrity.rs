@@ -1182,3 +1182,205 @@ async fn wave6_block10_t16_force_effort_rewrites_omp_high_and_respects_guards() 
     assert!(r_nested_hdr.headers().get("x-localdyno-effort-throttle").is_none());
     assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning"]["effort"], "none");
 }
+
+#[tokio::test]
+async fn wave6_block10_t16_escalates_to_high_only_on_post_edit_failed_test() {
+    let seen_bodies: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let b_clone = seen_bodies.clone();
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen = b_clone.clone();
+            async move {
+                seen.lock().unwrap().push(body);
+                Json(json!({
+                    "id": "esc_1",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": "deepseek-flash",
+                    "choices": [{
+                        "index": 0,
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "call_next",
+                                "type": "function",
+                                "function": { "name": "bash", "arguments": "{\"cmd\":\"pytest\"}" }
+                            }]
+                        },
+                        "finish_reason": "tool_calls"
+                    }],
+                    "usage": { "prompt_tokens": 40, "completion_tokens": 12, "total_tokens": 52 }
+                }))
+                .into_response()
+            }
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("deepseek-flash".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    state.force_effort = Some("low".into());
+    state.escalate_on_fail = true;
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+    let client = reqwest::Client::new();
+    let tools = json!([
+        { "type": "function", "function": { "name": "read_file", "parameters": { "type": "object", "properties": {} } } },
+        { "type": "function", "function": { "name": "edit_file", "parameters": { "type": "object", "properties": {} } } },
+        { "type": "function", "function": { "name": "bash", "parameters": { "type": "object", "properties": {} } } }
+    ]);
+
+    // (a) Read-only turn stays "low"
+    let r_read = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "deepseek-flash",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "Fix cfn-lint-4116"},
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "read_file", "arguments": "{}"}}]},
+                {"role": "tool", "tool_call_id": "c1", "content": "def check(): raise AssertionError('expected')"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_read.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+
+    // (b) Failed test BEFORE any edit (reproduction step!) stays "low"
+    let r_repro = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "deepseek-flash",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "Fix cfn-lint-4116"},
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "bash", "arguments": "{}"}}]},
+                {"role": "tool", "tool_call_id": "c1", "content": "FAILED tests/test_4116.py\nAssertionError\nExit code: 1"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_repro.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+
+    // (c) Failed test AFTER an edit escalates to "high" with exact header!
+    let post_edit_fail_msgs = json!([
+        {"role": "user", "content": "Fix cfn-lint-4116"},
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "edit_file", "arguments": "{}"}}]},
+        {"role": "tool", "tool_call_id": "c1", "content": "edited ok"},
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "c2", "type": "function", "function": {"name": "bash", "arguments": "{}"}}]},
+        {"role": "tool", "tool_call_id": "c2", "content": "FAILED tests/test_4116.py::test_ref\nAssertionError: bad ref\nExit code: 1"}
+    ]);
+    let r_esc = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "deepseek-flash",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": post_edit_fail_msgs
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_esc.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("escalated=high(reason=failed_test)")
+    );
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "high");
+
+    // (d) Passing test AFTER edit drops right back to "low"!
+    let r_pass = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "deepseek-flash",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "Fix cfn-lint-4116"},
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "edit_file", "arguments": "{}"}}]},
+                {"role": "tool", "tool_call_id": "c1", "content": "edited ok"},
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "c2", "type": "function", "function": {"name": "bash", "arguments": "{}"}}]},
+                {"role": "tool", "tool_call_id": "c2", "content": "=== 12 passed, 0 failed in 0.4s ===\nExit code: 0"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_pass.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+
+    // (e) `X-Dyno-Effort-Throttle: 0` disables completely, and `force-low-strict` suppresses escalation!
+    let r_off = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-effort-throttle", "0")
+        .json(&json!({
+            "model": "deepseek-flash",
+            "stream": false,
+            "reasoning_effort": "low",
+            "tools": tools,
+            "messages": post_edit_fail_msgs
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_off.headers().get("x-localdyno-effort-throttle").is_none());
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+
+    let r_strict = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-effort-throttle", "force-low-strict")
+        .json(&json!({
+            "model": "deepseek-flash",
+            "stream": false,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": post_edit_fail_msgs
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        r_strict.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+}

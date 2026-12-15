@@ -20,10 +20,12 @@
 //!   rejects the handoff with `HTTP 400`.
 
 use crate::openai::ChatMessage;
+use crate::pipeline::empty_tool_rescue::is_write_tool_name;
+use regex::Regex;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 const MAX_CACHE_ENTRIES: usize = 4_096;
@@ -127,6 +129,8 @@ pub enum EffortThrottleOverride {
     Off,
     Level(&'static str),
     ForceLevel(&'static str),
+    /// Forces a level while strictly suppressing failed-test auto-escalation for this request.
+    ForceLevelStrict(&'static str),
 }
 
 /// Resulting action from `BLOCK10-T16` effort-throttle resolution.
@@ -137,6 +141,8 @@ pub enum EffortThrottleAction {
     /// Explicitly forced via `--force-effort <lvl>` or `X-Dyno-Effort-Throttle: force-<lvl>`
     /// (overwrites harness defaults such as `omp`'s built-in `"high"`).
     Forced(&'static str),
+    /// Escalated to `"high"` because a verification test/build command failed AFTER a prior edit.
+    EscalatedHigh,
 }
 
 pub fn parse_force_effort_level(raw: &str) -> Option<&'static str> {
@@ -157,33 +163,278 @@ pub fn parse_effort_throttle_header(raw: &str) -> Option<EffortThrottleOverride>
         "force-low" => Some(EffortThrottleOverride::ForceLevel("low")),
         "force-medium" => Some(EffortThrottleOverride::ForceLevel("medium")),
         "force-high" => Some(EffortThrottleOverride::ForceLevel("high")),
+        "force-low-strict" => Some(EffortThrottleOverride::ForceLevelStrict("low")),
+        "force-medium-strict" => Some(EffortThrottleOverride::ForceLevelStrict("medium")),
+        "force-high-strict" => Some(EffortThrottleOverride::ForceLevelStrict("high")),
         _ => None,
     }
 }
 
-/// BLOCK10-T16 (`v0.6.1`, extended in `v0.6.3` & `v0.6.5`) — Proxy Reasoning-Effort Throttle for
-/// Multi-Turn Coding Agents (`0` extra LLM calls, 100% KV-safe).
-///
-/// Empirical Proof (`SWE-bench` real multi-turn repos + sealed real `omp v19.6.1`):
-/// - `Inkling-2-Mini` (`n = 26`): `4/26 (15.4%) -> 15/26 (57.7%)`, `+11/-0`, `p = 0.000977`, `0.694x` wall!
-/// - `Qwen4-35B` (`n = 32`): `8/32 (25.0%) -> 14/32 (43.8%)`, `+6/-0`, `p = 0.03125`, `0.499x` wall (`2.0x` faster)!
-/// - `Z.AI GLM-5.3-Flash` fair 16k (`W459b`, `n = 26`): `3/26 (11.5%) -> 14/26 (53.8%)`, `+12/-1`,
-///   `p = 0.00342`, `0.207x` wall (`4.82x` faster!), `0.140x` output tokens (`-86.0%` tokens)!
-/// - Sealed real `omp v19.6.1` (`n = 31` across Inkling/GLM-5.3/DeepSeek-Flash): stock `omp`
-///   hard-sends `"reasoning_effort": "high"`; overriding to `"low"` lifted `18/31 (58.1%) -> 26/31
-///   (83.9%)`, `+8/-0` ZERO regressions (`p = 0.00781`), `1.43x-4.24x` faster, `-39%..-80%` tokens!
-///
-/// Guardrails:
-/// - Default auto-fill NEVER overwrites an explicit caller `reasoning_effort`, explicit
-///   `thinking`/`reasoning` control object, or disabled thinking.
-/// - Opt-in force mode (`--force-effort <low|medium|high>` or `X-Dyno-Effort-Throttle: force-*`,
-///   with request header taking precedence over CLI and `X-Dyno-Effort-Throttle: 0` disabling all
-///   injection/override) overwrites incoming `reasoning_effort` on non-empty `tools[]` turns
-///   (`tool_choice != "none"`), while still respecting explicitly disabled thinking (`none` /
-///   `enable_thinking: false` / `thinking.type: "disabled"`).
+fn is_non_exec_file_tool(name: &str) -> bool {
+    let n = name.trim().to_ascii_lowercase();
+    is_write_tool_name(&n)
+        || matches!(
+            n.as_str(),
+            "read_file"
+                | "read"
+                | "view_file"
+                | "open_file"
+                | "cat"
+                | "grep"
+                | "grep_search"
+                | "search_code"
+                | "find_files"
+                | "find_by_name"
+                | "glob"
+                | "list_files"
+                | "list_dir"
+                | "ls"
+                | "rg"
+                | "ripgrep"
+        )
+}
+
+fn tool_call_is_mutating_edit(tc: &Value) -> bool {
+    let Some(func) = tc.get("function") else {
+        return false;
+    };
+    let name = func.get("name").and_then(|v| v.as_str()).unwrap_or("");
+    if !is_write_tool_name(name) {
+        return false;
+    }
+    let lower = name.trim().to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "str_replace_editor" | "str_replace_based_edit_tool"
+    ) {
+        if let Some(args_val) = func.get("arguments") {
+            let cmd = match args_val {
+                Value::Object(m) => m.get("command").and_then(|v| v.as_str()).map(str::to_string),
+                Value::String(s) => serde_json::from_str::<Value>(s)
+                    .ok()
+                    .and_then(|v| v.get("command").and_then(|c| c.as_str()).map(str::to_string)),
+                _ => None,
+            };
+            if cmd
+                .as_deref()
+                .is_some_and(|c| c.trim().eq_ignore_ascii_case("view"))
+            {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn is_readonly_shell_command(args_val: Option<&Value>) -> bool {
+    let Some(args_val) = args_val else {
+        return false;
+    };
+    let obj = match args_val {
+        Value::Object(m) => m.clone(),
+        Value::String(s) => match serde_json::from_str::<Value>(s).ok().and_then(|v| v.as_object().cloned()) {
+            Some(m) => m,
+            None => return false,
+        },
+        _ => return false,
+    };
+    let cmd_raw = ["command", "cmd", "script"]
+        .iter()
+        .find_map(|k| obj.get(*k).and_then(|v| v.as_str()))
+        .unwrap_or("")
+        .trim();
+    if cmd_raw.is_empty() {
+        return false;
+    }
+    let lower = cmd_raw.to_ascii_lowercase();
+    // Never classify as read-only if the shell command runs tests, builds, or chains multiple commands.
+    if lower.contains("&&")
+        || lower.contains("||")
+        || lower.contains(';')
+        || lower.contains("pytest")
+        || lower.contains("unittest")
+        || lower.contains("runtests")
+        || lower.contains("cargo ")
+        || lower.contains("go test")
+        || lower.contains("npm test")
+        || lower.contains("python")
+    {
+        return false;
+    }
+    let first_prefixes = [
+        "cat ",
+        "head ",
+        "tail ",
+        "nl ",
+        "sed -n ",
+        "grep ",
+        "rg ",
+        "ripgrep ",
+        "ls",
+        "find ",
+        "git diff",
+        "git show",
+        "git status",
+        "git log",
+    ];
+    first_prefixes.iter().any(|p| lower.starts_with(p))
+}
+
+/// Detects clear test/build failure signals in a tool execution output (zero false positives on
+/// `"0 failed"`, `"0 FAILED"`, or explicit `"Exit code: 0"`).
+pub fn tool_output_shows_test_failure(text: &str) -> bool {
+    if text.trim().is_empty() {
+        return false;
+    }
+    static RE_EXPLICIT_EXIT_ZERO: OnceLock<Regex> = OnceLock::new();
+    let re_exit0 = RE_EXPLICIT_EXIT_ZERO.get_or_init(|| {
+        Regex::new(r"(?i)\b(?:exit\s+code|exited\s+with\s+(?:code|status)|return\s*code)\s*[:=]?\s*0\b")
+            .unwrap()
+    });
+    static RE_EXPLICIT_NONZERO_EXIT: OnceLock<Regex> = OnceLock::new();
+    let re_nonzero = RE_EXPLICIT_NONZERO_EXIT.get_or_init(|| {
+        Regex::new(
+            r"(?i)\b(?:exit\s+code|exited\s+with\s+(?:code|status)|return\s*code)\s*[:=]?\s*[1-9]\d*\b",
+        )
+        .unwrap()
+    });
+    // If the command explicitly exited with code 0 (and no non-zero exit code), treat as success
+    // so e.g. `bash("cat tests/test_x.py")` printing `AssertionError` never false-escalates!
+    if re_exit0.is_match(text) && !re_nonzero.is_match(text) {
+        return false;
+    }
+    if re_nonzero.is_match(text) {
+        return true;
+    }
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("traceback (most recent call last)")
+        || lower.contains("assertionerror")
+        || lower.contains("errors!")
+        || lower.contains("panic:")
+        || lower.contains("panicked at ")
+    {
+        return true;
+    }
+    static RE_FAILURE_PATTERNS: OnceLock<Regex> = OnceLock::new();
+    let re = RE_FAILURE_PATTERNS.get_or_init(|| {
+        Regex::new(
+            r"(?m)(?:^FAILED(?:\s|$|\()|^FAIL:|^\s*---\s+FAIL:|^FAIL\t|\berror\[[Ee]\d{3,5}\]|\b[1-9]\d*\s+(?i:failed)\b)",
+        )
+        .unwrap()
+    });
+    re.is_match(text)
+}
+
+/// Returns `true` when BOTH conditions hold (100% zero-gold, 100% KV-safe):
+/// 1. The conversation ALREADY has at least one completed prior file-mutating edit tool call
+///    strictly BEFORE the current assistant tool-call batch (reproduction failures before any
+///    edit, `str_replace_editor(command="view")`, and same-batch parallel `edit`+`bash` stay `"low"`).
+/// 2. At least one trailing `role == "tool"` output (from a non-read/search/write execution tool)
+///    contains a clear test/build failure signal (explicit `Exit code: 0` or read-only shell viewers
+///    never false-escalate).
+/// Automatically drops back to `false` as soon as tests pass or the agent resumes file reads.
+pub fn has_failed_test_after_edit(messages: &[ChatMessage]) -> bool {
+    let mut trailing_start = messages.len();
+    while trailing_start > 0 && messages[trailing_start - 1].role == "tool" {
+        trailing_start -= 1;
+    }
+    if trailing_start == messages.len() {
+        return false;
+    }
+
+    // Walk backward across ALL contiguous preceding `role == "assistant"` messages (Responses API
+    // parallel tool calls emit one assistant message per call) so we (a) map every call ID in the
+    // current batch and (b) require a prior edit strictly BEFORE this assistant batch!
+    let mut batch_start = trailing_start;
+    while batch_start > 0 && messages[batch_start - 1].role == "assistant" {
+        batch_start -= 1;
+    }
+
+    // Condition 1: at least one completed mutating edit strictly before the current assistant batch.
+    let mut has_prior_edit = false;
+    for msg in &messages[..batch_start] {
+        if msg.role == "assistant" {
+            if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
+                if arr.iter().any(tool_call_is_mutating_edit) {
+                    has_prior_edit = true;
+                    break;
+                }
+            }
+        } else if msg.role == "tool" {
+            if msg
+                .name
+                .as_deref()
+                .is_some_and(|n| {
+                    let l = n.trim().to_ascii_lowercase();
+                    is_write_tool_name(&l)
+                        && !matches!(
+                            l.as_str(),
+                            "str_replace_editor" | "str_replace_based_edit_tool"
+                        )
+                })
+            {
+                has_prior_edit = true;
+                break;
+            }
+        }
+    }
+    if !has_prior_edit {
+        return false;
+    }
+
+    // Map `tool_call_id -> (tool_name, arguments)` across the ENTIRE preceding assistant batch.
+    let mut call_id_to_meta: HashMap<&str, (&str, Option<&Value>)> = HashMap::new();
+    for msg in &messages[batch_start..trailing_start] {
+        if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
+            for tc in arr {
+                if let (Some(id), Some(name)) = (
+                    tc.get("id").and_then(|v| v.as_str()),
+                    tc.get("function")
+                        .and_then(|f| f.get("name"))
+                        .and_then(|v| v.as_str()),
+                ) {
+                    let args = tc.get("function").and_then(|f| f.get("arguments"));
+                    call_id_to_meta.insert(id, (name, args));
+                }
+            }
+        }
+    }
+
+    // Condition 2: at least one trailing execution tool output shows a clear test/build failure.
+    for msg in &messages[trailing_start..] {
+        let meta = msg
+            .tool_call_id
+            .as_deref()
+            .and_then(|id| call_id_to_meta.get(id).copied());
+        let resolved_name = msg.name.as_deref().or_else(|| meta.map(|(n, _)| n));
+        // If the message carried a `tool_call_id` that couldn't be resolved to any call in the
+        // preceding batch (and had no explicit `name`), skip conservatively so unmapped read
+        // outputs never false-escalate.
+        let Some(tool_name) = resolved_name else {
+            continue;
+        };
+        if is_non_exec_file_tool(tool_name) {
+            continue;
+        }
+        if is_readonly_shell_command(meta.and_then(|(_, a)| a)) {
+            continue;
+        }
+        if tool_output_shows_test_failure(&msg.content_as_str()) {
+            return true;
+        }
+    }
+    false
+}
+
+/// BLOCK10-T16 (`v0.6.1`, extended in `v0.6.3`, `v0.6.5`, & `v0.6.6`) — Proxy Reasoning-Effort
+/// Throttle + Failed-Test Auto-Escalation for Multi-Turn Coding Agents (`0` extra LLM calls,
+/// 100% KV-safe).
+#[allow(clippy::too_many_arguments)]
 pub fn resolve_reasoning_effort_action(
     header_override: Option<EffortThrottleOverride>,
     cli_force_effort: Option<&str>,
+    escalate_on_fail: bool,
+    failed_test_after_edit: bool,
     has_non_empty_tools: bool,
     caller_reasoning_effort: Option<&str>,
     thinking_explicitly_disabled: bool,
@@ -204,14 +455,19 @@ pub fn resolve_reasoning_effort_action(
         .filter(|s| !s.is_empty());
     let caller_disabled_effort =
         caller_effort_trimmed.is_some_and(|s| s.eq_ignore_ascii_case("none"));
-    match effective {
+    if matches!(effective, Some(EffortThrottleOverride::Off)) {
+        return None;
+    }
+    if thinking_explicitly_disabled || caller_disabled_effort {
+        return None;
+    }
+
+    let strict_mode = matches!(effective, Some(EffortThrottleOverride::ForceLevelStrict(_)));
+    let base_action = match effective {
         Some(EffortThrottleOverride::Off) => None,
-        Some(EffortThrottleOverride::ForceLevel(lvl)) => {
-            if thinking_explicitly_disabled || caller_disabled_effort {
-                None
-            } else {
-                Some(EffortThrottleAction::Forced(lvl))
-            }
+        Some(EffortThrottleOverride::ForceLevel(lvl))
+        | Some(EffortThrottleOverride::ForceLevelStrict(lvl)) => {
+            Some(EffortThrottleAction::Forced(lvl))
         }
         Some(EffortThrottleOverride::Level(lvl)) => {
             if caller_effort_trimmed.is_some() || thinking_explicitly_controlled {
@@ -222,31 +478,50 @@ pub fn resolve_reasoning_effort_action(
         }
         None => {
             if caller_effort_trimmed.is_some() || thinking_explicitly_controlled {
-                return None;
-            }
-            let m = model_id.to_ascii_lowercase();
-            let base = m.rsplit('/').next().unwrap_or(m.as_str()).trim();
-            let u = upstream_url.to_ascii_lowercase();
-            let is_hosted_cloud = u.contains("openrouter.ai")
-                || u.contains("deepseek.com")
-                || u.contains("z.ai");
-            let is_glm_target = base.starts_with("glm-5")
-                || base.starts_with("glm5")
-                || base.starts_with("glm-4.5")
-                || base.starts_with("glm4.5")
-                || base.starts_with("glm-4-5");
-            let is_local_qwen_or_inkling =
-                !is_hosted_cloud && (base.starts_with("qwen") || base.starts_with("inkling"));
-            if is_glm_target || is_local_qwen_or_inkling {
-                Some(EffortThrottleAction::Injected("low"))
-            } else {
                 None
+            } else {
+                let m = model_id.to_ascii_lowercase();
+                let base = m.rsplit('/').next().unwrap_or(m.as_str()).trim();
+                let u = upstream_url.to_ascii_lowercase();
+                let is_hosted_cloud = u.contains("openrouter.ai")
+                    || u.contains("deepseek.com")
+                    || u.contains("z.ai");
+                let is_glm_target = base.starts_with("glm-5")
+                    || base.starts_with("glm5")
+                    || base.starts_with("glm-4.5")
+                    || base.starts_with("glm4.5")
+                    || base.starts_with("glm-4-5");
+                let is_local_qwen_or_inkling =
+                    !is_hosted_cloud && (base.starts_with("qwen") || base.starts_with("inkling"));
+                if is_glm_target || is_local_qwen_or_inkling {
+                    Some(EffortThrottleAction::Injected("low"))
+                } else {
+                    None
+                }
             }
         }
+    };
+
+    // v0.6.6 Failed-Test Auto-Escalation: when an edit was already applied AND the latest
+    // verification test/build output failed, escalate this turn to `"high"` instead of holding
+    // `"low"`/`"medium"` (skipped under `force-*-strict` or `X-Dyno-Effort-Throttle: 0`).
+    if escalate_on_fail && !strict_mode && failed_test_after_edit {
+        match base_action {
+            Some(EffortThrottleAction::Forced("low" | "medium"))
+            | Some(EffortThrottleAction::Injected("low" | "medium")) => {
+                return Some(EffortThrottleAction::EscalatedHigh);
+            }
+            None if caller_effort_trimmed.is_none() && !thinking_explicitly_controlled => {
+                return Some(EffortThrottleAction::EscalatedHigh);
+            }
+            _ => {}
+        }
     }
+
+    base_action
 }
 
-/// Back-compatible helper returning the injected/forced level without CLI force-effort.
+/// Back-compatible helper returning the injected/forced level without CLI force-effort or escalation.
 pub fn resolve_default_reasoning_effort(
     explicit_override: Option<EffortThrottleOverride>,
     has_non_empty_tools: bool,
@@ -258,6 +533,8 @@ pub fn resolve_default_reasoning_effort(
     resolve_reasoning_effort_action(
         explicit_override,
         None,
+        false,
+        false,
         has_non_empty_tools,
         caller_reasoning_effort,
         thinking_explicitly_controlled,
@@ -267,6 +544,7 @@ pub fn resolve_default_reasoning_effort(
     )
     .map(|a| match a {
         EffortThrottleAction::Injected(l) | EffortThrottleAction::Forced(l) => l,
+        EffortThrottleAction::EscalatedHigh => "high",
     })
 }
 
@@ -805,6 +1083,8 @@ mod tests {
             resolve_reasoning_effort_action(
                 None,
                 None,
+                false,
+                false,
                 true,
                 Some("high"),
                 false,
@@ -826,6 +1106,8 @@ mod tests {
                     None,
                     Some("low"),
                     true,
+                    false,
+                    true,
                     Some("high"),
                     false,
                     false,
@@ -842,6 +1124,8 @@ mod tests {
             resolve_reasoning_effort_action(
                 parse_effort_throttle_header("force-low"),
                 None,
+                false,
+                false,
                 true,
                 Some("high"),
                 false,
@@ -856,6 +1140,8 @@ mod tests {
                 parse_effort_throttle_header("force-medium"),
                 Some("low"),
                 true,
+                false,
+                true,
                 Some("high"),
                 false,
                 false,
@@ -865,11 +1151,13 @@ mod tests {
             Some(EffortThrottleAction::Forced("medium"))
         );
 
-        // 4. `X-Dyno-Effort-Throttle: 0` disables even when CLI `--force-effort low` is set.
+        // 4. `X-Dyno-Effort-Throttle: 0` disables even when CLI `--force-effort low` + failed test!
         assert_eq!(
             resolve_reasoning_effort_action(
                 parse_effort_throttle_header("0"),
                 Some("low"),
+                true,
+                true,
                 true,
                 Some("high"),
                 false,
@@ -885,6 +1173,8 @@ mod tests {
             resolve_reasoning_effort_action(
                 None,
                 Some("low"),
+                true,
+                true,
                 false,
                 Some("high"),
                 false,
@@ -899,6 +1189,8 @@ mod tests {
                 None,
                 Some("low"),
                 true,
+                true,
+                true,
                 Some("none"),
                 false,
                 false,
@@ -912,6 +1204,8 @@ mod tests {
                 parse_effort_throttle_header("force-low"),
                 None,
                 true,
+                true,
+                true,
                 None,
                 true,
                 true,
@@ -920,5 +1214,151 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn block10_t16_escalate_on_fail_triggers_only_after_post_edit_test_failure() {
+        let mk_asst = |id: &str, name: &str| {
+            let mut m = ChatMessage::text("assistant", "");
+            m.tool_calls = Some(json!([{
+                "id": id,
+                "type": "function",
+                "function": { "name": name, "arguments": "{}" }
+            }]));
+            m
+        };
+        let mk_tool = |id: &str, name: Option<&str>, content: &str| {
+            let mut m = ChatMessage::text("tool", content);
+            m.tool_call_id = Some(id.into());
+            m.name = name.map(String::from);
+            m
+        };
+
+        // (a) Read-only turn -> false
+        let read_only = vec![
+            ChatMessage::text("user", "Fix cfn-lint-4116"),
+            mk_asst("c1", "read_file"),
+            mk_tool("c1", Some("read_file"), "def test_x(): raise AssertionError('boom')"),
+        ];
+        assert!(!has_failed_test_after_edit(&read_only));
+
+        // (b) Failed test BEFORE any edit (reproduction step!) -> false (stays fast "low")
+        let pre_edit_fail = vec![
+            ChatMessage::text("user", "Fix cfn-lint-4116"),
+            mk_asst("c1", "bash"),
+            mk_tool("c1", Some("bash"), "FAILED tests/test_4116.py::test_ref\nAssertionError\nExit code: 1"),
+        ];
+        assert!(!has_failed_test_after_edit(&pre_edit_fail));
+
+        // (c) Failed test AFTER an edit -> true (escalates to "high"!)
+        let mut post_edit_fail = vec![
+            ChatMessage::text("user", "Fix cfn-lint-4116"),
+            mk_asst("c1", "edit_file"),
+            mk_tool("c1", None, "edited ok"),
+            mk_asst("c2", "bash"),
+            mk_tool("c2", None, "Traceback (most recent call last):\nAssertionError: mismatch\nExit code: 1"),
+        ];
+        assert!(has_failed_test_after_edit(&post_edit_fail));
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                None,
+                Some("low"),
+                true,
+                true,
+                true,
+                Some("high"),
+                false,
+                false,
+                "deepseek-flash",
+                "https://openrouter.ai/api/v1"
+            ),
+            Some(EffortThrottleAction::EscalatedHigh)
+        );
+        // `force-low-strict` suppresses escalation even after post-edit test failure!
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                parse_effort_throttle_header("force-low-strict"),
+                Some("low"),
+                true,
+                true,
+                true,
+                Some("high"),
+                false,
+                false,
+                "deepseek-flash",
+                "https://openrouter.ai/api/v1"
+            ),
+            Some(EffortThrottleAction::Forced("low"))
+        );
+
+        // (d) Passing test AFTER edit drops right back to `false` -> fast `"low"`!
+        post_edit_fail.push(mk_asst("c3", "bash"));
+        post_edit_fail.push(mk_tool("c3", None, "=== 15 passed, 0 failed in 0.42s ===\nExit code: 0"));
+        assert!(!has_failed_test_after_edit(&post_edit_fail));
+
+        // (e) Reading a test file containing `"AssertionError"` AFTER an edit does NOT false-trigger!
+        post_edit_fail.push(mk_asst("c4", "read_file"));
+        post_edit_fail.push(mk_tool("c4", None, "Traceback (most recent call last):\nAssertionError"));
+        assert!(!has_failed_test_after_edit(&post_edit_fail));
+
+        // (f) `bash("cat tests/test.py")` with `Exit code: 0` or `"0 FAILED in 0.4s"` does NOT escalate!
+        assert!(!tool_output_shows_test_failure("0 FAILED in 0.4s"));
+        assert!(!tool_output_shows_test_failure(
+            "def test_x(): raise AssertionError('boom')\nExit code: 0"
+        ));
+        let mut cat_asst = ChatMessage::text("assistant", "");
+        cat_asst.tool_calls = Some(json!([{
+            "id": "c5",
+            "type": "function",
+            "function": { "name": "bash", "arguments": "{\"command\":\"cat tests/test_x.py\"}" }
+        }]));
+        let mut after_edit_cat = post_edit_fail.clone();
+        after_edit_cat.push(cat_asst);
+        after_edit_cat.push(mk_tool("c5", None, "raise AssertionError('boom')"));
+        assert!(!has_failed_test_after_edit(&after_edit_cat));
+
+        // (g) `str_replace_editor(command="view")` is NOT a mutating edit; subsequent reproduction failure stays low!
+        let mut view_asst = ChatMessage::text("assistant", "");
+        view_asst.tool_calls = Some(json!([{
+            "id": "v1",
+            "type": "function",
+            "function": { "name": "str_replace_editor", "arguments": "{\"command\":\"view\",\"path\":\"a.py\"}" }
+        }]));
+        let view_only_fail = vec![
+            ChatMessage::text("user", "Fix bug"),
+            view_asst,
+            mk_tool("v1", Some("str_replace_editor"), "file contents"),
+            mk_asst("v2", "bash"),
+            mk_tool("v2", None, "FAILED tests/test_a.py\nExit code: 1"),
+        ];
+        assert!(!has_failed_test_after_edit(&view_only_fail));
+
+        // (h) Same-batch parallel `edit_file` + `bash` (no completed prior edit) stays low!
+        let mut par_asst = ChatMessage::text("assistant", "");
+        par_asst.tool_calls = Some(json!([
+            { "id": "p1", "type": "function", "function": { "name": "edit_file", "arguments": "{}" } },
+            { "id": "p2", "type": "function", "function": { "name": "bash", "arguments": "{\"command\":\"pytest\"}" } }
+        ]));
+        let same_batch = vec![
+            ChatMessage::text("user", "Fix bug"),
+            par_asst,
+            mk_tool("p1", None, "edited ok"),
+            mk_tool("p2", None, "FAILED tests/test_a.py\nExit code: 1"),
+        ];
+        assert!(!has_failed_test_after_edit(&same_batch));
+
+        // (i) Responses-style multi-assistant parallel batch resolves earlier `read_file` ID cleanly!
+        let mut resp_batch = vec![
+            ChatMessage::text("user", "Fix bug"),
+            mk_asst("e1", "edit_file"),
+            mk_tool("e1", None, "edited ok"),
+            mk_asst("r1", "read_file"),
+            mk_asst("b1", "bash"),
+            mk_tool("r1", None, "raise AssertionError('from test source')"),
+            mk_tool("b1", None, "=== 5 passed ===\nExit code: 0"),
+        ];
+        assert!(!has_failed_test_after_edit(&resp_batch));
+        resp_batch[6] = mk_tool("b1", None, "FAILED tests/test_a.py\nExit code: 1");
+        assert!(has_failed_test_after_edit(&resp_batch));
     }
 }

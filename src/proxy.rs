@@ -72,8 +72,8 @@ use crate::pipeline::sycophancy_guard::{
     build_fresh_kv_blind_audit_messages, detect_zero_evidence_pushback,
 };
 use crate::pipeline::thinking_cache::{
-    parse_effort_throttle_header, resolve_reasoning_effort_action, EffortThrottleAction,
-    ThinkingCache,
+    has_failed_test_after_edit, parse_effort_throttle_header, resolve_reasoning_effort_action,
+    EffortThrottleAction, ThinkingCache,
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
@@ -225,6 +225,10 @@ pub struct ProxyState {
     /// rewriting incoming `reasoning_effort` (e.g. `omp`'s default `"high"`) on non-empty
     /// `tools[]` turns unless disabled by `X-Dyno-Bypass: 1` or `X-Dyno-Effort-Throttle: 0`.
     pub force_effort: Option<String>,
+    /// v0.6.6: When `true` (default ON with `--force-effort low`, or opt-in via
+    /// `--escalate-on-fail`), automatically escalates `reasoning_effort` to `"high"` on the
+    /// turn immediately following a failed test/build command AFTER a prior edit.
+    pub escalate_on_fail: bool,
     /// Per-session state store for Stage 1 (Z93 Prefix Thermodynamics) & Stage 2 (Z65/Z72/Z92 Ledger).
     pub pipeline_sessions: Arc<SessionStore>,
     /// BLOCK10-T1: Bounded ephemeral LRU cache (`tool_call_id -> reasoning_content`) restoring
@@ -272,6 +276,7 @@ impl ProxyState {
             chain_enabled: false,
             disable_python_sandbox: false,
             force_effort: None,
+            escalate_on_fail: false,
             pipeline_sessions: Arc::new(SessionStore::new()),
             thinking_cache: Arc::new(ThinkingCache::new()),
             empty_tool_rescue_tracker: Arc::new(EmptyToolRescueTracker::new()),
@@ -559,6 +564,7 @@ async fn pipeline_handler(State(state): State<ProxyState>) -> impl IntoResponse 
         "chain_enabled": state.chain_enabled,
         "python_sandbox_enabled": !sandbox_disabled,
         "force_effort": state.force_effort,
+        "escalate_on_fail": state.escalate_on_fail,
         "active_sessions": active_sessions,
         "tokens_saved_lifetime": odo.tokens_saved,
         "plan": plan,
@@ -2939,9 +2945,13 @@ pub(crate) async fn chat_completions_handler(
         let thinking_explicitly_controlled = thinking_explicitly_disabled
             || req.extra.get("thinking").is_some_and(|v| !v.is_null())
             || req.extra.get("reasoning").is_some_and(|v| !v.is_null());
+        let failed_test_after_edit =
+            state.escalate_on_fail && has_failed_test_after_edit(&req.messages);
         match resolve_reasoning_effort_action(
             explicit_effort_throttle,
             state.force_effort.as_deref(),
+            state.escalate_on_fail,
+            failed_test_after_edit,
             has_tools,
             req.reasoning_effort.as_deref(),
             thinking_explicitly_disabled,
@@ -2976,6 +2986,15 @@ pub(crate) async fn chat_completions_handler(
                     Some(was) => Some(format!("forced={level};was={was}")),
                     None => Some(format!("forced={level}")),
                 }
+            }
+            Some(EffortThrottleAction::EscalatedHigh) => {
+                req.reasoning_effort = Some("high".to_string());
+                if let Some(serde_json::Value::Object(map)) = req.extra.get_mut("reasoning") {
+                    if map.contains_key("effort") {
+                        map.insert("effort".into(), serde_json::Value::String("high".into()));
+                    }
+                }
+                Some("escalated=high(reason=failed_test)".to_string())
             }
             None => None,
         }

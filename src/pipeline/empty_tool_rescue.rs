@@ -92,6 +92,7 @@ pub(crate) fn is_write_tool_name(name: &str) -> bool {
             | "patch_file"
             | "replace_in_file"
             | "multi_edit"
+            | "multiedit"
             | "edit"
             | "write"
     )
