@@ -140,6 +140,8 @@ pub struct LiveRouteEvent {
     pub prompt_preview: String,
     pub answer_preview: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effort_action: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pipeline: Option<PipelineTelemetry>,
 }
 
@@ -149,6 +151,7 @@ pub struct ProxyMetrics {
     pub strategy_routed: AtomicU64,
     pub passthrough_total: AtomicU64,
     pub escalations_total: AtomicU64,
+    pub effort_escalations_total: AtomicU64,
     pub cancelled_branches_total: AtomicU64,
 }
 
@@ -908,6 +911,7 @@ async fn events_handler(State(state): State<ProxyState>) -> impl IntoResponse {
         "requests_total": state.metrics.requests_total.load(Ordering::Relaxed),
         "strategy_routed": state.metrics.strategy_routed.load(Ordering::Relaxed),
         "escalations_total": state.metrics.escalations_total.load(Ordering::Relaxed),
+        "effort_escalations_total": state.metrics.effort_escalations_total.load(Ordering::Relaxed),
         "cancelled_branches_total": state.metrics.cancelled_branches_total.load(Ordering::Relaxed),
         "events": list
     }))
@@ -1147,6 +1151,7 @@ async fn status_handler(State(state): State<ProxyState>) -> impl IntoResponse {
         "strategy_routed": state.metrics.strategy_routed.load(Ordering::Relaxed),
         "passthrough_total": state.metrics.passthrough_total.load(Ordering::Relaxed),
         "escalations_total": state.metrics.escalations_total.load(Ordering::Relaxed),
+        "effort_escalations_total": state.metrics.effort_escalations_total.load(Ordering::Relaxed),
         "cancelled_branches_total": state.metrics.cancelled_branches_total.load(Ordering::Relaxed),
         "active_champions": reg.slot_champions.keys().collect::<Vec<_>>(),
     }))
@@ -2994,6 +2999,10 @@ pub(crate) async fn chat_completions_handler(
                         map.insert("effort".into(), serde_json::Value::String("high".into()));
                     }
                 }
+                state
+                    .metrics
+                    .effort_escalations_total
+                    .fetch_add(1, Ordering::Relaxed);
                 Some("escalated=high(reason=failed_test)".to_string())
             }
             None => None,
@@ -3188,6 +3197,7 @@ pub(crate) async fn chat_completions_handler(
             .find(|m| m.role == "user")
             .map(|m| m.content_as_str().chars().take(140).collect::<String>())
             .unwrap_or_default(),
+        effort_action: effort_throttle_header.clone(),
         pipeline: pre_stage.as_ref().map(|p| p.telemetry.clone()),
     };
 
@@ -3453,6 +3463,7 @@ pub(crate) async fn chat_completions_handler(
                     wall_ms: pre.telemetry.total_overhead_ms,
                     prompt_preview: ctx.prompt_preview.clone(),
                     answer_preview: cached.chars().take(90).collect(),
+                    effort_action: ctx.effort_action.clone(),
                     pipeline: Some(pre.telemetry.clone()),
                 },
             )

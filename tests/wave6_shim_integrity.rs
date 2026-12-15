@@ -1383,4 +1383,36 @@ async fn wave6_block10_t16_escalates_to_high_only_on_post_edit_failed_test() {
         Some("forced=low;was=high")
     );
     assert_eq!(seen_bodies.lock().unwrap().last().unwrap()["reasoning_effort"], "low");
+
+    // (f) v0.6.7 Telemetry: `/dyno/status` exposes `effort_escalations_total` (>= 1) and
+    //     `/dyno/events` entries expose `effort_action` (`escalated=high(reason=failed_test)` / `forced=low;was=high`).
+    let status: Value = client
+        .get(format!("http://{addr}/dyno/status"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(status["effort_escalations_total"], 1);
+    let events: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(events["effort_escalations_total"], 1);
+    let arr = events["events"].as_array().expect("events array");
+    assert!(
+        arr.iter()
+            .any(|e| e["effort_action"] == "escalated=high(reason=failed_test)"),
+        "expected escalated effort_action in /dyno/events: {arr:?}"
+    );
+    assert!(
+        arr.iter()
+            .any(|e| e["effort_action"] == "forced=low;was=high"),
+        "expected forced effort_action in /dyno/events: {arr:?}"
+    );
 }

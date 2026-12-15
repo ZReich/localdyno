@@ -51,6 +51,7 @@ pub(crate) struct RouteCtx {
     pub(crate) match_reason: String,
     pub(crate) rig_label: String,
     pub(crate) prompt_preview: String,
+    pub(crate) effort_action: Option<String>,
     pub(crate) pipeline: Option<PipelineTelemetry>,
 }
 
@@ -151,6 +152,7 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
             wall_ms: res.wall_ms,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: res.content.chars().take(90).collect(),
+            effort_action: ctx.effort_action.clone(),
             pipeline: ctx.pipeline.clone(),
         },
     )
@@ -192,6 +194,7 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
             wall_ms: out.wall_ms,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: out.content.chars().take(90).collect(),
+            effort_action: ctx.effort_action.clone(),
             pipeline: ctx.pipeline.clone(),
         },
     )

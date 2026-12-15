@@ -3,6 +3,18 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.7] - 2026-12-15
+
+### Fixed
+- **Long-Context KV-Cache Protection & Strict Real-Test Failure Matching for Failed-Test Auto-Escalation (`src/pipeline/thinking_cache.rs`):**
+  - Live production traces (`omp -> LocalDyno v0.6.6 -> OpenRouter deepseek-v4.1-flash-1214`, 339 reqs, 50k–92k tokens) caught that bare non-zero shell exit codes (`pnpm.cmd` / `node.cmd` `exit code 126`, `cat agent://` `EIO:`, `grep` `exit code 1`) triggered unnecessary `low -> high` flips that invalidated DeepSeek's 50k–92k KV prefix cache.
+  - `tool_output_shows_test_failure()` now requires a genuine test/compiler/runtime failure signature (pytest/unittest/cargo/go plus TypeScript/Node/Vitest/Jest/esbuild signatures: `Transform failed with`, `error TS\d+`, `TS\d{4}:`, `Tests N failed`, `ELIFECYCLE`, `SyntaxError:`, `TypeError:`, `ReferenceError:`, `panicked at`, `error[E...]`) and explicitly ignores bare non-zero exit codes and shell/env glitches (`exit code 126`/`127`, `cannot execute`, `command not found`, `EIO:`, `Exit code: 0`).
+  - Added a **long-context KV-protection threshold** (`> 160,000` message chars ≈ `> 40k` tokens): above 40k tokens, requires **2 consecutive** post-edit failing test/compiler turns before escalating `low -> high` (preserving immediate 1-failure escalation at `<= 40k` tokens).
+
+### Added
+- **Effort-Escalation Telemetry (`src/proxy.rs`, `src/proxy_stream.rs`):**
+  - Exposed `effort_escalations_total` in `GET /dyno/status` and `effort_action` in `GET /dyno/events` entries so live audit/status tools accurately track real-work effort overrides and failed-test escalations.
+
 ## [0.6.6] - 2026-12-15
 
 ### Added

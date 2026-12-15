@@ -280,8 +280,16 @@ fn is_readonly_shell_command(args_val: Option<&Value>) -> bool {
     first_prefixes.iter().any(|p| lower.starts_with(p))
 }
 
-/// Detects clear test/build failure signals in a tool execution output (zero false positives on
-/// `"0 failed"`, `"0 FAILED"`, or explicit `"Exit code: 0"`).
+/// Above ~40k estimated tokens (`160,000` message chars), flipping `reasoning_effort` from
+/// `"low"` to `"high"` on models that bake effort into their system header (e.g. DeepSeek-V4.1)
+/// invalidates the full KV prefix cache. Require 2 consecutive post-edit test/build failures
+/// above this threshold so a 1-turn typo never vaporizes a 50k-92k KV cache.
+pub const LONG_CONTEXT_KV_PROTECT_CHARS: usize = 160_000;
+
+/// Detects clear real test, compiler, or runtime failure signals in a tool execution output.
+/// - NEVER triggers on bare non-zero exit codes (`exit code 1..255`) without a real signature.
+/// - Explicitly ignores shell/env/launcher glitches (`exit code 126`/`127`, `cannot execute`,
+///   `command not found`, `EIO:`) and explicit `exit code 0` outputs.
 pub fn tool_output_shows_test_failure(text: &str) -> bool {
     if text.trim().is_empty() {
         return false;
@@ -298,91 +306,122 @@ pub fn tool_output_shows_test_failure(text: &str) -> bool {
         )
         .unwrap()
     });
-    // If the command explicitly exited with code 0 (and no non-zero exit code), treat as success
-    // so e.g. `bash("cat tests/test_x.py")` printing `AssertionError` never false-escalates!
+    // Explicit successful exit status -> never treat as failure (e.g. `cat tests/test_x.py` printing AssertionError).
     if re_exit0.is_match(text) && !re_nonzero.is_match(text) {
         return false;
     }
-    if re_nonzero.is_match(text) {
-        return true;
-    }
+
+    // Ignore trivial shell/env/launcher/polling errors (e.g. pnpm.cmd/node.cmd exit 126,
+    // missing CLI exit 127, or `cat agent://` EIO).
+    static RE_SHELL_ENV_EXIT: OnceLock<Regex> = OnceLock::new();
+    let re_shell_env = RE_SHELL_ENV_EXIT.get_or_init(|| {
+        Regex::new(
+            r"(?i)\b(?:exit\s+code|exited\s+with\s+(?:code|status)|return\s*code)\s*[:=]?\s*(?:126|127)\b",
+        )
+        .unwrap()
+    });
     let lower = text.to_ascii_lowercase();
+    if re_shell_env.is_match(text)
+        || lower.contains("cannot execute")
+        || lower.contains("command not found")
+        || lower.contains("eio:")
+    {
+        return false;
+    }
+
+    // Real test, compiler, bundler, or runtime failure signatures:
+    let is_lifecycle_launcher_missing =
+        lower.contains("enoent") || lower.contains("no such file or directory");
     if lower.contains("traceback (most recent call last)")
         || lower.contains("assertionerror")
         || lower.contains("errors!")
         || lower.contains("panic:")
         || lower.contains("panicked at ")
+        || lower.contains("transform failed with")
+        || (lower.contains("elifecycle") && !is_lifecycle_launcher_missing)
+        || lower.contains("syntaxerror:")
+        || lower.contains("typeerror:")
+        || lower.contains("referenceerror:")
     {
         return true;
     }
     static RE_FAILURE_PATTERNS: OnceLock<Regex> = OnceLock::new();
     let re = RE_FAILURE_PATTERNS.get_or_init(|| {
         Regex::new(
-            r"(?m)(?:^FAILED(?:\s|$|\()|^FAIL:|^\s*---\s+FAIL:|^FAIL\t|\berror\[[Ee]\d{3,5}\]|\b[1-9]\d*\s+(?i:failed)\b)",
+            r"(?m)(?:^FAILED(?:\s|$|\()|^FAIL:|^\s*---\s+FAIL:|^FAIL\t|\berror\[[Ee]\d+\]|\berror\s+TS\d+\b|\bTS\d{4,5}:|\b(?i:tests)\s+[1-9]\d*\s+(?i:failed)\b|\b[1-9]\d*\s+(?i:failed)\b)",
         )
         .unwrap()
     });
     re.is_match(text)
 }
 
-/// Returns `true` when BOTH conditions hold (100% zero-gold, 100% KV-safe):
-/// 1. The conversation ALREADY has at least one completed prior file-mutating edit tool call
-///    strictly BEFORE the current assistant tool-call batch (reproduction failures before any
-///    edit, `str_replace_editor(command="view")`, and same-batch parallel `edit`+`bash` stay `"low"`).
-/// 2. At least one trailing `role == "tool"` output (from a non-read/search/write execution tool)
-///    contains a clear test/build failure signal (explicit `Exit code: 0` or read-only shell viewers
-///    never false-escalate).
-/// Automatically drops back to `false` as soon as tests pass or the agent resumes file reads.
-pub fn has_failed_test_after_edit(messages: &[ChatMessage]) -> bool {
-    let mut trailing_start = messages.len();
-    while trailing_start > 0 && messages[trailing_start - 1].role == "tool" {
-        trailing_start -= 1;
-    }
-    if trailing_start == messages.len() {
-        return false;
-    }
-
-    // Walk backward across ALL contiguous preceding `role == "assistant"` messages (Responses API
-    // parallel tool calls emit one assistant message per call) so we (a) map every call ID in the
-    // current batch and (b) require a prior edit strictly BEFORE this assistant batch!
-    let mut batch_start = trailing_start;
-    while batch_start > 0 && messages[batch_start - 1].role == "assistant" {
-        batch_start -= 1;
-    }
-
-    // Condition 1: at least one completed mutating edit strictly before the current assistant batch.
-    let mut has_prior_edit = false;
-    for msg in &messages[..batch_start] {
-        if msg.role == "assistant" {
-            if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
-                if arr.iter().any(tool_call_is_mutating_edit) {
-                    has_prior_edit = true;
-                    break;
-                }
+fn is_long_context_messages(messages: &[ChatMessage]) -> bool {
+    let mut total = 0usize;
+    for m in messages {
+        let content_chars = match &m.content {
+            Value::String(s) => s.chars().count(),
+            Value::Null => 0,
+            _ => m.content_as_str().chars().count(),
+        };
+        total = total.saturating_add(content_chars);
+        if total > LONG_CONTEXT_KV_PROTECT_CHARS {
+            return true;
+        }
+        if let Some(ref tc) = m.tool_calls {
+            total = total.saturating_add(tc.to_string().chars().count());
+            if total > LONG_CONTEXT_KV_PROTECT_CHARS {
+                return true;
             }
-        } else if msg.role == "tool" {
-            if msg
-                .name
-                .as_deref()
-                .is_some_and(|n| {
-                    let l = n.trim().to_ascii_lowercase();
-                    is_write_tool_name(&l)
-                        && !matches!(
-                            l.as_str(),
-                            "str_replace_editor" | "str_replace_based_edit_tool"
-                        )
-                })
-            {
-                has_prior_edit = true;
-                break;
+        }
+        if let Some(rs) = m
+            .extra
+            .get("reasoning_content")
+            .or_else(|| m.extra.get("reasoning"))
+            .and_then(|v| v.as_str())
+        {
+            total = total.saturating_add(rs.chars().count());
+            if total > LONG_CONTEXT_KV_PROTECT_CHARS {
+                return true;
             }
         }
     }
-    if !has_prior_edit {
-        return false;
-    }
+    false
+}
 
-    // Map `tool_call_id -> (tool_name, arguments)` across the ENTIRE preceding assistant batch.
+fn first_mutating_edit_index(messages: &[ChatMessage]) -> Option<usize> {
+    for (idx, msg) in messages.iter().enumerate() {
+        if msg.role == "assistant" {
+            if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
+                if arr.iter().any(tool_call_is_mutating_edit) {
+                    return Some(idx);
+                }
+            }
+        } else if msg.role == "tool" {
+            if msg.name.as_deref().is_some_and(|n| {
+                let l = n.trim().to_ascii_lowercase();
+                is_write_tool_name(&l)
+                    && !matches!(
+                        l.as_str(),
+                        "str_replace_editor" | "str_replace_based_edit_tool"
+                    )
+            }) {
+                return Some(idx);
+            }
+        }
+    }
+    None
+}
+
+/// Evaluates one `(assistant batch -> tool results)` exchange:
+/// - `Some(true)`: ran an execution/test tool AND it showed a real test/compiler/runtime failure.
+/// - `Some(false)`: ran an execution/test tool AND it succeeded (or had no real failure signature).
+/// - `None`: only ran non-exec file/read/search/edit tools (or unmapped tool calls).
+fn tool_batch_exec_failure_state(
+    messages: &[ChatMessage],
+    batch_start: usize,
+    trailing_start: usize,
+    trailing_end: usize,
+) -> Option<bool> {
     let mut call_id_to_meta: HashMap<&str, (&str, Option<&Value>)> = HashMap::new();
     for msg in &messages[batch_start..trailing_start] {
         if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
@@ -400,16 +439,13 @@ pub fn has_failed_test_after_edit(messages: &[ChatMessage]) -> bool {
         }
     }
 
-    // Condition 2: at least one trailing execution tool output shows a clear test/build failure.
-    for msg in &messages[trailing_start..] {
+    let mut saw_exec_tool = false;
+    for msg in &messages[trailing_start..trailing_end] {
         let meta = msg
             .tool_call_id
             .as_deref()
             .and_then(|id| call_id_to_meta.get(id).copied());
         let resolved_name = msg.name.as_deref().or_else(|| meta.map(|(n, _)| n));
-        // If the message carried a `tool_call_id` that couldn't be resolved to any call in the
-        // preceding batch (and had no explicit `name`), skip conservatively so unmapped read
-        // outputs never false-escalate.
         let Some(tool_name) = resolved_name else {
             continue;
         };
@@ -419,8 +455,88 @@ pub fn has_failed_test_after_edit(messages: &[ChatMessage]) -> bool {
         if is_readonly_shell_command(meta.and_then(|(_, a)| a)) {
             continue;
         }
+        saw_exec_tool = true;
         if tool_output_shows_test_failure(&msg.content_as_str()) {
-            return true;
+            return Some(true);
+        }
+    }
+    if saw_exec_tool {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+/// Returns `true` when ALL conditions hold (100% zero-gold, 100% KV-safe):
+/// 1. The conversation ALREADY has at least one completed prior file-mutating edit tool call
+///    strictly BEFORE the current assistant tool-call batch (reproduction failures before any
+///    edit, `str_replace_editor(command="view")`, and same-batch parallel `edit`+`bash` stay `"low"`).
+/// 2. At least one trailing `role == "tool"` output (from a non-read/search/write execution tool)
+///    contains a real test/compiler/runtime failure signature (bare non-zero exit codes, `126`/`127`,
+///    `EIO:`, `Exit code: 0`, and read-only shell commands never false-escalate).
+/// 3. Long-context KV protection (`v0.6.7`): when total `messages` length exceeds `160,000` chars
+///    (~40k tokens), requires **2 consecutive** post-edit failing execution tool turns before
+///    escalating `low -> high` (preserving immediate 1-failure escalation at `<= 160,000` chars).
+/// Automatically drops back to `false` as soon as tests pass or the agent resumes file reads.
+pub fn has_failed_test_after_edit(messages: &[ChatMessage]) -> bool {
+    let mut trailing_start = messages.len();
+    while trailing_start > 0 && messages[trailing_start - 1].role == "tool" {
+        trailing_start -= 1;
+    }
+    if trailing_start == messages.len() {
+        return false;
+    }
+
+    let mut batch_start = trailing_start;
+    while batch_start > 0 && messages[batch_start - 1].role == "assistant" {
+        batch_start -= 1;
+    }
+
+    // Condition 1: at least one completed mutating edit strictly before the current assistant batch.
+    let Some(first_edit_idx) = first_mutating_edit_index(&messages[..batch_start]) else {
+        return false;
+    };
+
+    // Condition 2: current trailing execution tool output shows a real test/compiler/runtime failure.
+    if tool_batch_exec_failure_state(messages, batch_start, trailing_start, messages.len())
+        != Some(true)
+    {
+        return false;
+    }
+
+    // Condition 3: short/medium context (<= 160k chars ~40k tok) escalates immediately on 1 failure;
+    // long context (> 160k chars) requires 2 consecutive post-edit execution failures to protect KV cache.
+    if !is_long_context_messages(messages) {
+        return true;
+    }
+
+    // Scan backwards strictly before `batch_start` for the immediately preceding post-edit execution batch.
+    let mut cursor = batch_start;
+    while cursor > 0 {
+        while cursor > 0 && messages[cursor - 1].role != "tool" {
+            cursor -= 1;
+        }
+        if cursor == 0 {
+            break;
+        }
+        let prev_t_end = cursor;
+        while cursor > 0 && messages[cursor - 1].role == "tool" {
+            cursor -= 1;
+        }
+        let prev_t_start = cursor;
+        while cursor > 0 && messages[cursor - 1].role == "assistant" {
+            cursor -= 1;
+        }
+        let prev_b_start = cursor;
+
+        // Pre-edit reproduction runs do NOT count as a post-edit failure.
+        if prev_b_start <= first_edit_idx {
+            return false;
+        }
+        match tool_batch_exec_failure_state(messages, prev_b_start, prev_t_start, prev_t_end) {
+            Some(true) => return true,
+            Some(false) => return false,
+            None => continue,
         }
     }
     false
@@ -1360,5 +1476,108 @@ mod tests {
         assert!(!has_failed_test_after_edit(&resp_batch));
         resp_batch[6] = mk_tool("b1", None, "FAILED tests/test_a.py\nExit code: 1");
         assert!(has_failed_test_after_edit(&resp_batch));
+    }
+
+    #[test]
+    fn v067_strict_test_signatures_ignore_shell_glitches_and_protect_long_context_kv() {
+        // 1. Bare non-zero exit codes & shell/env glitches MUST NOT escalate!
+        for noise in [
+            "[exit code 1]",
+            "Command exited with code 1",
+            "pnpm.cmd: cannot execute binary file\nExit code: 126",
+            "bash: vitest: command not found\nExit code: 127",
+            "cat: agent://mem/123: EIO: i/o error\nExit code: 1",
+            "ls: cannot access 'missing.ts': No such file or directory\nExit code: 2",
+            "ELIFECYCLE spawn foo ENOENT: No such file or directory",
+            "grep found no matches\nExit code: 1",
+            "Tests  0 failed (12 passed)",
+        ] {
+            assert!(
+                !tool_output_shows_test_failure(noise),
+                "shell/env glitch or bare exit code must NOT escalate: {noise}"
+            );
+        }
+
+        // 2. Real TypeScript / Node / Vitest / esbuild / Rust compiler & test failures MUST escalate!
+        for real_fail in [
+            "X [ERROR] Transform failed with 3 errors:\nsrc/app.ts:12:4",
+            "src/index.ts(42,5): error TS2345: Argument of type 'string' is not assignable.",
+            "TS2322: Type 'number' is not assignable to type 'string'.",
+            "Tests  2 failed | 14 passed (16)",
+            "ELIFECYCLE Command failed with exit code 1.",
+            "SyntaxError: Unexpected token '}'",
+            "TypeError: Cannot read properties of undefined (reading 'id')",
+            "ReferenceError: foo is not defined",
+            "error[E0308]: mismatched types",
+            "thread 'main' panicked at src/lib.rs:10:5",
+        ] {
+            assert!(
+                tool_output_shows_test_failure(real_fail),
+                "real test/compiler/runtime failure must match: {real_fail}"
+            );
+        }
+
+        let mk_asst = |id: &str, name: &str| {
+            let mut m = ChatMessage::text("assistant", "");
+            m.tool_calls = Some(json!([{
+                "id": id,
+                "type": "function",
+                "function": { "name": name, "arguments": "{\"command\":\"pnpm test\"}" }
+            }]));
+            m
+        };
+        let mk_tool = |id: &str, content: &str| {
+            let mut m = ChatMessage::text("tool", content);
+            m.tool_call_id = Some(id.into());
+            m
+        };
+
+        // 3. Short context (<= 160k chars): immediate 1-failure escalation on `Transform failed with 3 errors`!
+        let short_ts_fail = vec![
+            ChatMessage::text("user", "Fix build error"),
+            mk_asst("e1", "edit_file"),
+            mk_tool("e1", "edited ok"),
+            mk_asst("b1", "bash"),
+            mk_tool("b1", "Transform failed with 3 errors:\nsrc/app.ts:12:4"),
+        ];
+        assert!(has_failed_test_after_edit(&short_ts_fail));
+
+        // 4. Long context (> 160k chars ~40k tokens): 1 failure stays low (protects 90k KV cache!),
+        //    2 consecutive post-edit failures escalate to high, and a passing run resets the streak!
+        let big_context = "x".repeat(LONG_CONTEXT_KV_PROTECT_CHARS + 2_000);
+        let mut long_msgs = vec![
+            ChatMessage::text("user", big_context),
+            mk_asst("e1", "edit_file"),
+            mk_tool("e1", "edited ok"),
+            mk_asst("b1", "bash"),
+            mk_tool("b1", "Transform failed with 3 errors:\nsrc/app.ts:12:4"),
+        ];
+        assert!(
+            !has_failed_test_after_edit(&long_msgs),
+            "single failure at >160k chars must stay low to protect KV cache"
+        );
+
+        // Quick 2nd edit + 2nd consecutive real failure -> NOW escalates!
+        long_msgs.push(mk_asst("e2", "edit_file"));
+        long_msgs.push(mk_tool("e2", "edited ok"));
+        long_msgs.push(mk_asst("b2", "bash"));
+        long_msgs.push(mk_tool("b2", "error TS2345: Argument of type 'string' is not assignable."));
+        assert!(
+            has_failed_test_after_edit(&long_msgs),
+            "2 consecutive post-edit test/compiler failures at >160k chars must escalate"
+        );
+
+        // A passing verification run resets the streak so a later single failure stays low!
+        long_msgs.push(mk_asst("b3", "bash"));
+        long_msgs.push(mk_tool("b3", "Tests  16 passed (16)\nExit code: 0"));
+        assert!(!has_failed_test_after_edit(&long_msgs));
+        long_msgs.push(mk_asst("e3", "edit_file"));
+        long_msgs.push(mk_tool("e3", "edited ok"));
+        long_msgs.push(mk_asst("b4", "bash"));
+        long_msgs.push(mk_tool("b4", "TypeError: Cannot read properties of undefined"));
+        assert!(
+            !has_failed_test_after_edit(&long_msgs),
+            "streak reset after passing test means 1 new failure at >160k stays low"
+        );
     }
 }
