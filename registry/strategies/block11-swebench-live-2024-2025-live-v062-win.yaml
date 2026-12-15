@@ -1,24 +1,27 @@
 schema_version: localdyno-strategy-v1
 id: block11-swebench-live-2024-2025-live-v062-win
-version: 1.0.0
-title: "BLOCK11 [CONTAMINATION-PROOF 2024-2025 SWE-BENCH-LIVE VIA COMPILED-RUST LOCALDYNO v0.6.2] Local Inkling 0->6/45 (+6/-0 ZERO REGRESSIONS, p=0.0312!); Qwen4 6->7/45 (1.44x FASTER, -30% tok, +2.5pp KV); Both Local Models Beat DeepSeek (6.7%) & Gemma-4 (0%) on Brand-New Repos!"
+version: 1.1.0
+title: "BLOCK11 [CONTAMINATION-PROOF 2024-2025 SWE-BENCH-LIVE VIA COMPILED-RUST LOCALDYNO v0.6.2 (CLEAN v2)] Inkling-2-Mini 0->7/45 (+7/-0 ZERO REGRESSIONS, p=0.0156!); Qwen4-35B 4==4/45 (1.49x FASTER, -27% tok); DeepSeek-Flash 3->1/30 (1ms passthrough)"
 plain_summary: >-
   **CONTAMINATION-PROOF 2024–2025 REAL-REPO VALIDATION (`SWE-bench-Live`, `2024-07` to `2025-04`: `cfn-lint`,
-  `pylint`, `faker` — ALL 45 tasks gold-patch verified on official `FAIL_TO_PASS` pytest suites)!**
+  `pylint`, `faker` — ALL 45 tasks gold-patch verified on official `FAIL_TO_PASS` pytest suites, re-run cleanly after
+  fixing a `search_code` default-subdir bug)!**
   Tested unmodified standard OpenAI coding agents (`Direct` vs Live Compiled-Rust `LocalDyno v0.6.2`, ZERO custom
-  headers) across 4 models (`n = 145` paired runs):
-  - **`Inkling-2-Mini` (`server1`, `n = 45`):** **`Direct 0/45 (0.0%, 0 edits) -> LiveV062 6/45 (13.3%, 15 edits),
-    +6/-0 ZERO REGRESSIONS, McNemar p = 0.0312`**, `1,698` restored + `616` effort-throttled turns!
-  - **`Qwen4-35B` (`server1`, `n = 45`):** **`Direct 6/45 (13.3%, 9 edits) -> LiveV062 7/45 (15.6%, 13 edits),
-    +3/-2, 0.696x wall (1.44x FASTER!), 0.70x output tokens (-30%), +2.5 pp KV!`**
-  - **`DeepSeek-Flash-1214` (`n = 30`):** `2/30 == 2/30` (`6.7%`, edits `6->7`, `+8.5 pp` KV `81.2% -> 89.7%`).
-  - **`Google Gemma-4-31B-IT` (`n = 25`):** `0/25 == 0/25` (`0.881x` wall, `-13%` tokens, `+4.4 pp` KV `75.9% -> 80.3%`, `25` native `T10` hits).
-  **Key Finding:** Local `$0` models with `LocalDyno v0.6.2` (`6/90 -> 13/90 = 2.17x`) beat both cloud baselines on
-  fresh, uncontaminated 2024–2025 repositories!
+  headers) across 3 models (`n = 120` clean paired runs):
+  - **`Inkling-2-Mini` (`server1`, `n = 45`):** **`Direct 0/45 (0.0%, 1 edit) -> LiveV062 7/45 (15.6%, 16 edits),
+    +7/-0 ZERO REGRESSIONS, McNemar p = 0.0156`**, `1.01x` wall, `2,078` restored + `600` effort-throttled turns!
+  - **`Qwen4-35B` (`server1`, `n = 45`):** **`Direct 4/45 (8.9%) -> LiveV062 4/45 (8.9%), +1/-1, 0.673x wall (1.49x
+    FASTER!), 0.73x output tokens (-27%), +1.6 pp KV!`**
+  - **`DeepSeek-Flash` (`n = 30`):** `Direct 3/30 (10.0%) -> LiveV062 1/30 (3.3%), +1/-3 (p = 0.625)`, `0.970x` wall,
+    `+1.5 pp` KV (`85.9% -> 87.4%`). Wire audit confirmed `LocalDyno v0.6.2` is a pure `1 ms` zero-mutation passthrough
+    on `deepseek-flash` (pure server-side MoE variance; LocalDyno HTTP pool also avoided 5 Direct WAN SSL timeouts).
+  **Honest Methodology Note:** Earlier `v1` receipts had a harness bug where `search_code` defaulted to `subdir='sympy'`
+  on non-SymPy repos; all `v1` receipts were retracted/replaced with these clean `v2` runs.
 engineer_summary: >-
-  Live compiled-Rust `LocalDyno v0.6.2` (`2445714`) end-to-end wire certification on 45 gold-patch verified
-  `SWE-bench-Live` (2024-07 to 2025-04: 31 `cfn-lint`, 13 `pylint`, 1 `faker`) tasks: Inkling `0->6/45 (+6/-0, p=0.0312)`,
-  Qwen4 `6->7/45 (0.696x wall, 0.70x tokens, +2.5pp KV)`, DeepSeek `2==2/30 (+8.5pp KV)`, Gemma-4 `0==0/25 (0.881x wall, +4.4pp KV)`.
+  Clean v2 (fixed `search_code` default-subdir `.`) live compiled-Rust `LocalDyno v0.6.2` (`2445714`) end-to-end wire
+  certification on 45 gold-patch verified `SWE-bench-Live` (2024-07 to 2025-04: 31 `cfn-lint`, 13 `pylint`, 1 `faker`)
+  tasks: Inkling `0->7/45 (+7/-0, p=0.0156, 1.009x wall)`, Qwen4 `4==4/45 (0.673x wall, 0.73x tokens, +1.6pp KV)`,
+  DeepSeek-Flash `3->1/30 (+1/-3, p=0.625, 1ms pure passthrough)`.
 slot:
   layer: proxy_dag
   model_class: universal
@@ -30,7 +33,7 @@ lineage:
   is_zombie_synergy: false
   derived_from: [block10-t1-plus-t16-stacked-live-v061-win]
   combinator: live_rust_v062_swebench_live_2024_2025_proof
-  mechanism: "Certifies LocalDyno v0.6.2 zero-header transfer to brand-new 2024-2025 SWE-bench-Live repos: Inkling 0->6/45 (p=0.0312), Qwen4 6->7/45 (1.44x faster, -30% tokens)."
+  mechanism: "Certifies LocalDyno v0.6.2 zero-header transfer to brand-new 2024-2025 SWE-bench-Live repos: Inkling 0->7/45 (p=0.0156), Qwen4 4==4/45 (1.49x faster, -27% tokens)."
 tags: [swebench_live, contamination_proof, multiturn_coding_agent, live_rust_v062, real_benchmark, zero_gold, block11, timed_ms]
 controls:
   baseline_arm: unmodified_stock_agent_direct

@@ -2,14 +2,14 @@
   "schema_version": "localdyno-receipt-v1",
   "receipt_id": "block11-swebench-live45-live-rust-v062-qwen4-s1",
   "strategy_id": "block11-swebench-live-2024-2025-live-v062-win",
-  "created_at": "2026-12-15T01:16:00Z",
+  "created_at": "2026-12-15T03:18:00Z",
   "submitter": {
     "name": "Zach Reichert",
     "github": "ZReich",
     "x_handle": "@Drain29",
     "role": "author"
   },
-  "is_reproduction": true,
+  "is_reproduction": false,
   "verification_level": "item_verified",
   "fingerprint": {
     "engine": "LocalDyno-v0.6.2-Rust+TensorFold",
@@ -17,22 +17,22 @@
     "model_id": "Qwen4-35B-A3B-FP8",
     "quant_format": "FP8",
     "hardware_chip": "RTX PRO 6000 Blackwell (server1) via Compiled Rust LocalDyno v0.6.2",
-    "patch_stack": "live-rust-v062-chain-fast-agent-zero-headers",
+    "patch_stack": "live-rust-v062-chain-fast-agent-zero-headers-fixed-search-v2",
     "temperature": 0.0,
     "seed": 42
   },
   "benchmark": {
     "dataset_id": "official_swebench_live_2024_2025_native_45",
-    "split": "31_cfn_lint_13_pylint_1_faker_2024_07_to_2025_04_live_v062",
+    "split": "clean_fixed_search_cfn_lint_pylint_faker_2024_07_to_2025_04_live_v062",
     "metric_kind": "paired_binary_accuracy",
     "baseline_arm": "unmodified_stock_agent_direct",
     "candidate_arm": "live_rust_v062_swebench_live"
   },
   "negative_controls": [
     {
-      "name": "contamination_proof_swebench_live45_qwen4_1_44x_faster",
+      "name": "clean_fixed_search_swebench_live45_qwen4_149x_faster",
       "passed": true,
-      "detail": "Brand-new 2024-2025 SWE-bench-Live (n=45): Direct 6/45 (13.3%, 9 edits, kv=53.0%) -> LiveV062 7/45 (15.6%, 13 edits, kv=55.5% = +2.5pp KV), +3/-2, 0.696x wall (1.44x FASTER!), 0.70x output tokens (-30%!), 613 effort-low turns!"
+      "detail": "Clean fixed-search_code 2024-2025 SWE-bench-Live (n=45): Direct 4/45 (8.9%) -> LiveV062 4/45 (8.9%), +1/-1, 0.673x wall (1.49x FASTER), 0.73x output tokens (-27%), +1.6pp KV (51.5% -> 53.1%)."
     }
   ],
   "items": [
@@ -41,132 +41,132 @@
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 52220,
-      "candidate_tok": 60088,
+      "baseline_tok": 81036,
+      "candidate_tok": 106157,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 4944,
-      "candidate_ms": 7574
+      "baseline_ms": 5609,
+      "candidate_ms": 7140
     },
     {
       "id": "pylint-dev__pylint-10344",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 64895,
-      "candidate_tok": 114804,
+      "baseline_tok": 117284,
+      "candidate_tok": 128299,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 8454,
-      "candidate_ms": 9430
+      "baseline_ms": 9739,
+      "candidate_ms": 9535
     },
     {
       "id": "joke2k__faker-2203",
       "domain": "hard_coding",
-      "baseline_ok": false,
-      "candidate_ok": false,
-      "baseline_tok": 21440,
-      "candidate_tok": 48170,
+      "baseline_ok": true,
+      "candidate_ok": true,
+      "baseline_tok": 40891,
+      "candidate_tok": 56367,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 13737,
-      "candidate_ms": 7743
+      "baseline_ms": 12532,
+      "candidate_ms": 8508
     },
     {
       "id": "pylint-dev__pylint-10300",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 96883,
+      "baseline_tok": 107359,
       "candidate_tok": 66060,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 10043,
-      "candidate_ms": 3927
+      "baseline_ms": 11696,
+      "candidate_ms": 5272
     },
     {
       "id": "aws-cloudformation__cfn-lint-4032",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 89586,
-      "candidate_tok": 60417,
+      "baseline_tok": 97260,
+      "candidate_tok": 58801,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 11205,
-      "candidate_ms": 7297
+      "baseline_ms": 11145,
+      "candidate_ms": 7091
     },
     {
       "id": "aws-cloudformation__cfn-lint-4016",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 90336,
-      "candidate_tok": 48990,
+      "baseline_tok": 88156,
+      "candidate_tok": 84355,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9375,
-      "candidate_ms": 6223
+      "baseline_ms": 9615,
+      "candidate_ms": 4043
     },
     {
       "id": "aws-cloudformation__cfn-lint-4009",
       "domain": "hard_coding",
       "baseline_ok": false,
-      "candidate_ok": true,
-      "baseline_tok": 96720,
-      "candidate_tok": 89086,
+      "candidate_ok": false,
+      "baseline_tok": 139696,
+      "candidate_tok": 125557,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9190,
-      "candidate_ms": 10465
+      "baseline_ms": 10755,
+      "candidate_ms": 13777
     },
     {
       "id": "aws-cloudformation__cfn-lint-4002",
       "domain": "hard_coding",
-      "baseline_ok": true,
+      "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 72275,
-      "candidate_tok": 56174,
+      "baseline_tok": 98604,
+      "candidate_tok": 63949,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 12609,
-      "candidate_ms": 10500
+      "baseline_ms": 9039,
+      "candidate_ms": 9374
     },
     {
       "id": "pylint-dev__pylint-10250",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 78427,
-      "candidate_tok": 69528,
+      "baseline_tok": 143119,
+      "candidate_tok": 131554,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 7802,
-      "candidate_ms": 4831
+      "baseline_ms": 11778,
+      "candidate_ms": 7586
     },
     {
       "id": "aws-cloudformation__cfn-lint-3982",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 67612,
-      "candidate_tok": 46039,
+      "baseline_tok": 79192,
+      "candidate_tok": 72090,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 5620,
-      "candidate_ms": 4150
+      "baseline_ms": 7220,
+      "candidate_ms": 5444
     },
     {
       "id": "aws-cloudformation__cfn-lint-3972",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 66176,
-      "candidate_tok": 42473,
+      "baseline_tok": 79110,
+      "candidate_tok": 72703,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 8624,
-      "candidate_ms": 4252
+      "baseline_ms": 7857,
+      "candidate_ms": 7398
     },
     {
       "id": "pylint-dev__pylint-10228",
@@ -174,71 +174,71 @@
       "baseline_ok": false,
       "candidate_ok": false,
       "baseline_tok": 48971,
-      "candidate_tok": 33229,
+      "candidate_tok": 75767,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 7227,
-      "candidate_ms": 3449
+      "baseline_ms": 7230,
+      "candidate_ms": 4389
     },
     {
       "id": "pylint-dev__pylint-10225",
       "domain": "hard_coding",
       "baseline_ok": false,
-      "candidate_ok": true,
-      "baseline_tok": 61353,
-      "candidate_tok": 70251,
+      "candidate_ok": false,
+      "baseline_tok": 91626,
+      "candidate_tok": 75045,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 10128,
-      "candidate_ms": 7940
+      "baseline_ms": 19539,
+      "candidate_ms": 9753
     },
     {
       "id": "aws-cloudformation__cfn-lint-3931",
       "domain": "hard_coding",
       "baseline_ok": true,
       "candidate_ok": true,
-      "baseline_tok": 53097,
-      "candidate_tok": 20723,
+      "baseline_tok": 51313,
+      "candidate_tok": 19186,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 8361,
-      "candidate_ms": 3518
+      "baseline_ms": 9634,
+      "candidate_ms": 3738
     },
     {
       "id": "aws-cloudformation__cfn-lint-3908",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 61906,
-      "candidate_tok": 44134,
+      "baseline_tok": 83680,
+      "candidate_tok": 73098,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 11559,
-      "candidate_ms": 5333
+      "baseline_ms": 12518,
+      "candidate_ms": 6903
     },
     {
       "id": "aws-cloudformation__cfn-lint-3900",
       "domain": "hard_coding",
-      "baseline_ok": true,
+      "baseline_ok": false,
       "candidate_ok": true,
-      "baseline_tok": 46398,
-      "candidate_tok": 53683,
+      "baseline_tok": 37956,
+      "candidate_tok": 59808,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9535,
-      "candidate_ms": 6417
+      "baseline_ms": 8269,
+      "candidate_ms": 8117
     },
     {
       "id": "pylint-dev__pylint-10170",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 76359,
-      "candidate_tok": 45655,
+      "baseline_tok": 73772,
+      "candidate_tok": 80214,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 8855,
-      "candidate_ms": 6044
+      "baseline_ms": 11493,
+      "candidate_ms": 8882
     },
     {
       "id": "aws-cloudformation__cfn-lint-3875",
@@ -246,83 +246,83 @@
       "baseline_ok": false,
       "candidate_ok": false,
       "baseline_tok": 106458,
-      "candidate_tok": 93346,
+      "candidate_tok": 93439,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 10966,
-      "candidate_ms": 9997
+      "baseline_ms": 10522,
+      "candidate_ms": 10054
     },
     {
       "id": "aws-cloudformation__cfn-lint-3866",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 136772,
-      "candidate_tok": 96747,
+      "baseline_tok": 150213,
+      "candidate_tok": 112792,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 14169,
-      "candidate_ms": 13193
+      "baseline_ms": 19664,
+      "candidate_ms": 11330
     },
     {
       "id": "aws-cloudformation__cfn-lint-3861",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 85734,
-      "candidate_tok": 89077,
+      "baseline_tok": 150225,
+      "candidate_tok": 120971,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 11637,
-      "candidate_ms": 6552
+      "baseline_ms": 11072,
+      "candidate_ms": 14501
     },
     {
       "id": "aws-cloudformation__cfn-lint-3854",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 102089,
-      "candidate_tok": 81154,
+      "baseline_tok": 76989,
+      "candidate_tok": 71722,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 15249,
-      "candidate_ms": 11261
+      "baseline_ms": 12106,
+      "candidate_ms": 9730
     },
     {
       "id": "pylint-dev__pylint-10097",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 45629,
-      "candidate_tok": 50294,
+      "baseline_tok": 59597,
+      "candidate_tok": 54240,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 7340,
-      "candidate_ms": 6215
+      "baseline_ms": 13523,
+      "candidate_ms": 6868
     },
     {
       "id": "aws-cloudformation__cfn-lint-3821",
       "domain": "hard_coding",
       "baseline_ok": true,
-      "candidate_ok": true,
-      "baseline_tok": 64418,
-      "candidate_tok": 48893,
+      "candidate_ok": false,
+      "baseline_tok": 76738,
+      "candidate_tok": 63290,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9014,
-      "candidate_ms": 5157
+      "baseline_ms": 10962,
+      "candidate_ms": 8467
     },
     {
       "id": "pylint-dev__pylint-10036",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 71940,
-      "candidate_tok": 50485,
+      "baseline_tok": 91666,
+      "candidate_tok": 60339,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9198,
-      "candidate_ms": 6166
+      "baseline_ms": 12198,
+      "candidate_ms": 6850
     },
     {
       "id": "aws-cloudformation__cfn-lint-3767",
@@ -333,249 +333,248 @@
       "candidate_tok": 10230,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 2174,
-      "candidate_ms": 1137
+      "baseline_ms": 2123,
+      "candidate_ms": 1164
     },
     {
       "id": "aws-cloudformation__cfn-lint-3764",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 78961,
-      "candidate_tok": 72153,
+      "baseline_tok": 55860,
+      "candidate_tok": 72684,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 16043,
-      "candidate_ms": 7672
+      "baseline_ms": 12329,
+      "candidate_ms": 8263
     },
     {
       "id": "aws-cloudformation__cfn-lint-3749",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 109147,
-      "candidate_tok": 109140,
+      "baseline_tok": 129659,
+      "candidate_tok": 101139,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 12617,
-      "candidate_ms": 11475
+      "baseline_ms": 17310,
+      "candidate_ms": 10372
     },
     {
       "id": "aws-cloudformation__cfn-lint-3700",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 44663,
-      "candidate_tok": 40372,
+      "baseline_tok": 78419,
+      "candidate_tok": 75348,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 8667,
-      "candidate_ms": 7183
+      "baseline_ms": 10003,
+      "candidate_ms": 4943
     },
     {
       "id": "aws-cloudformation__cfn-lint-3684",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 70196,
-      "candidate_tok": 53649,
+      "baseline_tok": 69846,
+      "candidate_tok": 62255,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 25314,
-      "candidate_ms": 4083
+      "baseline_ms": 13713,
+      "candidate_ms": 4491
     },
     {
       "id": "pylint-dev__pylint-9917",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 40791,
-      "candidate_tok": 36163,
+      "baseline_tok": 63162,
+      "candidate_tok": 63131,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 7323,
-      "candidate_ms": 5678
+      "baseline_ms": 9504,
+      "candidate_ms": 7890
     },
     {
       "id": "aws-cloudformation__cfn-lint-3663",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 74488,
-      "candidate_tok": 79177,
+      "baseline_tok": 129198,
+      "candidate_tok": 87620,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 8990,
-      "candidate_ms": 9937
+      "baseline_ms": 9605,
+      "candidate_ms": 10205
     },
     {
       "id": "aws-cloudformation__cfn-lint-3659",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 98649,
-      "candidate_tok": 139531,
+      "baseline_tok": 109174,
+      "candidate_tok": 143907,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 10591,
-      "candidate_ms": 12205
+      "baseline_ms": 11527,
+      "candidate_ms": 14117
     },
     {
       "id": "aws-cloudformation__cfn-lint-3629",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 76403,
-      "candidate_tok": 67903,
+      "baseline_tok": 80964,
+      "candidate_tok": 81563,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 6007,
-      "candidate_ms": 5748
+      "baseline_ms": 10043,
+      "candidate_ms": 6132
     },
     {
       "id": "aws-cloudformation__cfn-lint-3607",
       "domain": "hard_coding",
-      "baseline_ok": true,
+      "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 57329,
-      "candidate_tok": 47121,
+      "baseline_tok": 69772,
+      "candidate_tok": 0,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 10474,
-      "candidate_ms": 8953
+      "baseline_ms": 17319,
+      "candidate_ms": 1
     },
     {
       "id": "pylint-dev__pylint-9876",
       "domain": "hard_coding",
       "baseline_ok": false,
-      "candidate_ok": true,
-      "baseline_tok": 80397,
-      "candidate_tok": 48614,
+      "candidate_ok": false,
+      "baseline_tok": 75406,
+      "candidate_tok": 75648,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 17189,
-      "candidate_ms": 5680
+      "baseline_ms": 15450,
+      "candidate_ms": 9442
     },
     {
       "id": "aws-cloudformation__cfn-lint-3596",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 36201,
-      "candidate_tok": 35402,
+      "baseline_tok": 38182,
+      "candidate_tok": 38353,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 6554,
-      "candidate_ms": 5624
+      "baseline_ms": 6335,
+      "candidate_ms": 4456
     },
     {
       "id": "aws-cloudformation__cfn-lint-3593",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 63921,
-      "candidate_tok": 49986,
+      "baseline_tok": 102948,
+      "candidate_tok": 92938,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9129,
-      "candidate_ms": 6810
+      "baseline_ms": 15469,
+      "candidate_ms": 13268
     },
     {
       "id": "pylint-dev__pylint-9868",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 93642,
+      "baseline_tok": 103237,
       "candidate_tok": 80800,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 13288,
-      "candidate_ms": 6242
+      "baseline_ms": 14493,
+      "candidate_ms": 6324
     },
     {
       "id": "pylint-dev__pylint-9866",
       "domain": "hard_coding",
       "baseline_ok": true,
       "candidate_ok": true,
-      "baseline_tok": 85760,
-      "candidate_tok": 76589,
+      "baseline_tok": 103209,
+      "candidate_tok": 71444,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 13044,
-      "candidate_ms": 10222
+      "baseline_ms": 15952,
+      "candidate_ms": 9132
     },
     {
       "id": "aws-cloudformation__cfn-lint-3563",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 52493,
-      "candidate_tok": 52025,
+      "baseline_tok": 138877,
+      "candidate_tok": 77063,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 7573,
-      "candidate_ms": 6903
+      "baseline_ms": 13006,
+      "candidate_ms": 7061
     },
     {
       "id": "aws-cloudformation__cfn-lint-3557",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 39815,
-      "candidate_tok": 45764,
+      "baseline_tok": 41161,
+      "candidate_tok": 24526,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 6953,
-      "candidate_ms": 6725
+      "baseline_ms": 6329,
+      "candidate_ms": 4180
     },
     {
       "id": "aws-cloudformation__cfn-lint-3501",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 57627,
-      "candidate_tok": 53554,
+      "baseline_tok": 80009,
+      "candidate_tok": 83636,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9036,
-      "candidate_ms": 7141
+      "baseline_ms": 14535,
+      "candidate_ms": 8748
     },
     {
       "id": "aws-cloudformation__cfn-lint-3498",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 109102,
-      "candidate_tok": 92675,
+      "baseline_tok": 125569,
+      "candidate_tok": 55974,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 11461,
-      "candidate_ms": 10211
+      "baseline_ms": 12287,
+      "candidate_ms": 4491
     },
     {
       "id": "pylint-dev__pylint-9785",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 49477,
-      "candidate_tok": 48857,
+      "baseline_tok": 90082,
+      "candidate_tok": 70920,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 9311,
-      "candidate_ms": 6071
+      "baseline_ms": 9424,
+      "candidate_ms": 8044
     },
     {
       "id": "aws-cloudformation__cfn-lint-3475",
       "domain": "hard_coding",
       "baseline_ok": false,
       "candidate_ok": false,
-      "baseline_tok": 77323,
-      "candidate_tok": 63938,
+      "baseline_tok": 132739,
+      "candidate_tok": 113364,
       "baseline_trunc": false,
       "candidate_trunc": false,
-      "baseline_ms": 11912,
-      "candidate_ms": 5639
+      "baseline_ms": 11856,
+      "candidate_ms": 8678
     }
-  ],
-  "notes": "CONTAMINATION-PROOF 2024-2025 SWE-bench-Live-45 LIVE COMPILED-RUST LocalDyno v0.6.2 on server1 Qwen4-35B: Direct 6/45 (9 edits) -> LiveV062 7/45 (13 edits), +3/-2, 0.696x wall (1.44x FASTER!), 0.70x tokens (-30%), +2.5pp KV!"
+  ]
 }
