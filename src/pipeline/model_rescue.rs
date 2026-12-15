@@ -40,6 +40,7 @@ pub struct LoopBreaker {
     content_chars: usize,
     max_reasoning_tokens: Option<u32>,
     soft_landing_reasoning_tokens: Option<u32>,
+    tools_turn: bool,
     prompt_ngrams: HashSet<String>,
     prompt_clauses: HashSet<String>,
     triggered_reason: Option<String>,
@@ -50,6 +51,11 @@ const REASONING_WINDOW_CHARS: usize = 4_000;
 const CHAR_RUN_THRESHOLD: usize = 24;
 const BACKTRACK_MIN_REASONING_CHARS: usize = 2_400;
 const BACKTRACK_TRANSITION_THRESHOLD: usize = 15;
+/// Real multi-turn coding agents (`tools[]` active, `content_chars == 0`) naturally spend 1k–3k
+/// tokens analyzing code with `"Wait..."`, `"Actually..."`, and `"Hmm..."` transitions; require
+/// much stronger spiral proof before aborting a live coding stream mid-reasoning.
+const TOOLS_BACKTRACK_MIN_REASONING_CHARS: usize = 12_000;
+const TOOLS_BACKTRACK_TRANSITION_THRESHOLD: usize = 30;
 const PROMPT_EXCLUSION_CAP_BYTES: usize = 24_576;
 
 fn backtrack_transition_re() -> &'static Regex {
@@ -247,10 +253,18 @@ impl LoopBreaker {
             content_chars: 0,
             max_reasoning_tokens,
             soft_landing_reasoning_tokens,
+            tools_turn: false,
             prompt_ngrams,
             prompt_clauses,
             triggered_reason: None,
         }
+    }
+
+    /// Marks this breaker as monitoring a `tools[]` coding-agent turn, raising backtrack-spiral
+    /// and reasoning-repetition thresholds so normal multi-file code analysis never false-aborts.
+    pub fn with_tools_turn(mut self, tools_turn: bool) -> Self {
+        self.tools_turn = tools_turn;
+        self
     }
 
     pub fn triggered_reason(&self) -> Option<&str> {
@@ -304,12 +318,14 @@ impl LoopBreaker {
         }
 
         // 2. Repeated procedural 5/6-gram or exact clause loop (prompt-echo excluded up to 12x,
-        //    stricter threshold on answer `content` so legitimate repeated code lines never false-trigger!)
+        //    stricter threshold on answer `content` and `tools[]` code-reading turns so legitimate
+        //    repeated code lines or code analysis never false-trigger!)
         if let Some(phrase) = detect_repeated_ngram(
             &self.tail,
             &self.prompt_ngrams,
             &self.prompt_clauses,
             is_reasoning,
+            self.tools_turn,
         ) {
             let msg = format!(
                 "procedural_loop('{}')",
@@ -319,15 +335,21 @@ impl LoopBreaker {
             return Some(msg);
         }
 
-        // 3. High-diversity GLM-5.4 backtracking spiral (`>= 15` transitions in last 4,000
-        //    reasoning chars with 0 content emitted).
-        if is_reasoning
-            && self.content_chars == 0
-            && self.reasoning_chars >= BACKTRACK_MIN_REASONING_CHARS
-        {
+        // 3. High-diversity backtracking spiral (0 content emitted; requires much higher char &
+        //    transition proof on `tools[]` coding-agent turns so normal 1k-3k token code reading
+        //    never false-aborts a healthy agent stream).
+        let (min_chars, min_hits) = if self.tools_turn {
+            (
+                TOOLS_BACKTRACK_MIN_REASONING_CHARS,
+                TOOLS_BACKTRACK_TRANSITION_THRESHOLD,
+            )
+        } else {
+            (BACKTRACK_MIN_REASONING_CHARS, BACKTRACK_TRANSITION_THRESHOLD)
+        };
+        if is_reasoning && self.content_chars == 0 && self.reasoning_chars >= min_chars {
             let recent = slice_utf8_tail(&self.reasoning_window, REASONING_WINDOW_CHARS);
             let hits = backtrack_transition_re().find_iter(recent).count();
-            if hits >= BACKTRACK_TRANSITION_THRESHOLD {
+            if hits >= min_hits {
                 let msg = format!("backtrack_spiral({hits}_transitions_in_4k_chars)");
                 self.triggered_reason = Some(msg.clone());
                 return Some(msg);
@@ -369,9 +391,16 @@ fn detect_repeated_ngram(
     prompt_ngrams: &HashSet<String>,
     prompt_clauses: &HashSet<String>,
     is_reasoning: bool,
+    tools_turn: bool,
 ) -> Option<String> {
     let words = normalized_words(window);
-    let min_repeats = if is_reasoning { 5usize } else { 7usize };
+    let min_repeats = if tools_turn {
+        8usize
+    } else if is_reasoning {
+        5usize
+    } else {
+        7usize
+    };
 
     if words.len() >= 25 {
         for n in [5usize, 6usize] {
@@ -409,6 +438,7 @@ fn detect_repeated_ngram(
     // Exact clause repetition runs ONLY on `reasoning_content` (never kills legitimate repeated
     // code/table lines like `return result;` in answer `content`!).
     if is_reasoning {
+        let clause_min = if tools_turn { 8usize } else { 5usize };
         let mut clause_counts: HashMap<String, usize> = HashMap::new();
         for raw in window.split(['\n', '.', '!', '?']) {
             let norm = raw.trim().to_ascii_lowercase();
@@ -421,7 +451,7 @@ fn detect_repeated_ngram(
                 }
                 let c = clause_counts.entry(norm.clone()).or_default();
                 *c += 1;
-                if *c >= 5 {
+                if *c >= clause_min {
                     return Some(norm);
                 }
             }
@@ -960,5 +990,70 @@ mod tests {
         assert!(rep4.stripped_for_tool_choice_none);
         assert!(tc4.is_none());
         assert!(!txt4.contains("<tool_call>"));
+    }
+
+    #[test]
+    fn tools_turn_loop_breaker_ignores_normal_1k_token_code_reasoning_but_catches_real_spirals() {
+        // Reproduces real opencode + Qwen4 Django code-reading reasoning (~4,500 chars with 20+
+        // natural "Wait"/"Actually"/"Hmm" transitions across varied modules + quoted tool output)
+        // — MUST NOT false-abort!
+        let tool_and_prompt = "Fix django join filter autoescape bug.\ndef join(value, arg, autoescape=True): return mark_safe(data)";
+        let mut lb_tools = LoopBreaker::with_context(None, None, Some(tool_and_prompt))
+            .with_tools_turn(true);
+        let modules = [
+            "defaultfilters.py", "base.py", "context.py", "html.py", "safestring.py",
+            "test_join.py", "test_filters.py", "loader.py", "engine.py",
+        ];
+        for i in 0..9 {
+            let m = modules[i];
+            let chunk = format!(
+                "Checking {m} line {}: Wait, what happens when autoescape is disabled? Actually, `def join(value, arg, autoescape=True)` wraps items differently when SafeData is passed in case {i}. Hmm, let me trace branch {i} through {m} before calling edit_file on target {i}. Wait, hold on, what about non-string element {i}? ",
+                400 + i * 23
+            );
+            assert!(
+                lb_tools.push_delta(&chunk, true).is_none(),
+                "healthy 1k-token tools[] code reasoning must not false-abort: {:?}",
+                lb_tools.triggered_reason()
+            );
+        }
+        assert!(lb_tools.reasoning_chars >= 2_500);
+
+        // Genuine runaway 12k+ char high-diversity spiral with 30+ varied transitions in the 4k
+        // tail (zero n-gram repeats) STILL triggers `backtrack_spiral`!
+        let mut lb_spiral =
+            LoopBreaker::with_context(None, None, Some("Fix bug")).with_tools_turn(true);
+        let cues = [
+            "Wait",
+            "Hold on",
+            "Actually",
+            "Hmm",
+            "On second thought",
+            "No, wait",
+        ];
+        let mut hit = None;
+        for i in 0..220 {
+            let cue = cues[i % cues.len()];
+            let chunk = format!(
+                "{cue}, branch_{i} inspects symbol_{} against helper_{} yielding state_{}. ",
+                i * 13 + 5,
+                i * 17 + 11,
+                i * 29 + 7
+            );
+            if let Some(r) = lb_spiral.push_delta(&chunk, true) {
+                hit = Some(r);
+                break;
+            }
+        }
+        assert!(
+            hit.as_deref()
+                .is_some_and(|r| r.starts_with("backtrack_spiral(")),
+            "expected genuine 12k+ spiral to still trigger, got {hit:?}"
+        );
+
+        // Degenerate char runs STILL trigger immediately on tools[] turns!
+        let mut lb_char = LoopBreaker::new(None).with_tools_turn(true);
+        assert!(lb_char
+            .push_delta("!!!!!!!!!!!!!!!!!!!!!!!!", true)
+            .is_some_and(|r| r.starts_with("degenerate_char_run")));
     }
 }

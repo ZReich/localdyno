@@ -89,9 +89,10 @@ use crate::proxy_z100::{
 };
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
-    apply_loop_recovery_params, cap_params_max_tokens, effective_max_tokens, gateway_error,
-    mark_stream_mode, passthrough_params, record_passthrough_run, record_strategy_run,
-    stream_passthrough_live, stream_strategy_live, usage_of, usage_of_outcome, RouteCtx,
+    apply_loop_recovery_params, cap_params_max_tokens, effective_max_tokens,
+    extract_user_prompt_for_breaker, gateway_error, is_unsupported_penalty_error, mark_stream_mode,
+    passthrough_params, record_passthrough_run, record_strategy_run, stream_passthrough_live,
+    stream_strategy_live, usage_of, usage_of_outcome, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware, HardwareProfile};
@@ -112,7 +113,7 @@ use axum::{Json, Router};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -228,6 +229,9 @@ pub struct ProxyState {
     pub empty_tool_rescue_tracker: Arc<EmptyToolRescueTracker>,
     /// BLOCK10-T10: Bounded 1-shot localization checkpoint tracker (`gemma-4*` default).
     pub loc_checkpoint_tracker: Arc<LocalizationCheckpointTracker>,
+    /// Learned per-endpoint set of upstreams (e.g. TensorFold CUDA) that reject `presence_penalty`
+    /// / `frequency_penalty` with HTTP 400 so loop recovery omits them immediately.
+    pub penalties_unsupported: Arc<std::sync::Mutex<HashSet<String>>>,
 }
 
 impl ProxyState {
@@ -266,6 +270,24 @@ impl ProxyState {
             thinking_cache: Arc::new(ThinkingCache::new()),
             empty_tool_rescue_tracker: Arc::new(EmptyToolRescueTracker::new()),
             loc_checkpoint_tracker: Arc::new(LocalizationCheckpointTracker::new()),
+            penalties_unsupported: Arc::new(std::sync::Mutex::new(HashSet::new())),
+        }
+    }
+
+    pub(crate) fn rig_supports_penalties(&self, base_url: &str) -> bool {
+        let key = base_url.trim().to_ascii_lowercase();
+        self.penalties_unsupported
+            .lock()
+            .map(|set| !set.contains(&key))
+            .unwrap_or(true)
+    }
+
+    pub(crate) fn mark_rig_penalties_unsupported(&self, base_url: &str) {
+        let key = base_url.trim().to_ascii_lowercase();
+        if let Ok(mut set) = self.penalties_unsupported.lock() {
+            if set.len() < 64 {
+                set.insert(key);
+            }
         }
     }
 
@@ -4267,29 +4289,29 @@ pub(crate) async fn chat_completions_handler(
                     if !bypass {
                         // Non-streaming DeepSeek/GLM loop detection + 1-shot detoxed recovery retry
                         // (explicit `match` avoids calling a sticky already-triggered breaker on `out.content`!).
-                        let user_prompt = req
-                            .messages
-                            .iter()
-                            .rev()
-                            .find(|m| m.role == "user")
-                            .map(|m| m.content_as_str());
+                        let user_prompt = extract_user_prompt_for_breaker(&req);
+                        let is_tools_turn = has_non_empty_tool_calls(req.tools.as_ref());
                         let mut lb = LoopBreaker::with_context(
                             max_reasoning_tokens,
                             None,
                             user_prompt.as_deref(),
-                        );
+                        )
+                        .with_tools_turn(is_tools_turn);
+                        let has_completed_output = !is_truncated_finish(&out.finish_reason)
+                            && (!out.content.trim().is_empty()
+                                || has_non_empty_tool_calls(out.tool_calls.as_ref()));
                         let loop_hit = match lb.push_delta(&out.reasoning, true) {
                             Some(r)
-                                if r.starts_with("backtrack_spiral(")
-                                    && !out.content.trim().is_empty() =>
+                                if r.starts_with("backtrack_spiral(") && has_completed_output =>
                             {
-                                // Completed answer already exists; still check answer content cleanly
+                                // Completed answer or valid tool call already exists; still check answer content cleanly
                                 // with a fresh breaker so we never re-trigger the suppressed reasoning hit!
                                 let mut lb_content = LoopBreaker::with_context(
                                     None,
                                     None,
                                     user_prompt.as_deref(),
-                                );
+                                )
+                                .with_tools_turn(is_tools_turn);
                                 lb_content.push_delta(&out.content, false)
                             }
                             Some(r) => Some(r),
@@ -4301,14 +4323,18 @@ pub(crate) async fn chat_completions_handler(
                                 &reason,
                                 Some(lb.reasoning_tail()),
                             ));
+                            let endpoint = state.upstream.endpoint_at(rig_index);
                             let mut params = passthrough_params(&req);
-                            apply_loop_recovery_params(&mut params);
-                            if let Ok(rec) = state
+                            apply_loop_recovery_params(
+                                &mut params,
+                                state.rig_supports_penalties(&endpoint.base_url),
+                            );
+                            let mut rec_res = state
                                 .upstream
                                 .call_chat_streaming_on(
-                                    state.upstream.endpoint_at(rig_index),
+                                    endpoint,
                                     Some(&req.model),
-                                    retry_msgs,
+                                    retry_msgs.clone(),
                                     &params,
                                     req.tools.as_ref(),
                                     req.tool_choice.as_ref(),
@@ -4316,8 +4342,36 @@ pub(crate) async fn chat_completions_handler(
                                     CancellationToken::new(),
                                     None,
                                 )
-                                .await
-                            {
+                                .await;
+                            if let Err(ref err) = rec_res {
+                                let had_penalty = params.extra.contains_key("presence_penalty")
+                                    || params.extra.contains_key("frequency_penalty");
+                                if had_penalty && is_unsupported_penalty_error(&err.to_string()) {
+                                    tracing::warn!(
+                                        endpoint = %endpoint.base_url,
+                                        reason = %reason,
+                                        "non-streaming loop recovery rejected presence/frequency_penalty; retrying cleanly without penalties"
+                                    );
+                                    state.mark_rig_penalties_unsupported(&endpoint.base_url);
+                                    params.extra.remove("presence_penalty");
+                                    params.extra.remove("frequency_penalty");
+                                    rec_res = state
+                                        .upstream
+                                        .call_chat_streaming_on(
+                                            endpoint,
+                                            Some(&req.model),
+                                            retry_msgs,
+                                            &params,
+                                            req.tools.as_ref(),
+                                            req.tool_choice.as_ref(),
+                                            None,
+                                            CancellationToken::new(),
+                                            None,
+                                        )
+                                        .await;
+                                }
+                            }
+                            if let Ok(rec) = rec_res {
                                 out.prompt_tokens = out.prompt_tokens.saturating_add(rec.prompt_tokens);
                                 out.completion_tokens = out.completion_tokens.saturating_add(rec.completion_tokens);
                                 out.wall_ms = out.wall_ms.saturating_add(rec.wall_ms);

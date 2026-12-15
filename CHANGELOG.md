@@ -3,6 +3,16 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.4] - 2026-12-15
+
+### Fixed
+- **P0 TensorFold CUDA `presence_penalty` HTTP 400 Recovery Crash (`src/proxy_stream.rs`, `src/proxy.rs`):**
+  - Previously, `apply_loop_recovery_params()` unconditionally injected `presence_penalty: 0.3`, which TensorFold's CUDA backend rejects with HTTP `400` (`presence_penalty and frequency_penalty are not supported by backend 'cuda'`), causing loop recovery to fail silently and return an empty `finish_reason: "length"` turn that killed `opencode` coding sessions mid-task.
+  - Both streaming (`run_stream_loop_recovery`) and non-streaming loop-recovery paths now detect unsupported `presence_penalty` / `frequency_penalty` HTTP 400 errors, strip those fields, immediately retry once cleanly, and cache the per-rig `penalties_unsupported` capability in `ProxyState` so subsequent recoveries never burn a 400 round-trip.
+- **P0 `LoopBreaker` False-Positive Mid-Stream Aborts on Healthy `tools[]` Coding-Agent Turns (`src/pipeline/model_rescue.rs`, `src/proxy_stream.rs`, `src/proxy.rs`):**
+  - On `tools[]` coding-agent turns (where `content_chars == 0` throughout reasoning), `LoopBreaker` now uses coding-agent thresholds (`12,000` reasoning chars & `30` backtrack transitions in 4k chars; `8x` reasoning n-gram/clause repeats) and includes the 2 newest `role: "tool"` outputs in prompt exclusions so healthy 1k–3k token code reading (`"Wait..."` / `"Actually..."` / `"Hmm..."` + quoted source lines) never false-aborts live `opencode` streams, while true 12k+ runaway spirals and degenerate char runs are still caught immediately.
+  - Non-streaming `backtrack_spiral` suppression now also respects completed valid `tool_calls` (not only non-empty `content`) and logs loop aborts / recovery errors via `tracing::warn!`.
+
 ## [0.6.3] - 2026-12-15
 
 ### Added

@@ -390,13 +390,86 @@ struct StreamGuardResult {
     reasoning_tail: String,
 }
 
-fn extract_user_prompt_for_breaker(req: &ChatCompletionRequest) -> Option<String> {
-    req.messages
+fn truncate_utf8_prefix(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
+pub(crate) fn extract_user_prompt_for_breaker(req: &ChatCompletionRequest) -> Option<String> {
+    // Match `PROMPT_EXCLUSION_CAP_BYTES = 24_576` in `model_rescue.rs`: reserve space for the
+    // latest `user` prompt FIRST (up to 8 KiB) so a large 24 KiB `read_file` tool output can
+    // never crowd out the user prompt or older tool output, then distribute the remaining
+    // budget evenly across up to the 2 most recent `role == "tool"` outputs.
+    const TOTAL_BUDGET: usize = 24_576;
+    const USER_RESERVE: usize = 8_192;
+
+    let mut parts: Vec<&str> = Vec::new();
+    let user_text = req
+        .messages
         .iter()
         .rev()
         .find(|m| m.role == "user")
         .map(|m| m.content_as_str())
+        .filter(|s| !s.trim().is_empty());
+    let tool_texts: Vec<String> = req
+        .messages
+        .iter()
+        .rev()
+        .filter(|m| m.role == "tool")
+        .take(2)
+        .map(|m| m.content_as_str())
         .filter(|s| !s.trim().is_empty())
+        .collect();
+
+    let mut used = 0usize;
+    if let Some(ref u) = user_text {
+        let cap = if tool_texts.is_empty() {
+            TOTAL_BUDGET
+        } else {
+            USER_RESERVE
+        };
+        let slice = truncate_utf8_prefix(u, cap);
+        used = used.saturating_add(slice.len());
+        parts.push(slice);
+    }
+    if !tool_texts.is_empty() {
+        let remaining = TOTAL_BUDGET.saturating_sub(used);
+        let per_tool = (remaining / tool_texts.len()).max(1);
+        for t in &tool_texts {
+            parts.push(truncate_utf8_prefix(t, per_tool));
+        }
+    }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join("\n"))
+    }
+}
+
+/// Returns `true` when an upstream error explicitly indicates the backend (e.g. TensorFold CUDA)
+/// does not support `presence_penalty` or `frequency_penalty` (never matches generic 400 value-range
+/// errors so a valid backend is never falsely marked unsupported).
+pub(crate) fn is_unsupported_penalty_error(err_msg: &str) -> bool {
+    let lower = err_msg.to_ascii_lowercase();
+    let mentions_penalty =
+        lower.contains("presence_penalty") || lower.contains("frequency_penalty");
+    if !mentions_penalty {
+        return false;
+    }
+    lower.contains("not supported")
+        || lower.contains("unsupported")
+        || lower.contains("send 0")
+        || lower.contains("leave them out")
+        || lower.contains("unknown")
+        || lower.contains("unrecognized")
+        || lower.contains("extra_forbidden")
+        || lower.contains("unexpected")
 }
 
 /// Resolves the caller's effective token cap across `max_tokens` and `extra.max_completion_tokens`.
@@ -456,8 +529,9 @@ fn soft_landing_cap_for_req(req: &ChatCompletionRequest) -> Option<u32> {
 /// disables `chat_template_kwargs.thinking` / `enable_thinking` when explicitly enabled (omitting
 /// conflicting `reasoning_effort` so TensorFold never returns HTTP 400), otherwise lowers
 /// `reasoning_effort` to `"low"`, bounds `max_tokens`/`max_completion_tokens` so recovery cannot
-/// spiral, and ensures `presence_penalty` is at least `0.3`.
-pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
+/// spiral, and only adds `presence_penalty: 0.3` when `allow_presence_penalty == true` (stripping
+/// unsupported penalty params on backends like TensorFold CUDA that reject them with HTTP 400).
+pub(crate) fn apply_loop_recovery_params(params: &mut CallParams, allow_presence_penalty: bool) {
     let mut disabled_ctk_thinking = false;
     if let Some(Value::Object(map)) = params.extra.get_mut("chat_template_kwargs") {
         if map.get("thinking") == Some(&Value::Bool(true)) {
@@ -480,14 +554,19 @@ pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
         params.reasoning_effort = Some("low".into());
     }
     cap_params_max_tokens(params, 1_536);
-    let needs_penalty = params
-        .extra
-        .get("presence_penalty")
-        .and_then(|v| v.as_f64())
-        .map(|v| v <= 0.0)
-        .unwrap_or(true);
-    if needs_penalty {
-        params.extra.insert("presence_penalty".into(), json!(0.3));
+    if allow_presence_penalty {
+        let needs_penalty = params
+            .extra
+            .get("presence_penalty")
+            .and_then(|v| v.as_f64())
+            .map(|v| v <= 0.0)
+            .unwrap_or(true);
+        if needs_penalty {
+            params.extra.insert("presence_penalty".into(), json!(0.3));
+        }
+    } else {
+        params.extra.remove("presence_penalty");
+        params.extra.remove("frequency_penalty");
     }
 }
 
@@ -498,11 +577,13 @@ pub(crate) fn apply_loop_recovery_params(params: &mut CallParams) {
 ///    — cancelling `upstream_cancel` immediately on detection!
 /// 2. Withholding raw `ToolCalls` deltas when `hold_tools == true` until `Z22b` + Agent Guard
 ///    validate & release them atomically.
+#[allow(clippy::too_many_arguments)]
 fn spawn_stream_guard_filter(
     client_tx: UnboundedSender<StreamDelta>,
     upstream_cancel: CancellationToken,
     hold_tools: bool,
     hold_content: bool,
+    tools_turn: bool,
     max_reasoning_tokens: Option<u32>,
     soft_landing_max_tokens: Option<u32>,
     user_prompt: Option<String>,
@@ -516,7 +597,8 @@ fn spawn_stream_guard_filter(
             max_reasoning_tokens,
             soft_landing_max_tokens,
             user_prompt.as_deref(),
-        );
+        )
+        .with_tools_turn(tools_turn);
         let mut loop_reason: Option<String> = None;
         let mut content_emitted = false;
         let mut held_content = String::new();
@@ -601,55 +683,119 @@ async fn run_stream_loop_recovery(
         req.messages.clone()
     };
     retry_msgs.extend(build_loop_recovery_messages(reason, reasoning_tail));
+    let endpoint = state.upstream.endpoint_at(rig_index);
     let mut params = passthrough_params(req);
-    apply_loop_recovery_params(&mut params);
-    let rec_cancel = cancel.child_token();
-    let (sink_tx, mut sink_rx) = mpsc::unbounded_channel();
+    let allow_penalties = state.rig_supports_penalties(&endpoint.base_url);
+    apply_loop_recovery_params(&mut params, allow_penalties);
     let user_prompt = extract_user_prompt_for_breaker(req);
-    let rec_cancel_watch = rec_cancel.clone();
-    let watcher = tokio::spawn(async move {
-        let mut secondary_breaker =
-            LoopBreaker::with_context(Some(512), None, user_prompt.as_deref());
-        let mut tripped = false;
-        while let Some(delta) = sink_rx.recv().await {
-            let hit = match delta {
-                StreamDelta::Reasoning(ref s) => secondary_breaker.push_delta(s, true).is_some(),
-                StreamDelta::Content(ref s) => secondary_breaker.push_delta(s, false).is_some(),
-                StreamDelta::ToolCalls(_) => false,
-            };
-            if hit {
-                tripped = true;
-                rec_cancel_watch.cancel();
-                break;
+    let has_tools = has_non_empty_tool_calls(req.tools.as_ref());
+
+    async fn run_one_recovery_call(
+        state: &ProxyState,
+        rig_index: usize,
+        req: &ChatCompletionRequest,
+        retry_msgs: Vec<ChatMessage>,
+        params: &CallParams,
+        user_prompt: Option<String>,
+        has_tools: bool,
+        cancel: &CancellationToken,
+    ) -> (anyhow::Result<CallOutcome>, bool) {
+        let rec_cancel = cancel.child_token();
+        let (sink_tx, mut sink_rx) = mpsc::unbounded_channel();
+        let rec_cancel_watch = rec_cancel.clone();
+        let watcher = tokio::spawn(async move {
+            let mut secondary_breaker =
+                LoopBreaker::with_context(Some(512), None, user_prompt.as_deref())
+                    .with_tools_turn(has_tools);
+            let mut tripped = false;
+            while let Some(delta) = sink_rx.recv().await {
+                let hit = match delta {
+                    StreamDelta::Reasoning(ref s) => secondary_breaker.push_delta(s, true).is_some(),
+                    StreamDelta::Content(ref s) => secondary_breaker.push_delta(s, false).is_some(),
+                    StreamDelta::ToolCalls(_) => false,
+                };
+                if hit {
+                    tripped = true;
+                    rec_cancel_watch.cancel();
+                    break;
+                }
             }
+            tripped
+        });
+        let res = state
+            .upstream
+            .call_chat_streaming_on(
+                state.upstream.endpoint_at(rig_index),
+                Some(&req.model),
+                retry_msgs,
+                params,
+                req.tools.as_ref(),
+                req.tool_choice.as_ref(),
+                None,
+                rec_cancel,
+                Some(&sink_tx),
+            )
+            .await;
+        drop(sink_tx);
+        let secondary_tripped = watcher.await.unwrap_or(false);
+        (res, secondary_tripped)
+    }
+
+    let (mut res, mut secondary_tripped) = run_one_recovery_call(
+        state,
+        rig_index,
+        req,
+        retry_msgs.clone(),
+        &params,
+        user_prompt.clone(),
+        has_tools,
+        &cancel,
+    )
+    .await;
+
+    if let Err(ref err) = res {
+        let had_penalty = params.extra.contains_key("presence_penalty")
+            || params.extra.contains_key("frequency_penalty");
+        if had_penalty && !cancel.is_cancelled() && is_unsupported_penalty_error(&err.to_string()) {
+            tracing::warn!(
+                endpoint = %endpoint.base_url,
+                reason = %reason,
+                "loop recovery rejected presence/frequency_penalty; remembering rig capability and retrying cleanly"
+            );
+            state.mark_rig_penalties_unsupported(&endpoint.base_url);
+            params.extra.remove("presence_penalty");
+            params.extra.remove("frequency_penalty");
+            (res, secondary_tripped) = run_one_recovery_call(
+                state,
+                rig_index,
+                req,
+                retry_msgs,
+                &params,
+                user_prompt,
+                has_tools,
+                &cancel,
+            )
+            .await;
         }
-        tripped
-    });
-    let res = state
-        .upstream
-        .call_chat_streaming_on(
-            state.upstream.endpoint_at(rig_index),
-            Some(&req.model),
-            retry_msgs,
-            &params,
-            req.tools.as_ref(),
-            req.tool_choice.as_ref(),
-            None,
-            rec_cancel,
-            Some(&sink_tx),
-        )
-        .await
-        .ok();
-    drop(sink_tx);
-    let secondary_tripped = watcher.await.unwrap_or(false);
-    let Some(mut rec) = res else {
-        return RecoveryAttempt {
-            accepted: None,
-            prompt_tokens: 0,
-            completion_tokens: 0,
-            wall_ms: 0,
-            usage_extra: BTreeMap::new(),
-        };
+    }
+
+    let mut rec = match res {
+        Ok(r) => r,
+        Err(err) => {
+            tracing::warn!(
+                endpoint = %endpoint.base_url,
+                reason = %reason,
+                error = %err,
+                "loop recovery retry failed"
+            );
+            return RecoveryAttempt {
+                accepted: None,
+                prompt_tokens: 0,
+                completion_tokens: 0,
+                wall_ms: 0,
+                usage_extra: BTreeMap::new(),
+            };
+        }
     };
     let ptok = rec.prompt_tokens;
     let ctok = rec.completion_tokens;
@@ -737,11 +883,13 @@ pub(crate) async fn stream_passthrough_live(
         let up_cancel = cancel.child_token();
         let user_prompt = extract_user_prompt_for_breaker(&req);
         let soft_cap = soft_landing_cap_for_req(&req);
+        let is_tools_turn = has_non_empty_tool_calls(req.tools.as_ref());
         let (up_tx, pump) = spawn_stream_guard_filter(
             client_tx.clone(),
             up_cancel.clone(),
             guard_armed,
             hold_content_for_rescue,
+            is_tools_turn,
             max_reasoning_tokens,
             soft_cap,
             user_prompt.clone(),
@@ -779,6 +927,12 @@ pub(crate) async fn stream_passthrough_live(
         // discard any unverified tool calls without splicing a second answer onto it!
         let mut generation_rejected = false;
         if let Some(ref reason) = guard_res.loop_reason {
+            tracing::warn!(
+                model = %req.model,
+                reason = %reason,
+                content_emitted = guard_res.content_emitted,
+                "LoopBreaker triggered on live stream"
+            );
             if !guard_res.content_emitted {
                 let attempt = run_stream_loop_recovery(
                     &state,
@@ -934,6 +1088,7 @@ pub(crate) async fn stream_passthrough_live(
                 z_cancel.clone(),
                 true,
                 false,
+                is_tools_turn,
                 max_reasoning_tokens,
                 soft_cap,
                 user_prompt,
@@ -1194,11 +1349,13 @@ pub(crate) async fn stream_strategy_live(
         let up_cancel = cancel.child_token();
         let user_prompt = extract_user_prompt_for_breaker(&req);
         let soft_cap = soft_landing_cap_for_req(&req);
+        let is_tools_turn = has_non_empty_tool_calls(req.tools.as_ref());
         let (up_tx, pump) = spawn_stream_guard_filter(
             client_tx.clone(),
             up_cancel.clone(),
             guard_armed,
             false,
+            is_tools_turn,
             max_reasoning_tokens,
             soft_cap,
             user_prompt.clone(),
@@ -1231,6 +1388,12 @@ pub(crate) async fn stream_strategy_live(
         // recovery on the terminal node's actual rig & respecting `fresh_kv` isolation!).
         let mut generation_rejected = false;
         if let Some(ref reason) = guard_res.loop_reason {
+            tracing::warn!(
+                model = %req.model,
+                reason = %reason,
+                content_emitted = guard_res.content_emitted,
+                "LoopBreaker triggered on live stream"
+            );
             if !guard_res.content_emitted {
                 let attempt = run_stream_loop_recovery(
                     &state,
@@ -1288,6 +1451,7 @@ pub(crate) async fn stream_strategy_live(
                     z_cancel.clone(),
                     true,
                     false,
+                    is_tools_turn,
                     max_reasoning_tokens,
                     soft_cap,
                     user_prompt,
@@ -1420,5 +1584,43 @@ async fn live_response(
             resp
         }
         Err(message) => gateway_error(&message, error_kind),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detects_tensorfold_and_generic_unsupported_penalty_errors() {
+        assert!(is_unsupported_penalty_error(
+            "HTTP 400: presence_penalty and frequency_penalty are not supported by backend 'cuda': send 0 or leave them out"
+        ));
+        assert!(is_unsupported_penalty_error(
+            "400 Bad Request: unknown field `presence_penalty`"
+        ));
+        assert!(!is_unsupported_penalty_error(
+            "400 Bad Request: presence_penalty must be between -2.0 and 2.0"
+        ));
+        assert!(!is_unsupported_penalty_error(
+            "HTTP 503 Service Unavailable: upstream overloaded"
+        ));
+        assert!(!is_unsupported_penalty_error(
+            "HTTP 429 Too Many Requests: rate limit exceeded"
+        ));
+    }
+
+    #[test]
+    fn apply_loop_recovery_params_respects_rig_penalty_capability() {
+        let mut p_ok = CallParams::default();
+        apply_loop_recovery_params(&mut p_ok, true);
+        assert_eq!(p_ok.extra.get("presence_penalty"), Some(&json!(0.3)));
+
+        let mut p_no = CallParams::default();
+        p_no.extra.insert("presence_penalty".into(), json!(0.5));
+        p_no.extra.insert("frequency_penalty".into(), json!(0.2));
+        apply_loop_recovery_params(&mut p_no, false);
+        assert!(!p_no.extra.contains_key("presence_penalty"));
+        assert!(!p_no.extra.contains_key("frequency_penalty"));
     }
 }
