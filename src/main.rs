@@ -2501,11 +2501,9 @@ async fn run_self_test(registry_root: &PathBuf) -> Result<()> {
         stream_timings.join("; ")
     );
 
-    // 4. Verify `lab reproduce` end-to-end
-    let tmp_dir = std::env::temp_dir().join(format!(
-        "localdyno_selftest_{}",
-        chrono::Utc::now().timestamp_millis()
-    ));
+    // 4. Verify `lab reproduce` end-to-end (RAII guard guarantees cleanup on early `?` returns)
+    let tmp_guard = localdyno::tempdir::TempDirGuard::new("selftest")?;
+    let tmp_dir = tmp_guard.path().to_path_buf();
     let lab_cfg = LabConfig {
         endpoint: mock_url.clone(),
         model: Some("Mock-Local-35B".into()),
@@ -2688,7 +2686,7 @@ Which enzymatic activity of bacterial DNA polymerase III directly excises misinc
         odo_after["tokens_saved"].as_u64().unwrap_or(0)
     );
 
-    let _ = fs::remove_dir_all(&tmp_dir);
+    drop(tmp_guard);
     println!(
         "\nALL 6 SELF-TEST GATES PASSED (+ live A+B stack, stack-sweep={}, crunch={}).",
         srep.candidates_tested, crep.jobs_attempted

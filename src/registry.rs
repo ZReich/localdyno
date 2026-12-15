@@ -2526,8 +2526,8 @@ mod tests {
 
     #[test]
     fn evaluated_orgs_auto_group_merge_bare_ids_and_sync_credits_md() {
-        let root = std::env::temp_dir().join(format!("localdyno_credits_test_{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        let guard = crate::tempdir::TempDirGuard::new("credits_test").unwrap();
+        let root = guard.path().to_path_buf();
         fs::create_dir_all(root.join("registry/strategies")).unwrap();
         fs::create_dir_all(root.join("registry/receipts")).unwrap();
         fs::write(
@@ -2592,8 +2592,6 @@ mod tests {
         };
         let md = render_evaluated_orgs_markdown(&[many]);
         assert!(md.contains("+3 more in `docs/data/hub.json`"));
-
-        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -14,10 +14,10 @@ const MAX_ATTEMPTS: u32 = 64;
 ///
 /// The directory is created exclusively with `fs::create_dir`, so an existing
 /// directory is never reused and never deleted by this guard.
-pub(crate) struct TempDirGuard(PathBuf);
+pub struct TempDirGuard(PathBuf);
 
 impl TempDirGuard {
-    pub(crate) fn new(tag: &str) -> Result<Self> {
+    pub fn new(tag: &str) -> Result<Self> {
         let base = std::env::temp_dir();
         let pid = std::process::id();
         for _ in 0..MAX_ATTEMPTS {
@@ -40,14 +40,30 @@ impl TempDirGuard {
         bail!("failed to create a unique temp dir for {tag} after {MAX_ATTEMPTS} attempts")
     }
 
-    pub(crate) fn path(&self) -> &Path {
+    pub fn path(&self) -> &Path {
         &self.0
     }
 }
 
 impl Drop for TempDirGuard {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
+        // Bounded short retries handle transient Windows file-handle release delays on drop.
+        for attempt in 0..4 {
+            match fs::remove_dir_all(&self.0) {
+                Ok(()) => return,
+                Err(e) if e.kind() == ErrorKind::NotFound => return,
+                Err(_) if attempt < 3 => {
+                    std::thread::sleep(std::time::Duration::from_millis(25 * (attempt + 1)));
+                }
+                Err(e) => {
+                    eprintln!(
+                        "localdyno: warning: failed to remove temp dir {}: {e}",
+                        self.0.display()
+                    );
+                    return;
+                }
+            }
+        }
     }
 }
 
@@ -56,7 +72,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn creates_distinct_fresh_dirs() {
+    fn creates_distinct_fresh_dirs_and_cleans_up_on_panic() {
         let a = TempDirGuard::new("t").unwrap();
         let b = TempDirGuard::new("t").unwrap();
         assert_ne!(a.path(), b.path());
@@ -64,5 +80,15 @@ mod tests {
         let pa = a.path().to_path_buf();
         drop(a);
         assert!(!pa.exists());
+
+        let mut panicked_path = PathBuf::new();
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let guard = TempDirGuard::new("panic_cleanup").unwrap();
+            panicked_path = guard.path().to_path_buf();
+            fs::write(panicked_path.join("probe.txt"), "ok").unwrap();
+            panic!("simulated test failure");
+        }));
+        assert!(res.is_err());
+        assert!(!panicked_path.exists(), "TempDirGuard must clean up on unwind");
     }
 }

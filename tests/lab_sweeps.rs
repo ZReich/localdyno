@@ -25,9 +25,10 @@ fn registry() -> LoadedRegistry {
     loaded
 }
 
-async fn lab_config(tag: &str) -> LabConfig {
+async fn lab_config(tag: &str) -> (LabConfig, localdyno::tempdir::TempDirGuard) {
     let mock = start_mock_openai_server("Mock-Local-35B").await.unwrap();
-    LabConfig {
+    let guard = localdyno::tempdir::TempDirGuard::new(&format!("lab_{tag}")).unwrap();
+    let cfg = LabConfig {
         endpoint: format!("http://{mock}/v1"),
         model: Some("Mock-Local-35B".into()),
         secondary_endpoint: None,
@@ -41,8 +42,9 @@ async fn lab_config(tag: &str) -> LabConfig {
         submitter_github: "localdyno-bot".into(),
         submitter_x: None,
         max_tokens: localdyno::lab::DEFAULT_LAB_MAX_TOKENS,
-        out_dir: std::env::temp_dir().join(format!("localdyno_lab_{tag}_{}", std::process::id())),
-    }
+        out_dir: guard.path().to_path_buf(),
+    };
+    (cfg, guard)
 }
 
 fn read_receipt(path: &PathBuf) -> Receipt {
@@ -75,7 +77,7 @@ fn registry_with_weak_science_champion() -> LoadedRegistry {
 #[tokio::test]
 async fn stack_sweep_confirms_on_heldout_items_against_its_parent() {
     let reg = registry_with_weak_science_champion();
-    let cfg = lab_config("stack_heldout").await;
+    let (cfg, _tmp_guard) = lab_config("stack_heldout").await;
     // pilot = [sci_01]; held-out = [sci_02, sci_03, sci_04]
     let rep = run_stack_sweep(&reg, &cfg, &TaskDomain::ScienceMcq, None, 3, 1, 50.0)
         .await
@@ -110,13 +112,12 @@ async fn stack_sweep_confirms_on_heldout_items_against_its_parent() {
     assert_eq!(stats.n_items, 3);
     let adj = stats.multiplicity_adjusted_p.expect("sweep receipts carry an adjusted p");
     assert!(adj >= stats.mcnemar_p && adj <= 1.0);
-    let _ = fs::remove_dir_all(&cfg.out_dir);
 }
 
 #[tokio::test]
 async fn stack_sweep_without_heldout_items_is_provisional() {
     let reg = registry_with_weak_science_champion();
-    let cfg = lab_config("stack_provisional").await;
+    let (cfg, _tmp_guard) = lab_config("stack_provisional").await;
     // The pilot swallows the whole 4-item pack: nothing is left to confirm on.
     let rep = run_stack_sweep(&reg, &cfg, &TaskDomain::ScienceMcq, None, 2, 4, 50.0)
         .await
@@ -128,13 +129,12 @@ async fn stack_sweep_without_heldout_items_is_provisional() {
     assert_eq!(receipt.benchmark.split, "pilot_provisional");
     assert_eq!(receipt.items.len(), 4);
     assert!(compute_receipt_stats(&receipt, None).provisional);
-    let _ = fs::remove_dir_all(&cfg.out_dir);
 }
 
 #[tokio::test]
 async fn zombie_sweep_marks_pilot_only_wins_provisional() {
     let reg = registry();
-    let cfg = lab_config("zombie_provisional").await;
+    let (cfg, _tmp_guard) = lab_config("zombie_provisional").await;
     let rep = run_zombie_sweep(&reg, &cfg, &TaskDomain::ScienceMcq, None, false, 4, 8, 4.0)
         .await
         .unwrap();
@@ -146,7 +146,6 @@ async fn zombie_sweep_marks_pilot_only_wins_provisional() {
         assert_eq!(receipt.sweep_trials_count, Some(rep.combos_considered));
         assert_eq!(d.multiplicity_adjusted_p, Some((d.mcnemar_p * rep.combos_considered as f64).min(1.0)));
     }
-    let _ = fs::remove_dir_all(&cfg.out_dir);
 }
 
 /// With a working Python the coding pack grades for real; without one the run must refuse to start
@@ -154,7 +153,7 @@ async fn zombie_sweep_marks_pilot_only_wins_provisional() {
 #[tokio::test]
 async fn coding_evals_never_score_a_broken_grader_as_model_failures() {
     let reg = registry();
-    let cfg = lab_config("coding").await;
+    let (cfg, _tmp_guard) = lab_config("coding").await;
     let run = run_reproduce(
         &reg,
         &cfg,
@@ -176,5 +175,4 @@ async fn coding_evals_never_score_a_broken_grader_as_model_failures() {
             assert!(err.contains("preflight"), "{err}");
         }
     }
-    let _ = fs::remove_dir_all(&cfg.out_dir);
 }

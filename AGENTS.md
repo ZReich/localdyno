@@ -70,3 +70,10 @@ localdyno self-test
 - **Never leak local host PII:** `src/privacy.rs` fails validation if any file contains home paths (`/home/...`, `C:\Users\...`), RFC1918 LAN IPs, Tailscale `100.x` IPs, or API keys.
 - **Never inflate verdicts:** `src/stats.rs` recomputes exact log-space two-sided McNemar `p`, Wilson 95% CI, cap-guard, and `Verdict` from per-item binary outcomes.
 - **Respect the 5-layer boundary:** `proxy_dag` and `sampling` run live in `localdyno serve`; `engine_kernel`, `quant_recipe`, and `whitebox_hooks` are cross-checked and rendered as engine-launch/weight-prep blueprints.
+
+## Disk Ownership & Cleanup Hygiene
+
+- **Clean up every temporary resource you create:** Every agent session owns its own disposable git worktrees, temp `CARGO_TARGET_DIR` build caches, benchmark state dirs, and superseded binaries. Remove them immediately on completion, failure, or cancellation (`git worktree remove` + `git worktree prune`), and never leave finished pushed-to-GitHub scratch builds behind.
+- **Never leak temp dirs from tests/CLI:** Always allocate test/CLI scratch dirs through `localdyno::tempdir::TempDirGuard` (RAII drop cleanup on both panics and early `?` returns) instead of manual `remove_dir_all` at the end of a function.
+- **Prevent Rust `target/debug` bloat:** On disk-constrained hosts (especially Windows MSVC), configure `[profile.dev] debug = 0; incremental = false` in `~/.cargo/config.toml` and run `cargo clean --profile dev` whenever `target/debug` grows past `5–10 GiB`.
+- **Safe deletion only:** Never delete by broad wildcard across shared `%TEMP%` or another active session's live binary/worktree/state dir — verify ownership and inactivity before removing.
