@@ -51,11 +51,13 @@ use crate::pipeline::formal_verifiers::{
 };
 use crate::pipeline::lazy_handle::HandleQuery;
 use crate::pipeline::localization_checkpoint::{
-    maybe_apply_localization_checkpoint, LocalizationCheckpointTracker,
+    maybe_apply_exact_read_recovery, maybe_apply_localization_checkpoint,
+    LocalizationCheckpointTracker,
 };
 use crate::pipeline::model_rescue::{
     build_loop_recovery_messages, rescue_text_tool_calls, LoopBreaker,
 };
+use crate::pipeline::omp_edit::OmpEditPolicy;
 use crate::pipeline::patch_minimizer::{minimize_patch_declarative, PatchMinimizeRequest};
 use crate::pipeline::prompt_constraints::{
     accept_monotone_repair, check_parsed_constraints_keyed, polish_zero_flop,
@@ -2776,6 +2778,9 @@ pub(crate) async fn chat_completions_handler(
     let explicit_lazy_handles = parse_bool_header(&headers, "x-dyno-lazy-handles");
     let explicit_empty_tool_rescue = parse_bool_header(&headers, "x-dyno-empty-tool-rescue");
     let explicit_loc_checkpoint = parse_bool_header(&headers, "x-dyno-loc-checkpoint");
+    let explicit_omp_edit_join = parse_bool_header(&headers, "x-dyno-omp-edit-join");
+    let explicit_omp_edit_parse = parse_bool_header(&headers, "x-dyno-omp-edit-parse");
+    let explicit_exact_read = parse_bool_header(&headers, "x-dyno-exact-read");
     let explicit_effort_throttle = headers
         .get("x-dyno-effort-throttle")
         .and_then(|v| v.to_str().ok())
@@ -3064,6 +3069,20 @@ pub(crate) async fn chat_completions_handler(
             explicit_loc_checkpoint,
             thinking_session_scope.as_deref(),
             served_model_id,
+            req.tools.as_ref(),
+            req.tool_choice.as_ref(),
+            &mut req.messages,
+        )
+    } else {
+        false
+    };
+    // BLOCK14-E3 (v0.6.9): Opt-in 1-shot KV-safe summarized-source recovery (`X-Dyno-Exact-Read: 1`,
+    // default OFF). Never runs if `BLOCK10-T10` already appended to the trailing tool message.
+    let exact_read_injected = if !bypass && !loc_checkpoint_injected {
+        maybe_apply_exact_read_recovery(
+            &state.loc_checkpoint_tracker,
+            explicit_exact_read,
+            thinking_session_scope.as_deref(),
             req.tools.as_ref(),
             req.tool_choice.as_ref(),
             &mut req.messages,
@@ -3567,10 +3586,18 @@ pub(crate) async fn chat_completions_handler(
         }
     }
 
-    // Native Z22b Tool-Contract Schema Firewall + BLOCK9-R6/R14 S1_Ground grounding check:
+    // Native Z22b Tool-Contract Schema Firewall + BLOCK9-R6/R14 S1_Ground grounding check
+    // + BLOCK14-R69b OMP duplicate-key reconstruction (default ON; opt-in grammar check via `X-Dyno-Omp-Edit-Parse: 1`):
     // armed automatically whenever `!bypass` and request carries OpenAI `tools[]`.
+    let omp_edit_policy = OmpEditPolicy {
+        join_duplicate_input: explicit_omp_edit_join.unwrap_or(true),
+        validate_grammar: explicit_omp_edit_parse.unwrap_or(false),
+    };
     let tool_firewall = (!bypass)
-        .then(|| CompiledToolRegistry::from_openai_tools(req.tools.as_ref()))
+        .then(|| {
+            CompiledToolRegistry::from_openai_tools(req.tools.as_ref())
+                .map(|fw| fw.with_omp_edit_policy(omp_edit_policy))
+        })
         .flatten();
     let tool_grounding_ctx = if tool_firewall.is_some() {
         pre_stage
@@ -3619,6 +3646,18 @@ pub(crate) async fn chat_completions_handler(
                 .await;
                 if let Some(ref tel) = pipe_tel {
                     attach_pipeline_headers(resp.headers_mut(), tel);
+                }
+                if loc_checkpoint_injected {
+                    resp.headers_mut().insert(
+                        "x-localdyno-loc-checkpoint",
+                        HeaderValue::from_static("injected"),
+                    );
+                }
+                if exact_read_injected {
+                    resp.headers_mut().insert(
+                        "x-localdyno-exact-read",
+                        HeaderValue::from_static("injected"),
+                    );
                 }
                 if let Ok(v) = HeaderValue::from_str(active_workload.as_str()) {
                     resp.headers_mut().insert("x-localdyno-workload", v);
@@ -3739,7 +3778,9 @@ pub(crate) async fn chat_completions_handler(
                                 );
                                 res.total_prompt_tokens = res.total_prompt_tokens.saturating_add(retry_out.prompt_tokens);
                                 res.total_completion_tokens = res.total_completion_tokens.saturating_add(retry_out.completion_tokens);
+                                res.total_reasoning_tokens = res.total_reasoning_tokens.saturating_add(retry_out.reasoning_tokens);
                                 res.wall_ms = res.wall_ms.saturating_add(retry_out.wall_ms);
+                                crate::openai::merge_usage_extra(&mut dag_usage_extra, &retry_out.usage_extra);
                                 if rep2.violations.is_empty() {
                                     res.tool_calls = retry_calls;
                                     res.reasoning = retry_out.reasoning;
@@ -3830,6 +3871,9 @@ pub(crate) async fn chat_completions_handler(
                                     res.total_completion_tokens = res
                                         .total_completion_tokens
                                         .saturating_add(fb_out.completion_tokens);
+                                    res.total_reasoning_tokens = res
+                                        .total_reasoning_tokens
+                                        .saturating_add(fb_out.reasoning_tokens);
                                     res.wall_ms = res.wall_ms.saturating_add(fb_out.wall_ms);
                                     crate::openai::merge_usage_extra(
                                         &mut dag_usage_extra,
@@ -4213,12 +4257,6 @@ pub(crate) async fn chat_completions_handler(
                     res.total_cached_tokens = res.total_cached_tokens.saturating_add(
                         crate::openai::extract_upstream_cached_tokens(&dag_usage_extra),
                     );
-                    if let Some(extra_rtok) =
-                        crate::openai::extract_upstream_reasoning_tokens(&dag_usage_extra)
-                    {
-                        res.total_reasoning_tokens =
-                            res.total_reasoning_tokens.saturating_add(extra_rtok);
-                    }
                     res.wall_ms = res.wall_ms.saturating_add(r29_fallback_cost.2);
                     record_strategy_run(&state, &ctx, &res).await;
                     let trace_val = if include_trace {
@@ -4240,6 +4278,20 @@ pub(crate) async fn chat_completions_handler(
                     };
                     let mut dag_usage =
                         usage_of(res.total_prompt_tokens, res.total_completion_tokens);
+                    // Ensure client usage reflects total cached tokens across base DAG + retries
+                    // without double-counting retry cached tokens already merged into `dag_usage_extra`.
+                    if res.total_cached_tokens > 0 {
+                        let extra_cached =
+                            crate::openai::extract_upstream_cached_tokens(&dag_usage_extra);
+                        if res.total_cached_tokens > extra_cached {
+                            let entry = dag_usage_extra
+                                .entry("prompt_tokens_details".into())
+                                .or_insert_with(|| json!({}));
+                            if let Some(m) = entry.as_object_mut() {
+                                m.insert("cached_tokens".into(), json!(res.total_cached_tokens));
+                            }
+                        }
+                    }
                     dag_usage.extra = dag_usage_extra;
                     if record_thinking_cache && !res.reasoning.is_empty() && res.tool_calls.is_some() {
                         state.thinking_cache.record(
@@ -4329,6 +4381,12 @@ pub(crate) async fn chat_completions_handler(
                             HeaderValue::from_static("injected"),
                         );
                     }
+                    if exact_read_injected {
+                        resp.headers_mut().insert(
+                            "x-localdyno-exact-read",
+                            HeaderValue::from_static("injected"),
+                        );
+                    }
                     attach_workload_and_tool_headers(
                         resp.headers_mut(),
                         active_workload,
@@ -4403,6 +4461,12 @@ pub(crate) async fn chat_completions_handler(
                 if loc_checkpoint_injected {
                     resp.headers_mut().insert(
                         "x-localdyno-loc-checkpoint",
+                        HeaderValue::from_static("injected"),
+                    );
+                }
+                if exact_read_injected {
+                    resp.headers_mut().insert(
+                        "x-localdyno-exact-read",
                         HeaderValue::from_static("injected"),
                     );
                 }
@@ -4704,7 +4768,9 @@ pub(crate) async fn chat_completions_handler(
                                 );
                                 out.prompt_tokens = out.prompt_tokens.saturating_add(retry_out.prompt_tokens);
                                 out.completion_tokens = out.completion_tokens.saturating_add(retry_out.completion_tokens);
+                                out.reasoning_tokens = out.reasoning_tokens.saturating_add(retry_out.reasoning_tokens);
                                 out.wall_ms = out.wall_ms.saturating_add(retry_out.wall_ms);
+                                crate::openai::merge_usage_extra(&mut out.usage_extra, &retry_out.usage_extra);
                                 if rep2.violations.is_empty() {
                                     out.tool_calls = retry_calls;
                                     out.reasoning = retry_out.reasoning;
@@ -5349,6 +5415,12 @@ pub(crate) async fn chat_completions_handler(
                     if loc_checkpoint_injected {
                         resp.headers_mut().insert(
                             "x-localdyno-loc-checkpoint",
+                            HeaderValue::from_static("injected"),
+                        );
+                    }
+                    if exact_read_injected {
+                        resp.headers_mut().insert(
+                            "x-localdyno-exact-read",
                             HeaderValue::from_static("injected"),
                         );
                     }

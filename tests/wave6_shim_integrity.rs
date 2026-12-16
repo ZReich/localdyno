@@ -1606,3 +1606,366 @@ async fn wave6_v068_events_ring_cap_jsonl_and_upstream_cached_usage_telemetry() 
     );
     assert_eq!(dag_ev["upstream_cache_hit"], true);
 }
+
+#[tokio::test]
+async fn wave6_v069_omp_duplicate_key_repair_shell_effect_and_z22b_retry_cache() {
+    use axum::response::sse::{Event, KeepAlive, Sse};
+    use axum::response::IntoResponse;
+    use futures_util::stream;
+    use std::convert::Infallible;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let call_count = Arc::new(AtomicUsize::new(0));
+    let seen_efforts: Arc<Mutex<Vec<Option<String>>>> = Arc::new(Mutex::new(Vec::new()));
+    let c_clone = call_count.clone();
+    let eff_clone = seen_efforts.clone();
+
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let c = c_clone.clone();
+            let eff = eff_clone.clone();
+            async move {
+                let n = c.fetch_add(1, Ordering::SeqCst);
+                eff.lock().unwrap().push(
+                    body.get("reasoning_effort")
+                        .and_then(|v| v.as_str())
+                        .map(String::from),
+                );
+                let user_text = body["messages"]
+                    .as_array()
+                    .and_then(|a| a.last())
+                    .and_then(|m| m.get("content"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+
+                // Mode routing by prompt tag so one mock serves all 4 scenarios cleanly:
+                let (tc_args, cached_tok, r_tok) = if user_text.contains("CASE_T47") {
+                    // Exact L7 Turn 47 duplicate top-level "input" JSON keys streamed in 2 fragments!
+                    (
+                        r#"{"input":"@@:open route.ts\n@@:find\nold_imp\n@@:rep\nnew_imp\n@@:find\nold_type","input":"@@:rep\n/** clean */"}"#,
+                        5000u64,
+                        80u64,
+                    )
+                } else if user_text.contains("CASE_T42") {
+                    // Negative control L7 Turn 42: two complete @@:open blocks -> must NOT concatenate!
+                    (
+                        r#"{"input":"@@:open a.ts\n@@:find\nx=1\n@@:rep\nx=2","input":"@@:open a.ts\n@@:find\nx=1\n@@:rep\nx=3"}"#,
+                        5000u64,
+                        60u64,
+                    )
+                } else if user_text.contains("CASE_PARSE_RETRY") && n == 3 {
+                    // First attempt of CASE_PARSE_RETRY: malformed L6 T56 (@@:before before @@:find)
+                    (
+                        r#"{"input":"@@:open a.test.tsx\n@@:before\nimport x\n@@:find\nold\n@@:rep\nnew"}"#,
+                        4000u64,
+                        50u64,
+                    )
+                } else {
+                    // Clean valid OMP edit (used for retry #2 of CASE_PARSE_RETRY and CASE_CD_GREP)
+                    (
+                        r#"{"input":"@@:open a.test.tsx\n@@:find\nold\n@@:rep\nnew"}"#,
+                        4500u64,
+                        70u64,
+                    )
+                };
+
+                // Stream tool call arguments in 2 chunks to exercise SSE delta assembly + Z22b buffering!
+                let split = tc_args.len() / 2;
+                let (part1, part2) = tc_args.split_at(split);
+                let chunk1 = json!({
+                    "id": format!("cmpl-v069-{n}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "glm-5.3-flash",
+                    "choices": [{
+                        "index": 0,
+                        "delta": {
+                            "role": "assistant",
+                            "tool_calls": [{
+                                "index": 0,
+                                "id": format!("call_v069_{n}"),
+                                "type": "function",
+                                "function": { "name": "edit", "arguments": part1 }
+                            }]
+                        },
+                        "finish_reason": null
+                    }]
+                });
+                let chunk2 = json!({
+                    "id": format!("cmpl-v069-{n}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "glm-5.3-flash",
+                    "choices": [{
+                        "index": 0,
+                        "delta": {
+                            "tool_calls": [{
+                                "index": 0,
+                                "function": { "arguments": part2 }
+                            }]
+                        },
+                        "finish_reason": "tool_calls"
+                    }],
+                    "usage": {
+                        "prompt_tokens": 6000,
+                        "completion_tokens": 140,
+                        "total_tokens": 6140,
+                        "prompt_tokens_details": { "cached_tokens": cached_tok },
+                        "completion_tokens_details": { "reasoning_tokens": r_tok }
+                    }
+                });
+                let s = stream::iter(vec![
+                    Ok::<Event, Infallible>(Event::default().data(chunk1.to_string())),
+                    Ok::<Event, Infallible>(Event::default().data(chunk2.to_string())),
+                    Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                ]);
+                Sse::new(s).keep_alive(KeepAlive::default()).into_response()
+            }
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("glm-5.3-flash".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    state.force_effort = Some("low".into());
+    state.escalate_on_fail = true;
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+    let client = reqwest::Client::new();
+
+    let omp_tools = json!([
+        {
+            "type": "function",
+            "function": {
+                "name": "edit",
+                "description": "Edit files with @@:open path, @@:find, and @@:rep directives.",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "input": { "type": "string" } },
+                    "required": ["input"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "bash",
+                "parameters": {
+                    "type": "object",
+                    "properties": { "command": { "type": "string" } },
+                    "required": ["command"]
+                }
+            }
+        }
+    ]);
+
+    let extract_sse_tool_input = |body: &str| -> String {
+        let mut args = String::new();
+        for line in body.lines() {
+            if let Some(data) = line.strip_prefix("data: ") {
+                if data == "[DONE]" {
+                    continue;
+                }
+                if let Ok(v) = serde_json::from_str::<Value>(data) {
+                    if let Some(tcs) = v["choices"][0]["delta"]["tool_calls"].as_array() {
+                        for tc in tcs {
+                            if let Some(a) = tc["function"]["arguments"].as_str() {
+                                args.push_str(a);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let parsed: Value = serde_json::from_str(&args).expect(&format!("valid JSON args: {args}"));
+        parsed["input"].as_str().unwrap().to_string()
+    };
+
+    // 1. Call #0: L7 T47 duplicate-key streaming edit MUST be reconstructed losslessly with 0 extra calls!
+    let r1 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "tools": omp_tools,
+            "messages": [{"role": "user", "content": "CASE_T47"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r1.status().is_success());
+    let b1 = r1.text().await.unwrap();
+    let input1 = extract_sse_tool_input(&b1);
+    assert!(input1.starts_with("@@:open route.ts\n"), "reconstructed input: {input1}");
+    assert!(input1.contains("new_imp\n@@:find\nold_type\n@@:rep\n/** clean */"), "reconstructed input: {input1}");
+    assert_eq!(call_count.load(Ordering::SeqCst), 1, "T47 repair must require ZERO extra LLM calls");
+
+    // 2. Call #1: L7 T42 negative control (two complete @@:open blocks) MUST NOT be concatenated!
+    let r2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "tools": omp_tools,
+            "messages": [{"role": "user", "content": "CASE_T42"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r2.status().is_success());
+    let b2 = r2.text().await.unwrap();
+    let input2 = extract_sse_tool_input(&b2);
+    assert_eq!(input2, "@@:open a.ts\n@@:find\nx=1\n@@:rep\nx=3", "L7 T42 must stay untouched");
+
+    // 3. Call #2: L5 Turn-92 `cd "full-kit" && grep -n "error TS" tsc.log` MUST NOT falsely escalate!
+    let r3 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": omp_tools,
+            "messages": [
+                {"role": "user", "content": "Fix TS errors"},
+                {"role": "assistant", "content": "", "tool_calls": [{
+                    "id": "tc_edit_1", "type": "function",
+                    "function": {"name": "edit", "arguments": "{\"input\":\"@@:open a.ts\\n@@:find\\nx\\n@@:rep\\ny\"}"}
+                }]},
+                {"role": "tool", "tool_call_id": "tc_edit_1", "content": "ok"},
+                {"role": "assistant", "content": "", "tool_calls": [{
+                    "id": "tc_grep_92", "type": "function",
+                    "function": {"name": "bash", "arguments": "{\"command\":\"cd \\\"full-kit\\\" && grep -n \\\"error TS\\\" /tmp/tsc.log 2>/dev/null | head -20\"}"}
+                }]},
+                {"role": "tool", "tool_call_id": "tc_grep_92", "content": "src/a.ts(50,1): error TS2304: Cannot find name 'OwnerParcelMatch'."}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r3.status().is_success());
+    let et_hdr = r3
+        .headers()
+        .get("x-localdyno-effort-throttle")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let _ = r3.text().await.unwrap();
+    assert!(
+        et_hdr.starts_with("forced=low"),
+        "cd && grep over saved tsc.log must stay forced=low, got: {et_hdr}"
+    );
+    assert_eq!(
+        seen_efforts.lock().unwrap().last().and_then(|o| o.as_deref()),
+        Some("low")
+    );
+
+    // 4. Calls #3 & #4: Opt-in X-Dyno-Omp-Edit-Parse: 1 catches L6 T56, retries once, AND merges
+    // BOTH attempts' cached_tokens (4000 + 4500 = 8500) and reasoning_tokens (50 + 70 = 120)!
+    let r4 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-omp-edit-parse", "1")
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "tools": omp_tools,
+            "messages": [{"role": "user", "content": "CASE_PARSE_RETRY"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r4.status().is_success());
+    let b4 = r4.text().await.unwrap();
+    let input4 = extract_sse_tool_input(&b4);
+    assert_eq!(input4, "@@:open a.test.tsx\n@@:find\nold\n@@:rep\nnew");
+    assert_eq!(call_count.load(Ordering::SeqCst), 5, "parse error must trigger 1 bounded retry");
+
+    let events: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let latest = &events["events"][0];
+    assert_eq!(
+        latest["upstream_cached_tokens"], 8500,
+        "Z22b retry must merge cached_tokens from both attempts: {latest}"
+    );
+    assert_eq!(
+        latest["upstream_reasoning_tokens"], 120,
+        "Z22b retry must merge reasoning_tokens from both attempts: {latest}"
+    );
+
+    // 5. Opt-in X-Dyno-Exact-Read: 1 fires ONLY after >=2 summarized read-only bash outputs and
+    // emits x-localdyno-exact-read: injected on non-streaming responses too.
+    let tools_with_read = json!([
+        {
+            "type": "function",
+            "function": {
+                "name": "read_file",
+                "parameters": { "type": "object", "properties": { "path": { "type": "string" } } }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "bash",
+                "parameters": { "type": "object", "properties": { "command": { "type": "string" } } }
+            }
+        }
+    ]);
+    let r5 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-exact-read", "1")
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": false,
+            "tools": tools_with_read,
+            "messages": [
+                {"role": "user", "content": "Inspect map chrome"},
+                {"role": "assistant", "content": "", "tool_calls": [{
+                    "id": "tc_cat_1", "type": "function",
+                    "function": {"name": "bash", "arguments": "{\"command\":\"cd \\\"full-kit\\\" && cat src/a.tsx\"}"}
+                }]},
+                {"role": "tool", "tool_call_id": "tc_cat_1", "content": "[250 lines summarized]"},
+                {"role": "assistant", "content": "", "tool_calls": [{
+                    "id": "tc_cat_2", "type": "function",
+                    "function": {"name": "bash", "arguments": "{\"command\":\"cd \\\"full-kit\\\" && cat src/a.tsx\"}"}
+                }]},
+                {"role": "tool", "tool_call_id": "tc_cat_2", "content": "[250 lines summarized]"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r5.status().is_success());
+    assert_eq!(
+        r5.headers()
+            .get("x-localdyno-exact-read")
+            .and_then(|v| v.to_str().ok()),
+        Some("injected")
+    );
+    let _ = r5.text().await.unwrap();
+}

@@ -3,6 +3,23 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.9] - 2026-12-16
+
+### Added
+- **Lossless OMP `edit` Duplicate-Key Reconstruction (`BLOCK14-R69b-1`, `src/pipeline/omp_edit.rs`, `src/pipeline/tool_firewall.rs`):**
+  - Forensics on real `omp v19.7.0` + `GLM-5.3-Flash` sessions (`L7-dyno` Turn 47) caught that GLM occasionally emits two top-level `"input"` JSON keys (`{"input": "@@:open ...\n@@:find ...", "input": "@@:rep ..."}`), causing standard JSON parsing to silently overwrite Key #1 and discard valid edits (directly responsible for 3 of L7's 4 net-new TypeScript `TS2304` errors).
+  - Inside `Z22b` *before* `serde_json::Value` collapses duplicate keys, a bounded custom Serde `MapAccess` visitor reconstructs `A + "\n" + B` strictly when the tool schema declares OMP's `@@:open` / `@@:find` / `@@:rep` contract, Key #1 ends in a dangling `@@:find`, Key #2 is a single `@@:rep|repn|before|after` continuation, neither is independently valid (preserving negative controls like `L7 T42`), and the joined payload passes strict OMP `v19.7.0` grammar validation (honoring `\`-escaped `@@:` lines, CRLF, empty deletions, and optional `*** End Patch`, while rejecting removed `@@:begin`/`@@:end`). Zero extra LLM calls and zero KV loss; overrideable via `X-Dyno-Omp-Edit-Join: 0|1` (default ON; skipped on `X-Dyno-Bypass: 1`).
+- **Opt-In A/B Research Gates (`X-Dyno-Omp-Edit-Parse: 1` & `X-Dyno-Exact-Read: 1`, default OFF):**
+  - `X-Dyno-Omp-Edit-Parse: 1`: enables full OMP `v19.7.0` `@@:` DSL grammar validation inside `Z22b` so malformed `edit` payloads trigger a bounded 1-shot corrective retry before reaching OMP.
+  - `X-Dyno-Exact-Read: 1` (`BLOCK14-E3`): 1-shot KV-safe tip appended strictly to the newest trailing `role == "tool"` message after repeated summarized shell reads (`"lines summarized"`), directing the agent to OMP's verbatim range `read` tool.
+
+### Fixed
+- **Conservative `ShellEffect` Classifier Fixing False `escalate_on_fail` on `cd ... && grep` (`BLOCK14-E1`, `src/pipeline/shell_effect.rs`, `src/pipeline/thinking_cache.rs`):**
+  - Replaced the simplistic `&&`-rejecting read-only shell check with a conservative quote-aware `ShellEffect` classifier (`ReadOnly | Verification | Mutating | Unknown`) that understands `cd <dir> && <readonly_cmd>` chains and harmless `2>/dev/null`/`2>&1` redirects while failing closed on file writes (`>`/`>>`), `sed -i`, `$(...)`, and unknown scripts.
+  - Prevents read-only log inspection like `cd "full-kit" && grep -n "error TS" tsc.log` (`L5-dyno` Turn 92) from falsely triggering `escalated=high(reason=failed_test)` and risking cold KV prefixes.
+- **Complete `Z22b` Tool-Firewall Retry Cache & Reasoning Telemetry (`src/proxy_stream.rs`, `src/proxy.rs`):**
+  - Fixed all three `Z22b` bounded-retry sites (streaming passthrough/DAG and both non-streaming paths) to merge `retry_out.usage_extra` via `merge_usage_extra()` and add `retry_out.reasoning_tokens`, preventing under-reported `upstream_cached_tokens` after a firewall retry.
+
 ## [0.6.8] - 2026-12-16
 
 ### Added

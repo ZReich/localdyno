@@ -314,7 +314,9 @@ async fn finalize_streamed_tool_firewall(
     finish_reason: &mut String,
     prompt_tokens: &mut u32,
     completion_tokens: &mut u32,
+    reasoning_tokens: &mut u32,
     wall_ms: &mut u64,
+    usage_extra: &mut BTreeMap<String, Value>,
     client_tx: &UnboundedSender<StreamDelta>,
     cancel: &CancellationToken,
     strip_z100: bool,
@@ -370,7 +372,9 @@ async fn finalize_streamed_tool_firewall(
     {
         *prompt_tokens = prompt_tokens.saturating_add(retry_out.prompt_tokens);
         *completion_tokens = completion_tokens.saturating_add(retry_out.completion_tokens);
+        *reasoning_tokens = reasoning_tokens.saturating_add(retry_out.reasoning_tokens);
         *wall_ms = wall_ms.saturating_add(retry_out.wall_ms);
+        merge_usage_extra(usage_extra, &retry_out.usage_extra);
         let mut retry_calls = retry_out.tool_calls;
         let rep2 = fw.audit_and_repair_with_grounding(&mut retry_calls, grounding_context);
         if rep2.violations.is_empty() {
@@ -1290,7 +1294,9 @@ pub(crate) async fn stream_passthrough_live(
                     &mut out.finish_reason,
                     &mut out.prompt_tokens,
                     &mut out.completion_tokens,
+                    &mut out.reasoning_tokens,
                     &mut out.wall_ms,
+                    &mut out.usage_extra,
                     &client_tx,
                     &cancel,
                     z100_sid.is_some(),
@@ -1548,7 +1554,9 @@ pub(crate) async fn stream_strategy_live(
                         &mut res.finish_reason,
                         &mut res.total_prompt_tokens,
                         &mut res.total_completion_tokens,
+                        &mut res.total_reasoning_tokens,
                         &mut res.wall_ms,
+                        &mut usage_extra,
                         &client_tx,
                         &cancel,
                         z100_sid.is_some(),
@@ -1596,10 +1604,17 @@ pub(crate) async fn stream_strategy_live(
             );
         }
         drop(client_tx);
-        res.total_cached_tokens = res
-            .total_cached_tokens
-            .saturating_add(extract_upstream_cached_tokens(&usage_extra));
+        let retry_cached = extract_upstream_cached_tokens(&usage_extra);
+        res.total_cached_tokens = res.total_cached_tokens.saturating_add(retry_cached);
         record_strategy_run(&state, &ctx, &res).await;
+        if res.total_cached_tokens > retry_cached {
+            let entry = usage_extra
+                .entry("prompt_tokens_details".into())
+                .or_insert_with(|| json!({}));
+            if let Some(m) = entry.as_object_mut() {
+                m.insert("cached_tokens".into(), json!(res.total_cached_tokens));
+            }
+        }
         let mut final_usage = usage_of(res.total_prompt_tokens, res.total_completion_tokens);
         final_usage.extra = usage_extra;
         Ok(StreamFinal {

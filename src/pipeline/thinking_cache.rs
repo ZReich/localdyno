@@ -246,38 +246,13 @@ fn is_readonly_shell_command(args_val: Option<&Value>) -> bool {
     if cmd_raw.is_empty() {
         return false;
     }
-    let lower = cmd_raw.to_ascii_lowercase();
-    // Never classify as read-only if the shell command runs tests, builds, or chains multiple commands.
-    if lower.contains("&&")
-        || lower.contains("||")
-        || lower.contains(';')
-        || lower.contains("pytest")
-        || lower.contains("unittest")
-        || lower.contains("runtests")
-        || lower.contains("cargo ")
-        || lower.contains("go test")
-        || lower.contains("npm test")
-        || lower.contains("python")
-    {
-        return false;
-    }
-    let first_prefixes = [
-        "cat ",
-        "head ",
-        "tail ",
-        "nl ",
-        "sed -n ",
-        "grep ",
-        "rg ",
-        "ripgrep ",
-        "ls",
-        "find ",
-        "git diff",
-        "git show",
-        "git status",
-        "git log",
-    ];
-    first_prefixes.iter().any(|p| lower.starts_with(p))
+    // v0.6.9 (BLOCK14-E1): Conservative ShellEffect classifier handles `cd <dir> && ...`
+    // inspection chains (e.g. `cd "full-kit" && grep -n "error TS" tsc.log`) so reading saved
+    // logs never falsely triggers `escalated=high(reason=failed_test)`.
+    matches!(
+        crate::pipeline::shell_effect::classify_shell_effect(cmd_raw),
+        crate::pipeline::shell_effect::ShellEffect::ReadOnly
+    )
 }
 
 /// Above ~40k estimated tokens (`160,000` message chars), flipping `reasoning_effort` from

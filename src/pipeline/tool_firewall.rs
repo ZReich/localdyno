@@ -13,6 +13,10 @@
 //!    array items, and `additionalProperties: false`, returning exact field-level diagnostics for a
 //!    single bounded corrective retry when violations remain.
 
+use crate::pipeline::omp_edit::{
+    is_omp_edit_tool_definition, reconstruct_duplicate_omp_edit_input, validate_omp_edit_payload,
+    OmpEditPolicy,
+};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -44,6 +48,9 @@ pub struct ToolFirewallReport {
 pub struct CompiledToolRegistry {
     tools: HashMap<String, Value>,
     schema_text_lower: String,
+    /// True strictly when `tools[]` defines OMP's `edit({ input: "@@:open ..." })` contract.
+    omp_edit_tool_active: bool,
+    omp_edit_policy: OmpEditPolicy,
 }
 
 impl CompiledToolRegistry {
@@ -51,13 +58,19 @@ impl CompiledToolRegistry {
     pub fn from_openai_tools(tools_val: Option<&Value>) -> Option<Self> {
         let arr = tools_val?.as_array()?;
         let mut tools = HashMap::new();
+        let mut omp_edit_tool_active = false;
         for item in arr {
             let func = item.get("function").unwrap_or(item);
             if let Some(name) = func.get("name").and_then(|v| v.as_str()) {
+                let description = func.get("description").and_then(|v| v.as_str());
                 let schema = func
                     .get("parameters")
                     .cloned()
                     .unwrap_or_else(|| serde_json::json!({ "type": "object", "properties": {} }));
+                if name == "edit" {
+                    // Track strictly the final effective `edit` schema (not sticky across duplicates).
+                    omp_edit_tool_active = is_omp_edit_tool_definition(name, description, &schema);
+                }
                 tools.insert(name.to_string(), schema);
             }
         }
@@ -72,7 +85,14 @@ impl CompiledToolRegistry {
         (!tools.is_empty()).then_some(Self {
             tools,
             schema_text_lower,
+            omp_edit_tool_active,
+            omp_edit_policy: OmpEditPolicy::default(),
         })
+    }
+
+    pub fn with_omp_edit_policy(mut self, policy: OmpEditPolicy) -> Self {
+        self.omp_edit_policy = policy;
+        self
     }
 
     pub fn len(&self) -> usize {
@@ -159,11 +179,25 @@ impl CompiledToolRegistry {
                 _ => "{}".to_string(),
             };
 
-            let (mut parsed_args, repaired_syntax) = match parse_with_mechanical_repair(&raw_args) {
-                Ok((val, did_repair)) => (val, did_repair),
-                Err(err) => {
-                    violations.push(format!("tool_calls[{idx}] ({name}): invalid JSON arguments: {err}"));
-                    continue;
+            // v0.6.9 (BLOCK14-R69b-1): Lossless OMP duplicate-key reconstruction BEFORE
+            // `serde_json::from_str::<Value>` silently overwrites the first `"input"` property.
+            let omp_rejoined = (self.omp_edit_tool_active
+                && name == "edit"
+                && self.omp_edit_policy.join_duplicate_input)
+                .then(|| reconstruct_duplicate_omp_edit_input(&raw_args))
+                .flatten();
+
+            let (mut parsed_args, repaired_syntax) = if let Some(joined_input) = omp_rejoined {
+                let mut m = Map::new();
+                m.insert("input".into(), Value::String(joined_input));
+                (Value::Object(m), true)
+            } else {
+                match parse_with_mechanical_repair(&raw_args) {
+                    Ok((val, did_repair)) => (val, did_repair),
+                    Err(err) => {
+                        violations.push(format!("tool_calls[{idx}] ({name}): invalid JSON arguments: {err}"));
+                        continue;
+                    }
                 }
             };
             if repaired_syntax {
@@ -180,6 +214,19 @@ impl CompiledToolRegistry {
             }
 
             validate_value_against_schema(&parsed_args, schema, &name, &mut violations);
+            if self.omp_edit_tool_active
+                && name == "edit"
+                && self.omp_edit_policy.validate_grammar
+            {
+                if let Some(input_str) = parsed_args.get("input").and_then(|v| v.as_str()) {
+                    if let Err(err) = validate_omp_edit_payload(input_str) {
+                        violations.push(format!(
+                            "tool_calls[{idx}] (edit): invalid OMP @@: edit syntax: {err}. \
+                             Resend every intended operation in valid order starting with @@:open <path>."
+                        ));
+                    }
+                }
+            }
             if let (Some(ref user_lower), Some(ref trusted_lower)) =
                 (&user_ctx_lower, &trusted_ctx_lower)
             {

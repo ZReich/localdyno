@@ -25,6 +25,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 const CHECKPOINT_MARKER: &str = "[LOCALIZATION CHECKPOINT]";
+const EXACT_READ_MARKER: &str = "[EXACT SOURCE TIP]";
 const MAX_TRACKED_CONVOS: usize = 2_048;
 const MAX_TRACKER_ORDER: usize = MAX_TRACKED_CONVOS * 2;
 const TRACKER_TTL: Duration = Duration::from_secs(30 * 60);
@@ -330,6 +331,166 @@ pub fn maybe_apply_localization_checkpoint(
             other => {
                 let mut combined = other.to_string();
                 combined.push_str(&checkpoint);
+                last.content = Value::String(combined);
+            }
+        }
+        return true;
+    }
+    false
+}
+
+fn advertised_read_tool_name(tools: Option<&Value>) -> Option<String> {
+    let arr = tools.and_then(|v| v.as_array())?;
+    for t in arr {
+        if let Some(name) = t
+            .get("function")
+            .and_then(|f| f.get("name"))
+            .or_else(|| t.get("name"))
+            .and_then(|n| n.as_str())
+        {
+            let trimmed = name.trim();
+            if matches!(trimmed.to_ascii_lowercase().as_str(), "read" | "read_file") {
+                return Some(trimmed.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn tool_output_shows_omp_summarization(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    lower.contains("lines summarized") || lower.contains("output summarized")
+}
+
+fn is_readonly_shell_tool_call(tc: &Value) -> bool {
+    let name = tc
+        .get("function")
+        .and_then(|f| f.get("name"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    if !matches!(name.as_str(), "bash" | "shell" | "run_command" | "exec") {
+        return false;
+    }
+    let Some(args_val) = tc.get("function").and_then(|f| f.get("arguments")) else {
+        return false;
+    };
+    let obj = match args_val {
+        Value::Object(m) => m.clone(),
+        Value::String(s) => match serde_json::from_str::<Value>(s).ok().and_then(|v| v.as_object().cloned()) {
+            Some(m) => m,
+            None => return false,
+        },
+        _ => return false,
+    };
+    let cmd = ["command", "cmd", "script"]
+        .iter()
+        .find_map(|k| obj.get(*k).and_then(|v| v.as_str()))
+        .unwrap_or("");
+    matches!(
+        crate::pipeline::shell_effect::classify_shell_effect(cmd),
+        crate::pipeline::shell_effect::ShellEffect::ReadOnly
+    )
+}
+
+/// Opt-in `BLOCK14-E3` (`v0.6.9`, strictly gated behind `X-Dyno-Exact-Read: 1`, default OFF):
+/// When an agent repeatedly receives OMP-summarized read-only shell (`cat`/`sed`) outputs with 0
+/// intervening edits, appends a 1-line KV-safe tip strictly to the newest trailing `role == "tool"`
+/// message pointing it to the client's advertised verbatim range read tool (`read` / `read_file`).
+/// Fires at most once per conversation within `TRACKER_TTL` (30m) or transcript marker lifetime.
+pub fn maybe_apply_exact_read_recovery(
+    tracker: &LocalizationCheckpointTracker,
+    explicit_exact_read: Option<bool>,
+    session_scope: Option<&str>,
+    tools: Option<&Value>,
+    tool_choice: Option<&Value>,
+    messages: &mut [ChatMessage],
+) -> bool {
+    if explicit_exact_read != Some(true) {
+        return false;
+    }
+    if tool_choice.and_then(|v| v.as_str()) == Some("none") {
+        return false;
+    }
+    let Some(read_tool_name) = advertised_read_tool_name(tools) else {
+        return false;
+    };
+    let Some(last) = messages.last() else {
+        return false;
+    };
+    if last.role != "tool" {
+        return false;
+    }
+    let last_txt = last.content_as_str();
+    if !tool_output_shows_omp_summarization(&last_txt) {
+        return false;
+    }
+
+    // Track tool_call_id -> whether the originating tool call was a read-only shell inspection.
+    let mut readonly_shell_call_ids: HashSet<String> = HashSet::new();
+    let mut summarized_shell_reads_since_last_edit = 0usize;
+    let mut last_was_readonly_shell = false;
+    for (idx, msg) in messages.iter().enumerate() {
+        if msg.content_as_str().contains(EXACT_READ_MARKER) {
+            return false;
+        }
+        if msg.role == "assistant" {
+            if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
+                for tc in arr {
+                    let name = tc
+                        .get("function")
+                        .and_then(|f| f.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    if is_write_tool_name(name) || is_submit_tool_name(name) {
+                        summarized_shell_reads_since_last_edit = 0;
+                    }
+                    if is_readonly_shell_tool_call(tc) {
+                        if let Some(id) = tc.get("id").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                            readonly_shell_call_ids.insert(id.to_string());
+                        }
+                    }
+                }
+            }
+        } else if msg.role == "tool" {
+            let from_readonly_shell = msg
+                .tool_call_id
+                .as_deref()
+                .is_some_and(|id| readonly_shell_call_ids.contains(id));
+            if from_readonly_shell && tool_output_shows_omp_summarization(&msg.content_as_str()) {
+                summarized_shell_reads_since_last_edit += 1;
+                if idx + 1 == messages.len() {
+                    last_was_readonly_shell = true;
+                }
+            }
+        }
+    }
+
+    // Only fire when the trailing summarized output itself came from a read-only shell command AND
+    // at least 2 summarized read-only shell outputs occurred since the last edit.
+    if !last_was_readonly_shell || summarized_shell_reads_since_last_edit < 2 {
+        return false;
+    }
+
+    let key = format!("exact_read::{}", convo_fingerprint(session_scope, messages));
+    if !tracker.try_mark_fired(&key) {
+        return false;
+    }
+
+    let tip = format!(
+        "\n\n{EXACT_READ_MARKER} Multiple shell outputs were summarized; use the `{read_tool_name}` tool with an explicit line range to inspect exact source lines verbatim instead of repeating summarized `cat`/`sed` calls."
+    );
+    if let Some(last) = messages.last_mut() {
+        match &mut last.content {
+            Value::String(s) => s.push_str(&tip),
+            Value::Null => last.content = Value::String(tip.trim_start().to_string()),
+            Value::Array(parts) => {
+                parts.push(serde_json::json!({ "type": "text", "text": tip }));
+            }
+            other => {
+                let mut combined = other.to_string();
+                combined.push_str(&tip);
                 last.content = Value::String(combined);
             }
         }
