@@ -131,7 +131,7 @@ If your provider uses a plan-specific base URL (such as Z.AI's coding endpoint),
 - `X-Dyno-Tokens`, `X-Dyno-Escalated`, `X-Dyno-Cancelled-Branches`, `X-Dyno-Wall-Ms`
 - `X-Dyno-Rig`: Target rig label when multi-rig routing ran
 - `X-LocalDyno-Workload`: Classified workload (`plain_chat`, `tool_dispatch`, `source_edit`, `test_failure`, `algorithmic_dp`, `sql_analytics`, `tabular_analytics`, `targeted_document`, `relational_audit`, `science_mcq`, `olympiad_math`, `anti_sycophancy`, `unknown`)
-- `X-LocalDyno-Tool-Firewall`: `pass`, `repaired`, `retried_pass`, `refusal_preserved`, `blocked_invalid`, `streaming_guarded`, `micro_audit_keep`, or `micro_audit_abstained`
+- `X-LocalDyno-Tool-Firewall`: `pass`, `repaired`, `retried_pass`, `refusal_preserved`, `passthrough_invalid_nondestructive`, `blocked_invalid`, `streaming_guarded`, `micro_audit_keep`, or `micro_audit_abstained`
 - `X-LocalDyno-Pipeline`: Compact summary of active pipeline stages and CPU overhead
 - `X-LocalDyno-Agent-Guard`, `X-LocalDyno-Model-Rescue`, `X-LocalDyno-Empty-Rescue`, `X-LocalDyno-Effort-Throttle`, `X-LocalDyno-Loc-Checkpoint`, `X-LocalDyno-Exact-Read`, `X-LocalDyno-Forced-Slot`, `X-LocalDyno-Lazy-Handles`, `X-LocalDyno-Z100-Loop`, `X-LocalDyno-Escrow`, `X-LocalDyno-Exec-Guard`, `X-LocalDyno-Schema-Guard`, `X-LocalDyno-Patch-Guard`, `X-LocalDyno-Repo-Slice`, `X-LocalDyno-Neuro-Symbolic`, `X-LocalDyno-Thinking-Cache`, `X-LocalDyno-Formal-Verify`, `X-LocalDyno-Constraint-Guard`, `X-LocalDyno-Swap-Router`, `X-LocalDyno-Assert-Gate`, `X-LocalDyno-Assert-Repair`, `X-LocalDyno-Blind-Audit`, `X-LocalDyno-Z89-Fallback`
 

@@ -1969,3 +1969,281 @@ async fn wave6_v069_omp_duplicate_key_repair_shell_effect_and_z22b_retry_cache()
     );
     let _ = r5.text().await.unwrap();
 }
+
+#[tokio::test]
+async fn wave6_v0610_z22b_nondestructive_fallback_todo_phase_repair_and_overhead_telemetry() {
+    use axum::response::sse::{Event, KeepAlive, Sse};
+    use axum::response::IntoResponse;
+    use futures_util::stream;
+    use std::convert::Infallible;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let call_count = Arc::new(AtomicUsize::new(0));
+    let c_clone = call_count.clone();
+
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let c = c_clone.clone();
+            async move {
+                let n = c.fetch_add(1, Ordering::SeqCst);
+                let first_user = body["messages"]
+                    .as_array()
+                    .and_then(|a| a.first())
+                    .and_then(|m| m.get("content"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+
+                let (tool_name, args_str) = if first_user.contains("CASE_TODO_PHASE") {
+                    // Exact L5-dyno_v069 Turn 4 bug: missing `phase` on list[0] and list[2].
+                    (
+                        "todo",
+                        r#"{"list":[{"items":["Read specs"]},{"phase":"Testing","items":["Run vitest"]},{"items":["Final polish"]}]}"#,
+                    )
+                } else if first_user.contains("CASE_NONDESTRUCTIVE_FALLBACK") {
+                    // Non-destructive `read` missing required `path` even after retry -> MUST pass through!
+                    ("read", r#"{"offset":1}"#)
+                } else {
+                    // Mutating/destructive `bash` missing required `command` -> MUST still fail closed!
+                    ("bash", r#"{"timeout":10}"#)
+                };
+
+                let chunk = json!({
+                    "id": format!("cmpl-v0610-{n}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "glm-5.3-flash",
+                    "choices": [{
+                        "index": 0,
+                        "delta": {
+                            "role": "assistant",
+                            "tool_calls": [{
+                                "index": 0,
+                                "id": format!("call_v0610_{n}"),
+                                "type": "function",
+                                "function": { "name": tool_name, "arguments": args_str }
+                            }]
+                        },
+                        "finish_reason": "tool_calls"
+                    }],
+                    "usage": {
+                        "prompt_tokens": 2000,
+                        "completion_tokens": 50,
+                        "total_tokens": 2050,
+                        "prompt_tokens_details": { "cached_tokens": 1800 }
+                    }
+                });
+                let s = stream::iter(vec![
+                    Ok::<Event, Infallible>(Event::default().data(chunk.to_string())),
+                    Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                ]);
+                Sse::new(s).keep_alive(KeepAlive::default()).into_response()
+            }
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("glm-5.3-flash".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+    let client = reqwest::Client::new();
+
+    let tools = json!([
+        {
+            "type": "function",
+            "function": {
+                "name": "todo",
+                "parameters": {
+                    "type": "object",
+                    "required": ["list"],
+                    "properties": {
+                        "list": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "required": ["phase", "items"],
+                                "properties": {
+                                    "phase": { "type": "string" },
+                                    "items": { "type": "array", "items": { "type": "string" } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "read",
+                "parameters": {
+                    "type": "object",
+                    "required": ["path"],
+                    "properties": {
+                        "path": { "type": "string" },
+                        "offset": { "type": "integer" }
+                    }
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "bash",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": {
+                        "command": { "type": "string" },
+                        "timeout": { "type": "integer" }
+                    }
+                }
+            }
+        }
+    ]);
+
+    // 1. OMP `todo` missing `phase` is mechanically auto-repaired with ZERO retries!
+    let r1 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "tools": tools,
+            "messages": [{"role": "user", "content": "CASE_TODO_PHASE"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r1.status().is_success());
+    let b1 = r1.text().await.unwrap();
+    let mut todo_args_raw = String::new();
+    let mut todo_tc_chunks = 0usize;
+    for line in b1.lines() {
+        if let Some(data) = line.strip_prefix("data: ") {
+            if data == "[DONE]" { continue; }
+            if let Ok(v) = serde_json::from_str::<Value>(data) {
+                if let Some(tcs) = v["choices"][0]["delta"]["tool_calls"].as_array() {
+                    todo_tc_chunks += tcs.len();
+                    for tc in tcs {
+                        if let Some(a) = tc["function"]["arguments"].as_str() {
+                            todo_args_raw.push_str(a);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let todo_parsed: Value = serde_json::from_str(&todo_args_raw).expect(&format!("valid repaired todo JSON: {todo_args_raw}"));
+    assert_eq!(todo_tc_chunks, 1, "repaired tool call must be emitted once");
+    assert_eq!(todo_parsed["list"][0]["phase"], "Implementation");
+    assert_eq!(todo_parsed["list"][1]["phase"], "Testing");
+    assert_eq!(todo_parsed["list"][2]["phase"], "Testing");
+    assert!(b1.contains(r#""finish_reason":"tool_calls""#), "must emit tool_calls: {b1}");
+    assert_eq!(call_count.load(Ordering::SeqCst), 1, "todo auto-repair must use 0 retries");
+
+    // 1b. Buffered non-streaming `chain=0` fallback for non-destructive `read` must also work cleanly!
+    let r1b = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-chain", "0")
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": false,
+            "tools": tools,
+            "messages": [{"role": "user", "content": "CASE_NONDESTRUCTIVE_FALLBACK"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r1b.status().is_success());
+    assert_eq!(
+        r1b.headers()
+            .get("x-localdyno-tool-firewall")
+            .and_then(|v| v.to_str().ok()),
+        Some("passthrough_invalid_nondestructive")
+    );
+    let b1b: Value = r1b.json().await.unwrap();
+    assert_eq!(b1b["choices"][0]["finish_reason"], "tool_calls");
+    assert_eq!(b1b["choices"][0]["message"]["tool_calls"][0]["function"]["name"], "read");
+
+    // 2. Streaming non-destructive `read` still invalid after retry -> passes through with `tool_calls`
+    // (NEVER kills `omp -p` with terminal `finish_reason: "stop"`!) + logs z22b_retry_count=1!
+    let r2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "tools": tools,
+            "messages": [{"role": "user", "content": "CASE_NONDESTRUCTIVE_FALLBACK"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r2.status().is_success());
+    let b2 = r2.text().await.unwrap();
+    assert!(
+        b2.contains(r#""finish_reason":"tool_calls""#),
+        "non-destructive schema fallback must preserve tool_calls (never stop!): {b2}"
+    );
+    assert!(
+        !b2.contains("Z22b Tool Firewall blocked"),
+        "must not emit terminal block notice on non-destructive tool: {b2}"
+    );
+    assert_eq!(call_count.load(Ordering::SeqCst), 5, "1 todo + 2 buffered read + 2 streaming read");
+
+    let events: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ev2 = &events["events"][0];
+    assert_eq!(ev2["z22b_retry_count"], 1, "must record z22b_retry_count=1: {ev2}");
+    assert!(ev2["proxy_overhead_ms"].is_u64(), "must record proxy_overhead_ms: {ev2}");
+    assert_eq!(
+        ev2["pipeline"]["tool_firewall_status"],
+        "passthrough_invalid_nondestructive"
+    );
+
+    // 3. Security negative control: mutating `bash` missing required `command` STILL fails closed!
+    let r3 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "tools": tools,
+            "messages": [{"role": "user", "content": "CASE_DESTRUCTIVE_FAIL_CLOSED"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r3.status().is_success());
+    let b3 = r3.text().await.unwrap();
+    assert!(
+        b3.contains("Z22b Tool Firewall blocked"),
+        "mutating tool missing required command must still fail closed: {b3}"
+    );
+    assert!(b3.contains(r#""finish_reason":"stop""#));
+}

@@ -39,6 +39,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use std::time::Instant;
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio_util::sync::{CancellationToken, DropGuard};
 
@@ -46,6 +47,10 @@ use tokio_util::sync::{CancellationToken, DropGuard};
 pub(crate) struct RouteCtx {
     /// Live-event id, taken from the request counter when the request was admitted.
     pub(crate) seq: u64,
+    /// Monotonic request start timestamp for `proxy_overhead_ms` measurement.
+    pub(crate) req_started_at: Instant,
+    /// Count of bounded Z22b corrective retries executed for this request.
+    pub(crate) z22b_retry_count: u8,
     pub(crate) meta: ChunkMeta,
     pub(crate) domain: String,
     pub(crate) match_reason: String,
@@ -178,6 +183,9 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
             upstream_reasoning_tokens: res.total_reasoning_tokens,
             upstream_cache_hit: res.total_cached_tokens > 0,
             wall_ms: res.wall_ms,
+            proxy_overhead_ms: (ctx.req_started_at.elapsed().as_millis() as u64)
+                .saturating_sub(res.wall_ms),
+            z22b_retry_count: ctx.z22b_retry_count,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: res.content.chars().take(90).collect(),
             effort_action: ctx.effort_action.clone(),
@@ -241,6 +249,9 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
             upstream_reasoning_tokens: reasoning_tok,
             upstream_cache_hit: cached_tok > 0,
             wall_ms: out.wall_ms,
+            proxy_overhead_ms: (ctx.req_started_at.elapsed().as_millis() as u64)
+                .saturating_sub(out.wall_ms),
+            z22b_retry_count: ctx.z22b_retry_count,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: out.content.chars().take(90).collect(),
             effort_action: ctx.effort_action.clone(),
@@ -317,6 +328,7 @@ async fn finalize_streamed_tool_firewall(
     reasoning_tokens: &mut u32,
     wall_ms: &mut u64,
     usage_extra: &mut BTreeMap<String, Value>,
+    z22b_retry_count: &mut u8,
     client_tx: &UnboundedSender<StreamDelta>,
     cancel: &CancellationToken,
     strip_z100: bool,
@@ -353,8 +365,10 @@ async fn finalize_streamed_tool_firewall(
     }
 
     // Bounded 1-shot corrective retry with exact schema/grounding diagnostics.
+    *z22b_retry_count = z22b_retry_count.saturating_add(1);
     let mut retry_msgs = req.messages.clone();
     retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
+    let retry_t0 = Instant::now();
     if let Ok(retry_out) = state
         .upstream
         .call_chat_streaming_on(
@@ -411,7 +425,48 @@ async fn finalize_streamed_tool_firewall(
             return ("refusal_preserved".into(), guard_st);
         }
 
-        // Fail closed after retry still invalid.
+        // v0.6.10 (P0): Never kill headless agent loops (`omp -p`, Claude Code, Codex) with a
+        // terminal `finish_reason: "stop"` on non-destructive tool schema errors. Always enforce
+        // AgentGuard (initializing a stateless guard even when `--chain` is off!) before passing through.
+        let fallback_calls = if fw.can_passthrough_invalid_nondestructive(retry_calls.as_ref(), &rep2) {
+            *reasoning = retry_out.reasoning;
+            Some(retry_calls)
+        } else if fw.can_passthrough_invalid_nondestructive(tool_calls.as_ref(), &rep) {
+            Some(tool_calls.clone())
+        } else {
+            None
+        };
+        if let Some(passthrough_calls) = fallback_calls {
+            *tool_calls = passthrough_calls;
+            if strip_z100 {
+                strip_internal_calls(content, tool_calls, finish_reason, Some(client_tx));
+            }
+            let mut stateless_guard = (session_key.is_none() && ephemeral_guard.is_none())
+                .then(AgentGuardState::default);
+            let guard_ref = if ephemeral_guard.is_some() {
+                ephemeral_guard
+            } else {
+                &mut stateless_guard
+            };
+            let guard_st = enforce_stream_agent_guard(
+                state,
+                session_key,
+                guard_ref,
+                tool_calls,
+                content,
+                finish_reason,
+                client_tx,
+            )
+            .await;
+            if let Some(ref calls) = tool_calls {
+                let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+                *finish_reason = "tool_calls".into();
+                return ("passthrough_invalid_nondestructive".into(), guard_st);
+            }
+            return ("blocked_invalid".into(), guard_st);
+        }
+
+        // Fail closed after retry still invalid (unknown/external/mutating/grounding/corrupt JSON).
         *tool_calls = None;
         *finish_reason = "stop".into();
         let notice = format!(
@@ -423,6 +478,38 @@ async fn finalize_streamed_tool_firewall(
             *content = notice;
         }
         return ("blocked_invalid".into(), None);
+    }
+    // Account for failed upstream retry elapsed time so it never inflates `proxy_overhead_ms`.
+    *wall_ms = wall_ms.saturating_add(retry_t0.elapsed().as_millis() as u64);
+
+    // Retry transport error: still allow non-terminal passthrough for strictly non-destructive calls.
+    if fw.can_passthrough_invalid_nondestructive(tool_calls.as_ref(), &rep) {
+        if strip_z100 {
+            strip_internal_calls(content, tool_calls, finish_reason, Some(client_tx));
+        }
+        let mut stateless_guard = (session_key.is_none() && ephemeral_guard.is_none())
+            .then(AgentGuardState::default);
+        let guard_ref = if ephemeral_guard.is_some() {
+            ephemeral_guard
+        } else {
+            &mut stateless_guard
+        };
+        let guard_st = enforce_stream_agent_guard(
+            state,
+            session_key,
+            guard_ref,
+            tool_calls,
+            content,
+            finish_reason,
+            client_tx,
+        )
+        .await;
+        if let Some(ref calls) = tool_calls {
+            let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+            *finish_reason = "tool_calls".into();
+            return ("passthrough_invalid_nondestructive".into(), guard_st);
+        }
+        return ("blocked_invalid".into(), guard_st);
     }
 
     // Fail closed if corrective retry call itself failed.
@@ -1297,6 +1384,7 @@ pub(crate) async fn stream_passthrough_live(
                     &mut out.reasoning_tokens,
                     &mut out.wall_ms,
                     &mut out.usage_extra,
+                    &mut ctx.z22b_retry_count,
                     &client_tx,
                     &cancel,
                     z100_sid.is_some(),
@@ -1557,6 +1645,7 @@ pub(crate) async fn stream_strategy_live(
                         &mut res.total_reasoning_tokens,
                         &mut res.wall_ms,
                         &mut usage_extra,
+                        &mut ctx.z22b_retry_count,
                         &client_tx,
                         &cancel,
                         z100_sid.is_some(),

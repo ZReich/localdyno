@@ -205,9 +205,10 @@ impl CompiledToolRegistry {
             }
 
             let coerced = coerce_unambiguous_primitives(&mut parsed_args, schema);
-            repairs += coerced;
+            let todo_repaired = repair_omp_todo_missing_phase(&name, &mut parsed_args, schema);
+            repairs += coerced + todo_repaired;
 
-            if repaired_syntax || coerced > 0 {
+            if repaired_syntax || coerced > 0 || todo_repaired > 0 {
                 if let Ok(clean_str) = serde_json::to_string(&parsed_args) {
                     func.insert("arguments".into(), Value::String(clean_str));
                 }
@@ -261,6 +262,183 @@ impl CompiledToolRegistry {
             wall_us: t0.elapsed().as_micros() as u64,
         }
     }
+
+    /// v0.6.10 (P0): Determines whether a schema-invalid tool-call batch is strictly safe to pass
+    /// through to the coding-agent harness (so the harness returns a normal `toolResult(isError=true)`
+    /// and the agent recovers on Turn N+1) instead of converting it into a terminal `finish_reason: "stop"`
+    /// plain-text response that kills headless `omp -p` / Claude Code / Codex sessions.
+    ///
+    /// Security invariants (ALL must pass; otherwise Z22b fails closed with `blocked_invalid`):
+    /// - Zero grounding violations (`report.grounding_violations == 0`).
+    /// - Non-empty `tool_calls` array where EVERY call has:
+    ///   - a valid `function` object with a **known** tool name present in `self.tools`,
+    ///   - valid parseable JSON object `arguments`, AND
+    ///   - a strictly non-destructive local harness tool name (`todo`, `read`, `grep`, `find`, `lsp`, etc.).
+    /// Unknown tools, corrupted JSON, grounding violations, and external/mutating tools ALWAYS fail closed.
+    pub fn can_passthrough_invalid_nondestructive(
+        &self,
+        tool_calls: Option<&Value>,
+        report: &ToolFirewallReport,
+    ) -> bool {
+        if report.grounding_violations > 0 {
+            return false;
+        }
+        let Some(arr) = tool_calls.and_then(|v| v.as_array()) else {
+            return false;
+        };
+        if arr.is_empty() {
+            return false;
+        }
+        for call in arr {
+            let Some(func) = call.get("function").and_then(|v| v.as_object()) else {
+                return false;
+            };
+            let Some(name) = func.get("name").and_then(|v| v.as_str()) else {
+                return false;
+            };
+            if !self.tools.contains_key(name) || !is_nondestructive_agent_tool(name) {
+                return false;
+            }
+            let args_ok = match func.get("arguments") {
+                Some(Value::String(s)) => serde_json::from_str::<Value>(s)
+                    .ok()
+                    .is_some_and(|v| v.is_object()),
+                Some(Value::Object(_)) => true,
+                _ => false,
+            };
+            if !args_ok {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+/// Strictly non-destructive local harness planning/inspection tools whose schema errors are safe
+/// to hand back to the harness (`toolResult(isError=true)`) rather than killing the agent session.
+fn is_nondestructive_agent_tool(name: &str) -> bool {
+    matches!(
+        name.trim().to_ascii_lowercase().as_str(),
+        "todo"
+            | "todo_write"
+            | "todowrite"
+            | "todo_read"
+            | "todoread"
+            | "read"
+            | "read_file"
+            | "view_file"
+            | "open_file"
+            | "grep"
+            | "grep_search"
+            | "rg"
+            | "ripgrep"
+            | "search_code"
+            | "find"
+            | "find_files"
+            | "find_by_name"
+            | "glob"
+            | "ls"
+            | "list_dir"
+            | "list_files"
+            | "lsp"
+            | "diagnostics"
+            | "wait"
+            | "status"
+            | "get_status"
+            | "think"
+            | "plan"
+            | "scratchpad"
+            | "memory_read"
+            | "recall"
+    )
+}
+
+/// v0.6.10 (P0): Schema-driven mechanical auto-repair for OMP `todo` / `todo_write` calls missing
+/// required `list[i].phase` (the exact `L5-dyno_v069` Turn 4 failure).
+/// - Activates ONLY when the live tool schema declares `properties.list.items` requiring string `"phase"`.
+/// - Repairs ONLY genuinely missing `"phase"` keys (never overwrites explicitly supplied invalid values).
+/// - Validates proposed phase values against any `enum` constraint on `properties.phase`.
+fn repair_omp_todo_missing_phase(name: &str, parsed_args: &mut Value, schema: &Value) -> usize {
+    if !matches!(
+        name.trim().to_ascii_lowercase().as_str(),
+        "todo" | "todo_write" | "todowrite"
+    ) {
+        return 0;
+    }
+    let Some(item_schema) = schema
+        .get("properties")
+        .and_then(|p| p.get("list"))
+        .and_then(|l| l.get("items"))
+    else {
+        return 0;
+    };
+    let phase_required = item_schema
+        .get("required")
+        .and_then(|r| r.as_array())
+        .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some("phase")));
+    let Some(phase_schema) = item_schema.get("properties").and_then(|p| p.get("phase")) else {
+        return 0;
+    };
+    let phase_is_string = phase_schema
+        .get("type")
+        .and_then(|t| t.as_str())
+        .is_some_and(|t| t == "string");
+    if !phase_required || !phase_is_string {
+        return 0;
+    }
+    let enum_vals: Option<Vec<String>> = phase_schema.get("enum").and_then(|e| e.as_array()).map(|arr| {
+        arr.iter()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect()
+    });
+    let default_phase = match &enum_vals {
+        Some(allowed) => {
+            if allowed.iter().any(|v| v == "Implementation") {
+                "Implementation".to_string()
+            } else if let Some(first) = allowed.first() {
+                first.clone()
+            } else {
+                return 0;
+            }
+        }
+        None => "Implementation".to_string(),
+    };
+    let is_allowed = |candidate: &str| -> bool {
+        match &enum_vals {
+            Some(allowed) => allowed.iter().any(|v| v == candidate),
+            None => !candidate.trim().is_empty(),
+        }
+    };
+    let Some(list_arr) = parsed_args
+        .as_object_mut()
+        .and_then(|m| m.get_mut("list"))
+        .and_then(|v| v.as_array_mut())
+    else {
+        return 0;
+    };
+    let mut repairs = 0usize;
+    let mut last_phase: Option<String> = None;
+    for item in list_arr.iter_mut() {
+        let Some(obj) = item.as_object_mut() else {
+            continue;
+        };
+        if let Some(existing) = obj.get("phase") {
+            // Preserve explicitly supplied values verbatim (including invalid types for ordinary validation).
+            if let Some(s) = existing.as_str() {
+                if is_allowed(s) {
+                    last_phase = Some(s.to_string());
+                }
+            }
+        } else {
+            let fill = last_phase
+                .clone()
+                .filter(|p| is_allowed(p))
+                .unwrap_or_else(|| default_phase.clone());
+            obj.insert("phase".into(), Value::String(fill));
+            repairs += 1;
+        }
+    }
+    repairs
 }
 
 fn parse_with_mechanical_repair(raw: &str) -> Result<(Value, bool), String> {

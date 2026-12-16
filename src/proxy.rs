@@ -162,6 +162,12 @@ pub struct LiveRouteEvent {
     #[serde(default)]
     pub upstream_cache_hit: bool,
     pub wall_ms: u64,
+    /// Proxy-side processing latency excluding upstream inference wall time (`total_ms - wall_ms`).
+    #[serde(default)]
+    pub proxy_overhead_ms: u64,
+    /// Number of bounded Z22b corrective retries executed on this request.
+    #[serde(default)]
+    pub z22b_retry_count: u8,
     pub prompt_preview: String,
     pub answer_preview: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2633,6 +2639,7 @@ pub(crate) async fn chat_completions_handler(
     headers: HeaderMap,
     Json(mut req): Json<ChatCompletionRequest>,
 ) -> Response {
+    let req_started_at = Instant::now();
     let fg_guard = ForegroundGuard::enter(&state);
     // Captured at admission, so concurrent requests can never share a live-event id.
     let seq = state.metrics.requests_total.fetch_add(1, Ordering::Relaxed) + 1;
@@ -3238,6 +3245,8 @@ pub(crate) async fn chat_completions_handler(
         });
     let mut ctx = RouteCtx {
         seq,
+        req_started_at,
+        z22b_retry_count: 0,
         meta: ChunkMeta {
             id: format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
             created: Utc::now().timestamp(),
@@ -3536,6 +3545,8 @@ pub(crate) async fn chat_completions_handler(
                     upstream_reasoning_tokens: 0,
                     upstream_cache_hit: false,
                     wall_ms: pre.telemetry.total_overhead_ms,
+                    proxy_overhead_ms: ctx.req_started_at.elapsed().as_millis() as u64,
+                    z22b_retry_count: ctx.z22b_retry_count,
                     prompt_preview: ctx.prompt_preview.clone(),
                     answer_preview: cached.chars().take(90).collect(),
                     effort_action: ctx.effort_action.clone(),
@@ -3754,9 +3765,11 @@ pub(crate) async fn chat_completions_handler(
                         );
                         if rep.status == "invalid" {
                             // One bounded corrective retry with exact schema/grounding diagnostics!
+                            ctx.z22b_retry_count = ctx.z22b_retry_count.saturating_add(1);
                             let mut retry_msgs = req.messages.clone();
                             retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
-                            if let Ok(retry_out) = state
+                            let retry_t0 = Instant::now();
+                            let retry_res = state
                                 .upstream
                                 .call_chat_streaming_on(
                                     state.upstream.endpoint_at(rig_index),
@@ -3769,8 +3782,8 @@ pub(crate) async fn chat_completions_handler(
                                     CancellationToken::new(),
                                     None,
                                 )
-                                .await
-                            {
+                                .await;
+                            if let Ok(retry_out) = retry_res {
                                 let mut retry_calls = retry_out.tool_calls;
                                 let rep2 = fw.audit_and_repair_with_grounding(
                                     &mut retry_calls,
@@ -3794,6 +3807,34 @@ pub(crate) async fn chat_completions_handler(
                                         res.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("retried_pass".into());
                                     }
+                                } else if fw.can_passthrough_invalid_nondestructive(retry_calls.as_ref(), &rep2) {
+                                    res.tool_calls = retry_calls;
+                                    res.reasoning = retry_out.reasoning;
+                                    if pre_stage.is_none()
+                                        && crate::pipeline::agent_guard::AgentGuardState::default()
+                                            .enforce_tool_calls(&mut res.tool_calls)
+                                            .blocked
+                                    {
+                                        res.tool_calls = None;
+                                        res.finish_reason = "stop".into();
+                                        tool_fw_status = Some("blocked_invalid".into());
+                                    } else {
+                                        res.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("passthrough_invalid_nondestructive".into());
+                                    }
+                                } else if fw.can_passthrough_invalid_nondestructive(res.tool_calls.as_ref(), &rep) {
+                                    if pre_stage.is_none()
+                                        && crate::pipeline::agent_guard::AgentGuardState::default()
+                                            .enforce_tool_calls(&mut res.tool_calls)
+                                            .blocked
+                                    {
+                                        res.tool_calls = None;
+                                        res.finish_reason = "stop".into();
+                                        tool_fw_status = Some("blocked_invalid".into());
+                                    } else {
+                                        res.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("passthrough_invalid_nondestructive".into());
+                                    }
                                 } else {
                                     // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
                                     res.tool_calls = None;
@@ -3807,15 +3848,31 @@ pub(crate) async fn chat_completions_handler(
                                     tool_fw_status = Some("blocked_invalid".into());
                                 }
                             } else {
-                                res.tool_calls = None;
-                                res.finish_reason = "stop".into();
-                                if res.content.trim().is_empty() {
-                                    res.content = format!(
-                                        "[LocalDyno Z22b Tool Firewall blocked invalid tool call (repair retry failed): {}]",
-                                        rep.violations.join("; ")
-                                    );
+                                res.wall_ms = res.wall_ms.saturating_add(retry_t0.elapsed().as_millis() as u64);
+                                if fw.can_passthrough_invalid_nondestructive(res.tool_calls.as_ref(), &rep) {
+                                    if pre_stage.is_none()
+                                        && crate::pipeline::agent_guard::AgentGuardState::default()
+                                            .enforce_tool_calls(&mut res.tool_calls)
+                                            .blocked
+                                    {
+                                        res.tool_calls = None;
+                                        res.finish_reason = "stop".into();
+                                        tool_fw_status = Some("blocked_invalid".into());
+                                    } else {
+                                        res.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("passthrough_invalid_nondestructive".into());
+                                    }
+                                } else {
+                                    res.tool_calls = None;
+                                    res.finish_reason = "stop".into();
+                                    if res.content.trim().is_empty() {
+                                        res.content = format!(
+                                            "[LocalDyno Z22b Tool Firewall blocked invalid tool call (repair retry failed): {}]",
+                                            rep.violations.join("; ")
+                                        );
+                                    }
+                                    tool_fw_status = Some("blocked_invalid".into());
                                 }
-                                tool_fw_status = Some("blocked_invalid".into());
                             }
                         } else {
                             tool_fw_status = Some(rep.status);
@@ -4744,9 +4801,11 @@ pub(crate) async fn chat_completions_handler(
                             tool_grounding_ctx.as_ref(),
                         );
                         if rep.status == "invalid" {
+                            ctx.z22b_retry_count = ctx.z22b_retry_count.saturating_add(1);
                             let mut retry_msgs = req.messages.clone();
                             retry_msgs.push(ChatMessage::text("user", build_tool_repair_prompt(&rep.violations)));
-                            if let Ok(retry_out) = state
+                            let retry_t0 = Instant::now();
+                            let retry_res = state
                                 .upstream
                                 .call_chat_streaming_on(
                                     state.upstream.endpoint_at(rig_index),
@@ -4759,8 +4818,8 @@ pub(crate) async fn chat_completions_handler(
                                     CancellationToken::new(),
                                     None,
                                 )
-                                .await
-                            {
+                                .await;
+                            if let Ok(retry_out) = retry_res {
                                 let mut retry_calls = retry_out.tool_calls;
                                 let rep2 = fw.audit_and_repair_with_grounding(
                                     &mut retry_calls,
@@ -4784,6 +4843,34 @@ pub(crate) async fn chat_completions_handler(
                                         out.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("retried_pass".into());
                                     }
+                                } else if fw.can_passthrough_invalid_nondestructive(retry_calls.as_ref(), &rep2) {
+                                    out.tool_calls = retry_calls;
+                                    out.reasoning = retry_out.reasoning;
+                                    if pre_stage.is_none()
+                                        && crate::pipeline::agent_guard::AgentGuardState::default()
+                                            .enforce_tool_calls(&mut out.tool_calls)
+                                            .blocked
+                                    {
+                                        out.tool_calls = None;
+                                        out.finish_reason = "stop".into();
+                                        tool_fw_status = Some("blocked_invalid".into());
+                                    } else {
+                                        out.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("passthrough_invalid_nondestructive".into());
+                                    }
+                                } else if fw.can_passthrough_invalid_nondestructive(out.tool_calls.as_ref(), &rep) {
+                                    if pre_stage.is_none()
+                                        && crate::pipeline::agent_guard::AgentGuardState::default()
+                                            .enforce_tool_calls(&mut out.tool_calls)
+                                            .blocked
+                                    {
+                                        out.tool_calls = None;
+                                        out.finish_reason = "stop".into();
+                                        tool_fw_status = Some("blocked_invalid".into());
+                                    } else {
+                                        out.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("passthrough_invalid_nondestructive".into());
+                                    }
                                 } else {
                                     // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
                                     out.tool_calls = None;
@@ -4797,15 +4884,31 @@ pub(crate) async fn chat_completions_handler(
                                     tool_fw_status = Some("blocked_invalid".into());
                                 }
                             } else {
-                                out.tool_calls = None;
-                                out.finish_reason = "stop".into();
-                                if out.content.trim().is_empty() {
-                                    out.content = format!(
-                                        "[LocalDyno Z22b Tool Firewall blocked invalid tool call (repair retry failed): {}]",
-                                        rep.violations.join("; ")
-                                    );
+                                out.wall_ms = out.wall_ms.saturating_add(retry_t0.elapsed().as_millis() as u64);
+                                if fw.can_passthrough_invalid_nondestructive(out.tool_calls.as_ref(), &rep) {
+                                    if pre_stage.is_none()
+                                        && crate::pipeline::agent_guard::AgentGuardState::default()
+                                            .enforce_tool_calls(&mut out.tool_calls)
+                                            .blocked
+                                    {
+                                        out.tool_calls = None;
+                                        out.finish_reason = "stop".into();
+                                        tool_fw_status = Some("blocked_invalid".into());
+                                    } else {
+                                        out.finish_reason = "tool_calls".into();
+                                        tool_fw_status = Some("passthrough_invalid_nondestructive".into());
+                                    }
+                                } else {
+                                    out.tool_calls = None;
+                                    out.finish_reason = "stop".into();
+                                    if out.content.trim().is_empty() {
+                                        out.content = format!(
+                                            "[LocalDyno Z22b Tool Firewall blocked invalid tool call (repair retry failed): {}]",
+                                            rep.violations.join("; ")
+                                        );
+                                    }
+                                    tool_fw_status = Some("blocked_invalid".into());
                                 }
-                                tool_fw_status = Some("blocked_invalid".into());
                             }
                         } else {
                             tool_fw_status = Some(rep.status);

@@ -43,10 +43,14 @@ pub struct LoopBreaker {
     tools_turn: bool,
     prompt_ngrams: HashSet<String>,
     prompt_clauses: HashSet<String>,
+    /// v0.6.10: Stride counter throttling expensive full-window n-gram/regex scans to every 64 chars
+    /// on fine-grained 1-token SSE streams (~30x less per-delta CPU, still trips within ~15 tokens).
+    chars_since_heavy_scan: usize,
     triggered_reason: Option<String>,
 }
 
 const TAIL_WINDOW_CHARS: usize = 1_200;
+const HEAVY_SCAN_STRIDE_CHARS: usize = 64;
 const REASONING_WINDOW_CHARS: usize = 4_000;
 const CHAR_RUN_THRESHOLD: usize = 24;
 const BACKTRACK_MIN_REASONING_CHARS: usize = 2_400;
@@ -256,6 +260,7 @@ impl LoopBreaker {
             tools_turn: false,
             prompt_ngrams,
             prompt_clauses,
+            chars_since_heavy_scan: 0,
             triggered_reason: None,
         }
     }
@@ -281,8 +286,11 @@ impl LoopBreaker {
         if let Some(ref r) = self.triggered_reason {
             return Some(r.clone());
         }
+        let delta_chars = text.chars().count();
+        let prev_reasoning_chars = self.reasoning_chars;
+        let prev_content_chars = self.content_chars;
         if is_reasoning {
-            self.reasoning_chars = self.reasoning_chars.saturating_add(text.chars().count());
+            self.reasoning_chars = self.reasoning_chars.saturating_add(delta_chars);
             self.reasoning_window.push_str(text);
             trim_utf8_tail(&mut self.reasoning_window, REASONING_WINDOW_CHARS * 3);
 
@@ -304,18 +312,44 @@ impl LoopBreaker {
                 }
             }
         } else if !text.trim().is_empty() {
-            self.content_chars = self.content_chars.saturating_add(text.chars().count());
+            self.content_chars = self.content_chars.saturating_add(delta_chars);
         }
 
         self.tail.push_str(text);
         trim_utf8_tail(&mut self.tail, TAIL_WINDOW_CHARS);
 
-        // 1. Degenerate single-character run (e.g. GLM `!!!!!!!!!!!!!!!!!!!!!!!!`)
-        if let Some(ch) = detect_char_run(&self.tail, CHAR_RUN_THRESHOLD) {
+        // 1. Degenerate single-character run (e.g. GLM `!!!!!!!!!!!!!!!!!!!!!!!!`) — O(delta) tail slice!
+        let run_slice = slice_utf8_tail(&self.tail, (CHAR_RUN_THRESHOLD * 4) + text.len() + 32);
+        if let Some(ch) = detect_char_run(run_slice, CHAR_RUN_THRESHOLD) {
             let msg = format!("degenerate_char_run('{ch}'x{CHAR_RUN_THRESHOLD})");
             self.triggered_reason = Some(msg.clone());
             return Some(msg);
         }
+
+        // Stride gate for full-window n-gram HashMap and backtrack regex scans:
+        // - Always scan on short tails (<256 bytes, <5us CPU) so small multi-delta loops trip immediately.
+        // - Always scan on reasoning->content transitions and backtrack min_chars threshold crossings.
+        // - Otherwise stride every 64 accumulated chars on long 1-token SSE streams (~30x less CPU).
+        let (min_chars, min_hits) = if self.tools_turn {
+            (
+                TOOLS_BACKTRACK_MIN_REASONING_CHARS,
+                TOOLS_BACKTRACK_TRANSITION_THRESHOLD,
+            )
+        } else {
+            (BACKTRACK_MIN_REASONING_CHARS, BACKTRACK_TRANSITION_THRESHOLD)
+        };
+        let crossed_backtrack_min =
+            is_reasoning && prev_reasoning_chars < min_chars && self.reasoning_chars >= min_chars;
+        let reasoning_to_content = !is_reasoning && prev_content_chars == 0 && self.content_chars > 0 && self.reasoning_chars > 0;
+        self.chars_since_heavy_scan = self.chars_since_heavy_scan.saturating_add(delta_chars);
+        if self.tail.len() >= 256
+            && !crossed_backtrack_min
+            && !reasoning_to_content
+            && self.chars_since_heavy_scan < HEAVY_SCAN_STRIDE_CHARS
+        {
+            return None;
+        }
+        self.chars_since_heavy_scan = 0;
 
         // 2. Repeated procedural 5/6-gram or exact clause loop (prompt-echo excluded up to 12x,
         //    stricter threshold on answer `content` and `tools[]` code-reading turns so legitimate
@@ -338,14 +372,6 @@ impl LoopBreaker {
         // 3. High-diversity backtracking spiral (0 content emitted; requires much higher char &
         //    transition proof on `tools[]` coding-agent turns so normal 1k-3k token code reading
         //    never false-aborts a healthy agent stream).
-        let (min_chars, min_hits) = if self.tools_turn {
-            (
-                TOOLS_BACKTRACK_MIN_REASONING_CHARS,
-                TOOLS_BACKTRACK_TRANSITION_THRESHOLD,
-            )
-        } else {
-            (BACKTRACK_MIN_REASONING_CHARS, BACKTRACK_TRANSITION_THRESHOLD)
-        };
         if is_reasoning && self.content_chars == 0 && self.reasoning_chars >= min_chars {
             let recent = slice_utf8_tail(&self.reasoning_window, REASONING_WINDOW_CHARS);
             let hits = backtrack_transition_re().find_iter(recent).count();

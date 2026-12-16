@@ -451,6 +451,9 @@ impl UpstreamClient {
         let http = Client::builder()
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(600))
+            .tcp_nodelay(true)
+            .http2_adaptive_window(true)
+            .pool_idle_timeout(Duration::from_secs(90))
             .pool_max_idle_per_host(32)
             .build()?;
         Ok(Self {
@@ -827,9 +830,13 @@ impl UpstreamClient {
             };
             buf.extend_from_slice(&chunk);
 
-            while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
-                let raw_line: Vec<u8> = buf.drain(..=pos).collect();
-                let line = String::from_utf8_lossy(&raw_line).trim().to_string();
+            // Zero-shift line scan: advance `read_pos` across lines in `buf`, compacting only once
+            // per network chunk instead of `buf.drain(..=pos)` shifting on every single SSE line.
+            let mut read_pos = 0usize;
+            while let Some(rel) = buf[read_pos..].iter().position(|b| *b == b'\n') {
+                let end = read_pos + rel + 1;
+                let line = String::from_utf8_lossy(&buf[read_pos..end]).trim().to_string();
+                read_pos = end;
                 if line.is_empty() || line.starts_with(':') {
                     continue;
                 }
@@ -926,6 +933,13 @@ impl UpstreamClient {
                             break;
                         }
                     }
+                }
+            }
+            if read_pos > 0 {
+                if read_pos >= buf.len() {
+                    buf.clear();
+                } else {
+                    buf.drain(..read_pos);
                 }
             }
             if aborted_early || done || at_eof {

@@ -3,6 +3,19 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.10] - 2026-12-16
+
+### Fixed
+- **P0 — `Z22b` Non-Terminal Fallback on Non-Destructive Tool Schema Errors & OMP `todo` Phase Auto-Repair (`src/pipeline/tool_firewall.rs`, `src/proxy_stream.rs`, `src/proxy.rs`):**
+  - Live `L5 / dyno_v069` validation caught a critical headless-agent abort: when `Z22b` failed closed on `todo.list[0]: missing required property 'phase'` with plain text + `finish_reason: "stop"` and zero `tool_calls`, `omp -p` immediately exited `0` at Turn 4 instead of returning a standard `toolResult(isError=true)`.
+  - Added schema-driven mechanical auto-repair (`repair_omp_todo_missing_phase`) for OMP `todo`/`todo_write` calls missing required string `list[i].phase` (filling the previous item's phase or `"Implementation"` with 0 extra LLM calls).
+  - Added `can_passthrough_invalid_nondestructive()`: when bounded retry still has schema violations on strictly non-destructive known local harness tools (`todo`, `read`, `grep`, `find`, `lsp`, `wait`, `status`, etc.) with valid JSON object arguments and `0` grounding violations, `Z22b` passes the call through (`finish_reason: "tool_calls"`, `passthrough_invalid_nondestructive`) after `AgentGuard` enforcement so the harness returns `toolResult(isError=true)` and the agent recovers cleanly on Turn N+1. Unknown tools, corrupted JSON, grounding/security violations, and mutating/external tools remain strictly fail-closed (`blocked_invalid`).
+- **P1 — Streaming Throughput & Per-Turn Overhead Instrumentation (`Cargo.toml`, `src/openai.rs`, `src/pipeline/model_rescue.rs`, `src/proxy.rs`, `src/proxy_stream.rs`):**
+  - Enabled HTTP/2 (`reqwest` `http2` feature + `http2_adaptive_window(true)`), `tcp_nodelay(true)`, and `90s` warm connection pool retention on `UpstreamClient`.
+  - Replaced per-line `buf.drain(..=pos)` shifts in the upstream SSE reader with a zero-shift `read_pos` cursor compacted once per network chunk.
+  - Strided `LoopBreaker`'s full-window n-gram `HashMap` and backtrack regex scans to every `64` accumulated chars on fine-grained 1-token SSE streams (~30x less per-delta CPU while preserving immediate O(delta) token-cap and char-run checks).
+  - Added `proxy_overhead_ms` and `z22b_retry_count` fields to every `GET /dyno/events` entry and `events.jsonl` line so per-turn proxy overhead and hidden retries are directly measurable.
+
 ## [0.6.9] - 2026-12-16
 
 ### Added
