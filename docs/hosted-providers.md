@@ -35,10 +35,13 @@ For the **Z.AI Coding Plan**:
 ./localdyno serve \
   --upstream https://api.z.ai/api/coding/paas/v4 \
   --api-key "$ZAI_API_KEY" \
+  --require-key \
   --chain --no-python-sandbox --profile fast-agent --open
 ```
 
-For the standard Z.AI / GLM API, use `--upstream https://api.z.ai/api/paas/v4`. LocalDyno natively preserves non-`/v1` versioned and OpenAI-compatible prefixes (`/v4`, `/v1beta/openai`, etc.) without appending a duplicate `/v1`.
+For the standard Z.AI / GLM API, use `--upstream https://api.z.ai/api/paas/v4`. LocalDyno natively preserves non-`/v1` versioned and OpenAI-compatible prefixes (`/v4`, `/v1beta/openai`, etc.) without appending a duplicate `/v1`. Passing `--require-key` (or `LOCALDYNO_REQUIRE_KEY=1`) makes `localdyno serve` fail fast at startup if a cloud key is missing instead of starting unauthenticated.
+
+> **Windows / `~/.zcode/cli/config.json` tip:** Z.AI's CLI stores its Coding Plan key under `$cfg.provider['builtin:zai-coding-plan'].options.apiKey` (singular `provider`, nested under `options`), not only `$cfg.providers.*.apiKey`. When reading it from PowerShell startup scripts (`start-localdyno.ps1`), check `$cfg.provider.*.options.apiKey` first and fall back to `$cfg.providers.*.apiKey` and `ZAI_API_KEY`.
 
 ### DeepSeek API
 
@@ -55,8 +58,13 @@ For the standard Z.AI / GLM API, use `--upstream https://api.z.ai/api/paas/v4`. 
 ./localdyno serve \
   --upstream https://openrouter.ai/api/v1 \
   --api-key "$OPENROUTER_API_KEY" \
+  --require-key \
+  --provider-order DeepSeek,DeepInfra,Fireworks \
+  --provider-quantizations fp8,bf16 \
   --chain --no-python-sandbox --profile fast-agent --open
 ```
+
+Use `--provider-order`, `--provider-quantizations`, or `--openrouter-provider-json` to pin reputable FP8/BF16 or official OpenRouter hosts (avoiding low-bit FP4 hosts that loop more often). LocalDyno injects the `provider` object **only** on `openrouter.ai` requests where the caller did not already pass `"provider"`, and skips it on `X-Dyno-Bypass: 1`.
 
 ### Hybrid: Local GPU + Hosted Cloud API Behind One Port
 

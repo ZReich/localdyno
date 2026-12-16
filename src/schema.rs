@@ -334,6 +334,10 @@ pub struct CallParams {
     /// (e.g. `chat_template_kwargs`, `response_format`, `stop`, `parallel_tool_calls`, `top_k`).
     #[serde(skip)]
     pub extra: BTreeMap<String, serde_json::Value>,
+    /// Runtime-only flag set on `X-Dyno-Bypass: 1` requests so operator-level OpenRouter
+    /// provider routing is skipped strictly on bypassed calls.
+    #[serde(skip)]
+    pub bypass_provider_routing: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

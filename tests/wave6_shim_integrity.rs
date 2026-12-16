@@ -1415,4 +1415,194 @@ async fn wave6_block10_t16_escalates_to_high_only_on_post_edit_failed_test() {
             .any(|e| e["effort_action"] == "forced=low;was=high"),
         "expected forced effort_action in /dyno/events: {arr:?}"
     );
+    assert!(
+        arr.iter()
+            .any(|e| e["effort_escalated"] == true && e["ts"].as_str().is_some_and(|s| !s.is_empty())),
+        "expected effort_escalated=true and RFC3339 ts in /dyno/events: {arr:?}"
+    );
+}
+
+#[tokio::test]
+async fn wave6_v068_events_ring_cap_jsonl_and_upstream_cached_usage_telemetry() {
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(_body): Json<Value>| async move {
+            let chunk1 = json!({
+                "id": "u1", "object": "chat.completion.chunk", "created": 1, "model": "glm-5.3-flash",
+                "choices": [{"index": 0, "delta": {"reasoning_content": "checking", "content": "ok"}, "finish_reason": "stop"}]
+            });
+            let chunk2 = json!({
+                "id": "u1", "object": "chat.completion.chunk", "created": 1, "model": "glm-5.3-flash",
+                "choices": [],
+                "usage": {
+                    "prompt_tokens": 10000,
+                    "completion_tokens": 250,
+                    "total_tokens": 10250,
+                    "prompt_tokens_details": { "cached_tokens": 9600 },
+                    "completion_tokens_details": { "reasoning_tokens": 180 }
+                }
+            });
+            let s = stream::iter(vec![
+                Ok::<Event, Infallible>(Event::default().data(chunk1.to_string())),
+                Ok::<Event, Infallible>(Event::default().data(chunk2.to_string())),
+                Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+            ]);
+            Sse::new(s).keep_alive(KeepAlive::default()).into_response()
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("glm-5.3-flash".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let tmp_guard = localdyno::tempdir::TempDirGuard::new("v068_events").unwrap();
+    let log_path = tmp_guard.path().join("events.jsonl");
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    state.events_cap = 55;
+    state.events_log_path = Some(log_path.clone());
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+    let client = reqwest::Client::new();
+
+    // 1. Send 55 sequential streaming requests (exceeding the old 50-event cap!) -> zero eviction.
+    for i in 0..55 {
+        let r = client
+            .post(format!("http://{addr}/v1/chat/completions"))
+            .json(&json!({
+                "model": "glm-5.3-flash",
+                "stream": true,
+                "messages": [{"role": "user", "content": format!("Turn {i}")}]
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert!(r.status().is_success());
+        let _ = r.text().await.unwrap();
+    }
+
+    let events: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let arr = events["events"].as_array().unwrap();
+    assert_eq!(arr.len(), 55, "ring buffer with cap=55 must retain all 55 events");
+    let ev = &arr[0];
+    assert!(ev["ts"].as_str().is_some_and(|s| !s.is_empty()));
+    assert_eq!(ev["tokens"], 10250);
+    assert_eq!(ev["upstream_prompt_tokens"], 10000);
+    assert_eq!(ev["upstream_cached_tokens"], 9600);
+    assert_eq!(ev["upstream_completion_tokens"], 250);
+    assert_eq!(ev["upstream_reasoning_tokens"], 180);
+    assert_eq!(ev["upstream_cache_hit"], true);
+    assert_eq!(ev["effort_escalated"], false);
+
+    // 2. Fire 10 CONCURRENT requests to verify: (a) ring evicts cleanly at cap=55,
+    // (b) serialized events.jsonl retains all 65 valid JSONL lines with zero errors!
+    let mut futs = Vec::new();
+    for i in 55..65 {
+        let c = client.clone();
+        futs.push(tokio::spawn(async move {
+            let r = c
+                .post(format!("http://{addr}/v1/chat/completions"))
+                .json(&json!({
+                    "model": "glm-5.3-flash",
+                    "stream": true,
+                    "messages": [{"role": "user", "content": format!("Concurrent turn {i}")}]
+                }))
+                .send()
+                .await
+                .unwrap();
+            assert!(r.status().is_success());
+            let _ = r.text().await.unwrap();
+        }));
+    }
+    for f in futs {
+        f.await.unwrap();
+    }
+
+    let events_after: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        events_after["events"].as_array().unwrap().len(),
+        55,
+        "ring buffer must evict oldest entries cleanly at events_cap=55"
+    );
+
+    let pipe_info: Value = client
+        .get(format!("http://{addr}/dyno/pipeline"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(pipe_info["events_cap"], 55);
+    assert_eq!(pipe_info["events_log_errors_total"], 0);
+
+    // Append-only events.jsonl must contain all 65 valid JSONL lines (never truncated by ring cap)!
+    let jsonl = std::fs::read_to_string(&log_path).unwrap();
+    let lines: Vec<&str> = jsonl.lines().collect();
+    assert_eq!(lines.len(), 65);
+    for line in &lines {
+        let parsed: Value = serde_json::from_str(line).unwrap();
+        assert_eq!(parsed["upstream_cached_tokens"], 9600);
+        assert_eq!(parsed["upstream_cache_hit"], true);
+    }
+
+    // 3. Also verify DAG execution propagates upstream_cached_tokens and upstream_cache_hit!
+    let r_dag = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-strategy", "wild-a6-ortho-triad")
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": false,
+            "messages": [{"role": "user", "content": "Which option is correct? (A) 1 (B) 2"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_dag.status().is_success());
+    let _ = r_dag.text().await.unwrap();
+    let events_dag: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let dag_ev = &events_dag["events"][0];
+    assert_eq!(dag_ev["strategy_id"], "wild-a6-ortho-triad");
+    assert!(
+        dag_ev["upstream_cached_tokens"].as_u64().unwrap_or(0) >= 9600,
+        "DAG event must propagate upstream_cached_tokens from node traces: {dag_ev}"
+    );
+    assert_eq!(dag_ev["upstream_cache_hit"], true);
 }

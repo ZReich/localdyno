@@ -28,6 +28,8 @@ pub struct NodeTrace {
     pub node_id: String,
     pub op: String,
     pub prompt_tokens: u32,
+    #[serde(default)]
+    pub cached_tokens: u32,
     pub completion_tokens: u32,
     pub reasoning_tokens: u32,
     pub wall_ms: u64,
@@ -54,6 +56,8 @@ pub struct DagExecutionResult {
     pub model_used: String,
     pub finish_reason: String,
     pub total_prompt_tokens: u32,
+    #[serde(default)]
+    pub total_cached_tokens: u32,
     pub total_completion_tokens: u32,
     pub total_reasoning_tokens: u32,
     pub escalated: bool,
@@ -470,6 +474,7 @@ async fn run_dag(
 
     let traces = env.traces.lock().await.clone();
     let total_prompt_tokens: u32 = traces.iter().map(|t| t.prompt_tokens).sum();
+    let total_cached_tokens: u32 = traces.iter().map(|t| t.cached_tokens).sum();
     let total_completion_tokens: u32 = traces.iter().map(|t| t.completion_tokens).sum();
     let total_reasoning_tokens: u32 = traces.iter().map(|t| t.reasoning_tokens).sum();
     let escalated = *env.escalated.lock().await;
@@ -484,6 +489,7 @@ async fn run_dag(
         model_used: out.model_used,
         finish_reason: out.finish_reason,
         total_prompt_tokens,
+        total_cached_tokens,
         total_completion_tokens,
         total_reasoning_tokens,
         escalated,
@@ -703,6 +709,7 @@ fn eval_node_uncached<'a>(
                     node_id: node.id.clone(),
                     op: "parallel".into(),
                     prompt_tokens: 0,
+                    cached_tokens: 0,
                     completion_tokens: 0,
                     reasoning_tokens: 0,
                     wall_ms: 0,
@@ -779,6 +786,7 @@ fn eval_node_uncached<'a>(
                         node_id: node.id.clone(),
                         op: "stream_watch".into(),
                         prompt_tokens: 0,
+                        cached_tokens: 0,
                         completion_tokens: 0,
                         reasoning_tokens: 0,
                         wall_ms: 0,
@@ -797,6 +805,7 @@ fn eval_node_uncached<'a>(
                         node_id: node.id.clone(),
                         op: "stream_watch".into(),
                         prompt_tokens: 0,
+                        cached_tokens: 0,
                         completion_tokens: 0,
                         reasoning_tokens: 0,
                         wall_ms: 0,
@@ -829,6 +838,7 @@ fn eval_node_uncached<'a>(
                         node_id: node.id.clone(),
                         op: "detox_relay".into(),
                         prompt_tokens: 0,
+                        cached_tokens: 0,
                         completion_tokens: 0,
                         reasoning_tokens: 0,
                         wall_ms: 0,
@@ -969,6 +979,7 @@ fn eval_node_uncached<'a>(
                         node_id: node.id.clone(),
                         op: "blind_judge".into(),
                         prompt_tokens: 0,
+                        cached_tokens: 0,
                         completion_tokens: 0,
                         reasoning_tokens: 0,
                         wall_ms: 0,
@@ -1020,6 +1031,7 @@ fn eval_node_uncached<'a>(
                         node_id: node.id.clone(),
                         op: "blind_judge".into(),
                         prompt_tokens: 0,
+                        cached_tokens: 0,
                         completion_tokens: 0,
                         reasoning_tokens: 0,
                         wall_ms: 0,
@@ -1165,6 +1177,7 @@ fn eval_node_uncached<'a>(
                     node_id: node.id.clone(),
                     op: "vote".into(),
                     prompt_tokens: 0,
+                    cached_tokens: 0,
                     completion_tokens: 0,
                     reasoning_tokens: 0,
                     wall_ms: 0,
@@ -1351,10 +1364,12 @@ async fn record_call_outcome(
     } else {
         extract_answer(&outcome.content, extract)
     };
+    let cached_tokens = crate::openai::extract_upstream_cached_tokens(&outcome.usage_extra);
     env.traces.lock().await.push(NodeTrace {
         node_id: node_id.to_string(),
         op: op_name.to_string(),
         prompt_tokens: outcome.prompt_tokens,
+        cached_tokens,
         completion_tokens: outcome.completion_tokens,
         reasoning_tokens: outcome.reasoning_tokens,
         wall_ms: outcome.wall_ms,
@@ -1410,6 +1425,7 @@ async fn run_sandbox_exec_node(
             node_id: node_id.to_string(),
             op: "sandbox_exec".into(),
             prompt_tokens: 0,
+            cached_tokens: 0,
             completion_tokens: 0,
             reasoning_tokens: 0,
             wall_ms: 0,
@@ -1432,6 +1448,7 @@ async fn run_sandbox_exec_node(
             node_id: node_id.to_string(),
             op: "sandbox_exec".into(),
             prompt_tokens: 0,
+            cached_tokens: 0,
             completion_tokens: 0,
             reasoning_tokens: 0,
             wall_ms: 0,
@@ -1490,6 +1507,7 @@ async fn run_sandbox_exec_node(
             node_id: node_id.to_string(),
             op: "sandbox_exec".into(),
             prompt_tokens: 0,
+            cached_tokens: 0,
             completion_tokens: 0,
             reasoning_tokens: 0,
             wall_ms: 0,
@@ -1527,6 +1545,7 @@ async fn run_sandbox_exec_node(
             node_id: node_id.to_string(),
             op: "sandbox_exec".into(),
             prompt_tokens: 0,
+            cached_tokens: 0,
             completion_tokens: 0,
             reasoning_tokens: 0,
             wall_ms: res.wall_ms,
@@ -1625,6 +1644,7 @@ async fn run_sandbox_exec_node(
         node_id: node_id.to_string(),
         op: "sandbox_exec".into(),
         prompt_tokens: 0,
+        cached_tokens: 0,
         completion_tokens: 0,
         reasoning_tokens: 0,
         wall_ms: res.wall_ms,
@@ -1733,6 +1753,7 @@ fn merge_params_for_role(
         max_tokens,
         seed: over.seed.or(req.seed),
         extra,
+        bypass_provider_routing: over.bypass_provider_routing,
     }
 }
 
@@ -1995,6 +2016,7 @@ async fn run_stack_op(
                 node_id: node_id.to_string(),
                 op: "stack(sequential_refine)".into(),
                 prompt_tokens: 0,
+                cached_tokens: 0,
                 completion_tokens: 0,
                 reasoning_tokens: 0,
                 wall_ms: 0,
@@ -2084,6 +2106,7 @@ async fn run_stack_op(
                 node_id: node_id.to_string(),
                 op: "stack(parallel_vote)".into(),
                 prompt_tokens: 0,
+                cached_tokens: 0,
                 completion_tokens: 0,
                 reasoning_tokens: 0,
                 wall_ms: 0,
@@ -2195,6 +2218,7 @@ async fn run_stack_op(
                     node_id: node_id.to_string(),
                     op: "stack(escalate_on_disagree)".into(),
                     prompt_tokens: 0,
+                    cached_tokens: 0,
                     completion_tokens: 0,
                     reasoning_tokens: 0,
                     wall_ms: 0,

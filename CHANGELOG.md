@@ -3,6 +3,20 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.8] - 2026-12-16
+
+### Added
+- **Startup Cloud-Auth Guard & `--require-key` Flag (`src/upstreams.rs`, `src/main.rs`, `docs/hosted-providers.md`):**
+  - `localdyno serve` now emits a loud startup warning on `stderr` whenever any attached endpoint targets a known auth-required cloud host (`api.z.ai`, `openrouter.ai`, `api.deepseek.com`, `api.openai.com`, `api.anthropic.com`, `api.together.xyz`, `api.fireworks.ai`, `api.groq.com`, `generativelanguage.googleapis.com`, `open.bigmodel.cn`) with no API key configured (preventing silent `INFO listening` followed by `HTTP 502/401` on every request).
+  - Added `--require-key` (`LOCALDYNO_REQUIRE_KEY=1`) to fail fast at startup if any cloud endpoint or the primary upstream lacks an API key.
+  - Documented Windows `~/.zcode/cli/config.json` Z.AI key extraction (`$cfg.provider.*.options.apiKey` in addition to `$cfg.providers`).
+- **OpenRouter Provider Routing Preferences (`--provider-order`, `--provider-quantizations`, `--openrouter-provider-json`, `src/upstreams.rs`, `src/proxy.rs`, `src/main.rs`):**
+  - Pin reputable FP8/BF16 or official OpenRouter hosts (e.g. `--provider-order DeepSeek,DeepInfra,Fireworks --provider-quantizations fp8,bf16`) to avoid FP4 third-party procedural-loop hosts.
+  - Injected ONLY when forwarding to `openrouter.ai` (parsed host check), NEVER overwrites caller-supplied `"provider"`, and skipped on `X-Dyno-Bypass: 1`. Surfaced in `GET /dyno/pipeline` as `"openrouter_provider"`.
+- **Long-Horizon `/dyno/events` Ring Buffer, `events.jsonl` Log, & Rich Upstream Usage Telemetry (`src/proxy.rs`, `src/proxy_stream.rs`, `src/openai.rs`, `src/main.rs`):**
+  - Raised default `/dyno/events` ring buffer from `50` to **`512`** (configurable up to `10,000` via `--events-cap`) and added bounded append-only `<state-dir>/events.jsonl` logging (auto-enabled whenever `--state-dir` or `--events-log` is passed, rotated at `50 MiB`) so 85–110+ turn coding sessions never lose early turns or escalations.
+  - Added `ts` (RFC3339), `tokens`, `effort_escalated`, `upstream_prompt_tokens`, `upstream_cached_tokens`, `upstream_completion_tokens`, `upstream_reasoning_tokens` (authoritative upstream `completion_tokens_details.reasoning_tokens` when reported), and `upstream_cache_hit` to every `GET /dyno/events` entry and `events.jsonl` line.
+
 ## [0.6.7] - 2026-12-15
 
 ### Fixed

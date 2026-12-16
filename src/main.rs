@@ -159,6 +159,33 @@ enum Commands {
         /// `--force-effort low`.
         #[arg(long = "no-escalate-on-fail", default_value_t = false)]
         no_escalate_on_fail: bool,
+        /// Fail fast at startup if any attached cloud endpoint (e.g. api.z.ai, openrouter.ai,
+        /// api.deepseek.com) or the primary upstream is missing an API key.
+        /// Also enabled via LOCALDYNO_REQUIRE_KEY=1.
+        #[arg(long = "require-key", default_value_t = false)]
+        require_key: bool,
+        /// Comma-separated OpenRouter provider preference order (e.g. `DeepSeek,DeepInfra,Fireworks`).
+        /// Injected ONLY on `openrouter.ai` requests when caller omitted `"provider"`.
+        /// Also configurable via LOCALDYNO_PROVIDER_ORDER.
+        #[arg(long = "provider-order", value_name = "PROVIDERS")]
+        provider_order: Option<String>,
+        /// Comma-separated OpenRouter provider quantizations (e.g. `fp8,bf16`).
+        /// Injected ONLY on `openrouter.ai` requests when caller omitted `"provider"`.
+        /// Also configurable via LOCALDYNO_PROVIDER_QUANTIZATIONS.
+        #[arg(long = "provider-quantizations", value_name = "QUANTS")]
+        provider_quantizations: Option<String>,
+        /// Raw JSON object for OpenRouter's `provider` routing preferences (e.g.
+        /// `'{"order":["DeepSeek","DeepInfra"],"quantizations":["fp8","bf16"],"allow_fallbacks":true}'`).
+        /// Also configurable via LOCALDYNO_OPENROUTER_PROVIDER_JSON.
+        #[arg(long = "openrouter-provider-json", value_name = "JSON")]
+        openrouter_provider_json: Option<String>,
+        /// Maximum in-memory events retained by `GET /dyno/events` (default 512, max 10000).
+        #[arg(long = "events-cap", default_value_t = localdyno::proxy::DEFAULT_EVENTS_CAP)]
+        events_cap: usize,
+        /// Append every live route event as JSONL to `<state-dir>/events.jsonl` (auto-enabled
+        /// whenever `--state-dir` is passed; rotated at 50 MiB).
+        #[arg(long = "events-log", default_value_t = false)]
+        events_log: bool,
     },
 
     /// Sync and validate the latest verified Champions from a remote hub URL or local git pull
@@ -1040,6 +1067,12 @@ async fn async_main() -> Result<()> {
             force_effort,
             escalate_on_fail,
             no_escalate_on_fail,
+            require_key,
+            provider_order,
+            provider_quantizations,
+            openrouter_provider_json,
+            events_cap,
+            events_log,
         } => {
             let (loaded, report) = validate_and_load(&cli.registry)?;
             if !report.is_ok() {
@@ -1070,6 +1103,71 @@ async fn async_main() -> Result<()> {
                     rig_roster(&client)
                 );
             }
+            let require_key_eff = require_key
+                || std::env::var("LOCALDYNO_REQUIRE_KEY")
+                    .ok()
+                    .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
+            let missing_cloud_keys =
+                localdyno::upstreams::find_unauthenticated_cloud_endpoints(&client);
+            for item in &missing_cloud_keys {
+                let hint = item.remediation_hint();
+                eprintln!(
+                    "WARNING: rig '{}' targets auth-required cloud host '{}' ({}) with NO API key configured! \
+                     Upstream requests will fail with HTTP 401. {hint}",
+                    item.label, item.host, item.base_url
+                );
+            }
+            if require_key_eff {
+                if !missing_cloud_keys.is_empty() {
+                    let details: Vec<String> = missing_cloud_keys
+                        .iter()
+                        .map(|m| format!("{} ({})", m.label, m.host))
+                        .collect();
+                    return Err(anyhow!(
+                        "--require-key failed: missing API key for cloud endpoint(s): {}",
+                        details.join(", ")
+                    ));
+                }
+                let primary_has_key = client
+                    .primary
+                    .api_key
+                    .as_deref()
+                    .map(str::trim)
+                    .is_some_and(|k| !k.is_empty());
+                if !primary_has_key {
+                    return Err(anyhow!(
+                        "--require-key failed: primary upstream ({}) has no API key configured",
+                        client.primary.base_url
+                    ));
+                }
+            }
+            if events_cap == 0 || events_cap > 10_000 {
+                return Err(anyhow!(
+                    "--events-cap must be between 1 and 10000 (got {events_cap})"
+                ));
+            }
+            let raw_prov_order = provider_order.or_else(|| {
+                std::env::var("LOCALDYNO_PROVIDER_ORDER")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            });
+            let raw_prov_quants = provider_quantizations.or_else(|| {
+                std::env::var("LOCALDYNO_PROVIDER_QUANTIZATIONS")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            });
+            let raw_prov_json = openrouter_provider_json.or_else(|| {
+                std::env::var("LOCALDYNO_OPENROUTER_PROVIDER_JSON")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            });
+            let openrouter_provider = localdyno::upstreams::build_openrouter_provider_pref(
+                raw_prov_order.as_deref(),
+                raw_prov_quants.as_deref(),
+                raw_prov_json.as_deref(),
+            )?;
+            let mut client = client;
+            client.set_openrouter_provider(openrouter_provider.clone());
             let tier = default_tier
                 .as_deref()
                 .and_then(parse_tier)
@@ -1120,6 +1218,31 @@ async fn async_main() -> Result<()> {
                 println!(
                     "LocalDyno Failed-Test Auto-Escalation: ON (escalates to reasoning_effort=\"high\" after post-edit test failures; override with X-Dyno-Effort-Throttle: force-low-strict or 0)"
                 );
+            }
+            if let Some(ref prov) = openrouter_provider {
+                println!(
+                    "LocalDyno OpenRouter Provider Routing: {}",
+                    serde_json::Value::Object(prov.clone())
+                );
+                state.openrouter_provider = Some(prov.clone());
+            }
+            state.events_cap = events_cap;
+            if state_dir.is_some() || events_log {
+                let log_dir = state_dir
+                    .clone()
+                    .or_else(|| {
+                        std::env::var("LOCALDYNO_STATE_DIR")
+                            .ok()
+                            .filter(|s| !s.trim().is_empty())
+                            .map(PathBuf::from)
+                    })
+                    .unwrap_or_else(|| {
+                        let home = std::env::var("HOME")
+                            .or_else(|_| std::env::var("USERPROFILE"))
+                            .unwrap_or_else(|_| ".".into());
+                        PathBuf::from(home).join(".localdyno")
+                    });
+                state.events_log_path = Some(log_dir.join("events.jsonl"));
             }
             state.admin_token = parse_admin_token(admin_token)?;
             state.allow_custom_sync_url = allow_custom_sync_url;

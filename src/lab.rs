@@ -438,6 +438,7 @@ async fn run_baseline_arm(
         max_tokens: Some(max_tokens),
         seed: Some(42),
         extra: BTreeMap::new(),
+        bypass_provider_routing: false,
     };
     for item in items {
         if cancel.map(|c| c.is_cancelled()).unwrap_or(false) {
@@ -1146,6 +1147,7 @@ fn compose_zombie_candidates(
                         max_tokens: Some(cfg.effective_max_tokens()),
                         seed: Some(42),
                         extra: BTreeMap::new(),
+                        bypass_provider_routing: false,
                     },
                     extract: Some(ext.clone()),
                     fallback: "branch_a".into(),
@@ -1196,6 +1198,7 @@ fn compose_zombie_candidates(
                         max_tokens: Some(cfg.effective_max_tokens()),
                         seed: Some(42),
                         extra: BTreeMap::new(),
+                        bypass_provider_routing: false,
                     },
                     extract: Some(ext),
                 },

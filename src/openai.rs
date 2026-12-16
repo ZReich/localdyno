@@ -134,7 +134,7 @@ impl Usage {
     }
 }
 
-/// Accumulates recognized cache token counters across multi-call internal rounds/retries cleanly.
+/// Accumulates recognized cache and reasoning token counters across multi-call internal rounds/retries cleanly.
 pub fn merge_usage_extra(dst: &mut BTreeMap<String, Value>, src: &BTreeMap<String, Value>) {
     let add_nested = |dst: &mut BTreeMap<String, Value>, parent: &str, key: &str, delta: u64| {
         let entry = dst
@@ -145,10 +145,17 @@ pub fn merge_usage_extra(dst: &mut BTreeMap<String, Value>, src: &BTreeMap<Strin
             map.insert(key.to_string(), json!(cur.saturating_add(delta)));
         }
     };
-    if let Some(d) = src.get("prompt_tokens_details").and_then(|v| v.as_object()) {
-        for (k, v) in d {
-            if let Some(n) = v.as_u64() {
-                add_nested(dst, "prompt_tokens_details", k, n);
+    for nested_parent in [
+        "prompt_tokens_details",
+        "input_tokens_details",
+        "completion_tokens_details",
+        "output_tokens_details",
+    ] {
+        if let Some(d) = src.get(nested_parent).and_then(|v| v.as_object()) {
+            for (k, v) in d {
+                if let Some(n) = v.as_u64() {
+                    add_nested(dst, nested_parent, k, n);
+                }
             }
         }
     }
@@ -157,6 +164,7 @@ pub fn merge_usage_extra(dst: &mut BTreeMap<String, Value>, src: &BTreeMap<Strin
         "cache_creation_input_tokens",
         "prompt_cache_hit_tokens",
         "prompt_cache_miss_tokens",
+        "reasoning_tokens",
     ] {
         if let Some(n) = src.get(flat_key).and_then(|v| v.as_u64()) {
             let cur = dst.get(flat_key).and_then(|v| v.as_u64()).unwrap_or(0);
@@ -329,6 +337,11 @@ pub struct UpstreamClient {
     pub extra_rigs: Vec<UpstreamEndpoint>,
     /// Last probe result per `all_endpoints` position (`None` until the first probe round).
     rig_health: Arc<RwLock<Option<Vec<bool>>>>,
+    /// Per-endpoint flag recording whether each rig was given an explicit user label (`LABEL=URL`).
+    explicit_labels: Vec<bool>,
+    /// Optional operator-configured OpenRouter `provider` routing object, injected strictly on
+    /// outbound calls whose resolved endpoint targets `openrouter.ai` (never leaking to non-OpenRouter rigs).
+    pub openrouter_provider: Option<serde_json::Map<String, Value>>,
 }
 
 #[derive(Debug, Clone)]
@@ -446,7 +459,24 @@ impl UpstreamClient {
             secondary,
             extra_rigs,
             rig_health: Arc::default(),
+            explicit_labels: Vec::new(),
+            openrouter_provider: None,
         })
+    }
+
+    pub fn set_explicit_labels(&mut self, flags: Vec<bool>) {
+        self.explicit_labels = flags;
+    }
+
+    pub fn is_explicit_label(&self, idx: usize) -> Option<bool> {
+        self.explicit_labels.get(idx).copied()
+    }
+
+    pub fn set_openrouter_provider(
+        &mut self,
+        provider: Option<serde_json::Map<String, Value>>,
+    ) {
+        self.openrouter_provider = provider;
     }
 
     /// Records which rigs answered the latest probe round (indexed like `all_endpoints`).
@@ -659,6 +689,16 @@ impl UpstreamClient {
                 ) {
                     obj.insert(k.clone(), v.clone());
                 }
+            }
+            // v0.6.8: Inject operator OpenRouter `provider` routing strictly against the ACTUAL
+            // outbound endpoint (`ep.base_url`) so mixed multi-rig DAGs never leak `provider`
+            // onto non-OpenRouter rigs and OpenRouter secondary rigs always receive it.
+            if !params.bypass_provider_routing {
+                crate::upstreams::maybe_apply_openrouter_provider(
+                    obj,
+                    &ep.base_url,
+                    self.openrouter_provider.as_ref(),
+                );
             }
             if let Some(t) = params.temperature {
                 obj.insert("temperature".into(), json!(t));
@@ -913,7 +953,9 @@ impl UpstreamClient {
         } else {
             clean_content
         };
-        let final_reasoning_tok = if est_reasoning_tokens > 0 {
+        let final_reasoning_tok = if let Some(rt) = extract_upstream_reasoning_tokens(&usage_extra) {
+            rt
+        } else if est_reasoning_tokens > 0 {
             est_reasoning_tokens
         } else {
             estimate_tokens(&reasoning)
@@ -991,6 +1033,46 @@ pub(crate) fn upstream_error_message(val: &Value) -> Option<String> {
     )
 }
 
+/// Extracts upstream-reported cached prompt tokens across OpenAI/Z.AI/OpenRouter
+/// (`prompt_tokens_details.cached_tokens`), OpenAI Responses (`input_tokens_details.cached_tokens`),
+/// DeepSeek (`prompt_cache_hit_tokens`), and Anthropic (`cache_read_input_tokens`).
+pub fn extract_upstream_cached_tokens(usage_extra: &BTreeMap<String, Value>) -> u32 {
+    let u64_at = |obj_key: &str, field: &str| {
+        usage_extra
+            .get(obj_key)
+            .and_then(|v| v.get(field))
+            .and_then(|v| v.as_u64())
+    };
+    u64_at("prompt_tokens_details", "cached_tokens")
+        .or_else(|| u64_at("input_tokens_details", "cached_tokens"))
+        .or_else(|| {
+            usage_extra
+                .get("prompt_cache_hit_tokens")
+                .and_then(|v| v.as_u64())
+        })
+        .or_else(|| {
+            usage_extra
+                .get("cache_read_input_tokens")
+                .and_then(|v| v.as_u64())
+        })
+        .unwrap_or(0)
+        .min(u32::MAX as u64) as u32
+}
+
+/// Extracts authoritative upstream-reported reasoning tokens when present in `usage`.
+pub fn extract_upstream_reasoning_tokens(usage_extra: &BTreeMap<String, Value>) -> Option<u32> {
+    let u64_at = |obj_key: &str, field: &str| {
+        usage_extra
+            .get(obj_key)
+            .and_then(|v| v.get(field))
+            .and_then(|v| v.as_u64())
+    };
+    u64_at("completion_tokens_details", "reasoning_tokens")
+        .or_else(|| u64_at("output_tokens_details", "reasoning_tokens"))
+        .or_else(|| usage_extra.get("reasoning_tokens").and_then(|v| v.as_u64()))
+        .map(|v| v.min(u32::MAX as u64) as u32)
+}
+
 fn parse_non_stream_json(
     val: &Value,
     default_model: &str,
@@ -1048,7 +1130,6 @@ fn parse_non_stream_json(
         .and_then(|v| v.as_u64())
         .map(|v| v as u32)
         .unwrap_or_else(|| estimate_tokens(&content) + estimate_tokens(&reasoning));
-    let reasoning_tokens = estimate_tokens(&reasoning);
     let mut usage_extra: BTreeMap<String, Value> = BTreeMap::new();
     if let Some(u_obj) = val.get("usage").and_then(|u| u.as_object()) {
         for (k, v) in u_obj {
@@ -1059,6 +1140,8 @@ fn parse_non_stream_json(
             }
         }
     }
+    let reasoning_tokens = extract_upstream_reasoning_tokens(&usage_extra)
+        .unwrap_or_else(|| estimate_tokens(&reasoning));
 
     let threshold_exceeded = watch
         .map(|w| {

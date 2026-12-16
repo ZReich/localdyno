@@ -92,7 +92,8 @@ use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route
 use crate::proxy_stream::{
     apply_loop_recovery_params, cap_params_max_tokens, effective_max_tokens,
     extract_user_prompt_for_breaker, gateway_error, is_unsupported_penalty_error, mark_stream_mode,
-    passthrough_params, record_passthrough_run, record_strategy_run, stream_passthrough_live,
+    passthrough_params, passthrough_params_with_bypass, record_passthrough_run,
+    record_strategy_run, stream_passthrough_live,
     stream_strategy_live, usage_of, usage_of_outcome, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
@@ -125,17 +126,39 @@ use tokio_util::sync::CancellationToken;
 use tower_http::cors::{AllowHeaders, CorsLayer};
 use tracing::info;
 
+pub const DEFAULT_EVENTS_CAP: usize = 512;
+const EVENTS_LOG_ROTATE_BYTES: u64 = 50 * 1024 * 1024;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LiveRouteEvent {
     pub seq: u64,
     pub timestamp: String,
+    /// RFC3339 alias for `timestamp` (used by `localdyno-audit` and log consumers).
+    #[serde(default)]
+    pub ts: String,
     pub domain: String,
     pub strategy_id: String,
     pub match_reason: String,
     pub nodes_run: Vec<String>,
     pub escalated: bool,
+    /// `true` when `BLOCK10-T16` escalated `reasoning_effort` to `"high"` on a post-edit failed test.
+    #[serde(default)]
+    pub effort_escalated: bool,
     pub branches_cancelled: usize,
     pub total_tokens: u32,
+    /// Total upstream tokens (`upstream_prompt_tokens + upstream_completion_tokens`, or `total_tokens`).
+    #[serde(default)]
+    pub tokens: u32,
+    #[serde(default)]
+    pub upstream_prompt_tokens: u32,
+    #[serde(default)]
+    pub upstream_cached_tokens: u32,
+    #[serde(default)]
+    pub upstream_completion_tokens: u32,
+    #[serde(default)]
+    pub upstream_reasoning_tokens: u32,
+    #[serde(default)]
+    pub upstream_cache_hit: bool,
     pub wall_ms: u64,
     pub prompt_preview: String,
     pub answer_preview: String,
@@ -204,6 +227,15 @@ pub struct ProxyState {
     pub metrics: Arc<ProxyMetrics>,
     pub overrides: Arc<RwLock<HashMap<TaskDomain, String>>>,
     pub events: Arc<RwLock<VecDeque<LiveRouteEvent>>>,
+    /// Max in-memory events retained for `GET /dyno/events` (default `512`, configurable via `--events-cap`).
+    pub events_cap: usize,
+    /// Optional append-only JSONL event log (`<state_dir>/events.jsonl`) rotated at 50 MiB.
+    pub events_log_path: Option<PathBuf>,
+    /// Serializes append + rotation on `events_log_path` so concurrent requests never double-rotate
+    /// or lose lines on Windows, keeping ring order and file order strictly identical.
+    pub events_log_lock: Arc<Mutex<()>>,
+    /// Count of failed `events.jsonl` append/rotation operations (reported via `GET /dyno/pipeline`).
+    pub events_log_errors_total: Arc<AtomicU64>,
     /// Models served only by a non-primary rig, learned from `/v1/models` and `/dyno/rig` probes.
     pub rig_models: RigModelIndex,
     /// Full probed `/v1/models` list per rig index (including primary), enabling automatic
@@ -232,6 +264,10 @@ pub struct ProxyState {
     /// `--escalate-on-fail`), automatically escalates `reasoning_effort` to `"high"` on the
     /// turn immediately following a failed test/build command AFTER a prior edit.
     pub escalate_on_fail: bool,
+    /// v0.6.8: Optional OpenRouter `provider` routing preference object (`--provider-order`,
+    /// `--provider-quantizations`, `--openrouter-provider-json`) injected ONLY on `openrouter.ai`
+    /// requests when caller omitted `"provider"` (and skipped on `X-Dyno-Bypass: 1`).
+    pub openrouter_provider: Option<serde_json::Map<String, serde_json::Value>>,
     /// Per-session state store for Stage 1 (Z93 Prefix Thermodynamics) & Stage 2 (Z65/Z72/Z92 Ledger).
     pub pipeline_sessions: Arc<SessionStore>,
     /// BLOCK10-T1: Bounded ephemeral LRU cache (`tool_call_id -> reasoning_content`) restoring
@@ -268,7 +304,11 @@ impl ProxyState {
             last_crunch: Arc::new(RwLock::new(None)),
             metrics: Arc::new(ProxyMetrics::default()),
             overrides: Arc::new(RwLock::new(HashMap::new())),
-            events: Arc::new(RwLock::new(VecDeque::with_capacity(64))),
+            events: Arc::new(RwLock::new(VecDeque::with_capacity(DEFAULT_EVENTS_CAP))),
+            events_cap: DEFAULT_EVENTS_CAP,
+            events_log_path: None,
+            events_log_lock: Arc::default(),
+            events_log_errors_total: Arc::new(AtomicU64::new(0)),
             rig_models: RigModelIndex::default(),
             rig_all_models: Arc::new(RwLock::new(Vec::new())),
             admin_token: None,
@@ -280,6 +320,7 @@ impl ProxyState {
             disable_python_sandbox: false,
             force_effort: None,
             escalate_on_fail: false,
+            openrouter_provider: None,
             pipeline_sessions: Arc::new(SessionStore::new()),
             thinking_cache: Arc::new(ThinkingCache::new()),
             empty_tool_rescue_tracker: Arc::new(EmptyToolRescueTracker::new()),
@@ -568,6 +609,9 @@ async fn pipeline_handler(State(state): State<ProxyState>) -> impl IntoResponse 
         "python_sandbox_enabled": !sandbox_disabled,
         "force_effort": state.force_effort,
         "escalate_on_fail": state.escalate_on_fail,
+        "openrouter_provider": state.openrouter_provider,
+        "events_cap": state.events_cap,
+        "events_log_errors_total": state.events_log_errors_total.load(Ordering::Relaxed),
         "active_sessions": active_sessions,
         "tokens_saved_lifetime": odo.tokens_saved,
         "plan": plan,
@@ -3448,18 +3492,30 @@ pub(crate) async fn chat_completions_handler(
                 &ctx.rig_label,
                 Some("chained-z92-cache-hit"),
             );
+            let ts_now = Utc::now().to_rfc3339();
             record_live_event(
                 &state,
                 LiveRouteEvent {
                     seq: ctx.seq,
-                    timestamp: Utc::now().to_rfc3339(),
+                    timestamp: ts_now.clone(),
+                    ts: ts_now,
                     domain: ctx.domain.clone(),
                     strategy_id: "chained-z92-cache-hit".into(),
                     match_reason: "stage2_phantom_cache_hit".into(),
                     nodes_run: vec!["stage2:z92_cache_hit(0ms)".into()],
                     escalated: false,
+                    effort_escalated: ctx
+                        .effort_action
+                        .as_deref()
+                        .is_some_and(|a| a.starts_with("escalated=")),
                     branches_cancelled: 0,
                     total_tokens: 0,
+                    tokens: 0,
+                    upstream_prompt_tokens: 0,
+                    upstream_cached_tokens: 0,
+                    upstream_completion_tokens: 0,
+                    upstream_reasoning_tokens: 0,
+                    upstream_cache_hit: false,
                     wall_ms: pre.telemetry.total_overhead_ms,
                     prompt_preview: ctx.prompt_preview.clone(),
                     answer_preview: cached.chars().take(90).collect(),
@@ -4154,6 +4210,15 @@ pub(crate) async fn chat_completions_handler(
                     res.total_completion_tokens = res
                         .total_completion_tokens
                         .saturating_add(r29_fallback_cost.1);
+                    res.total_cached_tokens = res.total_cached_tokens.saturating_add(
+                        crate::openai::extract_upstream_cached_tokens(&dag_usage_extra),
+                    );
+                    if let Some(extra_rtok) =
+                        crate::openai::extract_upstream_reasoning_tokens(&dag_usage_extra)
+                    {
+                        res.total_reasoning_tokens =
+                            res.total_reasoning_tokens.saturating_add(extra_rtok);
+                    }
                     res.wall_ms = res.wall_ms.saturating_add(r29_fallback_cost.2);
                     record_strategy_run(&state, &ctx, &res).await;
                     let trace_val = if include_trace {
@@ -4352,7 +4417,7 @@ pub(crate) async fn chat_completions_handler(
                     state.upstream.endpoint_at(rig_index),
                     Some(&req.model),
                     req.messages.clone(),
-                    &passthrough_params(&req),
+                    &passthrough_params_with_bypass(&req, bypass),
                     req.tools.as_ref(),
                     req.tool_choice.as_ref(),
                     None,
@@ -5308,11 +5373,79 @@ pub(crate) async fn chat_completions_handler(
 }
 
 pub(crate) async fn record_live_event(state: &ProxyState, ev: LiveRouteEvent) {
-    let mut ring = state.events.write().await;
-    if ring.len() >= 50 {
-        ring.pop_back();
+    let cap = state.events_cap.max(1);
+    let log_path = state.events_log_path.clone();
+    if let Some(path) = log_path {
+        let line = serde_json::to_string(&ev);
+        // Hold `events_log_lock` across ring insert + ordered append/rotation so ring order and
+        // JSONL order stay strictly FIFO and concurrent Windows writers never collide on rename.
+        let _log_guard = state.events_log_lock.lock().await;
+        {
+            let mut ring = state.events.write().await;
+            while ring.len() >= cap {
+                ring.pop_back();
+            }
+            ring.push_front(ev);
+        }
+        match line {
+            Ok(line) => {
+                let path_for_err = path.clone();
+                let write_res = tokio::task::spawn_blocking(move || -> std::io::Result<()> {
+                    use std::io::Write;
+                    if let Some(parent) = path.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    if let Ok(meta) = std::fs::metadata(&path) {
+                        if meta.len() >= EVENTS_LOG_ROTATE_BYTES {
+                            let mut rotated_os = path.as_os_str().to_os_string();
+                            rotated_os.push(".1");
+                            let rotated = PathBuf::from(rotated_os);
+                            if rotated.exists() {
+                                let _ = std::fs::remove_file(&rotated);
+                            }
+                            std::fs::rename(&path, &rotated)?;
+                        }
+                    }
+                    let mut f = std::fs::OpenOptions::new()
+                        .create(true)
+                        .append(true)
+                        .open(&path)?;
+                    writeln!(f, "{line}")?;
+                    Ok(())
+                })
+                .await;
+                match write_res {
+                    Ok(Ok(())) => {}
+                    Ok(Err(err)) => {
+                        state.events_log_errors_total.fetch_add(1, Ordering::Relaxed);
+                        tracing::warn!(
+                            path = %path_for_err.display(),
+                            error = %err,
+                            "Failed to append/rotate LocalDyno events.jsonl"
+                        );
+                    }
+                    Err(join_err) => {
+                        state.events_log_errors_total.fetch_add(1, Ordering::Relaxed);
+                        tracing::warn!(
+                            path = %path_for_err.display(),
+                            error = %join_err,
+                            "LocalDyno events.jsonl writer task panicked/cancelled"
+                        );
+                    }
+                }
+            }
+            Err(err) => {
+                state.events_log_errors_total.fetch_add(1, Ordering::Relaxed);
+                tracing::warn!(error = %err, "Failed to serialize LiveRouteEvent for events.jsonl");
+            }
+        }
+    } else {
+        let mut ring = state.events.write().await;
+        while ring.len() >= cap {
+            ring.pop_back();
+        }
+        ring.push_front(ev);
     }
-    ring.push_front(ev);
 }
 
 fn attach_dyno_headers(
@@ -6296,6 +6429,7 @@ async fn try_run_r29_swap_chain_offload(
         {
             total_ptok = total_ptok.saturating_add(second.prompt_tokens);
             total_ctok = total_ctok.saturating_add(second.completion_tokens);
+            first.reasoning_tokens = first.reasoning_tokens.saturating_add(second.reasoning_tokens);
             total_wall = total_wall.saturating_add(second.wall_ms);
             crate::openai::merge_usage_extra(&mut first.usage_extra, &second.usage_extra);
             if second.finish_reason == "stop" && second.tool_calls.is_none() {

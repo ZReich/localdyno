@@ -5,8 +5,8 @@ use crate::dag::{
     execute_strategy_dag_streaming_with_policy, terminal_chat_call_routing, DagExecutionResult,
 };
 use crate::openai::{
-    indexed_tool_calls, merge_usage_extra, CallOutcome, ChatCompletionRequest, ChatMessage,
-    StreamDelta, Usage,
+    extract_upstream_cached_tokens, extract_upstream_reasoning_tokens, indexed_tool_calls,
+    merge_usage_extra, CallOutcome, ChatCompletionRequest, ChatMessage, StreamDelta, Usage,
 };
 use crate::pipeline::agent_guard::AgentGuardState;
 use crate::pipeline::empty_tool_rescue::{
@@ -76,6 +76,13 @@ pub(crate) fn usage_of_outcome(out: &CallOutcome) -> Usage {
 }
 
 pub(crate) fn passthrough_params(req: &ChatCompletionRequest) -> CallParams {
+    passthrough_params_with_bypass(req, false)
+}
+
+pub(crate) fn passthrough_params_with_bypass(
+    req: &ChatCompletionRequest,
+    bypass_provider_routing: bool,
+) -> CallParams {
     CallParams {
         reasoning_effort: req.reasoning_effort.clone(),
         temperature: req.temperature,
@@ -83,6 +90,7 @@ pub(crate) fn passthrough_params(req: &ChatCompletionRequest) -> CallParams {
         max_tokens: req.max_tokens,
         seed: req.seed,
         extra: req.extra.clone(),
+        bypass_provider_routing,
     }
 }
 
@@ -132,11 +140,20 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
             tel.prefix_tokens_preserved as u64,
         );
     }
+    let ts_now = Utc::now().to_rfc3339();
+    let effort_escalated = ctx
+        .effort_action
+        .as_deref()
+        .is_some_and(|a| a.starts_with("escalated="));
+    let total_tok = res
+        .total_prompt_tokens
+        .saturating_add(res.total_completion_tokens);
     record_live_event(
         state,
         LiveRouteEvent {
             seq: ctx.seq,
-            timestamp: Utc::now().to_rfc3339(),
+            timestamp: ts_now.clone(),
+            ts: ts_now,
             domain: ctx.domain.clone(),
             strategy_id: res.strategy_id.clone(),
             match_reason: ctx.match_reason.clone(),
@@ -147,8 +164,19 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
                 .map(|n| format!("{}({})", n.op, n.node_id))
                 .collect(),
             escalated: res.escalated,
+            effort_escalated,
             branches_cancelled: res.branches_cancelled,
             total_tokens: res.total_completion_tokens,
+            tokens: if total_tok > 0 {
+                total_tok
+            } else {
+                res.total_completion_tokens
+            },
+            upstream_prompt_tokens: res.total_prompt_tokens,
+            upstream_cached_tokens: res.total_cached_tokens,
+            upstream_completion_tokens: res.total_completion_tokens,
+            upstream_reasoning_tokens: res.total_reasoning_tokens,
+            upstream_cache_hit: res.total_cached_tokens > 0,
             wall_ms: res.wall_ms,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: res.content.chars().take(90).collect(),
@@ -179,18 +207,39 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
             tel.prefix_tokens_preserved as u64,
         );
     }
+    let ts_now = Utc::now().to_rfc3339();
+    let effort_escalated = ctx
+        .effort_action
+        .as_deref()
+        .is_some_and(|a| a.starts_with("escalated="));
+    let cached_tok = extract_upstream_cached_tokens(&out.usage_extra);
+    let reasoning_tok = extract_upstream_reasoning_tokens(&out.usage_extra)
+        .unwrap_or(out.reasoning_tokens);
+    let total_tok = out.prompt_tokens.saturating_add(out.completion_tokens);
     record_live_event(
         state,
         LiveRouteEvent {
             seq: ctx.seq,
-            timestamp: Utc::now().to_rfc3339(),
+            timestamp: ts_now.clone(),
+            ts: ts_now,
             domain: ctx.domain.clone(),
             strategy_id: "passthrough".into(),
             match_reason: ctx.match_reason.clone(),
             nodes_run: vec!["passthrough".into()],
             escalated: false,
+            effort_escalated,
             branches_cancelled: 0,
             total_tokens: out.completion_tokens,
+            tokens: if total_tok > 0 {
+                total_tok
+            } else {
+                out.completion_tokens
+            },
+            upstream_prompt_tokens: out.prompt_tokens,
+            upstream_cached_tokens: cached_tok,
+            upstream_completion_tokens: out.completion_tokens,
+            upstream_reasoning_tokens: reasoning_tok,
+            upstream_cache_hit: cached_tok > 0,
             wall_ms: out.wall_ms,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: out.content.chars().take(90).collect(),
@@ -656,6 +705,7 @@ struct RecoveryAttempt {
     accepted: Option<CallOutcome>,
     prompt_tokens: u32,
     completion_tokens: u32,
+    reasoning_tokens: u32,
     wall_ms: u64,
     usage_extra: BTreeMap<String, Value>,
 }
@@ -795,6 +845,7 @@ async fn run_stream_loop_recovery(
                 accepted: None,
                 prompt_tokens: 0,
                 completion_tokens: 0,
+                reasoning_tokens: 0,
                 wall_ms: 0,
                 usage_extra: BTreeMap::new(),
             };
@@ -802,6 +853,7 @@ async fn run_stream_loop_recovery(
     };
     let ptok = rec.prompt_tokens;
     let ctok = rec.completion_tokens;
+    let rtok = rec.reasoning_tokens;
     let wall = rec.wall_ms;
     let extra = rec.usage_extra.clone();
     let rejected = secondary_tripped
@@ -813,6 +865,7 @@ async fn run_stream_loop_recovery(
             accepted: None,
             prompt_tokens: ptok,
             completion_tokens: ctok,
+            reasoning_tokens: rtok,
             wall_ms: wall,
             usage_extra: extra,
         }
@@ -821,6 +874,7 @@ async fn run_stream_loop_recovery(
             accepted: Some(rec),
             prompt_tokens: ptok,
             completion_tokens: ctok,
+            reasoning_tokens: rtok,
             wall_ms: wall,
             usage_extra: extra,
         }
@@ -866,7 +920,7 @@ pub(crate) async fn stream_passthrough_live(
                     state.upstream.endpoint_at(rig_index),
                     Some(&req.model),
                     req.messages.clone(),
-                    &passthrough_params(&req),
+                    &passthrough_params_with_bypass(&req, true),
                     req.tools.as_ref(),
                     req.tool_choice.as_ref(),
                     None,
@@ -950,6 +1004,8 @@ pub(crate) async fn stream_passthrough_live(
                 out.prompt_tokens = out.prompt_tokens.saturating_add(attempt.prompt_tokens);
                 out.completion_tokens =
                     out.completion_tokens.saturating_add(attempt.completion_tokens);
+                out.reasoning_tokens =
+                    out.reasoning_tokens.saturating_add(attempt.reasoning_tokens);
                 out.wall_ms = out.wall_ms.saturating_add(attempt.wall_ms);
                 merge_usage_extra(&mut out.usage_extra, &attempt.usage_extra);
                 if let Some(rec) = attempt.accepted {
@@ -1412,11 +1468,11 @@ pub(crate) async fn stream_strategy_live(
                     res.total_prompt_tokens.saturating_add(attempt.prompt_tokens);
                 res.total_completion_tokens =
                     res.total_completion_tokens.saturating_add(attempt.completion_tokens);
+                res.total_reasoning_tokens =
+                    res.total_reasoning_tokens.saturating_add(attempt.reasoning_tokens);
                 res.wall_ms = res.wall_ms.saturating_add(attempt.wall_ms);
                 merge_usage_extra(&mut usage_extra, &attempt.usage_extra);
                 if let Some(rec) = attempt.accepted {
-                    res.total_reasoning_tokens =
-                        res.total_reasoning_tokens.saturating_add(rec.reasoning_tokens);
                     res.content = rec.content;
                     res.reasoning = rec.reasoning;
                     res.tool_calls = rec.tool_calls;
@@ -1540,6 +1596,9 @@ pub(crate) async fn stream_strategy_live(
             );
         }
         drop(client_tx);
+        res.total_cached_tokens = res
+            .total_cached_tokens
+            .saturating_add(extract_upstream_cached_tokens(&usage_extra));
         record_strategy_run(&state, &ctx, &res).await;
         let mut final_usage = usage_of(res.total_prompt_tokens, res.total_completion_tokens);
         final_usage.extra = usage_extra;
