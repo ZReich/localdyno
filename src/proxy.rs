@@ -74,7 +74,7 @@ use crate::pipeline::sycophancy_guard::{
     build_fresh_kv_blind_audit_messages, detect_zero_evidence_pushback,
 };
 use crate::pipeline::thinking_cache::{
-    has_failed_test_after_edit, parse_effort_throttle_header, resolve_reasoning_effort_action,
+    detect_effort_escalation_reason, parse_effort_throttle_header, resolve_reasoning_effort_action,
     EffortThrottleAction, ThinkingCache,
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
@@ -168,6 +168,14 @@ pub struct LiveRouteEvent {
     /// Number of bounded Z22b corrective retries executed on this request.
     #[serde(default)]
     pub z22b_retry_count: u8,
+    /// `true` when `Z22b` deterministically repaired an OMP `edit` `@@:` DSL payload (duplicate
+    /// `"input"` join or unambiguous single-file `@@:open <path>` prepend).
+    #[serde(default)]
+    pub dsl_repaired: bool,
+    /// Bounded sticky failed-test escalation turn (`1` = immediate failure turn, `2` = sticky 2nd
+    /// turn, `0` = not sticky-escalated).
+    #[serde(default)]
+    pub sticky_escalation_turns: u8,
     pub prompt_preview: String,
     pub answer_preview: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2979,7 +2987,7 @@ pub(crate) async fn chat_completions_handler(
     // coding agents (`tools[]` non-empty, `tool_choice != "none"`). Default auto-fill never
     // overwrites explicit caller effort; opt-in `--force-effort <low|medium|high>` or header
     // `X-Dyno-Effort-Throttle: force-<lvl>` overwrites harness defaults (e.g. `omp`'s `"high"`).
-    let effort_throttle_header: Option<String> = if !bypass
+    let (effort_throttle_header, sticky_escalation_turns): (Option<String>, u8) = if !bypass
         && req.tool_choice.as_ref().and_then(|v| v.as_str()) != Some("none")
     {
         let has_tools = has_non_empty_tool_calls(req.tools.as_ref());
@@ -3006,13 +3014,17 @@ pub(crate) async fn chat_completions_handler(
         let thinking_explicitly_controlled = thinking_explicitly_disabled
             || req.extra.get("thinking").is_some_and(|v| !v.is_null())
             || req.extra.get("reasoning").is_some_and(|v| !v.is_null());
-        let failed_test_after_edit =
-            state.escalate_on_fail && has_failed_test_after_edit(&req.messages);
-        match resolve_reasoning_effort_action(
+        let escalation_reason = if state.escalate_on_fail {
+            detect_effort_escalation_reason(&req.messages)
+        } else {
+            None
+        };
+        let mut sticky_turns: u8 = 0;
+        let header_out = match resolve_reasoning_effort_action(
             explicit_effort_throttle,
             state.force_effort.as_deref(),
             state.escalate_on_fail,
-            failed_test_after_edit,
+            escalation_reason.is_some(),
             has_tools,
             req.reasoning_effort.as_deref(),
             thinking_explicitly_disabled,
@@ -3059,12 +3071,17 @@ pub(crate) async fn chat_completions_handler(
                     .metrics
                     .effort_escalations_total
                     .fetch_add(1, Ordering::Relaxed);
-                Some("escalated=high(reason=failed_test)".to_string())
+                sticky_turns = escalation_reason.map(|r| r.sticky_turns()).unwrap_or(0);
+                let header = escalation_reason
+                    .map(|r| r.header_value())
+                    .unwrap_or("escalated=high(reason=failed_test)");
+                Some(header.to_string())
             }
             None => None,
-        }
+        };
+        (header_out, sticky_turns)
     } else {
-        None
+        (None, 0)
     };
 
     // BLOCK10-T10 (v0.6.2): Zero-extra-call, 1-shot KV-prefix-safe localization checkpoint
@@ -3247,6 +3264,8 @@ pub(crate) async fn chat_completions_handler(
         seq,
         req_started_at,
         z22b_retry_count: 0,
+        dsl_repaired: false,
+        sticky_escalation_turns,
         meta: ChunkMeta {
             id: format!("chatcmpl-dyno-{}", Utc::now().timestamp_nanos_opt().unwrap_or(0)),
             created: Utc::now().timestamp(),
@@ -3547,6 +3566,8 @@ pub(crate) async fn chat_completions_handler(
                     wall_ms: pre.telemetry.total_overhead_ms,
                     proxy_overhead_ms: ctx.req_started_at.elapsed().as_millis() as u64,
                     z22b_retry_count: ctx.z22b_retry_count,
+                    dsl_repaired: ctx.dsl_repaired,
+                    sticky_escalation_turns: ctx.sticky_escalation_turns,
                     prompt_preview: ctx.prompt_preview.clone(),
                     answer_preview: cached.chars().take(90).collect(),
                     effort_action: ctx.effort_action.clone(),
@@ -3657,6 +3678,11 @@ pub(crate) async fn chat_completions_handler(
                 .await;
                 if let Some(ref tel) = pipe_tel {
                     attach_pipeline_headers(resp.headers_mut(), tel);
+                }
+                if let Some(ref eth) = effort_throttle_header {
+                    if let Ok(v) = HeaderValue::from_str(eth) {
+                        resp.headers_mut().insert("x-localdyno-effort-throttle", v);
+                    }
                 }
                 if loc_checkpoint_injected {
                     resp.headers_mut().insert(
@@ -3801,9 +3827,11 @@ pub(crate) async fn chat_completions_handler(
                                         res.content = retry_out.content;
                                     }
                                     if rep2.status == "refusal_preserved" {
+                                        ctx.dsl_repaired = false;
                                         res.finish_reason = "stop".into();
                                         tool_fw_status = Some("refusal_preserved".into());
                                     } else {
+                                        ctx.dsl_repaired = rep2.dsl_repaired;
                                         res.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("retried_pass".into());
                                     }
@@ -3815,10 +3843,12 @@ pub(crate) async fn chat_completions_handler(
                                             .enforce_tool_calls(&mut res.tool_calls)
                                             .blocked
                                     {
+                                        ctx.dsl_repaired = false;
                                         res.tool_calls = None;
                                         res.finish_reason = "stop".into();
                                         tool_fw_status = Some("blocked_invalid".into());
                                     } else {
+                                        ctx.dsl_repaired = rep2.dsl_repaired;
                                         res.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("passthrough_invalid_nondestructive".into());
                                     }
@@ -3828,15 +3858,18 @@ pub(crate) async fn chat_completions_handler(
                                             .enforce_tool_calls(&mut res.tool_calls)
                                             .blocked
                                     {
+                                        ctx.dsl_repaired = false;
                                         res.tool_calls = None;
                                         res.finish_reason = "stop".into();
                                         tool_fw_status = Some("blocked_invalid".into());
                                     } else {
+                                        ctx.dsl_repaired = rep.dsl_repaired;
                                         res.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("passthrough_invalid_nondestructive".into());
                                     }
                                 } else {
                                     // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
+                                    ctx.dsl_repaired = false;
                                     res.tool_calls = None;
                                     res.finish_reason = "stop".into();
                                     if res.content.trim().is_empty() {
@@ -3855,14 +3888,17 @@ pub(crate) async fn chat_completions_handler(
                                             .enforce_tool_calls(&mut res.tool_calls)
                                             .blocked
                                     {
+                                        ctx.dsl_repaired = false;
                                         res.tool_calls = None;
                                         res.finish_reason = "stop".into();
                                         tool_fw_status = Some("blocked_invalid".into());
                                     } else {
+                                        ctx.dsl_repaired = rep.dsl_repaired;
                                         res.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("passthrough_invalid_nondestructive".into());
                                     }
                                 } else {
+                                    ctx.dsl_repaired = false;
                                     res.tool_calls = None;
                                     res.finish_reason = "stop".into();
                                     if res.content.trim().is_empty() {
@@ -3875,6 +3911,7 @@ pub(crate) async fn chat_completions_handler(
                                 }
                             }
                         } else {
+                            ctx.dsl_repaired = rep.dsl_repaired;
                             tool_fw_status = Some(rep.status);
                         }
                     }
@@ -4837,9 +4874,11 @@ pub(crate) async fn chat_completions_handler(
                                         out.content = retry_out.content;
                                     }
                                     if rep2.status == "refusal_preserved" {
+                                        ctx.dsl_repaired = false;
                                         out.finish_reason = "stop".into();
                                         tool_fw_status = Some("refusal_preserved".into());
                                     } else {
+                                        ctx.dsl_repaired = rep2.dsl_repaired;
                                         out.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("retried_pass".into());
                                     }
@@ -4851,10 +4890,12 @@ pub(crate) async fn chat_completions_handler(
                                             .enforce_tool_calls(&mut out.tool_calls)
                                             .blocked
                                     {
+                                        ctx.dsl_repaired = false;
                                         out.tool_calls = None;
                                         out.finish_reason = "stop".into();
                                         tool_fw_status = Some("blocked_invalid".into());
                                     } else {
+                                        ctx.dsl_repaired = rep2.dsl_repaired;
                                         out.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("passthrough_invalid_nondestructive".into());
                                     }
@@ -4864,15 +4905,18 @@ pub(crate) async fn chat_completions_handler(
                                             .enforce_tool_calls(&mut out.tool_calls)
                                             .blocked
                                     {
+                                        ctx.dsl_repaired = false;
                                         out.tool_calls = None;
                                         out.finish_reason = "stop".into();
                                         tool_fw_status = Some("blocked_invalid".into());
                                     } else {
+                                        ctx.dsl_repaired = rep.dsl_repaired;
                                         out.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("passthrough_invalid_nondestructive".into());
                                     }
                                 } else {
                                     // Fail-closed: never emit unrepairable invalid tool_calls to downstream executors.
+                                    ctx.dsl_repaired = false;
                                     out.tool_calls = None;
                                     out.finish_reason = "stop".into();
                                     if out.content.trim().is_empty() {
@@ -4891,14 +4935,17 @@ pub(crate) async fn chat_completions_handler(
                                             .enforce_tool_calls(&mut out.tool_calls)
                                             .blocked
                                     {
+                                        ctx.dsl_repaired = false;
                                         out.tool_calls = None;
                                         out.finish_reason = "stop".into();
                                         tool_fw_status = Some("blocked_invalid".into());
                                     } else {
+                                        ctx.dsl_repaired = rep.dsl_repaired;
                                         out.finish_reason = "tool_calls".into();
                                         tool_fw_status = Some("passthrough_invalid_nondestructive".into());
                                     }
                                 } else {
+                                    ctx.dsl_repaired = false;
                                     out.tool_calls = None;
                                     out.finish_reason = "stop".into();
                                     if out.content.trim().is_empty() {
@@ -4911,6 +4958,7 @@ pub(crate) async fn chat_completions_handler(
                                 }
                             }
                         } else {
+                            ctx.dsl_repaired = rep.dsl_repaired;
                             tool_fw_status = Some(rep.status);
                         }
                     }

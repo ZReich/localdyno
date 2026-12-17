@@ -3,6 +3,16 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.11] - 2026-12-16
+
+### Added
+- **OMP `@@:open` Deterministic Auto-Prepend & Repeated-Edit Error Escalation (`src/pipeline/omp_edit.rs`, `src/pipeline/tool_firewall.rs`, `src/pipeline/thinking_cache.rs`, `src/proxy.rs`, `src/proxy_stream.rs`):**
+  - When an OMP `edit` call's `arguments.input` starts with a complete `@@:find` + `@@:rep|repn|before|after` block missing a leading `@@:open <path>`, `Z22b` checks whether the immediately preceding assistant turn successfully read or edited **exactly one** unambiguous file path (no failed/missing tool results, conflicting path aliases, multi-file batches, globs, semicolons, non-file tools, or intervening user turns) and whether prepending `@@:open <path>\n` produces a 100% valid OMP `v19.7.0` payload. If both hold (and no unrejoined duplicate `"input"` keys are present), `Z22b` deterministically prepends `@@:open <path>` in-flight (0 extra LLM calls, 0 KV impact) and records `dsl_repaired: true` in `GET /dyno/events` and `events.jsonl`.
+  - When **2 immediately consecutive** assistant→tool turns both return `edit` tool errors (OMP `@@:` DSL rejection, anchor mismatch, or structured `isError: true`, guarded against unified diffs / success messages), `BLOCK10-T16` auto-escalates the next turn to `reasoning_effort="high"` (`X-LocalDyno-Effort-Throttle: escalated=high(reason=repeated_edit_failure)`).
+- **Bounded 2-Turn Sticky `high` Effort on Unit Test / Typecheck Failures (`src/pipeline/thinking_cache.rs`, `src/proxy.rs`, `src/proxy_stream.rs`):**
+  - Extends `BLOCK10-T16` post-edit failed-test escalation so `reasoning_effort="high"` remains sticky for up to **2 consecutive assistant turns** (`sticky_escalation_turns: 1` with `escalated=high(reason=failed_test)` on Turn N+1 to diagnose/read, and `sticky_escalation_turns: 2` with `escalated=high(reason=failed_test_sticky_2)` on Turn N+2 to write the fix).
+  - Resets immediately to `"low"` if Turn N+1 produces a passing test result or a user turn intervenes, and hard-caps at 2 turns so Turn N+3 always snaps back to `"low"` (`sticky_escalation_turns: 0`). Surfaced in `GET /dyno/events` and `events.jsonl`.
+
 ## [0.6.10] - 2026-12-16
 
 ### Fixed

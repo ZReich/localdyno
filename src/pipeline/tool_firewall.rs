@@ -14,8 +14,8 @@
 //!    single bounded corrective retry when violations remain.
 
 use crate::pipeline::omp_edit::{
-    is_omp_edit_tool_definition, reconstruct_duplicate_omp_edit_input, validate_omp_edit_payload,
-    OmpEditPolicy,
+    has_duplicate_top_level_input_keys, is_omp_edit_tool_definition, maybe_prepend_omp_open,
+    reconstruct_duplicate_omp_edit_input, validate_omp_edit_payload, OmpEditPolicy,
 };
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -30,6 +30,9 @@ pub struct ToolGroundingContext {
     /// Secret-safe text from `system` and `developer` messages (grounds real non-placeholder
     /// URL hosts, while still blocking fabricated placeholder domains unless the user provided them).
     pub system_and_dev: String,
+    /// v0.6.11: Unambiguous single relative file path read or edited in the immediately preceding
+    /// assistant turn (`None` whenever 0 or >= 2 files or non-file tools were used).
+    pub last_turn_single_file: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -38,6 +41,8 @@ pub struct ToolFirewallReport {
     pub status: String, // "pass" | "repaired" | "invalid" | "refusal_preserved"
     pub calls_checked: usize,
     pub mechanical_repairs: usize,
+    #[serde(default)]
+    pub dsl_repaired: bool,
     #[serde(default)]
     pub grounding_violations: usize,
     pub violations: Vec<String>,
@@ -124,6 +129,7 @@ impl CompiledToolRegistry {
                 status: "refusal_preserved".into(),
                 calls_checked: 0,
                 mechanical_repairs: 0,
+                dsl_repaired: false,
                 grounding_violations: 0,
                 violations: Vec::new(),
                 wall_us: t0.elapsed().as_micros() as u64,
@@ -135,6 +141,7 @@ impl CompiledToolRegistry {
                 status: "refusal_preserved".into(),
                 calls_checked: 0,
                 mechanical_repairs: 0,
+                dsl_repaired: false,
                 grounding_violations: 0,
                 violations: Vec::new(),
                 wall_us: t0.elapsed().as_micros() as u64,
@@ -142,6 +149,7 @@ impl CompiledToolRegistry {
         }
 
         let mut repairs = 0usize;
+        let mut dsl_repaired = false;
         let mut grounding_violations = 0usize;
         let mut violations = Vec::new();
         let checked = arr.len();
@@ -188,6 +196,7 @@ impl CompiledToolRegistry {
                 .flatten();
 
             let (mut parsed_args, repaired_syntax) = if let Some(joined_input) = omp_rejoined {
+                dsl_repaired = true;
                 let mut m = Map::new();
                 m.insert("input".into(), Value::String(joined_input));
                 (Value::Object(m), true)
@@ -204,11 +213,39 @@ impl CompiledToolRegistry {
                 repairs += 1;
             }
 
+            // v0.6.11 (Polish 1A): Unambiguous single-file `@@:open <path>` prepend when an OMP
+            // `edit.input` contains a valid `@@:find`/`@@:rep` block missing only `@@:open`.
+            // Guard: NEVER run when duplicate top-level `"input"` keys were present and lossless
+            // reconstruction declined (prevents discarding an earlier complete duplicate operation!).
+            let mut open_prepended = false;
+            let had_unrejoined_duplicate_input =
+                !dsl_repaired && has_duplicate_top_level_input_keys(&raw_args);
+            if self.omp_edit_tool_active
+                && name == "edit"
+                && self.omp_edit_policy.join_duplicate_input
+                && !had_unrejoined_duplicate_input
+            {
+                if let Some(single_file) = grounding_context
+                    .and_then(|c| c.last_turn_single_file.as_deref())
+                {
+                    if let Some(inp) = parsed_args.get("input").and_then(|v| v.as_str()) {
+                        if let Some(fixed) = maybe_prepend_omp_open(inp, Some(single_file)) {
+                            if let Some(obj) = parsed_args.as_object_mut() {
+                                obj.insert("input".into(), Value::String(fixed));
+                                open_prepended = true;
+                                dsl_repaired = true;
+                                repairs += 1;
+                            }
+                        }
+                    }
+                }
+            }
+
             let coerced = coerce_unambiguous_primitives(&mut parsed_args, schema);
             let todo_repaired = repair_omp_todo_missing_phase(&name, &mut parsed_args, schema);
             repairs += coerced + todo_repaired;
 
-            if repaired_syntax || coerced > 0 || todo_repaired > 0 {
+            if repaired_syntax || open_prepended || coerced > 0 || todo_repaired > 0 {
                 if let Ok(clean_str) = serde_json::to_string(&parsed_args) {
                     func.insert("arguments".into(), Value::String(clean_str));
                 }
@@ -257,6 +294,7 @@ impl CompiledToolRegistry {
             status: status.into(),
             calls_checked: checked,
             mechanical_repairs: repairs,
+            dsl_repaired,
             grounding_violations,
             violations,
             wall_us: t0.elapsed().as_micros() as u64,
@@ -1288,6 +1326,7 @@ mod tests {
         let ctx = ToolGroundingContext {
             user_and_tool: "Check billing status on https://internal.acme.io/health, https://acme.co.uk/docs, and prior tool returned https://logs.partner.dev/trace/9".into(),
             system_and_dev: "Internal gateway is https://gateway.corp.internal/v2 (example: https://example.com/test)".into(),
+            last_turn_single_file: None,
         };
 
         // 1. User-provided URL + two-part public suffix subdomain + system-configured URL all pass.
@@ -1365,5 +1404,45 @@ mod tests {
         let r6 = reg.audit_and_repair_with_grounding(&mut bad_angle, Some(&ctx));
         assert_eq!(r6.status, "invalid");
         assert!(r6.grounding_violations >= 2);
+    }
+
+    #[test]
+    fn v0611_unrejoined_duplicate_input_never_runs_open_prepend() {
+        let tools = json!([{
+            "type": "function",
+            "function": {
+                "name": "edit",
+                "description": "Edit files using @@:open, @@:find, and @@:rep.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["input"],
+                    "properties": {
+                        "input": { "type": "string", "description": "@@:open path, @@:find, @@:rep" }
+                    }
+                }
+            }
+        }]);
+        let reg = CompiledToolRegistry::from_openai_tools(Some(&tools)).unwrap();
+        let ctx = ToolGroundingContext {
+            user_and_tool: String::new(),
+            system_and_dev: String::new(),
+            last_turn_single_file: Some("src/target.ts".into()),
+        };
+        let raw_dup = r#"{"input":"@@:open src/first.ts\n@@:find\nconst a = 1;\n@@:rep\nconst a = 2;","input":"@@:find\nconst b = 1;\n@@:rep\nconst b = 2;"}"#;
+        let mut calls = Some(json!([{
+            "id": "dup1",
+            "type": "function",
+            "function": {
+                "name": "edit",
+                "arguments": raw_dup
+            }
+        }]));
+        let rep = reg.audit_and_repair_with_grounding(&mut calls, Some(&ctx));
+        assert!(!rep.dsl_repaired, "must NOT auto-prepend onto an unrejoined duplicate-input payload");
+        assert_eq!(
+            calls.unwrap()[0]["function"]["arguments"].as_str(),
+            Some(raw_dup),
+            "raw duplicate-input arguments must be preserved untouched so Key #1 is never silently lost"
+        );
     }
 }

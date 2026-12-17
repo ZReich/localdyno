@@ -21,8 +21,10 @@
 //! - Respects OMP `v19.7.0` breaking rules: rejects legacy `@@:begin`/`@@:end`, honors `\`-escaped
 //!   literal `@@:` lines, accepts optional trailing `*** End Patch`, and supports empty replacements.
 
+use crate::openai::ChatMessage;
 use serde::de::{Deserializer, MapAccess, Visitor};
 use serde_json::Value;
+use std::collections::HashSet;
 use std::fmt;
 
 /// Upper bound on raw `arguments` payload scanned for duplicate keys (prevents hostile memory spikes).
@@ -497,6 +499,236 @@ pub fn reconstruct_duplicate_omp_edit_input(raw_args: &str) -> Option<String> {
     Some(joined)
 }
 
+/// Returns `true` when `raw_args` is a top-level JSON object with 2 or more `"input"` keys.
+/// Used by `Z22b` to prevent `maybe_prepend_omp_open` from silently discarding an earlier valid
+/// duplicate `"input"` key when lossless reconstruction declined.
+pub fn has_duplicate_top_level_input_keys(raw_args: &str) -> bool {
+    let Some(entries) = parse_top_level_object_preserving_duplicates(raw_args) else {
+        return false;
+    };
+    entries.iter().filter(|(k, _)| k == "input").count() > 1
+}
+
+fn is_safe_single_file_path(raw: &str) -> bool {
+    if raw.is_empty() || raw.len() > 260 || raw != raw.trim() {
+        return false;
+    }
+    if raw.chars().any(|c| c.is_control()) {
+        return false;
+    }
+    if matches!(raw, "." | ".." | "/" | "\\") {
+        return false;
+    }
+    if raw.contains(';')
+        || raw.contains('*')
+        || raw.contains('?')
+        || raw.starts_with("@@:")
+    {
+        return false;
+    }
+    // Reject `path:line` suffixes while allowing Windows drive prefixes like `C:\...` or `C:/...`.
+    let check_colon = if raw.len() >= 2 && raw.as_bytes()[0].is_ascii_alphabetic() && raw.as_bytes()[1] == b':' {
+        &raw[2..]
+    } else {
+        raw
+    };
+    !check_colon.contains(':')
+}
+
+fn collect_omp_open_paths(input: &str, out: &mut HashSet<String>) -> bool {
+    let mut found_any = false;
+    for raw_line in input.split('\n') {
+        if let Some(OmpDirective::Open(path)) = parse_directive_line(raw_line) {
+            if !is_safe_single_file_path(path) {
+                return false;
+            }
+            out.insert(path.to_string());
+            found_any = true;
+        }
+    }
+    found_any
+}
+
+fn extract_unique_path_field(obj: &serde_json::Map<String, Value>, keys: &[&str]) -> Option<String> {
+    let mut found: Option<&str> = None;
+    for key in keys {
+        if let Some(val) = obj.get(*key) {
+            let s = val.as_str()?;
+            if !is_safe_single_file_path(s) {
+                return None;
+            }
+            match found {
+                None => found = Some(s),
+                Some(prev) if prev == s => {}
+                Some(_) => return None, // Conflicting path aliases -> ambiguous!
+            }
+        }
+    }
+    found.map(str::to_string)
+}
+
+fn tool_result_indicates_file_error(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    if trimmed.starts_with('{') {
+        if let Ok(v) = serde_json::from_str::<Value>(trimmed) {
+            if v.get("isError").and_then(Value::as_bool) == Some(true)
+                || v.get("is_error").and_then(Value::as_bool) == Some(true)
+            {
+                return true;
+            }
+            if v.get("error").is_some_and(|e| !e.is_null() && e != &Value::Bool(false)) {
+                return true;
+            }
+        }
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("error:")
+        || lower.starts_with("edit error:")
+        || lower.starts_with("failed to read")
+        || lower.starts_with("cannot read")
+        || lower.starts_with("file not found")
+        || lower.starts_with("no such file")
+        || lower.contains("enoent:")
+        || lower.contains("eacces:")
+        || lower.contains("eisdir:")
+        || lower.contains("missing file target: start the payload with @@:open")
+    {
+        return true;
+    }
+    // Single-line short file-tool error messages (never false-match multi-line source files).
+    if !trimmed.contains('\n') && trimmed.len() <= 240 {
+        if lower.contains("no such file or directory")
+            || lower.contains("file does not exist")
+            || lower.contains("permission denied")
+            || lower.contains("is a directory")
+            || lower.contains("not found")
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// v0.6.11 (Polish 1A): Extracts a single unambiguous file path read or edited during the
+/// **immediately preceding** assistant tool-call turn (with no intervening `user` turn).
+/// Returns `None` if 0 or >= 2 distinct files were touched, if any tool result is missing/failed,
+/// if path aliases conflict, or if that turn included any non-file tool (`bash`, `grep`, `find`,
+/// `todo`, etc.) — NEVER guesses across ambiguous or failed context!
+pub fn extract_last_turn_single_file(messages: &[ChatMessage]) -> Option<String> {
+    let mut tool_start = messages.len();
+    // Collect trailing `role == "tool"` results belonging to the immediately preceding assistant turn.
+    while tool_start > 0 && messages[tool_start - 1].role == "tool" {
+        tool_start -= 1;
+    }
+    if tool_start == 0 || tool_start == messages.len() {
+        return None;
+    }
+    let asst_idx = tool_start - 1;
+    let asst = &messages[asst_idx];
+    if asst.role != "assistant" {
+        return None;
+    }
+    // Require strictly one assistant message (do not collapse adjacent assistant turns).
+    if asst_idx > 0 && messages[asst_idx - 1].role == "assistant" {
+        return None;
+    }
+    let calls = asst.tool_calls.as_ref()?.as_array()?;
+    if calls.is_empty() {
+        return None;
+    }
+    let tool_msgs = &messages[tool_start..];
+    if tool_msgs.len() != calls.len() {
+        return None;
+    }
+    let mut tool_results_by_id: std::collections::HashMap<&str, &ChatMessage> =
+        std::collections::HashMap::with_capacity(tool_msgs.len());
+    for tm in tool_msgs {
+        let tid = tm.tool_call_id.as_deref().map(str::trim).filter(|s| !s.is_empty())?;
+        if tool_results_by_id.insert(tid, tm).is_some() {
+            return None; // Duplicate tool_call_id -> ambiguous batch!
+        }
+    }
+
+    let mut paths: HashSet<String> = HashSet::new();
+    for tc in calls {
+        let call_id = tc.get("id").and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty())?;
+        let tm = tool_results_by_id.get(call_id)?;
+        if tool_result_indicates_file_error(&tm.content_as_str()) {
+            return None;
+        }
+        let name = tc
+            .get("function")
+            .and_then(|f| f.get("name"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let args_val = tc.get("function").and_then(|f| f.get("arguments"))?;
+        let obj = match args_val {
+            Value::Object(m) => m.clone(),
+            Value::String(s) => serde_json::from_str::<Value>(s).ok()?.as_object()?.clone(),
+            _ => return None,
+        };
+        match name.as_str() {
+            "read" | "read_file" | "view_file" | "open_file" | "write" | "write_file" | "edit_file" => {
+                let p = extract_unique_path_field(
+                    &obj,
+                    &["path", "file_path", "filePath", "filename", "target_file"],
+                )?;
+                paths.insert(p);
+            }
+            "edit" => {
+                if let Some(inp) = obj.get("input").and_then(|v| v.as_str()) {
+                    if !collect_omp_open_paths(inp, &mut paths) {
+                        return None;
+                    }
+                } else {
+                    let p = extract_unique_path_field(&obj, &["path", "file_path", "filePath"])?;
+                    paths.insert(p);
+                }
+            }
+            // Any non-file tool in the immediately preceding turn makes inference ambiguous -> bail.
+            _ => return None,
+        }
+    }
+
+    if paths.len() == 1 {
+        paths.into_iter().next()
+    } else {
+        None
+    }
+}
+
+/// v0.6.11 (Polish 1A): Deterministically prepends `@@:open <path>\n` to an OMP `edit.input`
+/// payload ONLY when:
+/// - `input` has NO unescaped `@@:open` directive anywhere,
+/// - its first non-blank line is `@@:find`,
+/// - `single_file` is an unambiguous single path from the immediately preceding turn, AND
+/// - prepending `@@:open <path>` produces a 100% valid OMP `v19.7.0` payload (`validate_omp_edit_payload` passes!).
+pub fn maybe_prepend_omp_open(input: &str, single_file: Option<&str>) -> Option<String> {
+    let path = single_file.filter(|p| is_safe_single_file_path(p))?;
+    let mut first_non_empty: Option<OmpDirective<'_>> = None;
+    for raw_line in input.split('\n') {
+        let dir = parse_directive_line(raw_line);
+        if matches!(dir, Some(OmpDirective::Open(_))) {
+            return None;
+        }
+        if first_non_empty.is_none() && !raw_line.trim().is_empty() {
+            first_non_empty = dir;
+        }
+    }
+    if !matches!(first_non_empty, Some(OmpDirective::Find)) {
+        return None;
+    }
+    let sep = if input.contains("\r\n") { "\r\n" } else { "\n" };
+    let candidate = format!("@@:open {path}{sep}{input}");
+    validate_omp_edit_payload(&candidate).ok()?;
+    Some(candidate)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -568,6 +800,122 @@ mod tests {
         // Ambiguous double boundary newline is declined conservatively.
         let double_nl = r#"{"input":"@@:open a.ts\n@@:find\nold\n","input":"\n@@:rep\nnew"}"#;
         assert!(reconstruct_duplicate_omp_edit_input(double_nl).is_none());
+    }
+
+    #[test]
+    fn v0611_prepend_omp_open_succeeds_only_on_unambiguous_single_file_and_valid_body() {
+        let mk_asst = |calls: Value| {
+            let mut m = ChatMessage::text("assistant", "");
+            m.tool_calls = Some(calls);
+            m
+        };
+        let mk_tool = |id: &str, txt: &str| {
+            let mut m = ChatMessage::text("tool", txt);
+            m.tool_call_id = Some(id.into());
+            m
+        };
+
+        // Single-file read on immediately preceding turn -> unambiguous!
+        let single_read = vec![
+            ChatMessage::text("user", "Fix paid-calls.ts"),
+            mk_asst(json!([{
+                "id": "c1", "type": "function",
+                "function": { "name": "read", "arguments": r#"{"path":"full-kit/src/lib/property-search/paid-calls.ts"}"# }
+            }])),
+            mk_tool("c1", "export const x = 1;"),
+        ];
+        let target = extract_last_turn_single_file(&single_read);
+        assert_eq!(
+            target.as_deref(),
+            Some("full-kit/src/lib/property-search/paid-calls.ts")
+        );
+
+        let missing_open = "@@:find\nexport const x = 1;\n@@:rep\nexport const x = 2;";
+        let repaired = maybe_prepend_omp_open(missing_open, target.as_deref())
+            .expect("valid @@:find/@@:rep missing only @@:open must be repaired");
+        assert_eq!(
+            repaired,
+            "@@:open full-kit/src/lib/property-search/paid-calls.ts\n@@:find\nexport const x = 1;\n@@:rep\nexport const x = 2;"
+        );
+
+        // Broken fragment missing @@:find (`@@:rep` only) must NOT be falsely prepended!
+        assert!(maybe_prepend_omp_open("@@:rep\n/** orphan */", target.as_deref()).is_none());
+
+        // Multi-file parallel read on preceding turn -> ambiguous -> None!
+        let multi_read = vec![
+            ChatMessage::text("user", "Fix files"),
+            mk_asst(json!([
+                {"id": "c1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"a.ts"}"#}},
+                {"id": "c2", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"b.ts"}"#}}
+            ])),
+            mk_tool("c1", "a"),
+            mk_tool("c2", "b"),
+        ];
+        assert!(extract_last_turn_single_file(&multi_read).is_none());
+
+        // Semicolon-separated OMP multi-path read -> ambiguous -> None!
+        let semi_read = vec![
+            ChatMessage::text("user", "Fix files"),
+            mk_asst(json!([
+                {"id": "c1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"a.ts;b.ts"}"#}}
+            ])),
+            mk_tool("c1", "a and b"),
+        ];
+        assert!(extract_last_turn_single_file(&semi_read).is_none());
+
+        // Astra P1 #1: failed read, mismatched call_id, conflicting path aliases, and untrimmed/control paths -> None!
+        let failed_read = vec![
+            ChatMessage::text("user", "Fix files"),
+            mk_asst(json!([
+                {"id": "c1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"missing.ts"}"#}}
+            ])),
+            mk_tool("c1", "Error: ENOENT: no such file or directory, open 'missing.ts'"),
+        ];
+        assert!(extract_last_turn_single_file(&failed_read).is_none());
+
+        let failed_json_read = vec![
+            ChatMessage::text("user", "Fix files"),
+            mk_asst(json!([
+                {"id": "c1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"missing.ts"}"#}}
+            ])),
+            mk_tool("c1", r#"{"isError": true, "message": "not found"}"#),
+        ];
+        assert!(extract_last_turn_single_file(&failed_json_read).is_none());
+
+        let mismatched_id = vec![
+            ChatMessage::text("user", "Fix files"),
+            mk_asst(json!([
+                {"id": "c1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"a.ts"}"#}}
+            ])),
+            mk_tool("c_other", "1: ok"),
+        ];
+        assert!(extract_last_turn_single_file(&mismatched_id).is_none());
+
+        let conflicting_aliases = vec![
+            ChatMessage::text("user", "Fix files"),
+            mk_asst(json!([
+                {"id": "c1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"a.ts","file_path":"b.ts"}"#}}
+            ])),
+            mk_tool("c1", "1: ok"),
+        ];
+        assert!(extract_last_turn_single_file(&conflicting_aliases).is_none());
+
+        let untrimmed_path = vec![
+            ChatMessage::text("user", "Fix files"),
+            mk_asst(json!([
+                {"id": "c1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":" a.ts "}"#}}
+            ])),
+            mk_tool("c1", "1: ok"),
+        ];
+        assert!(extract_last_turn_single_file(&untrimmed_path).is_none());
+
+        // Astra P1 #2: detect duplicate top-level "input" keys when Key #1 is complete & Key #2 lacks @@:open!
+        let dup_complete_plus_missing = r#"{
+  "input": "@@:open a.ts\n@@:find\nconst a = 1;\n@@:rep\nconst a = 2;",
+  "input": "@@:find\nconst b = 1;\n@@:rep\nconst b = 2;"
+}"#;
+        assert!(reconstruct_duplicate_omp_edit_input(dup_complete_plus_missing).is_none());
+        assert!(has_duplicate_top_level_input_keys(dup_complete_plus_missing));
     }
 
     #[test]

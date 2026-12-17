@@ -818,6 +818,7 @@ async fn v032_ten_option_mmlu_pro_xfam_fast_escrow_and_counting_and_s1_ground_em
     let ctx = ToolGroundingContext {
         user_and_tool: "Please send an invoice for 1250000 cents.".into(),
         system_and_dev: String::new(),
+        last_turn_single_file: None,
     };
     let mut bad_call = Some(json!([{
         "id": "t1",

@@ -51,6 +51,12 @@ pub(crate) struct RouteCtx {
     pub(crate) req_started_at: Instant,
     /// Count of bounded Z22b corrective retries executed for this request.
     pub(crate) z22b_retry_count: u8,
+    /// `true` when `Z22b` deterministically repaired an OMP `edit` `@@:` DSL payload (duplicate
+    /// `"input"` join or unambiguous single-file `@@:open <path>` prepend).
+    pub(crate) dsl_repaired: bool,
+    /// Bounded sticky failed-test escalation turn (`1` = immediate failure turn, `2` = sticky 2nd
+    /// turn, `0` = not sticky-escalated).
+    pub(crate) sticky_escalation_turns: u8,
     pub(crate) meta: ChunkMeta,
     pub(crate) domain: String,
     pub(crate) match_reason: String,
@@ -186,6 +192,8 @@ pub(crate) async fn record_strategy_run(state: &ProxyState, ctx: &RouteCtx, res:
             proxy_overhead_ms: (ctx.req_started_at.elapsed().as_millis() as u64)
                 .saturating_sub(res.wall_ms),
             z22b_retry_count: ctx.z22b_retry_count,
+            dsl_repaired: ctx.dsl_repaired,
+            sticky_escalation_turns: ctx.sticky_escalation_turns,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: res.content.chars().take(90).collect(),
             effort_action: ctx.effort_action.clone(),
@@ -252,6 +260,8 @@ pub(crate) async fn record_passthrough_run(state: &ProxyState, ctx: &RouteCtx, o
             proxy_overhead_ms: (ctx.req_started_at.elapsed().as_millis() as u64)
                 .saturating_sub(out.wall_ms),
             z22b_retry_count: ctx.z22b_retry_count,
+            dsl_repaired: ctx.dsl_repaired,
+            sticky_escalation_turns: ctx.sticky_escalation_turns,
             prompt_preview: ctx.prompt_preview.clone(),
             answer_preview: out.content.chars().take(90).collect(),
             effort_action: ctx.effort_action.clone(),
@@ -329,6 +339,7 @@ async fn finalize_streamed_tool_firewall(
     wall_ms: &mut u64,
     usage_extra: &mut BTreeMap<String, Value>,
     z22b_retry_count: &mut u8,
+    dsl_repaired: &mut bool,
     client_tx: &UnboundedSender<StreamDelta>,
     cancel: &CancellationToken,
     strip_z100: bool,
@@ -359,7 +370,10 @@ async fn finalize_streamed_tool_firewall(
         )
         .await;
         if let Some(ref calls) = tool_calls {
+            *dsl_repaired = rep.dsl_repaired;
             let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
+        } else {
+            *dsl_repaired = false;
         }
         return (rep.status, guard_st);
     }
@@ -409,10 +423,12 @@ async fn finalize_streamed_tool_firewall(
             )
             .await;
             if let Some(ref calls) = tool_calls {
+                *dsl_repaired = rep2.dsl_repaired;
                 let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
                 *finish_reason = "tool_calls".into();
                 return ("retried_pass".into(), guard_st);
             }
+            *dsl_repaired = false;
             if guard_st.as_deref() == Some("blocked") {
                 return ("retried_pass".into(), guard_st);
             }
@@ -430,13 +446,13 @@ async fn finalize_streamed_tool_firewall(
         // AgentGuard (initializing a stateless guard even when `--chain` is off!) before passing through.
         let fallback_calls = if fw.can_passthrough_invalid_nondestructive(retry_calls.as_ref(), &rep2) {
             *reasoning = retry_out.reasoning;
-            Some(retry_calls)
+            Some((retry_calls, rep2.dsl_repaired))
         } else if fw.can_passthrough_invalid_nondestructive(tool_calls.as_ref(), &rep) {
-            Some(tool_calls.clone())
+            Some((tool_calls.clone(), rep.dsl_repaired))
         } else {
             None
         };
-        if let Some(passthrough_calls) = fallback_calls {
+        if let Some((passthrough_calls, selected_dsl_repaired)) = fallback_calls {
             *tool_calls = passthrough_calls;
             if strip_z100 {
                 strip_internal_calls(content, tool_calls, finish_reason, Some(client_tx));
@@ -459,14 +475,17 @@ async fn finalize_streamed_tool_firewall(
             )
             .await;
             if let Some(ref calls) = tool_calls {
+                *dsl_repaired = selected_dsl_repaired;
                 let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
                 *finish_reason = "tool_calls".into();
                 return ("passthrough_invalid_nondestructive".into(), guard_st);
             }
+            *dsl_repaired = false;
             return ("blocked_invalid".into(), guard_st);
         }
 
         // Fail closed after retry still invalid (unknown/external/mutating/grounding/corrupt JSON).
+        *dsl_repaired = false;
         *tool_calls = None;
         *finish_reason = "stop".into();
         let notice = format!(
@@ -505,14 +524,17 @@ async fn finalize_streamed_tool_firewall(
         )
         .await;
         if let Some(ref calls) = tool_calls {
+            *dsl_repaired = rep.dsl_repaired;
             let _ = client_tx.send(StreamDelta::ToolCalls(indexed_tool_calls(calls)));
             *finish_reason = "tool_calls".into();
             return ("passthrough_invalid_nondestructive".into(), guard_st);
         }
+        *dsl_repaired = false;
         return ("blocked_invalid".into(), guard_st);
     }
 
     // Fail closed if corrective retry call itself failed.
+    *dsl_repaired = false;
     *tool_calls = None;
     *finish_reason = "stop".into();
     let notice = format!(
@@ -1385,6 +1407,7 @@ pub(crate) async fn stream_passthrough_live(
                     &mut out.wall_ms,
                     &mut out.usage_extra,
                     &mut ctx.z22b_retry_count,
+                    &mut ctx.dsl_repaired,
                     &client_tx,
                     &cancel,
                     z100_sid.is_some(),
@@ -1646,6 +1669,7 @@ pub(crate) async fn stream_strategy_live(
                         &mut res.wall_ms,
                         &mut usage_extra,
                         &mut ctx.z22b_retry_count,
+                        &mut ctx.dsl_repaired,
                         &client_tx,
                         &cancel,
                         z100_sid.is_some(),

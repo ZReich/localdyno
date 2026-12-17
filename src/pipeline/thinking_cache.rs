@@ -255,6 +255,116 @@ fn is_readonly_shell_command(args_val: Option<&Value>) -> bool {
     )
 }
 
+fn is_verification_shell_command(args_val: Option<&Value>) -> bool {
+    let Some(args_val) = args_val else {
+        return false;
+    };
+    let obj = match args_val {
+        Value::Object(m) => m.clone(),
+        Value::String(s) => match serde_json::from_str::<Value>(s).ok().and_then(|v| v.as_object().cloned()) {
+            Some(m) => m,
+            None => return false,
+        },
+        _ => return false,
+    };
+    let cmd_raw = ["command", "cmd", "script"]
+        .iter()
+        .find_map(|k| obj.get(*k).and_then(|v| v.as_str()))
+        .unwrap_or("")
+        .trim();
+    if cmd_raw.is_empty() {
+        return false;
+    }
+    matches!(
+        crate::pipeline::shell_effect::classify_shell_effect(cmd_raw),
+        crate::pipeline::shell_effect::ShellEffect::Verification
+    )
+}
+
+fn tool_output_confirms_test_pass(text: &str, is_verification_cmd: bool) -> bool {
+    if tool_output_shows_test_failure(text) {
+        return false;
+    }
+    static RE_NONZERO_EXIT: OnceLock<Regex> = OnceLock::new();
+    let re_nonzero = RE_NONZERO_EXIT.get_or_init(|| {
+        Regex::new(
+            r"(?i)\b(?:exit\s+code|exited\s+with\s+(?:code|status)|return\s*code)\s*[:=]?\s*[1-9]\d*\b",
+        )
+        .unwrap()
+    });
+    if re_nonzero.is_match(text) {
+        return false;
+    }
+    let lower = text.to_ascii_lowercase();
+    if lower.contains("cannot execute")
+        || lower.contains("command not found")
+        || lower.contains("eio:")
+    {
+        return false;
+    }
+    if is_verification_cmd {
+        return true;
+    }
+    static RE_PASS_SUMMARY: OnceLock<Regex> = OnceLock::new();
+    let re_pass = RE_PASS_SUMMARY.get_or_init(|| {
+        Regex::new(
+            r"(?i)(?:\btest result:\s*ok\b|\b\d+\s+passed\b|\bfound\s+0\s+errors\b|\ball\s+tests?\s+passed\b|\b0\s+failed\b)",
+        )
+        .unwrap()
+    });
+    re_pass.is_match(text)
+}
+
+fn tool_batch_confirms_test_pass(
+    messages: &[ChatMessage],
+    batch_start: usize,
+    trailing_start: usize,
+    trailing_end: usize,
+) -> bool {
+    let mut call_id_to_meta: HashMap<&str, (&str, Option<&Value>)> = HashMap::new();
+    for msg in &messages[batch_start..trailing_start] {
+        if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
+            for tc in arr {
+                if let (Some(id), Some(name)) = (
+                    tc.get("id").and_then(|v| v.as_str()),
+                    tc.get("function")
+                        .and_then(|f| f.get("name"))
+                        .and_then(|v| v.as_str()),
+                ) {
+                    let args = tc.get("function").and_then(|f| f.get("arguments"));
+                    call_id_to_meta.insert(id, (name, args));
+                }
+            }
+        }
+    }
+    for msg in &messages[trailing_start..trailing_end] {
+        let meta = msg
+            .tool_call_id
+            .as_deref()
+            .and_then(|id| call_id_to_meta.get(id).copied());
+        let resolved_name = msg.name.as_deref().or_else(|| meta.map(|(n, _)| n));
+        let Some(tool_name) = resolved_name else {
+            continue;
+        };
+        if is_non_exec_file_tool(tool_name) {
+            continue;
+        }
+        let args = meta.and_then(|(_, a)| a);
+        if is_readonly_shell_command(args) {
+            continue;
+        }
+        let is_verif = is_verification_shell_command(args)
+            || matches!(
+                tool_name.trim().to_ascii_lowercase().as_str(),
+                "run_tests" | "test" | "pytest" | "vitest" | "typecheck" | "tsc"
+            );
+        if tool_output_confirms_test_pass(&msg.content_as_str(), is_verif) {
+            return true;
+        }
+    }
+    false
+}
+
 /// Above ~40k estimated tokens (`160,000` message chars), flipping `reasoning_effort` from
 /// `"low"` to `"high"` on models that bake effort into their system header (e.g. DeepSeek-V4.1)
 /// invalidates the full KV prefix cache. Require 2 consecutive post-edit test/build failures
@@ -515,6 +625,242 @@ pub fn has_failed_test_after_edit(messages: &[ChatMessage]) -> bool {
         }
     }
     false
+}
+
+/// Reason why `BLOCK10-T16` auto-escalated a coding-agent turn to `reasoning_effort="high"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EscalationReason {
+    /// Post-edit test/compiler failure (`sticky_turn == 1` on the immediate failure turn,
+    /// `sticky_turn == 2` on the bounded 2nd sticky turn so diagnosing on Turn N+1 and writing
+    /// the fix on Turn N+2 both stay at `"high"`, resetting early on a passing test).
+    FailedTest { sticky_turn: u8 },
+    /// 2 consecutive `edit` tool turns returned errors (OMP DSL syntax or anchor mismatch).
+    RepeatedEditFailure,
+}
+
+impl EscalationReason {
+    pub fn header_value(self) -> &'static str {
+        match self {
+            EscalationReason::FailedTest { sticky_turn: 1 } => "escalated=high(reason=failed_test)",
+            EscalationReason::FailedTest { .. } => "escalated=high(reason=failed_test_sticky_2)",
+            EscalationReason::RepeatedEditFailure => {
+                "escalated=high(reason=repeated_edit_failure)"
+            }
+        }
+    }
+
+    pub fn sticky_turns(self) -> u8 {
+        match self {
+            EscalationReason::FailedTest { sticky_turn } => sticky_turn,
+            EscalationReason::RepeatedEditFailure => 0,
+        }
+    }
+}
+
+fn is_edit_tool_name(name: &str) -> bool {
+    matches!(
+        name.trim().to_ascii_lowercase().as_str(),
+        "edit" | "edit_file" | "apply_patch" | "str_replace_editor" | "multiedit" | "patch_file"
+    )
+}
+
+/// Detects clear `edit` tool failure messages (structured JSON `isError`/`is_error`, OMP `@@:`
+/// DSL rejections, anchor mismatches) while never false-matching clean edit confirmations or diffs.
+pub fn tool_output_shows_edit_error(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    // 1. Parse structured JSON envelopes first (handles arbitrary whitespace like `{"isError": true}`).
+    if trimmed.starts_with('{') {
+        if let Ok(v) = serde_json::from_str::<Value>(trimmed) {
+            if v.get("isError").and_then(Value::as_bool) == Some(true)
+                || v.get("is_error").and_then(Value::as_bool) == Some(true)
+            {
+                return true;
+            }
+            if v.get("isError").and_then(Value::as_bool) == Some(false)
+                || v.get("is_error").and_then(Value::as_bool) == Some(false)
+            {
+                return false;
+            }
+        }
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    // 2. Explicit line-1 error prefixes always indicate an error.
+    if lower.starts_with("error:") || lower.starts_with("edit error:") {
+        return true;
+    }
+    // 3. Exclude unified diffs and clean success confirmations BEFORE loose textual matching so
+    //    edited source lines quoting error strings (e.g. `@@ -1,3 +1,3 @@\n+ "Missing file target..."`)
+    //    can never false-trigger!
+    if trimmed.starts_with("@@ -")
+        || trimmed.contains("\n@@ -")
+        || lower.starts_with("successfully ")
+        || lower.starts_with("updated ")
+        || lower.starts_with("applied ")
+        || lower.starts_with("edited ")
+    {
+        return false;
+    }
+    if lower.contains("missing file target: start the payload with @@:open")
+        || lower.contains("unexpected row \"@@:")
+        || lower.contains("use @@:find and literal old text")
+        || lower.contains("no match found")
+        || lower.contains("could not find")
+        || lower.contains("old_string not found")
+        || lower.contains("anchor mismatch")
+        || lower.contains("failed to apply")
+        || lower.contains("cannot apply patch")
+    {
+        return true;
+    }
+    // OMP edit failure envelope (`<path>, operation N: ...`).
+    lower.contains(", operation ")
+        && (lower.contains("unexpected")
+            || lower.contains("use @@:find")
+            || lower.contains("not found")
+            || lower.contains("mismatch")
+            || lower.contains("failed"))
+}
+
+/// Evaluates whether a single `(assistant turn -> tool batch)` slice is an all-failed `edit` turn:
+/// - `Some(true)`: at least one `edit` tool ran AND **every** `edit` tool in this batch failed
+///   (partial-progress batches like `[edit(failed), edit(success)]` return `Some(false)`!).
+/// - `Some(false)`: at least one `edit` tool ran and succeeded cleanly (breaks any failure streak).
+/// - `None`: no `edit` tool ran in this batch.
+fn tool_batch_edit_error_state(
+    messages: &[ChatMessage],
+    batch_start: usize,
+    tool_start: usize,
+    tool_end: usize,
+) -> Option<bool> {
+    let mut call_id_to_name: HashMap<&str, &str> = HashMap::new();
+    for msg in &messages[batch_start..tool_start] {
+        if msg.role == "assistant" {
+            if let Some(arr) = msg.tool_calls.as_ref().and_then(|v| v.as_array()) {
+                for tc in arr {
+                    let id = tc.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                    let name = tc
+                        .get("function")
+                        .and_then(|f| f.get("name"))
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("");
+                    if !id.is_empty() && !name.is_empty() {
+                        call_id_to_name.insert(id, name);
+                    }
+                }
+            }
+        }
+    }
+    let mut saw_edit_error = false;
+    let mut saw_edit_success = false;
+    for msg in &messages[tool_start..tool_end] {
+        if msg.role != "tool" {
+            continue;
+        }
+        let resolved = msg
+            .name
+            .as_deref()
+            .or_else(|| msg.tool_call_id.as_deref().and_then(|id| call_id_to_name.get(id).copied()));
+        let Some(tool_name) = resolved else {
+            continue;
+        };
+        if !is_edit_tool_name(tool_name) {
+            continue;
+        }
+        if tool_output_shows_edit_error(&msg.content_as_str()) {
+            saw_edit_error = true;
+        } else {
+            saw_edit_success = true;
+        }
+    }
+    if saw_edit_success {
+        Some(false)
+    } else if saw_edit_error {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+/// Returns `true` when the **2 immediately consecutive** single-assistant→tool turns both
+/// returned failing `edit` tool results (no intervening user message, read-only turn, collapsed
+/// assistant messages, or successful edit).
+pub fn has_consecutive_edit_failures(messages: &[ChatMessage]) -> bool {
+    let mut t1_start = messages.len();
+    while t1_start > 0 && messages[t1_start - 1].role == "tool" {
+        t1_start -= 1;
+    }
+    if t1_start == messages.len() || t1_start == 0 || messages[t1_start - 1].role != "assistant" {
+        return false;
+    }
+    let b1_start = t1_start - 1;
+    // Require strictly 1 assistant turn per batch (never collapse adjacent assistant messages).
+    if b1_start > 0 && messages[b1_start - 1].role == "assistant" {
+        return false;
+    }
+    if tool_batch_edit_error_state(messages, b1_start, t1_start, messages.len()) != Some(true) {
+        return false;
+    }
+
+    // Immediately preceding batch MUST be a `tool` batch (no intervening user message!).
+    if b1_start == 0 || messages[b1_start - 1].role != "tool" {
+        return false;
+    }
+    let t2_end = b1_start;
+    let mut t2_start = t2_end;
+    while t2_start > 0 && messages[t2_start - 1].role == "tool" {
+        t2_start -= 1;
+    }
+    if t2_start == 0 || messages[t2_start - 1].role != "assistant" {
+        return false;
+    }
+    let b2_start = t2_start - 1;
+    if b2_start > 0 && messages[b2_start - 1].role == "assistant" {
+        return false;
+    }
+    tool_batch_edit_error_state(messages, b2_start, t2_start, t2_end) == Some(true)
+}
+
+/// v0.6.11: Stateless, bounded effort-escalation detector combining:
+/// 1. Direct post-edit test/typecheck failure (`FailedTest { sticky_turn: 1 }`),
+/// 2. Bounded 2nd sticky turn after a failed test (`FailedTest { sticky_turn: 2 }`) — keeps
+///    `high` effort across Turn N+1 (diagnose/read) AND Turn N+2 (write fix), resetting early to
+///    `"low"` ONLY if Turn N+1 confirmed a passing test/verification run (unrelated shell commands
+///    like `mkdir` do NOT prematurely reset sticky Turn 2!) and hard-capping strictly at 2 turns,
+/// 3. Consecutive `edit` failure escalation (`RepeatedEditFailure` after 2 failing `edit` turns in a row).
+pub fn detect_effort_escalation_reason(messages: &[ChatMessage]) -> Option<EscalationReason> {
+    if has_failed_test_after_edit(messages) {
+        return Some(EscalationReason::FailedTest { sticky_turn: 1 });
+    }
+
+    // Check bounded 2nd sticky turn: trailing turn is a tool batch with NO intervening user turn,
+    // did NOT confirm a passing test/verification run, and the immediately preceding prefix
+    // `&messages[..batch_start]` satisfied `has_failed_test_after_edit`.
+    let mut trailing_start = messages.len();
+    while trailing_start > 0 && messages[trailing_start - 1].role == "tool" {
+        trailing_start -= 1;
+    }
+    if trailing_start < messages.len() {
+        let mut batch_start = trailing_start;
+        while batch_start > 0 && messages[batch_start - 1].role == "assistant" {
+            batch_start -= 1;
+        }
+        if batch_start < trailing_start && batch_start > 0 && messages[batch_start - 1].role == "tool" {
+            let confirmed_pass =
+                tool_batch_confirms_test_pass(messages, batch_start, trailing_start, messages.len());
+            if !confirmed_pass && has_failed_test_after_edit(&messages[..batch_start]) {
+                return Some(EscalationReason::FailedTest { sticky_turn: 2 });
+            }
+        }
+    }
+
+    if has_consecutive_edit_failures(messages) {
+        return Some(EscalationReason::RepeatedEditFailure);
+    }
+
+    None
 }
 
 /// BLOCK10-T16 (`v0.6.1`, extended in `v0.6.3`, `v0.6.5`, & `v0.6.6`) — Proxy Reasoning-Effort
@@ -1554,5 +1900,129 @@ mod tests {
             !has_failed_test_after_edit(&long_msgs),
             "streak reset after passing test means 1 new failure at >160k stays low"
         );
+    }
+
+    #[test]
+    fn v0611_sticky_two_turn_failed_test_and_consecutive_edit_escalation() {
+        let mk_asst = |id: &str, name: &str| {
+            let mut m = ChatMessage::text("assistant", "");
+            m.tool_calls = Some(json!([{
+                "id": id,
+                "type": "function",
+                "function": { "name": name, "arguments": "{}" }
+            }]));
+            m
+        };
+        let mk_tool = |id: &str, txt: &str| {
+            let mut m = ChatMessage::text("tool", txt);
+            m.tool_call_id = Some(id.into());
+            m
+        };
+
+        // Turn N: edit -> failed vitest -> Turn N+1 = sticky_turn 1
+        let mut msgs = vec![
+            ChatMessage::text("user", "Fix query.take"),
+            mk_asst("e1", "edit"),
+            mk_tool("e1", "Edited ok"),
+            mk_asst("b1", "bash"),
+            mk_tool("b1", "FAIL src/a.test.ts\nAssertionError: expected 10 to be 5\nTests 1 failed (1)"),
+        ];
+        assert_eq!(
+            detect_effort_escalation_reason(&msgs),
+            Some(EscalationReason::FailedTest { sticky_turn: 1 })
+        );
+
+        // Turn N+1 reads implementation file -> Turn N+2 = sticky_turn 2 (bounded!)
+        msgs.push(mk_asst("r1", "read"));
+        msgs.push(mk_tool("r1", "export function query() { return { take: 10 }; }"));
+        assert_eq!(
+            detect_effort_escalation_reason(&msgs),
+            Some(EscalationReason::FailedTest { sticky_turn: 2 })
+        );
+
+        // Turn N+2 edits file -> Turn N+3 MUST drop back to None (hard 2-turn cap!)
+        msgs.push(mk_asst("e2", "edit"));
+        msgs.push(mk_tool("e2", "Edited ok"));
+        assert_eq!(detect_effort_escalation_reason(&msgs), None);
+
+        // Early reset: if Turn N+1 runs a PASSING test, Turn N+2 resets immediately to None!
+        let early_pass = vec![
+            ChatMessage::text("user", "Fix query.take"),
+            mk_asst("e1", "edit"),
+            mk_tool("e1", "Edited ok"),
+            mk_asst("b1", "bash"),
+            mk_tool("b1", "FAIL src/a.test.ts\nAssertionError: expected 10 to be 5\nTests 1 failed (1)"),
+            mk_asst("b2", "bash"),
+            mk_tool("b2", "Tests 5 passed (5)\nExit code: 0"),
+        ];
+        assert_eq!(detect_effort_escalation_reason(&early_pass), None);
+
+        // Consecutive edit errors: 1 failing edit stays None; 2 consecutive failing edits escalate!
+        let mut edit_errs = vec![
+            ChatMessage::text("user", "Edit file"),
+            mk_asst("e1", "edit"),
+            mk_tool("e1", "Missing file target: start the payload with @@:open relative/path.ts."),
+        ];
+        assert_eq!(detect_effort_escalation_reason(&edit_errs), None);
+        edit_errs.push(mk_asst("e2", "edit"));
+        edit_errs.push(mk_tool(
+            "e2",
+            "full-kit/src/a.ts, operation 2: Unexpected row \"@@:before\". Use @@:find and literal old text.",
+        ));
+        assert_eq!(
+            detect_effort_escalation_reason(&edit_errs),
+            Some(EscalationReason::RepeatedEditFailure)
+        );
+
+        // Astra P2 #5: spaced JSON `{"isError": true}` matches; unified diffs starting with `@@ -`
+        // or quoting OMP error strings do NOT false-trigger!
+        assert!(tool_output_shows_edit_error(r#"{ "isError": true, "content": "bad anchor" }"#));
+        assert!(!tool_output_shows_edit_error(
+            "@@ -1,2 +1,2 @@\n- const msg = '';\n+ const msg = 'Missing file target: start the payload with @@:open';"
+        ));
+        assert!(!tool_output_shows_edit_error(
+            "Updated src/a.ts:\n+ throw new Error('Missing file target: start the payload with @@:open');"
+        ));
+
+        // Astra P2 #6: Unrelated shell command (`mkdir -p tmp`) after failed test must NOT reset sticky Turn 2!
+        let mk_bash_cmd = |id: &str, cmd: &str| {
+            let mut m = ChatMessage::text("assistant", "");
+            m.tool_calls = Some(json!([{
+                "id": id,
+                "type": "function",
+                "function": { "name": "bash", "arguments": json!({"command": cmd}).to_string() }
+            }]));
+            m
+        };
+        let unrelated_after_fail = vec![
+            ChatMessage::text("user", "Fix query.take"),
+            mk_asst("e1", "edit"),
+            mk_tool("e1", "Updated ok"),
+            mk_bash_cmd("b1", "pnpm vitest run"),
+            mk_tool("b1", "FAIL src/a.test.ts\nTests 1 failed (1)"),
+            mk_bash_cmd("b2", "mkdir -p tmp/debug"),
+            mk_tool("b2", "Exit code: 0"),
+        ];
+        assert_eq!(
+            detect_effort_escalation_reason(&unrelated_after_fail),
+            Some(EscalationReason::FailedTest { sticky_turn: 2 }),
+            "unrelated shell command must not prematurely clear sticky Turn 2"
+        );
+
+        // Astra P2 #7: Mixed-success batch `[edit(failed), edit(success)]` breaks failure streak!
+        let mut mixed_asst = ChatMessage::text("assistant", "");
+        mixed_asst.tool_calls = Some(json!([
+            {"id": "m1", "type": "function", "function": {"name": "edit", "arguments": "{}"}},
+            {"id": "m2", "type": "function", "function": {"name": "edit", "arguments": "{}"}}
+        ]));
+        let mixed_batch = vec![
+            ChatMessage::text("user", "Edit files"),
+            mk_asst("e1", "edit"),
+            mk_tool("e1", "Missing file target: start the payload with @@:open"),
+            mixed_asst,
+            mk_tool("m1", "Missing file target: start the payload with @@:open"),
+            mk_tool("m2", "Updated src/b.ts"),
+        ];
+        assert_eq!(detect_effort_escalation_reason(&mixed_batch), None);
     }
 }

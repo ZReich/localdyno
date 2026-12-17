@@ -2247,3 +2247,410 @@ async fn wave6_v0610_z22b_nondestructive_fallback_todo_phase_repair_and_overhead
     );
     assert!(b3.contains(r#""finish_reason":"stop""#));
 }
+
+#[tokio::test]
+async fn wave6_v0611_omp_open_prepend_repeated_edit_and_sticky_two_turn_escalation() {
+    let seen_efforts: Arc<std::sync::Mutex<Vec<Option<String>>>> =
+        Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen_efforts_srv = seen_efforts.clone();
+    let call_count = Arc::new(AtomicUsize::new(0));
+    let call_count_srv = call_count.clone();
+
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen_efforts_srv = seen_efforts_srv.clone();
+            let call_count_srv = call_count_srv.clone();
+            async move {
+                let n = call_count_srv.fetch_add(1, Ordering::SeqCst) + 1;
+                let effort = body
+                    .get("reasoning_effort")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string);
+                seen_efforts_srv.lock().unwrap().push(effort);
+
+                let first_user = body["messages"]
+                    .as_array()
+                    .and_then(|a| a.first())
+                    .and_then(|m| m.get("content"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+
+                let (tool_name, args_str) = if first_user.contains("CASE_MISSING_OPEN") {
+                    (
+                        "edit",
+                        r#"{"input":"@@:find\nconst x = 1;\n@@:rep\nconst x = 2;"}"#,
+                    )
+                } else {
+                    ("read", r#"{"path":"src/auth.ts"}"#)
+                };
+
+                let chunk = json!({
+                    "id": format!("cmpl-v0611-{n}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "glm-5.3-flash",
+                    "choices": [{
+                        "index": 0,
+                        "delta": {
+                            "role": "assistant",
+                            "tool_calls": [{
+                                "index": 0,
+                                "id": format!("call_v0611_{n}"),
+                                "type": "function",
+                                "function": { "name": tool_name, "arguments": args_str }
+                            }]
+                        },
+                        "finish_reason": "tool_calls"
+                    }],
+                    "usage": {
+                        "prompt_tokens": 2200,
+                        "completion_tokens": 40,
+                        "total_tokens": 2240,
+                        "prompt_tokens_details": { "cached_tokens": 2000 }
+                    }
+                });
+                let s = stream::iter(vec![
+                    Ok::<Event, Infallible>(Event::default().data(chunk.to_string())),
+                    Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                ]);
+                Sse::new(s).keep_alive(KeepAlive::default()).into_response()
+            }
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("glm-5.3-flash".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    state.force_effort = Some("low".into());
+    state.escalate_on_fail = true;
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+    let client = reqwest::Client::new();
+
+    let tools = json!([
+        {
+            "type": "function",
+            "function": {
+                "name": "edit",
+                "description": "Edit files with @@:open, @@:find, and @@:rep directives.",
+                "parameters": {
+                    "type": "object",
+                    "required": ["input"],
+                    "properties": {
+                        "input": { "type": "string", "description": "OMP edit payload using @@:open <path>, @@:find, @@:rep" }
+                    }
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "read",
+                "parameters": {
+                    "type": "object",
+                    "required": ["path"],
+                    "properties": { "path": { "type": "string" } }
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "bash",
+                "parameters": {
+                    "type": "object",
+                    "required": ["command"],
+                    "properties": { "command": { "type": "string" } }
+                }
+            }
+        }
+    ]);
+
+    let extract_first_tool_args = |sse_body: &str| -> Value {
+        let mut raw = String::new();
+        for line in sse_body.lines() {
+            if let Some(data) = line.strip_prefix("data: ") {
+                if data == "[DONE]" {
+                    continue;
+                }
+                if let Ok(v) = serde_json::from_str::<Value>(data) {
+                    if let Some(tcs) = v["choices"][0]["delta"]["tool_calls"].as_array() {
+                        for tc in tcs {
+                            if let Some(a) = tc["function"]["arguments"].as_str() {
+                                raw.push_str(a);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        serde_json::from_str(&raw).expect(&format!("valid JSON tool args: {raw}"))
+    };
+
+    // 1. Single-file `read` on Turn N-1 + streaming `edit` missing `@@:open` -> deterministically prepended!
+    let r1 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "CASE_MISSING_OPEN fix x"},
+                {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "r1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"src/auth.ts"}"#}}
+                ]},
+                {"role": "tool", "tool_call_id": "r1", "name": "read", "content": "1: const x = 1;"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r1.status().is_success());
+    let b1 = r1.text().await.unwrap();
+    let parsed1 = extract_first_tool_args(&b1);
+    assert_eq!(
+        parsed1["input"].as_str(),
+        Some("@@:open src/auth.ts\n@@:find\nconst x = 1;\n@@:rep\nconst x = 2;"),
+        "must prepend unambiguous @@:open src/auth.ts"
+    );
+    let evs1: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(evs1["events"][0]["dsl_repaired"], true);
+    assert_eq!(evs1["events"][0]["z22b_retry_count"], 0);
+
+    // 2. Multi-file `read` on Turn N-1 -> MUST NOT guess a file path!
+    let r2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "CASE_MISSING_OPEN multi"},
+                {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "ra", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"src/a.ts"}"#}},
+                    {"id": "rb", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"src/b.ts"}"#}}
+                ]},
+                {"role": "tool", "tool_call_id": "ra", "name": "read", "content": "1: const x = 1;"},
+                {"role": "tool", "tool_call_id": "rb", "name": "read", "content": "1: const y = 2;"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r2.status().is_success());
+    let b2 = r2.text().await.unwrap();
+    let parsed2 = extract_first_tool_args(&b2);
+    assert_eq!(
+        parsed2["input"].as_str(),
+        Some("@@:find\nconst x = 1;\n@@:rep\nconst x = 2;"),
+        "must NOT guess @@:open across multi-file read batch"
+    );
+    let evs2: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(evs2["events"][0]["dsl_repaired"], false);
+
+    // 3. Two consecutive `edit` errors -> escalates to `high` with `reason=repeated_edit_failure`!
+    let r3 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "CASE_REPEATED_EDIT"},
+                {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "e1", "type": "function", "function": {"name": "edit", "arguments": r#"{"input":"bad1"}"#}}
+                ]},
+                {"role": "tool", "tool_call_id": "e1", "name": "edit", "content": "Missing file target: start the payload with @@:open"},
+                {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "e2", "type": "function", "function": {"name": "edit", "arguments": r#"{"input":"bad2"}"#}}
+                ]},
+                {"role": "tool", "tool_call_id": "e2", "name": "edit", "content": "src/auth.ts, operation 1: no match found"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r3.status().is_success());
+    assert_eq!(
+        r3.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("escalated=high(reason=repeated_edit_failure)")
+    );
+    let _ = r3.text().await.unwrap();
+    let evs3: Value = client
+        .get(format!("http://{addr}/dyno/events"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(evs3["events"][0]["effort_escalated"], true);
+    assert_eq!(evs3["events"][0]["sticky_escalation_turns"], 0);
+
+    // 4. Bounded 2-turn sticky failed-test escalation:
+    //    Turn 1 (after failed vitest) -> high, sticky=1
+    //    Turn 2 (after diagnostic read) -> high, sticky=2
+    //    Turn 3 (after edit) -> snaps back to low, sticky=0
+    //    Early reset (Turn 2 ran passing vitest) -> snaps straight back to low, sticky=0
+    let mut sticky_msgs = vec![
+        json!({"role": "user", "content": "CASE_STICKY"}),
+        json!({"role": "assistant", "content": "", "tool_calls": [
+            {"id": "ed0", "type": "function", "function": {"name": "edit", "arguments": r#"{"input":"@@:open src/auth.ts\n@@:find\na\n@@:rep\nb"}"#}}
+        ]}),
+        json!({"role": "tool", "tool_call_id": "ed0", "name": "edit", "content": "Updated src/auth.ts"}),
+        json!({"role": "assistant", "content": "", "tool_calls": [
+            {"id": "t1", "type": "function", "function": {"name": "bash", "arguments": r#"{"command":"pnpm vitest run"}"#}}
+        ]}),
+        json!({"role": "tool", "tool_call_id": "t1", "name": "bash", "content": "Tests  1 failed (1)\nFAIL src/auth.test.ts"}),
+    ];
+
+    let rs1 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": sticky_msgs
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        rs1.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("escalated=high(reason=failed_test)")
+    );
+    let _ = rs1.text().await.unwrap();
+    let ev_s1: Value = client.get(format!("http://{addr}/dyno/events")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(ev_s1["events"][0]["sticky_escalation_turns"], 1);
+
+    // Early reset check: if Turn N+1 ran vitest and PASSED, immediately drop to low!
+    let mut early_reset_msgs = sticky_msgs.clone();
+    early_reset_msgs.push(json!({"role": "assistant", "content": "", "tool_calls": [
+        {"id": "t_pass", "type": "function", "function": {"name": "bash", "arguments": r#"{"command":"pnpm vitest run"}"#}}
+    ]}));
+    early_reset_msgs.push(json!({"role": "tool", "tool_call_id": "t_pass", "name": "bash", "content": "Tests  5 passed (5)\nExit code: 0"}));
+    let rs_pass = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": early_reset_msgs
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        rs_pass.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    let _ = rs_pass.text().await.unwrap();
+    let ev_sp: Value = client.get(format!("http://{addr}/dyno/events")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(ev_sp["events"][0]["sticky_escalation_turns"], 0);
+
+    // Turn N+2 (after diagnostic read) -> stays high with sticky_escalation_turns == 2!
+    sticky_msgs.push(json!({"role": "assistant", "content": "", "tool_calls": [
+        {"id": "rd1", "type": "function", "function": {"name": "read", "arguments": r#"{"path":"src/auth.ts"}"#}}
+    ]}));
+    sticky_msgs.push(json!({"role": "tool", "tool_call_id": "rd1", "name": "read", "content": "1: const x = 2;"}));
+    let rs2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": sticky_msgs
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        rs2.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("escalated=high(reason=failed_test_sticky_2)")
+    );
+    let _ = rs2.text().await.unwrap();
+    let ev_s2: Value = client.get(format!("http://{addr}/dyno/events")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(ev_s2["events"][0]["sticky_escalation_turns"], 2);
+
+    // Turn N+3 (after applying edit) -> hard cap snaps back to low!
+    sticky_msgs.push(json!({"role": "assistant", "content": "", "tool_calls": [
+        {"id": "ed2", "type": "function", "function": {"name": "edit", "arguments": r#"{"input":"@@:open src/auth.ts\n@@:find\nb\n@@:rep\nc"}"#}}
+    ]}));
+    sticky_msgs.push(json!({"role": "tool", "tool_call_id": "ed2", "name": "edit", "content": "Updated src/auth.ts"}));
+    let rs3 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glm-5.3-flash",
+            "stream": true,
+            "reasoning_effort": "high",
+            "tools": tools,
+            "messages": sticky_msgs
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        rs3.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("forced=low;was=high")
+    );
+    let _ = rs3.text().await.unwrap();
+    let ev_s3: Value = client.get(format!("http://{addr}/dyno/events")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(ev_s3["events"][0]["sticky_escalation_turns"], 0);
+
+    // Verify exact upstream reasoning_effort sequence across all 7 calls!
+    let efforts = seen_efforts.lock().unwrap().clone();
+    assert_eq!(
+        efforts,
+        vec![
+            Some("low".to_string()),  // r1: single-file read -> edit
+            Some("low".to_string()),  // r2: multi-file read -> edit
+            Some("high".to_string()), // r3: 2 consecutive edit failures -> escalated high!
+            Some("high".to_string()), // rs1: failed test turn 1 -> high
+            Some("low".to_string()),  // rs_pass: passing test -> immediate early reset to low!
+            Some("high".to_string()), // rs2: sticky turn 2 after read -> high
+            Some("low".to_string()),  // rs3: turn 3 after edit -> hard cap snaps back to low!
+        ]
+    );
+    assert_eq!(call_count.load(Ordering::SeqCst), 7);
+}

@@ -726,9 +726,11 @@ pub fn build_tool_grounding_context(messages: &[ChatMessage]) -> ToolGroundingCo
         .filter(|s| !s.trim().is_empty())
         .collect::<Vec<_>>()
         .join("\n");
+    let last_turn_single_file = omp_edit::extract_last_turn_single_file(messages);
     ToolGroundingContext {
         user_and_tool,
         system_and_dev,
+        last_turn_single_file,
     }
 }
 
