@@ -23,7 +23,10 @@
 //!   nudge (`max_tokens = orig.max(4096)`), accepting ONLY if valid `tool_calls[]` are produced.
 
 use crate::openai::ChatMessage;
-use crate::pipeline::thinking_cache::{is_deepseek_thinking_target, is_openrouter_target};
+use crate::pipeline::thinking_cache::{
+    is_deepseek_thinking_target, is_mistral_reasoning_model, is_muse_glimmer_model,
+    is_openrouter_target,
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, VecDeque};
@@ -185,6 +188,8 @@ pub fn is_empty_tool_rescue_model_allowed(
         || m.contains("gemma-4")
         || m.contains("gemma4")
         || m.contains("mimo")
+        || is_mistral_reasoning_model(model_id)
+        || is_muse_glimmer_model(model_id)
 }
 
 fn build_convo_key(
@@ -286,6 +291,15 @@ pub fn evaluate_empty_tool_rescue(
             }
             return Some(EmptyToolRescuePlan::T8CapEscalation {
                 new_max_tokens: new_max,
+            });
+        }
+        // v0.6.12: Even when the caller already sent `max_tokens >= 8192` (e.g. Mistral-5-Nano
+        // burning 8,251t mid-thought on `rw12` or Muse-Glimmer-1.5 hitting 8,192t with 0 edits),
+        // fall through to a 1-shot `T4ProseNudge` continuation whenever `ctx.t4_eligible` is true
+        // so the model keeps its thinking trace and emits the required edit tool call!
+        if ctx.t4_eligible {
+            return Some(EmptyToolRescuePlan::T4ProseNudge {
+                new_max_tokens: orig_cap.max(T4_MIN_CAP),
             });
         }
         return None;
@@ -561,5 +575,41 @@ mod tests {
         assert!(tracker.try_consume_slot(&ctx.convo_key));
         assert!(tracker.try_consume_slot(&ctx.convo_key));
         assert!(!tracker.try_consume_slot(&ctx.convo_key));
+    }
+
+    #[test]
+    fn v0612_mistral_muse_allowlist_and_8192_length_t4_continuation() {
+        let msgs = vec![ChatMessage::text("user", "Fix shell_effect.py")];
+        let tools = coding_tools();
+        for model in [
+            "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "Mistral-5-Nano",
+            "meta-models/Muse-Glimmer-1.5-30B-NVFP4",
+            "glimmer_1_5",
+        ] {
+            let ctx = prepare_empty_tool_rescue(
+                None,
+                Some("s_v0612"),
+                model,
+                "http://127.0.0.1:8895/v1",
+                &msgs,
+                Some(&tools),
+                None,
+                Some(8192),
+            )
+            .expect(&format!("T4/T8 must be AUTO-ON for {model}"));
+            // Exact rw12 failure mode: model burned 8,192+ tokens mid-thought with 0 edits -> T4 continuation!
+            assert_eq!(
+                evaluate_empty_tool_rescue(&ctx, None, "length", 8192),
+                Some(EmptyToolRescuePlan::T4ProseNudge { new_max_tokens: 8192 }),
+                "length cutoff at >=8192 with 0 edits must fall through to T4ProseNudge on {model}"
+            );
+            // After an edit was already applied (`t4_eligible == false`), >=8192 length cutoff does not loop.
+            let post_edit = EmptyToolRescueContext {
+                t4_eligible: false,
+                ..ctx
+            };
+            assert_eq!(evaluate_empty_tool_rescue(&post_edit, None, "length", 8192), None);
+        }
     }
 }

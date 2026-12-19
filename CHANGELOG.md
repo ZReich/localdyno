@@ -3,6 +3,23 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.12] - 2026-12-19
+
+### Fixed
+- **Stale HTTP/1.1 Keep-Alive `502 Bad Gateway` Fix (`src/openai.rs`):**
+  - Live `RW-15` (`rw05`) and Zach Private TS-13 (`harken-nm__9ec3c97b`) runs against Python `uvicorn` (`muse-inference`, `vLLM`, `SGLang`, FastAPI) caught intermittent `502 Bad Gateway` failures when an agent paused `> 5s` running tests/tools while `UpstreamClient` kept idle sockets pooled for `90s` against `uvicorn`'s `5s` `--timeout-keep-alive` default.
+  - Lowered `pool_idle_timeout` from `90s` to `4s` and added a single bounded pre-response transport-error retry on a dedicated zero-pooling `http_fresh` client (`pool_max_idle_per_host(0)`) whenever a pooled socket closes before any response headers/bytes arrive (`ConnectionReset`, `BrokenPipe`, `UnexpectedEof`, `IncompleteMessage`, HTTP/2 `GOAWAY`) within `5s` of request start (for both chat calls and `/v1/models` probes).
+- **Mistral `reasoning_effort` Clamping Guard (`src/pipeline/thinking_cache.rs`, `src/proxy.rs`, `src/openai.rs`):**
+  - `vllm --reasoning-parser mistral` (`Mistral-5-Nano` / `NemoChonk-Nano-95B-A7B-Preview`) strictly accepts `reasoning_effort` in `["low", "high", "max"]` and rejects `"medium"`/`"xhigh"`/`"minimal"`/`"none"` with HTTP 400.
+  - Added `clamp_reasoning_effort_for_model` across non-bypass requests and outbound DAG/passthrough calls (`"medium"` -> `"high"`, `"xhigh"` -> `"max"`, `"minimal"|"none"|"off"` -> `"low"`), keeping `X-Dyno-Bypass: 1` strictly untouched and ensuring `--escalate-on-fail` always escalates `low -> high`.
+- **`BLOCK10-T4` Length-Cutoff Continuation at `max_tokens >= 8192` (`src/pipeline/empty_tool_rescue.rs`):**
+  - When an allowlisted reasoning model burns the full `>= 8192` token budget mid-thought with `finish_reason == "length"` and `0` edits / `0` tool calls (e.g. `Mistral-5-Nano` on `rw12`), `evaluate_empty_tool_rescue` now falls through to a bounded 1-shot `T4ProseNudge` continuation (preserving its reasoning trace) instead of returning `None`.
+
+### Added
+- **First-Class `Mistral-5-Nano` (`mistral`/`nemochonk`) & `Muse-Glimmer-1.5` (`muse`/`glimmer`) Support (`src/pipeline/thinking_cache.rs`, `src/pipeline/empty_tool_rescue.rs`, `src/frontier.rs`, `src/registry.rs`):**
+  - Added `mistral`/`nemochonk` and `muse`/`glimmer` to the `T1` Interleaved-Thinking Cache AUTO-ON allowlist, `T16` local omitting-only `"low"` default effort allowlist (never overwriting explicit caller effort unless `--force-effort` is set), `T4`/`T8` empty-tool-cutoff rescue allowlist, and `known_model_family` / org registries (`"mistral"`, `"muse"`).
+  - Verified and added end-to-end streaming tests confirming local `vLLM` SSE `delta.reasoning` is normalized to `delta.reasoning_content` for downstream clients (`omp`/`opencode`) and recorded/restored automatically by `T1`.
+
 ## [0.6.11] - 2026-12-16
 
 ### Added

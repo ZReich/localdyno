@@ -74,8 +74,9 @@ use crate::pipeline::sycophancy_guard::{
     build_fresh_kv_blind_audit_messages, detect_zero_evidence_pushback,
 };
 use crate::pipeline::thinking_cache::{
-    detect_effort_escalation_reason, parse_effort_throttle_header, resolve_reasoning_effort_action,
-    EffortThrottleAction, ThinkingCache,
+    clamp_reasoning_effort_for_model, detect_effort_escalation_reason,
+    parse_effort_throttle_header, resolve_reasoning_effort_action, EffortThrottleAction,
+    ThinkingCache,
 };
 use crate::pipeline::tool_firewall::{build_tool_repair_prompt, CompiledToolRegistry};
 use crate::pipeline::type_ripple::analyze_type_ripple;
@@ -2987,7 +2988,7 @@ pub(crate) async fn chat_completions_handler(
     // coding agents (`tools[]` non-empty, `tool_choice != "none"`). Default auto-fill never
     // overwrites explicit caller effort; opt-in `--force-effort <low|medium|high>` or header
     // `X-Dyno-Effort-Throttle: force-<lvl>` overwrites harness defaults (e.g. `omp`'s `"high"`).
-    let (effort_throttle_header, sticky_escalation_turns): (Option<String>, u8) = if !bypass
+    let (mut effort_throttle_header, sticky_escalation_turns): (Option<String>, u8) = if !bypass
         && req.tool_choice.as_ref().and_then(|v| v.as_str()) != Some("none")
     {
         let has_tools = has_non_empty_tool_calls(req.tools.as_ref());
@@ -3083,6 +3084,74 @@ pub(crate) async fn chat_completions_handler(
     } else {
         (None, 0)
     };
+
+    // v0.6.12: Clamp unsupported `reasoning_effort` values for `mistral*`/`nemochonk*` models
+    // across all non-bypass requests so vLLM `--reasoning-parser mistral` never returns HTTP 400.
+    // If thinking was explicitly disabled via `chat_template_kwargs` / `enable_thinking: false` /
+    // `thinking.type == "disabled"`, omit incompatible effort fields instead of re-enabling `"low"`.
+    if !bypass {
+        let hard_thinking_disabled = chat_template_disables_thinking(&req.extra)
+            || req
+                .extra
+                .get("enable_thinking")
+                .and_then(|v| v.as_bool())
+                == Some(false)
+            || req
+                .extra
+                .get("thinking")
+                .and_then(|v| v.get("type"))
+                .and_then(|v| v.as_str())
+                .is_some_and(|t| t.trim().eq_ignore_ascii_case("disabled"));
+        if hard_thinking_disabled
+            && crate::pipeline::thinking_cache::is_mistral_reasoning_model(served_model_id)
+        {
+            req.reasoning_effort = None;
+            if let Some(serde_json::Value::Object(map)) = req.extra.get_mut("reasoning") {
+                map.remove("effort");
+            }
+        } else {
+            let mut clamped_note: Option<String> = None;
+            if let Some(cur) = req.reasoning_effort.as_deref().map(str::to_string) {
+                if let Some(clamped) = clamp_reasoning_effort_for_model(served_model_id, &cur) {
+                    let prev_clean: String = cur
+                        .trim()
+                        .chars()
+                        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+                        .take(24)
+                        .collect();
+                    req.reasoning_effort = Some(clamped.to_string());
+                    clamped_note = Some(if prev_clean.is_empty() {
+                        format!("clamped={clamped}")
+                    } else {
+                        format!("clamped={clamped};was={prev_clean}")
+                    });
+                }
+            }
+            if let Some(serde_json::Value::Object(map)) = req.extra.get_mut("reasoning") {
+                if let Some(cur) = map.get("effort").and_then(|v| v.as_str()).map(str::to_string) {
+                    if let Some(clamped) = clamp_reasoning_effort_for_model(served_model_id, &cur) {
+                        let prev_clean: String = cur
+                            .trim()
+                            .chars()
+                            .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+                            .take(24)
+                            .collect();
+                        map.insert("effort".into(), serde_json::Value::String(clamped.to_string()));
+                        if clamped_note.is_none() {
+                            clamped_note = Some(if prev_clean.is_empty() {
+                                format!("clamped={clamped}")
+                            } else {
+                                format!("clamped={clamped};was={prev_clean}")
+                            });
+                        }
+                    }
+                }
+            }
+            if effort_throttle_header.is_none() && clamped_note.is_some() {
+                effort_throttle_header = clamped_note;
+            }
+        }
+    }
 
     // BLOCK10-T10 (v0.6.2): Zero-extra-call, 1-shot KV-prefix-safe localization checkpoint
     // strictly gated to `gemma-4*` by default (overrideable via `X-Dyno-Loc-Checkpoint: 0|1`).
@@ -4773,7 +4842,20 @@ pub(crate) async fn chat_completions_handler(
                                             && has_non_empty_tool_calls(rec.tool_calls.as_ref())
                                         {
                                             out.content = rec.content;
-                                            out.reasoning = rec.reasoning;
+                                            if matches!(
+                                                plan,
+                                                EmptyToolRescuePlan::T4ProseNudge { .. }
+                                                    | EmptyToolRescuePlan::T8CapAndNudge { .. }
+                                            ) {
+                                                if !rec.reasoning.is_empty() {
+                                                    if !out.reasoning.is_empty() {
+                                                        out.reasoning.push('\n');
+                                                    }
+                                                    out.reasoning.push_str(&rec.reasoning);
+                                                }
+                                            } else if !rec.reasoning.is_empty() {
+                                                out.reasoning = rec.reasoning;
+                                            }
                                             out.tool_calls = rec.tool_calls;
                                             out.finish_reason = rec.finish_reason;
                                             empty_rescue_status = Some(plan.header_status());

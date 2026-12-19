@@ -1893,8 +1893,11 @@ fn infer_known_model_lab_keyword(lo: &str) -> Option<&'static str> {
     if lo.contains("gemma") || lo.contains("gemini") {
         return Some("google");
     }
-    if lo.contains("mistral") || lo.contains("mixtral") || lo.contains("devstral") {
+    if lo.contains("mistral") || lo.contains("mixtral") || lo.contains("devstral") || lo.contains("nemochonk") {
         return Some("mistralai");
+    }
+    if crate::pipeline::thinking_cache::is_muse_glimmer_model(lo) {
+        return Some("meta-models");
     }
     if lo.contains("nemotron") {
         return Some("nvidia");
@@ -2158,6 +2161,7 @@ fn known_org_display_name(org_slug: &str) -> Option<&'static str> {
         "qwen" => Some("Qwen"),
         "deepseek-ai" | "deepseek" => Some("DeepSeek"),
         "meta-llama" => Some("Meta Llama"),
+        "meta-models" => Some("Meta Models"),
         "google" => Some("Google"),
         "mistralai" => Some("Mistral AI"),
         "nvidia" => Some("NVIDIA"),

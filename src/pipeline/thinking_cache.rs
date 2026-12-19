@@ -105,7 +105,9 @@ pub fn evaluate_thinking_cache_policy(
         || m.contains("mimo")
         || m.contains("kimi")
         || m.contains("minimax")
-        || m.contains("nemotron");
+        || m.contains("nemotron")
+        || is_mistral_reasoning_model(model_id)
+        || is_muse_glimmer_model(model_id);
 
     if interleaved_family {
         ThinkingCachePolicy::Enabled
@@ -121,6 +123,65 @@ pub fn is_deepseek_thinking_target(model_id: &str, _upstream_url: &str) -> bool 
 
 pub fn is_openrouter_target(upstream_url: &str) -> bool {
     upstream_url.to_ascii_lowercase().contains("openrouter.ai")
+}
+
+/// Normalized model basename (stripping org prefix such as `mistralai/` or `meta-models/`).
+fn normalized_model_basename(model_id: &str) -> String {
+    model_id
+        .trim()
+        .to_ascii_lowercase()
+        .rsplit('/')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string()
+}
+
+/// Returns `true` for Mistral reasoning models (`mistral*` / `nemochonk*` basenames, NEVER
+/// matching unrelated org-prefixed models like `mistralai/Devstral-Small`) whose vLLM reasoning
+/// parser strictly accepts `reasoning_effort` in `["low", "high", "max"]`.
+pub fn is_mistral_reasoning_model(model_id: &str) -> bool {
+    let base = normalized_model_basename(model_id);
+    if base.starts_with("mistral") || base.starts_with("nemochonk") {
+        return true;
+    }
+    base.split(['-', '_', '.', ':', ' '])
+        .any(|tok| matches!(tok, "mistral" | "nemochonk"))
+}
+
+/// Returns `true` for Muse / Glimmer models (`muse*` / `glimmer*` basenames, avoiding false
+/// substring hits on words like `amused-7b` or `museum-chat`).
+pub fn is_muse_glimmer_model(model_id: &str) -> bool {
+    let base = normalized_model_basename(model_id);
+    if base.starts_with("glimmer")
+        || (base.starts_with("muse")
+            && !base.starts_with("museum")
+            && base
+                .as_bytes()
+                .get(4)
+                .is_none_or(|b| !b.is_ascii_alphabetic()))
+    {
+        return true;
+    }
+    base.split(['-', '_', '.', ':', ' '])
+        .any(|tok| matches!(tok, "muse" | "glimmer"))
+}
+
+/// Clamps unsupported `reasoning_effort` values for `mistral*`/`nemochonk*` models:
+/// - `"medium"` -> `"high"`
+/// - `"xhigh"` -> `"max"`
+/// - `"minimal"` | `"none"` | `"off"` -> `"low"`
+/// Returns `None` when the model does not require clamping or the value is already valid (`low|high|max`).
+pub fn clamp_reasoning_effort_for_model(model_id: &str, effort: &str) -> Option<&'static str> {
+    if !is_mistral_reasoning_model(model_id) {
+        return None;
+    }
+    match effort.trim().to_ascii_lowercase().as_str() {
+        "medium" => Some("high"),
+        "xhigh" => Some("max"),
+        "minimal" | "none" | "off" => Some("low"),
+        _ => None,
+    }
 }
 
 /// Caller override parsed from `X-Dyno-Effort-Throttle`.
@@ -900,17 +961,20 @@ pub fn resolve_reasoning_effort_action(
     }
 
     let strict_mode = matches!(effective, Some(EffortThrottleOverride::ForceLevelStrict(_)));
+    let clamp_lvl = |lvl: &'static str| -> &'static str {
+        clamp_reasoning_effort_for_model(model_id, lvl).unwrap_or(lvl)
+    };
     let base_action = match effective {
         Some(EffortThrottleOverride::Off) => None,
         Some(EffortThrottleOverride::ForceLevel(lvl))
         | Some(EffortThrottleOverride::ForceLevelStrict(lvl)) => {
-            Some(EffortThrottleAction::Forced(lvl))
+            Some(EffortThrottleAction::Forced(clamp_lvl(lvl)))
         }
         Some(EffortThrottleOverride::Level(lvl)) => {
             if caller_effort_trimmed.is_some() || thinking_explicitly_controlled {
                 None
             } else {
-                Some(EffortThrottleAction::Injected(lvl))
+                Some(EffortThrottleAction::Injected(clamp_lvl(lvl)))
             }
         }
         None => {
@@ -928,9 +992,12 @@ pub fn resolve_reasoning_effort_action(
                     || base.starts_with("glm-4.5")
                     || base.starts_with("glm4.5")
                     || base.starts_with("glm-4-5");
-                let is_local_qwen_or_inkling =
-                    !is_hosted_cloud && (base.starts_with("qwen") || base.starts_with("inkling"));
-                if is_glm_target || is_local_qwen_or_inkling {
+                let is_local_low_default = !is_hosted_cloud
+                    && (base.starts_with("qwen")
+                        || base.starts_with("inkling")
+                        || is_mistral_reasoning_model(model_id)
+                        || is_muse_glimmer_model(model_id));
+                if is_glm_target || is_local_low_default {
                     Some(EffortThrottleAction::Injected("low"))
                 } else {
                     None
@@ -2024,5 +2091,121 @@ mod tests {
             mk_tool("m2", "Updated src/b.ts"),
         ];
         assert_eq!(detect_effort_escalation_reason(&mixed_batch), None);
+    }
+
+    #[test]
+    fn v0612_mistral_effort_clamp_and_mistral_muse_allowlists() {
+        // Mistral-5-Nano (`mistral*` / `nemochonk*`) effort clamping prevents vLLM HTTP 400.
+        for model in [
+            "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "Mistral-5-Nano",
+            "nemochonk-nano",
+        ] {
+            assert!(is_mistral_reasoning_model(model));
+            assert_eq!(clamp_reasoning_effort_for_model(model, "medium"), Some("high"));
+            assert_eq!(clamp_reasoning_effort_for_model(model, "xhigh"), Some("max"));
+            assert_eq!(clamp_reasoning_effort_for_model(model, "minimal"), Some("low"));
+            assert_eq!(clamp_reasoning_effort_for_model(model, "none"), Some("low"));
+            assert_eq!(clamp_reasoning_effort_for_model(model, "off"), Some("low"));
+            assert_eq!(clamp_reasoning_effort_for_model(model, "low"), None);
+            assert_eq!(clamp_reasoning_effort_for_model(model, "high"), None);
+            assert_eq!(clamp_reasoning_effort_for_model(model, "max"), None);
+        }
+        // Non-Mistral & false-positive substring models must NOT match Mistral/Muse allowlists!
+        assert!(!is_mistral_reasoning_model("mistralai/Devstral-Small-2505"));
+        assert!(!is_muse_glimmer_model("amused-7b"));
+        assert!(!is_muse_glimmer_model("museum-chat-v1"));
+        assert_eq!(clamp_reasoning_effort_for_model("mistralai/Devstral-Small-2505", "medium"), None);
+        assert_eq!(clamp_reasoning_effort_for_model("glimmer_1_5", "medium"), None);
+        assert_eq!(clamp_reasoning_effort_for_model("glm-5.3-flash", "medium"), None);
+        assert_eq!(
+            evaluate_thinking_cache_policy(None, "amused-7b", "http://127.0.0.1:8895/v1"),
+            ThinkingCachePolicy::Disabled("model_class_unlisted")
+        );
+        assert_eq!(
+            evaluate_thinking_cache_policy(None, "museum-chat-v1", "http://127.0.0.1:8895/v1"),
+            ThinkingCachePolicy::Disabled("model_class_unlisted")
+        );
+
+        // T1 Thinking Cache AUTO-ON for Mistral-5-Nano & Muse-Glimmer-1.5.
+        for model in [
+            "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "Mistral-5-Nano",
+            "meta-models/Muse-Glimmer-1.5-30B-NVFP4",
+            "glimmer_1_5",
+        ] {
+            assert_eq!(
+                evaluate_thinking_cache_policy(None, model, "http://127.0.0.1:8895/v1"),
+                ThinkingCachePolicy::Enabled,
+                "T1 must be AUTO-ON for {model}"
+            );
+            // T16 omitting-only default "low" on local tools[] turns:
+            assert_eq!(
+                resolve_reasoning_effort_action(
+                    None,
+                    None,
+                    false,
+                    false,
+                    true,
+                    None,
+                    false,
+                    false,
+                    model,
+                    "http://127.0.0.1:8895/v1",
+                ),
+                Some(EffortThrottleAction::Injected("low")),
+                "T16 must auto-fill omitted effort to low on local {model}"
+            );
+            // T16 MUST NOT overwrite explicit caller effort when `--force-effort` is unset!
+            assert_eq!(
+                resolve_reasoning_effort_action(
+                    None,
+                    None,
+                    false,
+                    false,
+                    true,
+                    Some("high"),
+                    false,
+                    false,
+                    model,
+                    "http://127.0.0.1:8895/v1",
+                ),
+                None,
+                "T16 must preserve explicit caller high effort on {model}"
+            );
+        }
+
+        // `--force-effort medium` on Mistral-5-Nano clamps cleanly to Forced("high"), never "medium".
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                None,
+                Some("medium"),
+                true,
+                false,
+                true,
+                None,
+                false,
+                false,
+                "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+                "http://127.0.0.1:8895/v1",
+            ),
+            Some(EffortThrottleAction::Forced("high"))
+        );
+        // `--escalate-on-fail` escalates `low -> high` on Mistral-5-Nano!
+        assert_eq!(
+            resolve_reasoning_effort_action(
+                None,
+                Some("low"),
+                true,
+                true,
+                true,
+                None,
+                false,
+                false,
+                "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+                "http://127.0.0.1:8895/v1",
+            ),
+            Some(EffortThrottleAction::EscalatedHigh)
+        );
     }
 }

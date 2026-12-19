@@ -47,6 +47,9 @@ pub fn canonical_model_name(raw: &str, scoped_map: &HashMap<String, String>) -> 
 
 /// Known model family for a model ID (e.g., `glm`, `qwen`, `inkling`, `deepseek`), or `None` if unrecognized.
 pub fn known_model_family(model_id: &str) -> Option<&'static str> {
+    if crate::pipeline::thinking_cache::is_muse_glimmer_model(model_id) {
+        return Some("muse");
+    }
     let lower = model_id.to_ascii_lowercase();
     [
         ("glm", "glm"),
@@ -56,6 +59,7 @@ pub fn known_model_family(model_id: &str) -> Option<&'static str> {
         ("llama", "llama"),
         ("gemma", "gemma"),
         ("mistral", "mistral"),
+        ("nemochonk", "mistral"),
         ("kimi", "kimi"),
         ("minimax", "minimax"),
         ("nemotron", "nemotron"),

@@ -1225,7 +1225,29 @@ pub(crate) async fn stream_passthrough_live(
                                 && has_non_empty_tool_calls(rec.tool_calls.as_ref())
                             {
                                 out.content = rec.content;
-                                out.reasoning = rec.reasoning;
+                                // Preserve the already-streamed Turn-1 reasoning trace on T4
+                                // continuations, append any new continuation reasoning, and emit
+                                // ONLY the newly appended segment downstream so client SSE and T1
+                                // Thinking Cache stay 100% consistent.
+                                if matches!(
+                                    plan,
+                                    EmptyToolRescuePlan::T4ProseNudge { .. }
+                                        | EmptyToolRescuePlan::T8CapAndNudge { .. }
+                                ) {
+                                    if !rec.reasoning.is_empty() {
+                                        let appended = if out.reasoning.is_empty() {
+                                            rec.reasoning.clone()
+                                        } else {
+                                            format!("\n{}", rec.reasoning)
+                                        };
+                                        out.reasoning.push_str(&appended);
+                                        let _ = client_tx.send(StreamDelta::Reasoning(appended));
+                                    }
+                                } else if !rec.reasoning.is_empty() {
+                                    let _ = client_tx
+                                        .send(StreamDelta::Reasoning(rec.reasoning.clone()));
+                                    out.reasoning = rec.reasoning;
+                                }
                                 out.tool_calls = rec.tool_calls;
                                 out.finish_reason = rec.finish_reason;
                                 flush_held = false;

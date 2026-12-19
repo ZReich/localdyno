@@ -2654,3 +2654,351 @@ async fn wave6_v0611_omp_open_prepend_repeated_edit_and_sticky_two_turn_escalati
     );
     assert_eq!(call_count.load(Ordering::SeqCst), 7);
 }
+
+#[tokio::test]
+async fn wave6_v0612_mistral_clamp_vllm_reasoning_norm_and_muse_t1_t16_t4() {
+    let seen_efforts: Arc<std::sync::Mutex<Vec<Option<String>>>> =
+        Arc::new(std::sync::Mutex::new(Vec::new()));
+    let seen_efforts_srv = seen_efforts.clone();
+    let seen_t2_reasoning: Arc<std::sync::Mutex<Option<String>>> =
+        Arc::new(std::sync::Mutex::new(None));
+    let seen_t2_reasoning_srv = seen_t2_reasoning.clone();
+    let call_count = Arc::new(AtomicUsize::new(0));
+    let call_count_srv = call_count.clone();
+
+    // Mock local vLLM nightly server serving `mistralai/NemoChonk-Nano-95B-A7B-Preview`:
+    // 1. Hard-rejects any `reasoning_effort` outside `["low", "high", "max"]` with HTTP 400!
+    // 2. Emits thinking strictly in `delta.reasoning` (NO `reasoning_content` key), matching
+    //    `vllm --reasoning-parser mistral`!
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let seen_efforts_srv = seen_efforts_srv.clone();
+            let seen_t2_reasoning_srv = seen_t2_reasoning_srv.clone();
+            let call_count_srv = call_count_srv.clone();
+            async move {
+                let n = call_count_srv.fetch_add(1, Ordering::SeqCst) + 1;
+                let effort = body
+                    .get("reasoning_effort")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string);
+                seen_efforts_srv.lock().unwrap().push(effort.clone());
+
+                if let Some(ref eff) = effort {
+                    if !matches!(eff.as_str(), "low" | "high" | "max") {
+                        return (
+                            axum::http::StatusCode::BAD_REQUEST,
+                            Json(json!({
+                                "error": {
+                                    "message": format!("reasoning_effort should be one of ['low', 'high', 'max'], got {eff}.")
+                                }
+                            })),
+                        )
+                            .into_response();
+                    }
+                }
+
+                let msgs = body["messages"].as_array().cloned().unwrap_or_default();
+                let first_user = msgs
+                    .first()
+                    .and_then(|m| m.get("content"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+                let last_user = msgs
+                    .iter()
+                    .rev()
+                    .find(|m| m.get("role").and_then(|r| r.as_str()) == Some("user"))
+                    .and_then(|m| m.get("content"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("");
+
+                // Capture Turn-2 re-injected `reasoning_content` on assistant tool_calls turn!
+                if first_user.contains("CASE_VLLM_T1") && msgs.len() >= 3 {
+                    let rc = msgs[1]
+                        .get("reasoning_content")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_string);
+                    *seen_t2_reasoning_srv.lock().unwrap() = rc;
+                }
+
+                // Exact rw12 length cutoff at max_tokens=8192 -> rescued on T4 continuation nudge!
+                if first_user.contains("CASE_RW12_LENGTH") && !last_user.contains("Emit the required tool call now") {
+                    let c1 = json!({
+                        "id": format!("cmpl-rw12-{n}"),
+                        "object": "chat.completion.chunk",
+                        "created": 1700000000,
+                        "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+                        "choices": [{
+                            "index": 0,
+                            "delta": { "role": "assistant", "reasoning": "Analyzing shell_effect.py quote parser..." },
+                            "finish_reason": null
+                        }]
+                    });
+                    let c2 = json!({
+                        "id": format!("cmpl-rw12-{n}"),
+                        "object": "chat.completion.chunk",
+                        "created": 1700000000,
+                        "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+                        "choices": [{
+                            "index": 0,
+                            "delta": {},
+                            "finish_reason": "length"
+                        }],
+                        "usage": { "prompt_tokens": 2500, "completion_tokens": 8192, "total_tokens": 10692 }
+                    });
+                    let s = stream::iter(vec![
+                        Ok::<Event, Infallible>(Event::default().data(c1.to_string())),
+                        Ok::<Event, Infallible>(Event::default().data(c2.to_string())),
+                        Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                    ]);
+                    return Sse::new(s).keep_alive(KeepAlive::default()).into_response();
+                }
+
+                let (tc_id, tc_name, tc_args) = if first_user.contains("CASE_RW12_LENGTH") {
+                    ("call_rw12_edit", "edit_file", r#"{"path":"shell_effect.py","content":"fixed"}"#)
+                } else {
+                    ("call_vllm_read_1", "read_file", r#"{"path":"src/parser.py"}"#)
+                };
+
+                let c1 = json!({
+                    "id": format!("cmpl-v0612-{n}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+                    "choices": [{
+                        "index": 0,
+                        "delta": { "role": "assistant", "reasoning": "Step 1: inspect parser.py" },
+                        "finish_reason": null
+                    }]
+                });
+                let c2 = json!({
+                    "id": format!("cmpl-v0612-{n}"),
+                    "object": "chat.completion.chunk",
+                    "created": 1700000000,
+                    "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+                    "choices": [{
+                        "index": 0,
+                        "delta": {
+                            "tool_calls": [{
+                                "index": 0,
+                                "id": tc_id,
+                                "type": "function",
+                                "function": { "name": tc_name, "arguments": tc_args }
+                            }]
+                        },
+                        "finish_reason": "tool_calls"
+                    }],
+                    "usage": { "prompt_tokens": 1000, "completion_tokens": 40, "total_tokens": 1040 }
+                });
+                let s = stream::iter(vec![
+                    Ok::<Event, Infallible>(Event::default().data(c1.to_string())),
+                    Ok::<Event, Infallible>(Event::default().data(c2.to_string())),
+                    Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                ]);
+                Sse::new(s).keep_alive(KeepAlive::default()).into_response()
+            }
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("mistralai/NemoChonk-Nano-95B-A7B-Preview".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let mut state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    state.chain_enabled = true;
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+    let client = reqwest::Client::new();
+
+    let tools = json!([
+        {
+            "type": "function",
+            "function": {
+                "name": "read_file",
+                "parameters": {
+                    "type": "object",
+                    "required": ["path"],
+                    "properties": { "path": { "type": "string" } }
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "edit_file",
+                "parameters": {
+                    "type": "object",
+                    "required": ["path", "content"],
+                    "properties": { "path": { "type": "string" }, "content": { "type": "string" } }
+                }
+            }
+        }
+    ]);
+
+    // 1. Caller sends `reasoning_effort: "medium"` -> clamped to "high" (NO HTTP 400!), AND
+    //    upstream `delta.reasoning` is normalized to downstream `delta.reasoning_content`!
+    let r1 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "stream": true,
+            "reasoning_effort": "medium",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "CASE_VLLM_T1 inspect parser"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r1.status().is_success(), "clamped medium->high must succeed without 400");
+    assert_eq!(
+        r1.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("clamped=high;was=medium")
+    );
+    let b1 = r1.text().await.unwrap();
+    assert!(
+        b1.contains(r#""reasoning_content":"Step 1: inspect parser.py""#),
+        "upstream delta.reasoning must stream out as delta.reasoning_content: {b1}"
+    );
+
+    // 2. Turn 2 omits `reasoning_content` & omits `reasoning_effort`:
+    //    - T1 Thinking Cache (AUTO-ON for NemoChonk) restores `reasoning_content` automatically!
+    //    - T16 auto-fills omitted effort to `"low"`!
+    let r2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "stream": true,
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "CASE_VLLM_T1 inspect parser"},
+                {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "call_vllm_read_1", "type": "function", "function": {"name": "read_file", "arguments": r#"{"path":"src/parser.py"}"#}}
+                ]},
+                {"role": "tool", "tool_call_id": "call_vllm_read_1", "name": "read_file", "content": "def parse(): pass"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r2.status().is_success());
+    assert_eq!(
+        r2.headers().get("x-localdyno-thinking-cache").and_then(|v| v.to_str().ok()),
+        Some("restored=1")
+    );
+    assert_eq!(
+        r2.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("injected=low")
+    );
+    let _ = r2.text().await.unwrap();
+    assert_eq!(
+        seen_t2_reasoning.lock().unwrap().as_deref(),
+        Some("Step 1: inspect parser.py"),
+        "T1 cache must re-inject cached vLLM delta.reasoning into Turn 2 reasoning_content"
+    );
+
+    // 3. `X-Dyno-Bypass: 1` forwards raw `reasoning_effort: "medium"` untouched (hits upstream 400 -> 502).
+    let r_bypass = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .header("x-dyno-bypass", "1")
+        .json(&json!({
+            "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "stream": true,
+            "reasoning_effort": "medium",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "CASE_BYPASS"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r_bypass.status(), reqwest::StatusCode::BAD_GATEWAY);
+
+    // 4. `rw12` length cutoff at `max_tokens: 8192` with 0 edits -> T4 continuation rescues into `edit_file`!
+    let r_rw12 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "stream": true,
+            "max_tokens": 8192,
+            "reasoning_effort": "xhigh",
+            "tools": tools,
+            "messages": [{"role": "user", "content": "CASE_RW12_LENGTH fix shell_effect.py"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_rw12.status().is_success());
+    assert_eq!(
+        r_rw12.headers().get("x-localdyno-effort-throttle").and_then(|v| v.to_str().ok()),
+        Some("clamped=max;was=xhigh")
+    );
+    let b_rw12 = r_rw12.text().await.unwrap();
+    assert!(
+        b_rw12.contains("call_rw12_edit") && b_rw12.contains(r#""finish_reason":"tool_calls""#),
+        "T4 length-cutoff rescue at max_tokens=8192 must emit edit_file tool call: {b_rw12}"
+    );
+    assert!(
+        b_rw12.contains("Analyzing shell_effect.py quote parser...")
+            && b_rw12.contains("Step 1: inspect parser.py"),
+        "T4 continuation must preserve initial streamed reasoning and append continuation reasoning: {b_rw12}"
+    );
+
+    // 4b. Turn 2 after T4 rescue: T1 cache must restore the FULL combined reasoning trace!
+    let r_rw12_t2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+            "stream": true,
+            "tools": tools,
+            "messages": [
+                {"role": "user", "content": "CASE_VLLM_T1 follow rw12"},
+                {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "call_rw12_edit", "type": "function", "function": {"name": "edit_file", "arguments": r#"{"path":"shell_effect.py","content":"fixed"}"#}}
+                ]},
+                {"role": "tool", "tool_call_id": "call_rw12_edit", "name": "edit_file", "content": "Updated shell_effect.py"}
+            ]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r_rw12_t2.status().is_success());
+    assert_eq!(
+        r_rw12_t2.headers().get("x-localdyno-thinking-cache").and_then(|v| v.to_str().ok()),
+        Some("restored=1")
+    );
+    let _ = r_rw12_t2.text().await.unwrap();
+    assert_eq!(
+        seen_t2_reasoning.lock().unwrap().as_deref(),
+        Some("Analyzing shell_effect.py quote parser...\nStep 1: inspect parser.py"),
+        "T1 must cache and restore the complete combined reasoning across T4 rescue"
+    );
+
+    let efforts = seen_efforts.lock().unwrap().clone();
+    assert_eq!(
+        efforts,
+        vec![
+            Some("high".to_string()),   // r1: medium -> clamped high
+            Some("low".to_string()),    // r2: omitted -> T16 injected low
+            Some("medium".to_string()), // r_bypass: untouched raw medium
+            Some("max".to_string()),    // r_rw12 initial: xhigh -> clamped max
+            Some("max".to_string()),    // r_rw12 T4 continuation: xhigh -> clamped max
+            Some("low".to_string()),    // r_rw12_t2: omitted -> T16 injected low
+        ]
+    );
+}

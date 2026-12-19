@@ -331,6 +331,10 @@ pub const MODEL_PROBE_TIMEOUT: Duration = Duration::from_secs(4);
 #[derive(Debug, Clone)]
 pub struct UpstreamClient {
     http: Client,
+    /// Zero-pooling client (`pool_max_idle_per_host(0)`) used strictly for the single bounded
+    /// pre-response retry when a pooled HTTP/1.1 keep-alive socket fails before headers arrive
+    /// (e.g. `uvicorn` / `vLLM` / `muse-inference` 5s `--timeout-keep-alive` close race).
+    http_fresh: Client,
     pub primary: UpstreamEndpoint,
     pub secondary: Option<UpstreamEndpoint>,
     /// Rigs #3..#N. Rig #2 stays in `secondary` so dual-rig strategies keep working unchanged.
@@ -453,11 +457,21 @@ impl UpstreamClient {
             .timeout(Duration::from_secs(600))
             .tcp_nodelay(true)
             .http2_adaptive_window(true)
-            .pool_idle_timeout(Duration::from_secs(90))
+            // Stay safely below Python uvicorn/vLLM/SGLang/muse-inference's 5s `--timeout-keep-alive`
+            // default so idle pooled sockets are evicted before the server half-closes them.
+            .pool_idle_timeout(Duration::from_secs(4))
             .pool_max_idle_per_host(32)
+            .build()?;
+        let http_fresh = Client::builder()
+            .connect_timeout(Duration::from_secs(15))
+            .timeout(Duration::from_secs(600))
+            .tcp_nodelay(true)
+            .http2_adaptive_window(true)
+            .pool_max_idle_per_host(0)
             .build()?;
         Ok(Self {
             http,
+            http_fresh,
             primary,
             secondary,
             extra_rigs,
@@ -576,11 +590,27 @@ impl UpstreamClient {
     }
 
     pub async fn probe_models_for_endpoint(&self, ep: &UpstreamEndpoint) -> Result<Vec<String>> {
-        let mut req = self.http.get(ep.models_url()).timeout(MODEL_PROBE_TIMEOUT);
-        if let Some(key) = &ep.api_key {
-            req = req.bearer_auth(key);
-        }
-        let resp = req.send().await.context("failed probing /v1/models")?;
+        let send_probe = |client: &Client| {
+            let mut req = client.get(ep.models_url()).timeout(MODEL_PROBE_TIMEOUT);
+            if let Some(key) = &ep.api_key {
+                req = req.bearer_auth(key);
+            }
+            req.send()
+        };
+        let resp = match send_probe(&self.http).await {
+            Ok(r) => r,
+            Err(err) if is_retryable_pre_response_error(&err) => {
+                tracing::warn!(
+                    url = %ep.models_url(),
+                    error = %err,
+                    "stale keep-alive socket on /v1/models probe; retrying once on a fresh TCP connection"
+                );
+                send_probe(&self.http_fresh)
+                    .await
+                    .context("failed probing /v1/models")?
+            }
+            Err(err) => return Err(err).context("failed probing /v1/models"),
+        };
         if !resp.status().is_success() {
             return Err(anyhow!("/v1/models returned HTTP {}", resp.status()));
         }
@@ -730,6 +760,35 @@ impl UpstreamClient {
                     obj.insert("reasoning_effort".into(), json!(re));
                 }
             }
+            // v0.6.12: Clamp unsupported `reasoning_effort` values on `mistral*`/`nemochonk*`
+            // (vLLM `--reasoning-parser mistral` strictly accepts `low|high|max` and rejects
+            // `medium`/`xhigh`/`minimal`/`none` with HTTP 400). Skipped on `X-Dyno-Bypass: 1`.
+            if !params.bypass_provider_routing {
+                if let Some(cur) = obj
+                    .get("reasoning_effort")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string)
+                {
+                    if let Some(clamped) =
+                        crate::pipeline::thinking_cache::clamp_reasoning_effort_for_model(&model, &cur)
+                    {
+                        obj.insert("reasoning_effort".into(), Value::String(clamped.to_string()));
+                    }
+                }
+                if let Some(Value::Object(rmap)) = obj.get_mut("reasoning") {
+                    if let Some(cur) = rmap
+                        .get("effort")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_string)
+                    {
+                        if let Some(clamped) =
+                            crate::pipeline::thinking_cache::clamp_reasoning_effort_for_model(&model, &cur)
+                        {
+                            rmap.insert("effort".into(), Value::String(clamped.to_string()));
+                        }
+                    }
+                }
+            }
             if let Some(tools) = passthrough_tools {
                 obj.insert("tools".into(), tools.clone());
             }
@@ -739,14 +798,37 @@ impl UpstreamClient {
         }
 
         let t0 = Instant::now();
-        let mut req = self.http.post(ep.chat_url()).json(&payload);
-        if let Some(key) = &ep.api_key {
-            req = req.bearer_auth(key);
-        }
+        let build_post = |client: &Client| {
+            let mut req = client.post(ep.chat_url()).json(&payload);
+            if let Some(key) = &ep.api_key {
+                req = req.bearer_auth(key);
+            }
+            req
+        };
 
-        let resp = tokio::select! {
+        let first_attempt = tokio::select! {
             _ = cancel.cancelled() => return Ok(cancelled_outcome(model, t0)),
-            r = req.send() => r.context("upstream chat request failed")?,
+            r = build_post(&self.http).send() => r,
+        };
+        let resp = match first_attempt {
+            Ok(r) => r,
+            Err(err)
+                if !cancel.is_cancelled()
+                    && t0.elapsed() < Duration::from_secs(2)
+                    && is_retryable_pre_response_error(&err) =>
+            {
+                tracing::warn!(
+                    url = %ep.chat_url(),
+                    error = %err,
+                    elapsed_ms = t0.elapsed().as_millis() as u64,
+                    "stale keep-alive socket failed before upstream headers; retrying once on a fresh TCP connection"
+                );
+                tokio::select! {
+                    _ = cancel.cancelled() => return Ok(cancelled_outcome(model, t0)),
+                    r = build_post(&self.http_fresh).send() => r.context("upstream chat request failed after fresh-socket retry")?,
+                }
+            }
+            Err(err) => return Err(err).context("upstream chat request failed"),
         };
 
         if !resp.status().is_success() {
@@ -1009,6 +1091,47 @@ impl UpstreamClient {
             usage_extra,
         })
     }
+}
+
+/// True when a pre-response `reqwest::Error` (before any HTTP status/headers/body bytes were
+/// received) indicates a half-closed / stale keep-alive TCP socket or HTTP/2 GOAWAY that is safe
+/// to retry once on a brand-new connection.
+fn is_retryable_pre_response_error(err: &reqwest::Error) -> bool {
+    if err.is_timeout() || err.is_builder() || err.is_status() || err.is_decode() {
+        return false;
+    }
+    let mut cur: Option<&(dyn std::error::Error + 'static)> = Some(err);
+    while let Some(e) = cur {
+        if let Some(io_err) = e.downcast_ref::<std::io::Error>() {
+            if matches!(
+                io_err.kind(),
+                std::io::ErrorKind::ConnectionReset
+                    | std::io::ErrorKind::BrokenPipe
+                    | std::io::ErrorKind::UnexpectedEof
+                    | std::io::ErrorKind::ConnectionAborted
+            ) {
+                return true;
+            }
+        }
+        cur = e.source();
+    }
+    let mut msg = format!("{err}").to_ascii_lowercase();
+    let mut src = std::error::Error::source(err);
+    while let Some(s) = src {
+        msg.push(' ');
+        msg.push_str(&s.to_string().to_ascii_lowercase());
+        src = s.source();
+    }
+    msg.contains("connection closed before message completed")
+        || msg.contains("incomplete message")
+        || msg.contains("connection reset")
+        || msg.contains("broken pipe")
+        || msg.contains("unexpected eof")
+        || msg.contains("channel closed")
+        || msg.contains("connection was closed")
+        || msg.contains("error writing a body to connection")
+        || msg.contains("goaway")
+        || msg.contains("stream closed")
 }
 
 fn cancelled_outcome(model: String, t0: Instant) -> CallOutcome {
@@ -1538,5 +1661,140 @@ mod tests {
         merge_tool_call_delta(&mut calls, &json!([{ "index": 9_000_000, "function": { "name": "x" } }]));
         assert_eq!(calls.len(), 2);
         assert_eq!(indexed_tool_calls(&Value::Array(calls))[1]["index"], 1);
+    }
+
+    #[tokio::test]
+    async fn stale_keep_alive_socket_retries_once_on_fresh_connection() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let accepted_conns = Arc::new(AtomicUsize::new(0));
+        let first_conn_reads = Arc::new(AtomicUsize::new(0));
+        let accepted_srv = accepted_conns.clone();
+        let reads_srv = first_conn_reads.clone();
+
+        // Deterministically prove reuse + fresh-socket retry:
+        // Connection #1 replies 200 OK with `Connection: keep-alive`, stays OPEN until Request #2
+        // actually arrives on the reused pooled socket, then closes with ZERO response bytes
+        // (triggering `hyper::Error(IncompleteMessage)` on the exact reused socket!).
+        // Connection #2 receives the automatic retry on `http_fresh` and returns 200 OK.
+        // Connection #3 returns HTTP 500 and must NOT be retried!
+        let srv = tokio::spawn(async move {
+            let body1 = r#"{"id":"c1","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"first_ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":2,"total_tokens":12}}"#;
+            let resp1 = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: keep-alive\r\nContent-Length: {}\r\n\r\n{}",
+                body1.len(),
+                body1
+            );
+            let (mut sock1, _) = listener.accept().await.unwrap();
+            accepted_srv.fetch_add(1, Ordering::SeqCst);
+            let mut req_buf = vec![0u8; 4096];
+            let n1 = sock1.read(&mut req_buf).await.unwrap();
+            assert!(n1 > 0);
+            reads_srv.fetch_add(1, Ordering::SeqCst);
+            sock1.write_all(resp1.as_bytes()).await.unwrap();
+            sock1.flush().await.unwrap();
+
+            // Wait for Request #2 to actually arrive on the reused keep-alive socket, then drop!
+            let n2 = sock1.read(&mut req_buf).await.unwrap();
+            assert!(n2 > 0, "second request must reuse pooled connection #1");
+            reads_srv.fetch_add(1, Ordering::SeqCst);
+            drop(sock1);
+
+            let body2 = r#"{"id":"c2","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":"recovered_on_fresh_socket"},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":3,"total_tokens":13}}"#;
+            let resp2 = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
+                body2.len(),
+                body2
+            );
+            let (mut sock2, _) = listener.accept().await.unwrap();
+            accepted_srv.fetch_add(1, Ordering::SeqCst);
+            let mut req_buf2 = vec![0u8; 4096];
+            let _ = sock2.read(&mut req_buf2).await.unwrap();
+            sock2.write_all(resp2.as_bytes()).await.unwrap();
+            sock2.flush().await.unwrap();
+
+            // Connection #3 returns HTTP 500 — must NEVER trigger a retry!
+            let (mut sock3, _) = listener.accept().await.unwrap();
+            accepted_srv.fetch_add(1, Ordering::SeqCst);
+            let mut req_buf3 = vec![0u8; 4096];
+            let _ = sock3.read(&mut req_buf3).await.unwrap();
+            let err_body = r#"{"error":{"message":"boom"}}"#;
+            let resp3 = format!(
+                "HTTP/1.1 500 Internal Server Error\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
+                err_body.len(),
+                err_body
+            );
+            sock3.write_all(resp3.as_bytes()).await.unwrap();
+            sock3.flush().await.unwrap();
+        });
+
+        let client = UpstreamClient::new(
+            UpstreamEndpoint {
+                base_url: format!("http://{addr}/v1"),
+                model: Some("glimmer_1_5".into()),
+                api_key: None,
+                label: None,
+            },
+            None,
+        )
+        .unwrap();
+
+        let out1 = client
+            .call_chat(
+                false,
+                None,
+                vec![ChatMessage::text("user", "ping 1")],
+                &CallParams::default(),
+                None,
+                None,
+                None,
+                CancellationToken::new(),
+            )
+            .await
+            .expect("first call must succeed");
+        assert_eq!(out1.content, "first_ok");
+
+        let out2 = client
+            .call_chat(
+                false,
+                None,
+                vec![ChatMessage::text("user", "ping 2")],
+                &CallParams::default(),
+                None,
+                None,
+                None,
+                CancellationToken::new(),
+            )
+            .await
+            .expect("second call must auto-recover on a fresh TCP connection instead of 502");
+        assert_eq!(out2.content, "recovered_on_fresh_socket");
+        assert_eq!(
+            first_conn_reads.load(Ordering::SeqCst),
+            2,
+            "Request #2 must have actually reused Connection #1 before failing and retrying"
+        );
+        assert_eq!(accepted_conns.load(Ordering::SeqCst), 2);
+
+        // Negative control: HTTP 500 must fail immediately with zero retry.
+        let err3 = client
+            .call_chat(
+                false,
+                None,
+                vec![ChatMessage::text("user", "ping 3")],
+                &CallParams::default(),
+                None,
+                None,
+                None,
+                CancellationToken::new(),
+            )
+            .await
+            .expect_err("HTTP 500 must not be masked");
+        assert!(err3.to_string().contains("500"));
+        srv.await.unwrap();
+        assert_eq!(accepted_conns.load(Ordering::SeqCst), 3, "HTTP 500 must not retry");
     }
 }
