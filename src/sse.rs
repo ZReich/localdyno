@@ -5,7 +5,7 @@
 //!   terminal strategies). Dropping the response stream cancels the upstream request.
 //! - **buffered**: multi-branch / judged strategies emit their chunks only after a winner is selected.
 
-use crate::openai::{indexed_tool_calls, merge_tool_call_delta, StreamDelta, Usage};
+use crate::openai::{indexed_tool_calls, merge_tool_call_delta, StreamDelta, UpstreamApiError, Usage};
 use anyhow::{anyhow, Result};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
@@ -49,8 +49,9 @@ pub struct StreamFinal {
     pub usage: Usage,
 }
 
-/// The task driving the upstream call. `Err` carries an upstream/DAG error message.
-pub type StreamTask = JoinHandle<Result<StreamFinal, String>>;
+/// The task driving the upstream call. `Err` carries a structured upstream/DAG error (preserving
+/// upstream `type` and `code` such as `server_error` / `invalid_tool_output` when present).
+pub type StreamTask = JoinHandle<Result<StreamFinal, UpstreamApiError>>;
 
 fn done_event() -> Event {
     Event::default().data("[DONE]")
@@ -122,8 +123,9 @@ impl<G> LiveState<G> {
     }
 
     /// A clean finish closes with the finish chunk and `[DONE]`; a fatal upstream error closes with
-    /// only the error envelope, so clients never mistake a failed stream for a completed one.
-    fn push_final(&mut self, outcome: Result<StreamFinal, String>) {
+    /// only the error envelope (preserving upstream `type`/`code`/`param` when present), so clients
+    /// never mistake a failed stream for a completed one and can apply native retry policies.
+    fn push_final(&mut self, outcome: Result<StreamFinal, UpstreamApiError>) {
         match outcome {
             Ok(fin) => {
                 let mut chunk = self.meta.chunk(json!({}), Some(&fin.finish_reason));
@@ -131,8 +133,8 @@ impl<G> LiveState<G> {
                 self.queue.push_back(Event::default().data(chunk.to_string()));
                 self.queue.push_back(done_event());
             }
-            Err(message) => self.queue.push_back(Event::default().data(
-                json!({ "error": { "message": message, "type": "upstream_error" } }).to_string(),
+            Err(err) => self.queue.push_back(Event::default().data(
+                err.to_error_json("upstream_error").to_string(),
             )),
         }
     }
@@ -146,7 +148,7 @@ pub async fn live_sse(
     rx: UnboundedReceiver<StreamDelta>,
     task: StreamTask,
     cancel_on_drop: DropGuard,
-) -> Result<Response, String> {
+) -> Result<Response, UpstreamApiError> {
     live_sse_with_guard(meta, rx, task, cancel_on_drop, ()).await
 }
 
@@ -158,7 +160,7 @@ pub async fn live_sse_with_guard<G: Send + 'static>(
     task: StreamTask,
     cancel_on_drop: DropGuard,
     stream_guard: G,
-) -> Result<Response, String> {
+) -> Result<Response, UpstreamApiError> {
     let first = rx.recv().await;
     let mut state = LiveState {
         meta,
@@ -180,12 +182,12 @@ pub async fn live_sse_with_guard<G: Send + 'static>(
     Ok(sse_response(stream::unfold(state, next_live_event)))
 }
 
-async fn join_task(task: Option<StreamTask>) -> Result<StreamFinal, String> {
+async fn join_task(task: Option<StreamTask>) -> Result<StreamFinal, UpstreamApiError> {
     match task {
         Some(handle) => handle
             .await
-            .unwrap_or_else(|e| Err(format!("stream task failed: {e}"))),
-        None => Err("stream task already consumed".into()),
+            .unwrap_or_else(|e| Err(UpstreamApiError::plain(format!("stream task failed: {e}")))),
+        None => Err(UpstreamApiError::plain("stream task already consumed")),
     }
 }
 

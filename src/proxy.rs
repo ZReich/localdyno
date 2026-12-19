@@ -94,10 +94,10 @@ use crate::proxy_z100::{
 use crate::proxy_rigs::{list_all_rig_models, record_rig_probe, resolve_rig_route, RigModelIndex};
 use crate::proxy_stream::{
     apply_loop_recovery_params, cap_params_max_tokens, effective_max_tokens,
-    extract_user_prompt_for_breaker, gateway_error, is_unsupported_penalty_error, mark_stream_mode,
-    passthrough_params, passthrough_params_with_bypass, record_passthrough_run,
-    record_strategy_run, stream_passthrough_live,
-    stream_strategy_live, usage_of, usage_of_outcome, RouteCtx,
+    extract_user_prompt_for_breaker, gateway_error, gateway_error_anyhow,
+    is_unsupported_penalty_error, mark_stream_mode, passthrough_params,
+    passthrough_params_with_bypass, record_passthrough_run, record_strategy_run,
+    stream_passthrough_live, stream_strategy_live, usage_of, usage_of_outcome, RouteCtx,
 };
 use crate::registry::LoadedRegistry;
 use crate::rig::{build_rig_snapshot_with_profile, detect_local_hardware, HardwareProfile};
@@ -4557,7 +4557,7 @@ pub(crate) async fn chat_completions_handler(
                     );
                     resp
                 }
-                Err(err) => gateway_error(&err.to_string(), "dyno_dag_error"),
+                Err(err) => gateway_error_anyhow(&err, "dyno_dag_error"),
             }
         }
         None => {
@@ -5671,7 +5671,7 @@ pub(crate) async fn chat_completions_handler(
                     }
                     resp
                 }
-                Err(err) => gateway_error(&err.to_string(), "upstream_error"),
+                Err(err) => gateway_error_anyhow(&err, "upstream_error"),
             }
         }
     }

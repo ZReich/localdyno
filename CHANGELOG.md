@@ -3,6 +3,14 @@
 All notable releases of the LocalDyno proxy binary are documented here.
 Strategy registry experiments and receipts live in `registry/` and follow their own paired-evidence lifecycle; proxy binary versions bump whenever native Rust stages, routing integrity, or certification contracts change.
 
+## [0.6.13] - 2026-12-19
+
+### Fixed
+- **Preserve Structured Upstream SSE & HTTP Error `type`/`code` (`src/openai.rs`, `src/sse.rs`, `src/proxy_stream.rs`, `src/proxy.rs`):**
+  - Live `SWE-bench-Live` runs on `Muse-Glimmer-1.5` (`muse-inference`) in stock `omp` caught that `muse-inference`'s retryable `ToolOutputError` SSE frame (`{"error": {"message": "Tool 'todo' arguments violate ...", "type": "server_error", "code": "invalid_tool_output"}}`) was previously flattened to `type: "upstream_error"` with no `code`, causing `omp` to abort sessions as non-retryable instead of auto-retrying like Direct.
+  - Added typed `UpstreamApiError` carrying upstream `message`, `type`, `code`, `param`, and `status` through `call_chat_streaming_on`, `StreamTask` / `sse.rs`, `live_response`, and non-streaming `proxy.rs` error paths so downstream clients (`omp`, OpenAI SDKs) receive the exact upstream `type` (`server_error`) and `code` (`invalid_tool_output`).
+  - Added a bounded 1-shot transparent retry inside `stream_passthrough_live` when `invalid_tool_output` arrives BEFORE any reasoning, content, or tool delta has been emitted to the client; whenever any delta has already streamed, immediately forwards the preserved `server_error` + `invalid_tool_output` SSE frame without duplicating reasoning.
+
 ## [0.6.12] - 2026-12-19
 
 ### Fixed

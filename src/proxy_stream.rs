@@ -6,7 +6,8 @@ use crate::dag::{
 };
 use crate::openai::{
     extract_upstream_cached_tokens, extract_upstream_reasoning_tokens, indexed_tool_calls,
-    merge_usage_extra, CallOutcome, ChatCompletionRequest, ChatMessage, StreamDelta, Usage,
+    merge_usage_extra, CallOutcome, ChatCompletionRequest, ChatMessage, StreamDelta,
+    UpstreamApiError, Usage,
 };
 use crate::pipeline::agent_guard::AgentGuardState;
 use crate::pipeline::empty_tool_rescue::{
@@ -111,6 +112,18 @@ pub(crate) fn gateway_error(message: &str, kind: &str) -> Response {
         Json(json!({ "error": { "message": message, "type": kind } })),
     )
         .into_response()
+}
+
+pub(crate) fn gateway_error_from(err: &UpstreamApiError, fallback_kind: &str) -> Response {
+    (
+        StatusCode::BAD_GATEWAY,
+        Json(err.to_error_json(fallback_kind)),
+    )
+        .into_response()
+}
+
+pub(crate) fn gateway_error_anyhow(err: &anyhow::Error, fallback_kind: &str) -> Response {
+    gateway_error_from(&UpstreamApiError::from_anyhow(err), fallback_kind)
 }
 
 pub(crate) fn mark_stream_mode(mut resp: Response, mode: &'static str) -> Response {
@@ -550,6 +563,7 @@ async fn finalize_streamed_tool_firewall(
 
 struct StreamGuardResult {
     loop_reason: Option<String>,
+    any_delta_emitted: bool,
     content_emitted: bool,
     held_content: String,
     reasoning_tail: String,
@@ -765,6 +779,7 @@ fn spawn_stream_guard_filter(
         )
         .with_tools_turn(tools_turn);
         let mut loop_reason: Option<String> = None;
+        let mut any_delta_emitted = false;
         let mut content_emitted = false;
         let mut held_content = String::new();
         while let Some(delta) = up_rx.recv().await {
@@ -778,6 +793,7 @@ fn spawn_stream_guard_filter(
                     if client_tx.send(delta).is_err() {
                         break;
                     }
+                    any_delta_emitted = true;
                 }
                 StreamDelta::Content(ref s) => {
                     if let Some(reason) = breaker.push_delta(s, false) {
@@ -792,20 +808,25 @@ fn spawn_stream_guard_filter(
                         if client_tx.send(delta).is_err() {
                             break;
                         }
+                        any_delta_emitted = true;
                         if has_text {
                             content_emitted = true;
                         }
                     }
                 }
                 StreamDelta::ToolCalls(_) => {
-                    if !hold_tools && client_tx.send(delta).is_err() {
-                        break;
+                    if !hold_tools {
+                        if client_tx.send(delta).is_err() {
+                            break;
+                        }
+                        any_delta_emitted = true;
                     }
                 }
             }
         }
         StreamGuardResult {
             loop_reason,
+            any_delta_emitted,
             content_emitted,
             held_content,
             reasoning_tail: breaker.reasoning_tail().to_string(),
@@ -1041,7 +1062,7 @@ pub(crate) async fn stream_passthrough_live(
                     Some(&client_tx),
                 )
                 .await
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| UpstreamApiError::from_anyhow(&e))?;
             drop(client_tx);
             record_passthrough_run(&state, &ctx, &out).await;
             return Ok(StreamFinal {
@@ -1064,7 +1085,7 @@ pub(crate) async fn stream_passthrough_live(
             soft_cap,
             user_prompt.clone(),
         );
-        let outcome = state
+        let mut outcome = state
             .upstream
             .call_chat_streaming_on(
                 state.upstream.endpoint_at(rig_index),
@@ -1079,13 +1100,65 @@ pub(crate) async fn stream_passthrough_live(
             )
             .await;
         drop(up_tx);
-        let guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
+        let mut guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
             loop_reason: None,
+            any_delta_emitted: true,
             content_emitted: false,
             held_content: String::new(),
             reasoning_tail: String::new(),
         });
-        let mut out = outcome.map_err(|e| e.to_string())?;
+        // v0.6.13: If upstream failed with `invalid_tool_output` (e.g. `muse-inference`
+        // `ToolOutputError`) BEFORE any delta reached the client, retry ONCE transparently on a
+        // fresh stream; if any delta was already emitted or the retry also fails, preserve the exact
+        // upstream `type` (`server_error`) and `code` (`invalid_tool_output`) so clients like `omp`
+        // apply their native retry loop without duplicating reasoning.
+        if let Err(ref err) = outcome {
+            let api_err = UpstreamApiError::from_anyhow(err);
+            if api_err.is_invalid_tool_output()
+                && !cancel.is_cancelled()
+                && !guard_res.any_delta_emitted
+            {
+                tracing::warn!(
+                    model = %req.model,
+                    error = %api_err,
+                    "upstream returned invalid_tool_output before any delta emitted; retrying once cleanly"
+                );
+                let retry_cancel = cancel.child_token();
+                let (retry_tx, retry_pump) = spawn_stream_guard_filter(
+                    client_tx.clone(),
+                    retry_cancel.clone(),
+                    guard_armed,
+                    hold_content_for_rescue,
+                    is_tools_turn,
+                    max_reasoning_tokens,
+                    soft_cap,
+                    user_prompt.clone(),
+                );
+                outcome = state
+                    .upstream
+                    .call_chat_streaming_on(
+                        state.upstream.endpoint_at(rig_index),
+                        Some(&req.model),
+                        req.messages.clone(),
+                        &passthrough_params(&req),
+                        req.tools.as_ref(),
+                        req.tool_choice.as_ref(),
+                        None,
+                        retry_cancel,
+                        Some(&retry_tx),
+                    )
+                    .await;
+                drop(retry_tx);
+                guard_res = retry_pump.await.ok().unwrap_or(StreamGuardResult {
+                    loop_reason: None,
+                    any_delta_emitted: true,
+                    content_emitted: false,
+                    held_content: String::new(),
+                    reasoning_tail: String::new(),
+                });
+            }
+        }
+        let mut out = outcome.map_err(|e| UpstreamApiError::from_anyhow(&e))?;
         out.prompt_tokens = out.prompt_tokens.saturating_add(r29_fallback_cost.0);
         out.completion_tokens = out.completion_tokens.saturating_add(r29_fallback_cost.1);
         out.wall_ms = out.wall_ms.saturating_add(r29_fallback_cost.2);
@@ -1569,7 +1642,7 @@ pub(crate) async fn stream_strategy_live(
             !state.disable_python_sandbox && !crate::sandbox::is_python_sandbox_disabled(),
         )
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| UpstreamApiError::from_anyhow(&e))?;
         res.total_prompt_tokens = res.total_prompt_tokens.saturating_add(r29_fallback_cost.0);
         res.total_completion_tokens =
             res.total_completion_tokens.saturating_add(r29_fallback_cost.1);
@@ -1577,6 +1650,7 @@ pub(crate) async fn stream_strategy_live(
         let mut usage_extra: BTreeMap<String, Value> = BTreeMap::new();
         let guard_res = pump.await.ok().unwrap_or(StreamGuardResult {
             loop_reason: None,
+            any_delta_emitted: true,
             content_emitted: false,
             held_content: String::new(),
             reasoning_tail: String::new(),
@@ -1795,7 +1869,7 @@ async fn live_response(
             }
             resp
         }
-        Err(message) => gateway_error(&message, error_kind),
+        Err(err) => gateway_error_from(&err, error_kind),
     }
 }
 

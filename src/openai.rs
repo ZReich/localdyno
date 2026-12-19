@@ -837,6 +837,11 @@ impl UpstreamClient {
                 _ = cancel.cancelled() => return Ok(cancelled_outcome(model, t0)),
                 b = resp.text() => b.unwrap_or_default(),
             };
+            if let Ok(val) = serde_json::from_str::<Value>(&body) {
+                if let Some(api_err) = extract_upstream_api_error(&val, Some(status.as_u16())) {
+                    return Err(anyhow::Error::new(api_err));
+                }
+            }
             return Err(anyhow!("upstream HTTP {status}: {body}"));
         }
 
@@ -853,8 +858,8 @@ impl UpstreamClient {
                 _ = cancel.cancelled() => return Ok(cancelled_outcome(model, t0)),
                 b = resp.json() => b?,
             };
-            if let Some(err) = upstream_error_message(&body) {
-                return Err(anyhow!("upstream returned an error: {err}"));
+            if let Some(api_err) = extract_upstream_api_error(&body, None) {
+                return Err(anyhow::Error::new(api_err));
             }
             let out =
                 parse_non_stream_json(&body, &model, t0.elapsed().as_millis() as u64, watch.as_ref());
@@ -933,8 +938,8 @@ impl UpstreamClient {
                 let Ok(val) = serde_json::from_str::<Value>(data) else {
                     continue;
                 };
-                if let Some(err) = upstream_error_message(&val) {
-                    return Err(anyhow!("upstream stream error: {err}"));
+                if let Some(api_err) = extract_upstream_api_error(&val, None) {
+                    return Err(anyhow::Error::new(api_err));
                 }
                 if let Some(m) = val.get("model").and_then(|v| v.as_str()) {
                     if !m.is_empty() {
@@ -1158,16 +1163,115 @@ pub fn is_truncated_finish(finish_reason: &str) -> bool {
     matches!(finish_reason, "length" | "incomplete")
 }
 
+/// Structured OpenAI-compatible upstream API/SSE error preserving `type`, `code`, and `param`
+/// (e.g. `muse-inference` `ToolOutputError`: `type: "server_error"`, `code: "invalid_tool_output"`)
+/// so downstream clients like `omp` can apply their native retry policies identically to Direct.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UpstreamApiError {
+    pub message: String,
+    pub error_type: Option<String>,
+    pub code: Option<Value>,
+    pub param: Option<Value>,
+    pub status: Option<u16>,
+}
+
+impl std::fmt::Display for UpstreamApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(status) = self.status {
+            write!(f, "upstream HTTP {status}: {}", self.message)
+        } else {
+            f.write_str(&self.message)
+        }
+    }
+}
+
+impl std::error::Error for UpstreamApiError {}
+
+impl UpstreamApiError {
+    pub fn plain(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+            error_type: None,
+            code: None,
+            param: None,
+            status: None,
+        }
+    }
+
+    pub fn from_anyhow(err: &anyhow::Error) -> Self {
+        for cause in err.chain() {
+            if let Some(api_err) = cause.downcast_ref::<UpstreamApiError>() {
+                return api_err.clone();
+            }
+        }
+        Self::plain(err.to_string())
+    }
+
+    pub fn is_invalid_tool_output(&self) -> bool {
+        self.code
+            .as_ref()
+            .and_then(|v| v.as_str())
+            .is_some_and(|c| c.eq_ignore_ascii_case("invalid_tool_output"))
+    }
+
+    pub fn to_error_json(&self, fallback_type: &str) -> Value {
+        let mut obj = serde_json::Map::new();
+        obj.insert("message".into(), Value::String(self.message.clone()));
+        obj.insert(
+            "type".into(),
+            Value::String(
+                self.error_type
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(fallback_type)
+                    .to_string(),
+            ),
+        );
+        if let Some(ref code) = self.code {
+            if !code.is_null() {
+                obj.insert("code".into(), code.clone());
+            }
+        }
+        if let Some(ref param) = self.param {
+            if !param.is_null() {
+                obj.insert("param".into(), param.clone());
+            }
+        }
+        json!({ "error": Value::Object(obj) })
+    }
+}
+
+/// Extracts a structured `UpstreamApiError` from an OpenAI-style `{"error": ...}` JSON payload
+/// (object with `message`/`type`/`code`/`param`, or a bare string).
+pub(crate) fn extract_upstream_api_error(val: &Value, status: Option<u16>) -> Option<UpstreamApiError> {
+    let err = val.get("error").filter(|e| !e.is_null())?;
+    let message = err
+        .get("message")
+        .and_then(|m| m.as_str())
+        .or_else(|| err.as_str())
+        .map(String::from)
+        .unwrap_or_else(|| err.to_string());
+    let error_type = err
+        .get("type")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from);
+    let code = err.get("code").filter(|v| !v.is_null()).cloned();
+    let param = err.get("param").filter(|v| !v.is_null()).cloned();
+    Some(UpstreamApiError {
+        message,
+        error_type,
+        code,
+        param,
+        status,
+    })
+}
+
 /// The message of an OpenAI-style `{"error": ...}` payload (object with `message`, or a bare string).
 pub(crate) fn upstream_error_message(val: &Value) -> Option<String> {
-    let err = val.get("error").filter(|e| !e.is_null())?;
-    Some(
-        err.get("message")
-            .and_then(|m| m.as_str())
-            .or_else(|| err.as_str())
-            .map(String::from)
-            .unwrap_or_else(|| err.to_string()),
-    )
+    extract_upstream_api_error(val, None).map(|e| e.message)
 }
 
 /// Extracts upstream-reported cached prompt tokens across OpenAI/Z.AI/OpenRouter
@@ -1796,5 +1900,32 @@ mod tests {
         assert!(err3.to_string().contains("500"));
         srv.await.unwrap();
         assert_eq!(accepted_conns.load(Ordering::SeqCst), 3, "HTTP 500 must not retry");
+    }
+
+    #[test]
+    fn extract_upstream_api_error_preserves_type_code_and_param() {
+        let val = json!({
+            "error": {
+                "message": "Tool 'todo' arguments violate 'type' at /items/0",
+                "type": "server_error",
+                "code": "invalid_tool_output",
+                "param": "items"
+            }
+        });
+        let err = extract_upstream_api_error(&val, Some(502)).unwrap();
+        assert_eq!(err.message, "Tool 'todo' arguments violate 'type' at /items/0");
+        assert_eq!(err.error_type.as_deref(), Some("server_error"));
+        assert_eq!(err.code, Some(json!("invalid_tool_output")));
+        assert_eq!(err.param, Some(json!("items")));
+        assert!(err.is_invalid_tool_output());
+        let serialized = err.to_error_json("upstream_error");
+        assert_eq!(serialized["error"]["type"], "server_error");
+        assert_eq!(serialized["error"]["code"], "invalid_tool_output");
+        assert_eq!(serialized["error"]["message"], "Tool 'todo' arguments violate 'type' at /items/0");
+
+        let plain = UpstreamApiError::from_anyhow(&anyhow!("plain failure"));
+        assert!(!plain.is_invalid_tool_output());
+        assert_eq!(plain.to_error_json("upstream_error")["error"]["type"], "upstream_error");
+        assert!(plain.to_error_json("upstream_error")["error"].get("code").is_none());
     }
 }

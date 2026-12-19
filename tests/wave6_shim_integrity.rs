@@ -3002,3 +3002,195 @@ async fn wave6_v0612_mistral_clamp_vllm_reasoning_norm_and_muse_t1_t16_t4() {
         ]
     );
 }
+
+#[tokio::test]
+async fn wave6_v0613_preserves_upstream_sse_and_http_error_type_and_code() {
+    let call_count = Arc::new(AtomicUsize::new(0));
+    let call_count_srv = call_count.clone();
+    let pre_delta_attempts = Arc::new(AtomicUsize::new(0));
+    let pre_delta_srv = pre_delta_attempts.clone();
+
+    let app = Router::new().route(
+        "/v1/chat/completions",
+        post(move |Json(body): Json<Value>| {
+            let call_count_srv = call_count_srv.clone();
+            let pre_delta_srv = pre_delta_srv.clone();
+            async move {
+                let n = call_count_srv.fetch_add(1, Ordering::SeqCst) + 1;
+                let prompt = body["messages"][0]["content"].as_str().unwrap_or("");
+
+                if prompt.contains("CASE_MID_STREAM_TOOL_ERROR") {
+                    // Exact `muse-inference` `ToolOutputError` mid-stream SSE frame AFTER reasoning streamed!
+                    let c1 = json!({
+                        "id": format!("cmpl-muse-{n}"),
+                        "object": "chat.completion.chunk",
+                        "created": 1700000000,
+                        "model": "glimmer_1_5",
+                        "choices": [{
+                            "index": 0,
+                            "delta": { "role": "assistant", "reasoning": "Planning todo items..." },
+                            "finish_reason": null
+                        }]
+                    });
+                    let err_frame = json!({
+                        "error": {
+                            "message": "Tool 'todo' arguments violate 'type' at /items/0",
+                            "type": "server_error",
+                            "code": "invalid_tool_output"
+                        }
+                    });
+                    let s = stream::iter(vec![
+                        Ok::<Event, Infallible>(Event::default().data(c1.to_string())),
+                        Ok::<Event, Infallible>(Event::default().data(err_frame.to_string())),
+                        Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                    ]);
+                    return Sse::new(s).keep_alive(KeepAlive::default()).into_response();
+                }
+
+                if prompt.contains("CASE_PRE_DELTA_RECOVER") {
+                    // Attempt 1 fails BEFORE emitting any delta -> LocalDyno retries ONCE cleanly -> Attempt 2 succeeds!
+                    let attempt = pre_delta_srv.fetch_add(1, Ordering::SeqCst) + 1;
+                    if attempt == 1 {
+                        let err_frame = json!({
+                            "error": {
+                                "message": "Tool 'glob' arguments violate None at /",
+                                "type": "server_error",
+                                "code": "invalid_tool_output"
+                            }
+                        });
+                        let s = stream::iter(vec![
+                            Ok::<Event, Infallible>(Event::default().data(err_frame.to_string())),
+                            Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                        ]);
+                        return Sse::new(s).keep_alive(KeepAlive::default()).into_response();
+                    }
+                    let ok = json!({
+                        "id": format!("cmpl-muse-ok-{n}"),
+                        "object": "chat.completion.chunk",
+                        "created": 1700000000,
+                        "model": "glimmer_1_5",
+                        "choices": [{
+                            "index": 0,
+                            "delta": { "role": "assistant", "content": "recovered_cleanly" },
+                            "finish_reason": "stop"
+                        }],
+                        "usage": { "prompt_tokens": 100, "completion_tokens": 5, "total_tokens": 105 }
+                    });
+                    let s = stream::iter(vec![
+                        Ok::<Event, Infallible>(Event::default().data(ok.to_string())),
+                        Ok::<Event, Infallible>(Event::default().data("[DONE]")),
+                    ]);
+                    return Sse::new(s).keep_alive(KeepAlive::default()).into_response();
+                }
+
+                // Persistent HTTP 502 JSON `ToolOutputError` (tests both streaming pre-delta exhaust & non-streaming JSON).
+                (
+                    axum::http::StatusCode::BAD_GATEWAY,
+                    Json(json!({
+                        "error": {
+                            "message": "Tool 'todo' arguments violate 'required' at /",
+                            "type": "server_error",
+                            "code": "invalid_tool_output"
+                        }
+                    })),
+                )
+                    .into_response()
+            }
+        }),
+    );
+
+    let up_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let up_addr = up_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(up_listener, app).await;
+    });
+
+    let (loaded, report) = validate_and_load(Path::new(".")).unwrap();
+    assert!(report.is_ok());
+    let upstream = UpstreamClient::new(
+        UpstreamEndpoint {
+            base_url: format!("http://{up_addr}/v1"),
+            model: Some("glimmer_1_5".into()),
+            api_key: None,
+            label: None,
+        },
+        None,
+    )
+    .unwrap();
+    let state = ProxyState::new(Arc::new(loaded), Arc::new(upstream), None, ComputeTier::SingleLow);
+    let proxy_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = proxy_listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(proxy_listener, build_router(state)).await;
+    });
+    let client = reqwest::Client::new();
+
+    // 1. Mid-stream `muse-inference` ToolOutputError AFTER reasoning delta:
+    //    MUST NOT duplicate reasoning via retry, AND MUST preserve `type: "server_error"` + `code: "invalid_tool_output"`!
+    let r1 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glimmer_1_5",
+            "stream": true,
+            "messages": [{"role": "user", "content": "CASE_MID_STREAM_TOOL_ERROR"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r1.status().is_success());
+    let b1 = r1.text().await.unwrap();
+    assert!(b1.contains("Planning todo items..."));
+    let err_line = b1
+        .lines()
+        .filter_map(|l| l.strip_prefix("data: "))
+        .filter_map(|d| serde_json::from_str::<Value>(d).ok())
+        .find(|v| v.get("error").is_some())
+        .expect(&format!("must emit SSE error frame: {b1}"));
+    assert_eq!(err_line["error"]["type"], "server_error");
+    assert_eq!(err_line["error"]["code"], "invalid_tool_output");
+    assert_eq!(
+        err_line["error"]["message"],
+        "Tool 'todo' arguments violate 'type' at /items/0"
+    );
+    assert_eq!(call_count.load(Ordering::SeqCst), 1, "mid-stream error after reasoning must not retry");
+
+    // 2. Pre-delta `invalid_tool_output` (0 deltas sent) transparently retries ONCE and recovers!
+    let r2 = client
+        .post(format!("http://{addr}/v1/chat/completions"))
+        .json(&json!({
+            "model": "glimmer_1_5",
+            "stream": true,
+            "messages": [{"role": "user", "content": "CASE_PRE_DELTA_RECOVER"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r2.status().is_success());
+    let b2 = r2.text().await.unwrap();
+    assert!(b2.contains("recovered_cleanly"), "pre-delta invalid_tool_output must retry once and recover: {b2}");
+    assert_eq!(pre_delta_attempts.load(Ordering::SeqCst), 2);
+
+    // 3. Persistent HTTP 502 `ToolOutputError` preserves `type: "server_error"` & `code: "invalid_tool_output"`
+    //    on BOTH streaming and non-streaming responses!
+    for stream_flag in [true, false] {
+        let r3 = client
+            .post(format!("http://{addr}/v1/chat/completions"))
+            .json(&json!({
+                "model": "glimmer_1_5",
+                "stream": stream_flag,
+                "messages": [{"role": "user", "content": "CASE_PERSISTENT_502"}]
+            }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r3.status(), reqwest::StatusCode::BAD_GATEWAY);
+        let j3: Value = r3.json().await.unwrap();
+        assert_eq!(j3["error"]["type"], "server_error", "stream={stream_flag}: {j3}");
+        assert_eq!(j3["error"]["code"], "invalid_tool_output", "stream={stream_flag}: {j3}");
+        assert_eq!(
+            j3["error"]["message"],
+            "Tool 'todo' arguments violate 'required' at /",
+            "stream={stream_flag}: {j3}"
+        );
+    }
+}
